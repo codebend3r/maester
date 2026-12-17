@@ -66,7 +66,6 @@ describe("a library's sagas", () => {
       libraryId: state.libraryId,
       mediaId: id(name),
       how: 'apart',
-      account: TEST_ACCOUNTS.a,
     })
   }
 

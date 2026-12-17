@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { KIT_COPY, NOW_PLAYING_COPY, SONG_LEADS, WREN_ICONS } from '@raven/wren'
 import { StyleSheet } from 'react-native'
 
+import { ALBUM_COVER_TEST_ID, AlbumArt } from '@/ui/AlbumArt'
 import { AlertDialog } from '@/ui/AlertDialog'
 import { ArtistRow } from '@/ui/ArtistRow'
 import { BottomSheet } from '@/ui/BottomSheet'
@@ -28,6 +29,20 @@ describe("Wren's kit", () => {
     expect(button.props.accessibilityState).toEqual(expect.objectContaining({ busy: true }))
     await fireEvent.press(button)
     expect(onPress).not.toHaveBeenCalled()
+  })
+
+  it('gives way to the standard cover once when the large one will not load, then to the note', async () => {
+    const standard = { uri: 'https://raven.example/cover', headers: {} }
+    const large = { uri: 'https://raven.example/cover?w=1000', headers: {} }
+    await render(<AlbumArt cover={large} fallback={standard} size={200} />)
+    const drawn = () => screen.queryByTestId(ALBUM_COVER_TEST_ID)
+    expect(drawn()?.props.source).toEqual(large)
+
+    await fireEvent(screen.getByTestId(ALBUM_COVER_TEST_ID), 'error')
+    expect(drawn()?.props.source).toEqual(standard)
+
+    await fireEvent(screen.getByTestId(ALBUM_COVER_TEST_ID), 'error')
+    expect(drawn()).toBeNull()
   })
 
   it("names an artist's counts without a zero", async () => {

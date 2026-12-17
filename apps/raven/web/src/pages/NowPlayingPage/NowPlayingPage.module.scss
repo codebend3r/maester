@@ -10,11 +10,14 @@
 
 /*
  * The page while something plays: the player, and beside it the pane of
- * tabs (the queue, the lyrics). Under 64rem the pane drops under the player.
+ * tabs (the queue, the lyrics). On a super wide screen the player keeps two
+ * parts in seven, so the cover and the scrubber do not stretch across half of
+ * it; at 120rem and under the two share the width evenly, and under 64rem the
+ * pane drops under the player.
  */
 .playing {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
   grid-template-areas:
     'back back'
     'stage context';
@@ -230,6 +233,12 @@
   grid-auto-flow: column;
   align-items: center;
   gap: var(--space-0);
+}
+
+@media (max-width: 120rem) {
+  .playing {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 64rem) {

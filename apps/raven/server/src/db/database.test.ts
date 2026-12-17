@@ -10,7 +10,9 @@ import { adoptLegacyDatabase, DatabaseService } from '@/db/database'
 import { MIGRATIONS } from '@/db/migrations'
 import { VIEWING_ACCOUNTS } from '@/media/viewingAccountKeys'
 import { PLAY_KINDS } from '@/media/watchedRepository'
+import { CARD_IMAGE_SOURCES } from '@/metadata/cardImages'
 import { LOUDNESS_STATES, REPLAYGAIN_SOURCES } from '@/music/loudness'
+import { COVER_PICKS, COVER_SOURCES } from '@/music/musicCoverStore'
 
 // A kind of play the `plays.kind` CHECK refuses.
 const UNKNOWN_PLAY_KIND = 'bogus'
@@ -800,6 +802,72 @@ describe('migrations', () => {
     expect(database.db.prepare('SELECT id, is_shared FROM playlists').all()).toEqual([
       { id: 1, is_shared: 0 },
     ])
+    database.onModuleDestroy()
+  })
+
+  it('gives a version-70 database an empty table of split cards’ covers, which go with their title or library', () => {
+    const before = new Sqlite(join(state.dir, 'raven.db'))
+    MIGRATIONS.slice(0, 70).forEach((sql) => before.exec(sql))
+    before.pragma('user_version = 70')
+    before.exec(
+      `INSERT INTO libraries (id, name, created_at, kind) VALUES (1, 'Films', '2026-01-01', 'movies');
+       INSERT INTO items (id, type, tmdb_id, title, sort_title, fetched_at)
+       VALUES (1, 'movie', '501', 'Doctor Sleep', 'Doctor Sleep', '2026-01-01');
+       INSERT INTO library_item_images (library_id, item_id, kind, ref) VALUES (1, 1, 'poster', '/picked.jpg');`,
+    )
+    before.close()
+
+    const database = new DatabaseService({ ...readServerConfig({}), dataDir: state.dir })
+    database.db.pragma('foreign_keys = ON')
+    const covers = () => database.db.prepare('SELECT card, source, ref FROM card_images').all()
+    expect(covers()).toEqual([])
+    // What the release before reads is as it was.
+    expect(database.db.prepare('SELECT ref FROM library_item_images').all()).toEqual([
+      { ref: '/picked.jpg' },
+    ])
+    database.db
+      .prepare(
+        `INSERT INTO card_images (item_id, library_id, card, kind, source, ref)
+         VALUES (1, 1, 'cut:Director''s Cut', 'poster', 'chosen', '/cut.jpg')`,
+      )
+      .run()
+    expect(covers()).toEqual([
+      { card: "cut:Director's Cut", source: CARD_IMAGE_SOURCES.chosen, ref: '/cut.jpg' },
+    ])
+    database.db.prepare('DELETE FROM items WHERE id = 1').run()
+    expect(covers()).toEqual([])
+    database.onModuleDestroy()
+  })
+
+  it('says every album of a version-71 database came by its cover from its files, and remembers no archive sizes', () => {
+    const before = new Sqlite(join(state.dir, 'raven.db'))
+    MIGRATIONS.slice(0, 71).forEach((sql) => before.exec(sql))
+    before.pragma('user_version = 71')
+    before.exec(
+      `INSERT INTO libraries (id, name, created_at, kind) VALUES (1, 'Music', '2026-01-01', 'music');
+       INSERT INTO albums (id, library_id, album_key, title, sort_title, cover_source, cover_ref, added_at)
+       VALUES (1, 1, 'blur', 'Blur', 'Blur', 'file', '/music/Blur/cover.jpg', '2026-01-01');`,
+    )
+    before.close()
+
+    const database = new DatabaseService({ ...readServerConfig({}), dataDir: state.dir })
+    expect(database.db.pragma('user_version', { simple: true })).toBe(MIGRATIONS.length)
+    expect(
+      database.db.prepare('SELECT cover_source, cover_ref, cover_pick FROM albums').all(),
+    ).toEqual([
+      {
+        cover_source: COVER_SOURCES.file,
+        cover_ref: '/music/Blur/cover.jpg',
+        cover_pick: COVER_PICKS.auto,
+      },
+    ])
+    const size = { release_mbid: 'release', image_id: '7', width: 1500, height: 1400 }
+    database.db
+      .prepare(
+        'INSERT INTO cover_art_sizes (release_mbid, image_id, width, height) VALUES (@release_mbid, @image_id, @width, @height)',
+      )
+      .run(size)
+    expect(database.db.prepare('SELECT * FROM cover_art_sizes').all()).toEqual([size])
     database.onModuleDestroy()
   })
 })

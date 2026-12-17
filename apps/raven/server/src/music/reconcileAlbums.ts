@@ -10,15 +10,21 @@ import {
   manualConflictOf,
   takesCover,
 } from '@/music/filing'
-import { COVER_SOURCES } from '@/music/musicCoverStore'
+import { COVER_PICKS, COVER_SOURCES } from '@/music/musicCoverStore'
 
 type ReconcileAlbumsProps = { db: Sqlite.Database }
 type Album = AlbumIdentity & { album_key: string; added_at: string }
-type AlbumCoverRow = { cover_source: string | null; cover_ref: string | null; cover_stamp: string }
+type AlbumCoverRow = {
+  cover_source: string | null
+  cover_ref: string | null
+  cover_stamp: string
+  cover_pick: string
+}
 
 const COPIED_COLUMNS = `title, sort_title, year, original_year, mbid, release_group_mbid, type,
   label, genres, is_compilation, credited_by_tags, cover_source, cover_ref, replaygain_gain,
-  replaygain_peak, added_at, match, match_confidence, matched_at, release_date, metadata_path, cover_stamp`
+  replaygain_peak, added_at, match, match_confidence, matched_at, release_date, metadata_path, cover_stamp,
+  cover_pick`
 
 type TakePeerCoverProps = { db: Sqlite.Database; from: number; target: number }
 
@@ -29,7 +35,7 @@ type TakePeerCoverProps = { db: Sqlite.Database; from: number; target: number }
  */
 const takePeerCover = ({ db, from, target }: TakePeerCoverProps): void => {
   const coverOfAlbum = db.prepare<[number], AlbumCoverRow>(
-    'SELECT cover_source, cover_ref, cover_stamp FROM albums WHERE id = ?',
+    'SELECT cover_source, cover_ref, cover_stamp, cover_pick FROM albums WHERE id = ?',
   )
   const current = coverOfAlbum.get(target)
   const peer = coverOfAlbum.get(from)
@@ -44,7 +50,16 @@ const takePeerCover = ({ db, from, target }: TakePeerCoverProps): void => {
   const isUsable = peer.cover_source === COVER_SOURCES.file || isEmbeddedHere
   if (!isUsable) return
   const found = { source: peer.cover_source, ref: peer.cover_ref }
-  if (!takesCover({ current: { source: current.cover_source, ref: current.cover_ref }, found }))
+  if (
+    !takesCover({
+      current: {
+        source: current.cover_source,
+        ref: current.cover_ref,
+        pick: current.cover_pick,
+      },
+      found,
+    })
+  )
     return
   db.prepare('UPDATE albums SET cover_source = ?, cover_ref = ?, cover_stamp = ? WHERE id = ?').run(
     peer.cover_source,
@@ -166,9 +181,9 @@ export const reconcileAlbums = ({ db }: ReconcileAlbumsProps): void => {
     })
     db.exec('DELETE FROM albums WHERE id NOT IN (SELECT album_id FROM tracks)')
     db.prepare(
-      `UPDATE albums SET cover_source = NULL, cover_ref = NULL, cover_stamp = ''
-       WHERE cover_source = ? AND NOT EXISTS (
+      `UPDATE albums SET cover_source = NULL, cover_ref = NULL, cover_stamp = '', cover_pick = @auto
+       WHERE cover_source = @embedded AND NOT EXISTS (
          SELECT 1 FROM tracks WHERE album_id = albums.id AND media_id = CAST(albums.cover_ref AS INTEGER))`,
-    ).run(COVER_SOURCES.embedded)
+    ).run({ embedded: COVER_SOURCES.embedded, auto: COVER_PICKS.auto })
   })()
 }

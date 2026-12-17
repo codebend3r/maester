@@ -135,4 +135,81 @@ describe("a title's pictures in each library holding it", () => {
     )
     expect(posterIn(state.hd)).toBe(chosenHd)
   })
+
+  it('gives a split card a cover of its own in its library alone, and takes it back', () => {
+    const { db } = database.get()
+    const card = { libraryId: state.uhd, itemId: state.itemId, card: 'cut:Extended' }
+    db.prepare('UPDATE media SET split = ? WHERE library_id = ?').run(card.card, state.uhd)
+    const titles = { uhd: posterIn(state.uhd), hd: posterIn(state.hd) }
+
+    stores().images.cards.choose({ ...card, ref: '/extended.jpg' })
+
+    expect(posterIn(state.uhd)).not.toBe(titles.uhd)
+    expect(posterIn(state.hd)).toBe(titles.hd)
+    expect(stores().images.cards.image(card)).toEqual({
+      source: STORED_IMAGE_SOURCES.chosen,
+      ref: '/extended.jpg',
+    })
+    // The title's own picture in that library is untouched: only the card shows the cover.
+    expect(
+      stores()
+        .images.versions({
+          ids: [state.itemId],
+          kind: ITEM_IMAGE_KINDS.poster,
+          libraryId: state.uhd,
+        })
+        .get(state.itemId) ?? null,
+    ).toBe(titles.uhd)
+    expect(
+      stores()
+        .images.candidates({ itemId: state.itemId, kind: ITEM_IMAGE_KINDS.poster })
+        .find((candidate) => candidate.version === posterIn(state.uhd))?.image ?? null,
+    ).toEqual({ source: STORED_IMAGE_SOURCES.chosen, ref: '/extended.jpg' })
+    // A backdrop has no card of its own.
+    expect(
+      stores()
+        .images.candidates({ itemId: state.itemId, kind: ITEM_IMAGE_KINDS.backdrop })
+        .map((candidate) => candidate.image.ref),
+    ).toEqual(['/own-backdrop.jpg'])
+
+    stores().images.cards.choose({ ...card, ref: null })
+    expect(posterIn(state.uhd)).toBe(titles.uhd)
+    db.prepare('UPDATE media SET split = NULL WHERE library_id = ?').run(state.uhd)
+  })
+
+  it('shows the poster beside a card’s own files until one is chosen for it, and sweeps a card that is gone', () => {
+    const { db } = database.get()
+    const card = { libraryId: state.hd, itemId: state.itemId, card: 'cut:Theatrical' }
+    db.prepare('UPDATE media SET split = ? WHERE library_id = ?').run(card.card, state.hd)
+    const title = posterIn(state.hd)
+
+    stores().images.cards.replaceBeside({
+      itemId: state.itemId,
+      pictures: [
+        { libraryId: state.hd, card: card.card, ref: '/hd/Disclosure Day-poster.jpg' },
+        { libraryId: state.hd, card: card.card, ref: '/hd/second-poster.jpg' },
+      ],
+    })
+    const beside = posterIn(state.hd)
+    expect(beside).not.toBe(title)
+    expect(stores().images.cards.image(card)).toEqual({
+      source: STORED_IMAGE_SOURCES.card,
+      ref: '/hd/Disclosure Day-poster.jpg',
+    })
+
+    stores().images.cards.choose({ ...card, ref: '/theatrical.jpg' })
+    expect(posterIn(state.hd)).not.toBe(beside)
+    expect(stores().images.cards.imageFrom({ ...card, source: STORED_IMAGE_SOURCES.card })).toBe(
+      '/hd/Disclosure Day-poster.jpg',
+    )
+    // The sweep keeps the chosen cover's file while its card stands, and the title's own choices.
+    expect(stores().metadata.clearUp().tmdbPaths.has('/theatrical.jpg')).toBe(true)
+    expect(stores().images.cards.all(state.itemId)).toHaveLength(2)
+
+    // A card nothing sits on any more never resolves, and its rows go with the next sweep.
+    db.prepare('UPDATE media SET split = NULL WHERE library_id = ?').run(state.hd)
+    expect(posterIn(state.hd)).toBe(title)
+    expect(stores().metadata.clearUp().tmdbPaths.has('/theatrical.jpg')).toBe(false)
+    expect(stores().images.cards.all(state.itemId)).toEqual([])
+  })
 })

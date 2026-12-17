@@ -13,6 +13,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common'
 import {
+  type AlbumCoverOptions as CoverOptions,
   type AlbumDetails,
   type AlbumMatchCandidate,
   type AlbumMatchDiagnosis,
@@ -24,6 +25,7 @@ import {
   type Lyrics,
   type MusicListParams,
   type TrackPage,
+  isAlbumCoverChoice,
   isAlbumMatchChoice,
   isArtistBackgroundChoice,
   isFavouriteChange,
@@ -39,6 +41,7 @@ import { PrivateBy, Public } from '@/lock/lockGuard'
 import { LockService, PRIVACIES } from '@/lock/lockService'
 import { favouriteAnswered } from '@/media/favouriteOutcomes'
 import { ViewingAccounts } from '@/media/viewingAccounts'
+import { AlbumCoverOptions, COVER_CHOICES, type CoverChoice } from '@/music/albumCoverOptions'
 import { AlbumDiagnoses } from '@/music/albumDiagnoses'
 import { AlbumMatching } from '@/music/albumMatching'
 import { ArtistAbout } from '@/music/artistAbout'
@@ -124,7 +127,21 @@ export class LibraryMusicController {
 
 type AlbumsControllerFindProps = { id: number; request: FastifyRequest }
 
-// An album's page, its favourite mark and its Fix match, held by the lock of the library it is in.
+type CoverRefusalProps = { id: number; key: string | null }
+
+// The answer to a cover choice that changed nothing.
+const COVER_CHOICE_REFUSALS = {
+  [COVER_CHOICES.noAlbum]: ({ id }: CoverRefusalProps) => new NotFoundException(`No album ${id}`),
+  [COVER_CHOICES.noOption]: ({ id, key }: CoverRefusalProps) =>
+    new NotFoundException(`No cover ${key ?? ''} for album ${id}`),
+  [COVER_CHOICES.unavailable]: () =>
+    new ServiceUnavailableException('The Cover Art Archive could not serve that cover.'),
+} as const satisfies Record<
+  Exclude<CoverChoice, typeof COVER_CHOICES.chosen>,
+  (props: CoverRefusalProps) => Error
+>
+
+// An album's page, its favourite mark, its Fix match and its cover, held by the lock of the library it is in.
 @Controller('api/albums')
 @PrivateBy(PRIVACIES.album)
 export class AlbumsController {
@@ -135,6 +152,7 @@ export class AlbumsController {
     @Inject(AlbumDiagnoses) private readonly diagnoses: AlbumDiagnoses,
     @Inject(MusicFavourites) private readonly favourites: MusicFavourites,
     @Inject(ViewingAccounts) private readonly accounts: ViewingAccounts,
+    @Inject(AlbumCoverOptions) private readonly coverOptions: AlbumCoverOptions,
   ) {}
 
   // The album's page, with whether the caller's account marked it a favourite.
@@ -213,6 +231,33 @@ export class AlbumsController {
     }
     const isFound = await this.matching.fix({ id, mbid: body.mbid }).catch(musicBrainzFailed)
     if (!isFound) throw new NotFoundException(`No album ${id}`)
+    return this.find({ id, request })
+  }
+
+  // The pictures an owner may set as the album's cover, each with its size, the one worn and the one the automatic pick would take.
+  @AdminOnly()
+  @Get(':id/covers')
+  async listCovers(@Param(ROUTE_PARAMS.id, ParseIntPipe) id: number): Promise<CoverOptions> {
+    const covers = await this.coverOptions.list(id)
+    if (covers === null) throw new NotFoundException(`No album ${id}`)
+    return covers
+  }
+
+  // Sets the album's cover to an option by its key, kept through every scan and rematch, or back to the best automatic cover with `{ key: null }`.
+  @AdminOnly()
+  @Put(':id/cover')
+  async setCover(
+    @Param(ROUTE_PARAMS.id, ParseIntPipe) id: number,
+    @Body() body: unknown,
+    @Req() request: FastifyRequest,
+  ): Promise<AlbumDetails> {
+    if (!isAlbumCoverChoice(body)) {
+      throw new BadRequestException('key must be an option key or null')
+    }
+    const outcome = await this.coverOptions.choose({ albumId: id, key: body.key })
+    if (outcome !== COVER_CHOICES.chosen) {
+      throw COVER_CHOICE_REFUSALS[outcome]({ id, key: body.key })
+    }
     return this.find({ id, request })
   }
 }

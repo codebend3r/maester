@@ -18,6 +18,7 @@ export const KEY_ROOTS = {
   bingeState: 'binge-state',
   browse: 'browse',
   candidates: 'candidates',
+  covers: 'covers',
   config: 'config',
   count: 'count',
   counts: 'counts',

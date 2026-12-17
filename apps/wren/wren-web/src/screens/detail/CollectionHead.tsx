@@ -56,6 +56,8 @@ const HEAD_TOPS = {
 
 type CollectionHeadProps = {
   cover: Cover | null
+  // The cover drawn should `cover` not load: the standard one behind an album's large one.
+  coverFallback?: Cover | null
   title: string
   // The album's artists as links, or nothing for a playlist.
   byline?: ReactNode
@@ -79,6 +81,7 @@ type CollectionHeadProps = {
  */
 export function CollectionHead({
   cover,
+  coverFallback,
   title,
   byline,
   meta,
@@ -96,7 +99,7 @@ export function CollectionHead({
       <Top onMore={onMore} />
       <div className={styles.body}>
         <span className={styles.cover}>
-          <AlbumArt cover={cover} isRaised radius={RADII.md} />
+          <AlbumArt cover={cover} fallback={coverFallback} isRaised radius={RADII.md} />
         </span>
         <h1 className={styles.title}>{title}</h1>
         {byline}

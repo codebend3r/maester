@@ -29,6 +29,9 @@ export {
   useUnmatchedAlbums,
 } from '@/music/listings'
 export { type Pictures, picturesFor } from '@/music/pictures'
+export { type PickerState, PICKER_STATES } from '@/music/pickerStates'
+export { usePictureFallback } from '@/music/usePictureFallback'
+export { type AlbumCoverPicker, useAlbumCoverPicker } from '@/music/useAlbumCoverPicker'
 export { useAlbumTracks } from '@/music/useAlbumTracks'
 export { type TracksOf, useListPlays } from '@/music/useListPlays'
 export { useTrackLike } from '@/music/useTrackLike'

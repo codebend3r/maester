@@ -144,6 +144,7 @@ export { itemRatingFor, useServerItemRating } from '@/query/useItemRating'
 export { mediaMutationsFor, useServerMediaMutations } from '@/query/useMediaMutations'
 export { useTrackFavourite } from '@/query/useTrackFavourite'
 export { useChooseArtistBackground } from '@/query/useChooseArtistBackground'
+export { useChooseAlbumCover } from '@/query/useChooseAlbumCover'
 export { useIsOwner } from '@/query/useIsOwner'
 export { type Suspension, useSuspension } from '@/query/useSuspension'
 export {

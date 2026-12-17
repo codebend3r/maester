@@ -815,16 +815,18 @@ export class MetadataRepository {
       )
       withNothingUnder.run(ITEM_TYPES.season)
       withNothingUnder.run(ITEM_TYPES.show)
+      this.images.cards.sweep()
       this.people.sweep()
     })()
     const tmdbPaths = new Set(
       this.db
-        .prepare<[string, string], { ref: string }>(
+        .prepare<[string, string, string], { ref: string }>(
           `SELECT ref FROM item_images WHERE source IN (?, ?)
            UNION SELECT ref FROM library_item_images
+           UNION SELECT ref FROM card_images WHERE source = ?
            UNION SELECT photo AS ref FROM people WHERE photo IS NOT NULL`,
         )
-        .all(STORED_IMAGE_SOURCES.tmdb, STORED_IMAGE_SOURCES.chosen)
+        .all(STORED_IMAGE_SOURCES.tmdb, STORED_IMAGE_SOURCES.chosen, STORED_IMAGE_SOURCES.chosen)
         .map((row) => row.ref),
     )
     const itemIds = new Set(

@@ -1,0 +1,98 @@
+// The dialog's body: what went wrong, why the pick is what it is, the way back to it, then the covers.
+.body {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.hint {
+  max-width: var(--measure);
+  color: var(--color-lichen);
+  font-size: var(--font-size-sm);
+}
+
+.best {
+  justify-self: start;
+}
+
+// Square covers, as many to a row as fit; two to a row on the narrowest phone.
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr));
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+}
+
+.option {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-1);
+  border: var(--border-thick) solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--color-deep);
+  color: var(--color-bark);
+  text-align: left;
+  cursor: pointer;
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: var(--radius-md);
+    object-fit: cover;
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  // The one worn now, with a line around the picture, so it reads as taken rather than offered.
+  &[aria-pressed='true'] {
+    border-color: var(--color-bark);
+    cursor: default;
+  }
+
+  &:disabled:not([aria-pressed='true']) {
+    opacity: var(--opacity-held);
+    cursor: wait;
+  }
+}
+
+@media (hover: hover) {
+  .option:hover:not(:disabled) {
+    border-color: var(--color-line-strong);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .option {
+    transition: border-color 150ms var(--ease-out);
+  }
+}
+
+.caption {
+  color: var(--color-lichen);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+// A quiet line under the caption: the cover worn, the automatic pick, or why one was passed over.
+.mark {
+  color: var(--color-birch);
+  font-weight: 600;
+  font-size: var(--font-size-xs);
+}
+
+// The Raven, drawn in the middle of the modal while the covers are gathered.
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 16rem;
+}

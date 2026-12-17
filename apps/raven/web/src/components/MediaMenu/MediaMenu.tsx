@@ -283,6 +283,7 @@ const MenuBody = ({
           itemId={artwork.id}
           itemKind={artwork.kind}
           libraryId={media.libraryId}
+          card={media}
           onClose={() => {
             setEditingImages(false)
             trigger.current?.focus()

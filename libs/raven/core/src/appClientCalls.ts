@@ -26,6 +26,8 @@ export const APP_OWNER_CALLS = {
   matchLibrary: ROUTES.matchLibrary,
   listArtistBackgrounds: ROUTES.listArtistBackgrounds,
   setArtistBackground: ROUTES.setArtistBackground,
+  listAlbumCovers: ROUTES.listAlbumCovers,
+  setAlbumCover: ROUTES.setAlbumCover,
   listEveryonesRequests: ROUTES.listEveryonesRequests,
   deleteMedia: ROUTES.deleteMedia,
 } as const satisfies Record<string, AppClientCall>
@@ -115,6 +117,7 @@ export const APP_CLIENT_CALLS = {
   artistPicture: ROUTES.artistPicture,
   artistBackgroundPicture: ROUTES.artistBackgroundPicture,
   albumCover: ROUTES.albumCover,
+  albumCoverOptionPicture: ROUTES.albumCoverOptionPicture,
 
   getMedia: ROUTES.getMedia,
   nextInSession: ROUTES.nextInSession,

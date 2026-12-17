@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { PictureItemType } from '@raven/core'
+import type { MediaItem, PictureItemType } from '@raven/core'
 import { ImageEditor } from '@/components/ImageEditor/ImageEditor'
 import { RavenLoader } from '@/components/RavenLoader/RavenLoader'
 import { MODAL_WIDTHS, Modal } from '@/components/Modal/Modal'
@@ -13,6 +13,8 @@ type ImageEditorDialogProps = {
   itemKind: PictureItemType
   // The library of the card or page that opened it, whose pictures it starts on; null for none.
   libraryId: number | null
+  // The file that opened it; on a split card, it edits that card's cover.
+  card?: MediaItem
   onClose: () => void
 }
 
@@ -25,6 +27,7 @@ export const ImageEditorDialog = ({
   itemId,
   itemKind,
   libraryId,
+  card,
   onClose,
 }: ImageEditorDialogProps) => {
   const details = useQuery(itemQuery(itemId))
@@ -38,6 +41,7 @@ export const ImageEditorDialog = ({
           libraries={libraries.data ?? []}
           libraryId={libraryId}
           itemKind={itemKind}
+          card={card}
         />
       )}
       {details.isError && (

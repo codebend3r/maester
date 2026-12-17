@@ -38,12 +38,14 @@ type UseServerLibraryActionsProps = {
   onMarkersQueued?: () => void
   // Called with how many albums a merge joined.
   onAlbumsMerged?: (merged: number) => void
+  // Called with how many albums a rematch of covers will look at, once the server has queued it.
+  onCoversRematching?: (albums: number) => void
 }
 
 /**
  * A library's owner actions on one server: Quick scan, Full scan, Scan intros and credits,
- * Update ratings, Match again and Merge duplicate albums, the long ones each with the Cancel
- * that stops it. A press shows at once; the library's own status keeps the running flags up
+ * Update ratings, Match again, Merge duplicate albums and Rematch covers, the long ones each
+ * with the Cancel that stops it. A press shows at once; the library's own status keeps the running flags up
  * until the work has ended, as an answer can already be idle for a library with nothing to do.
  */
 export const useServerLibraryActions = ({
@@ -51,6 +53,7 @@ export const useServerLibraryActions = ({
   library,
   onMarkersQueued = ignore,
   onAlbumsMerged = ignore,
+  onCoversRematching = ignore,
 }: UseServerLibraryActionsProps) => {
   const queryClient = useQueryClient()
   const quickScan = useLibraryCall({ library, call: (id) => api.quickScanLibrary(id) })
@@ -81,6 +84,11 @@ export const useServerLibraryActions = ({
       return afterRematch({ queryClient, libraryId: library.id })
     },
   })
+  // The server works through the albums in the background and tells the account as it goes.
+  const rematchCovers = useMutation({
+    mutationFn: () => api.rematchAlbumCovers(library.id),
+    onSuccess: ({ albums }) => onCoversRematching(albums),
+  })
   const { scan } = library
   const isScanRunning = isScanning(scan)
   const isQuickScanning = quickScan.isPending || (isScanRunning && scan.kind === SCAN_KINDS.quick)
@@ -96,6 +104,7 @@ export const useServerLibraryActions = ({
     cancelRatings,
     rematch,
     mergeAlbums,
+    rematchCovers,
     isQuickScanning,
     isFullScanning,
     isUpdatingRatings,

@@ -1,5 +1,5 @@
 import type { InvalidateQueryFilters, QueryClient } from '@tanstack/react-query'
-import type { ItemDetails, Saga, SagaBackdrop } from '@raven/core'
+import type { AlbumDetails, ItemDetails, Saga, SagaBackdrop } from '@raven/core'
 import { accountServersQuery, serverNamesQuery } from '@/query/accountQueries'
 import { KEY_PREFIXES } from '@/query/keys'
 import type { RavenQueries } from '@/query/ravenQueries'
@@ -400,6 +400,35 @@ export const afterAlbumMatch = ({
     queryClient,
     filters: [{ queryKey: KEY_PREFIXES.music }, { queryKey: KEY_PREFIXES.library(libraryId) }],
   })
+
+type AfterAlbumCoverProps = {
+  queryClient: QueryClient
+  queries: RavenQueries
+  updated: AlbumDetails
+}
+
+/**
+ * An album's cover was chosen: its page takes the answer, and everything that carries its cover's
+ * version reads again, the music pages, its library's listings, the favourites, the playlists and
+ * home, so no screen asks for the cover that went.
+ */
+export const afterAlbumCover = ({
+  queryClient,
+  queries,
+  updated,
+}: AfterAlbumCoverProps): Promise<unknown> => {
+  queryClient.setQueryData(queries.albumQuery(updated.album.id).queryKey, updated)
+  return refetch({
+    queryClient,
+    filters: [
+      { queryKey: KEY_PREFIXES.music },
+      { queryKey: KEY_PREFIXES.library(updated.album.libraryId) },
+      { queryKey: KEY_PREFIXES.favourites },
+      { queryKey: KEY_PREFIXES.playlists },
+      { queryKey: KEY_PREFIXES.home },
+    ],
+  })
+}
 
 // An album or artist was marked or unmarked as a favourite: the favourites, and the album and artist pages.
 export const afterMusicFavourites = (queryClient: QueryClient): Promise<unknown> =>

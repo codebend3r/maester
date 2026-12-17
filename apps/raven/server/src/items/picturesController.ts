@@ -8,7 +8,7 @@ import {
   Query,
   Res,
 } from '@nestjs/common'
-import { ITEM_IMAGE_KINDS, PICTURE_PARAMS, PICTURE_PATHS, isItemImageKind } from '@raven/core'
+import { PICTURE_PARAMS, PICTURE_PATHS, isItemImageKind } from '@raven/core'
 import { sameSecret } from '@shared/server'
 import type { FastifyReply } from 'fastify'
 import { OpenToAnyone } from '@/auth/accountGuard'
@@ -18,7 +18,7 @@ import { Public } from '@/lock/lockGuard'
 import { IMAGE_WIDTHS, ImageCache } from '@/metadata/imageCache'
 import { ItemImagesRepository } from '@/metadata/itemImagesRepository'
 import { PictureVersions } from '@/metadata/pictureVersions'
-import { AlbumCovers } from '@/music/albumCovers'
+import { AlbumCovers, albumCoverWidth } from '@/music/albumCovers'
 import { ArtistBackgroundOptions } from '@/music/artistBackgroundOptions'
 import { type ArtistPicture, MusicCoverStore } from '@/music/musicCoverStore'
 import { WikimediaClient } from '@/music/wikimediaClient'
@@ -84,7 +84,7 @@ export class PicturesController {
     await sendImage({ reply, path, version, audience: IMAGE_AUDIENCES.everyone })
   }
 
-  // An album's cover, square, at a poster's widths: its own, or narrower when `w` asks.
+  // An album's cover, square: at its own width, or at a poster's narrower ones or its large one when `w` asks.
   @OpenToAnyone()
   @Get(PICTURE_PATHS.album)
   async album(
@@ -93,7 +93,7 @@ export class PicturesController {
     @Query(QUERY_PARAMS.width) asked: unknown,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const width = pictureWidth({ kind: ITEM_IMAGE_KINDS.poster, asked })
+    const width = albumCoverWidth(asked)
     const path = await this.covers.pathOf({ id, version, width })
     await sendImage({ reply, path, version, audience: IMAGE_AUDIENCES.everyone })
   }

@@ -4,6 +4,9 @@ import { CatalogModule } from '@/catalogModule'
 import { FfmpegModule } from '@/ffmpeg/ffmpegModule'
 import { SourcesModule } from '@/metadata/sourcesModule'
 import { AlbumClaude } from '@/music/albumClaude'
+import { AlbumCoverCandidates } from '@/music/albumCoverCandidates'
+import { AlbumCoverOptions } from '@/music/albumCoverOptions'
+import { AlbumCoverPicturesController } from '@/music/albumCoverPicturesController'
 import { AlbumCovers } from '@/music/albumCovers'
 import { AlbumDiagnoses } from '@/music/albumDiagnoses'
 import { AlbumMatching } from '@/music/albumMatching'
@@ -11,6 +14,7 @@ import { ArtistAbout } from '@/music/artistAbout'
 import { ArtistArtClient } from '@/music/artistArtClient'
 import { ArtistBackgroundOptions } from '@/music/artistBackgroundOptions'
 import { AudioReader } from '@/music/audioReader'
+import { CoverRematch } from '@/music/coverRematch'
 import { ListenBrainzClient } from '@/music/listenBrainzClient'
 import { ListenerScopes } from '@/music/listenerScope'
 import { LoudnessJobs } from '@/music/loudnessJobs'
@@ -45,6 +49,7 @@ export const MUSIC_CONTROLLERS = [
   TracksController,
   PlaylistsController,
   MixesController,
+  AlbumCoverPicturesController,
 ] as const
 
 // Music: indexing audio files, covers, artists, album matching, lyrics, loudness, playlists, mixes and radio.
@@ -54,6 +59,9 @@ export const MUSIC_CONTROLLERS = [
   providers: [
     AudioReader,
     AlbumCovers,
+    AlbumCoverCandidates,
+    AlbumCoverOptions,
+    CoverRematch,
     ArtistArtClient,
     ArtistAbout,
     ArtistBackgroundOptions,
@@ -81,6 +89,7 @@ export const MUSIC_CONTROLLERS = [
     AlbumCovers,
     AlbumMatching,
     ArtistBackgroundOptions,
+    CoverRematch,
     ListenerScopes,
     LoudnessScan,
     MusicFavourites,

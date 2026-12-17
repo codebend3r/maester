@@ -37,6 +37,7 @@ import { BEST_FIRST, FIRST_ITEM, fileWatched } from '@/media/mediaSql'
 import { SagaBackdrops } from '@/media/sagaBackdrops'
 import { shuffle } from '@/media/shuffle'
 import type { AccountKey, ByAccount } from '@/media/viewingAccountKeys'
+import { type CardPlace, cardKeyOf } from '@/metadata/cardImages'
 import { ItemImagesRepository } from '@/metadata/itemImagesRepository'
 import { MetadataRepository } from '@/metadata/metadataRepository'
 import { MusicRepository } from '@/music/musicRepository'
@@ -54,6 +55,16 @@ type InEachLibraryProps = {
   // The summaries of `ids` as `libraryId`'s cards show them, keyed by id.
   lookup: (asked: LibraryItems) => Map<number, ItemSummary>
 }
+
+// The split card a video sits on, or null for one on its title's own card.
+const cardPlaceOf = (media: MediaItem): CardPlace | null =>
+  media.card == null || media.item == null
+    ? null
+    : { libraryId: media.libraryId, itemId: media.item.id, card: media.card }
+
+// Whether a video sits on a split card with a poster: `items` already gave its item the card's own, or the title's.
+const showsCardPoster = (media: MediaItem): boolean =>
+  media.card != null && media.item?.posterVersion != null
 
 /**
  * Each entry's item as its own library shows it, in order: `lookup` runs
@@ -213,11 +224,31 @@ export class MediaRepository {
       lookup: (asked) => this.metadata.summaries(asked),
     })
     const albums = this.music.albumsOfMedia(rows.map((row) => row.id))
-    return rows.map((row, index) => ({
-      ...toItem(row),
-      item: summaries[index] ?? null,
-      album: albums.get(row.id) ?? null,
-    }))
+    return this.withCardCovers(
+      rows.map((row, index) => ({
+        ...toItem(row),
+        item: summaries[index] ?? null,
+        album: albums.get(row.id) ?? null,
+      })),
+    )
+  }
+
+  /**
+   * A split movie's card shows the cover of its own, where it has one: the
+   * one Edit images chose for it, else the poster beside its own files. Its
+   * item's `posterVersion` names that cover, so every client draws it with
+   * no change; a card with none keeps its title's. Every card's is read in
+   * one statement, and none at all when nothing listed is split.
+   */
+  private withCardCovers(items: readonly MediaItem[]): MediaItem[] {
+    const placed = items.map((media) => ({ media, place: cardPlaceOf(media) }))
+    const versions = this.images.cards.versions(placed.flatMap(({ place }) => place ?? []))
+    return placed.map(({ media, place }) => {
+      const version = place == null ? undefined : versions.get(cardKeyOf(place))
+      return media.item == null || version == null
+        ? media
+        : { ...media, item: { ...media.item, posterVersion: version } }
+    })
   }
 
   /**
@@ -625,6 +656,7 @@ export class MediaRepository {
   /**
    * Each video with the item whose poster its card shows, by
    * `MetadataRepository.posterItems`, as the video's own library shows it.
+   * A split movie's card with a cover of its own shows that one.
    */
   withPosters(videos: readonly MediaItem[]): PosterEntry[] {
     const posters = inEachLibrary({
@@ -634,7 +666,10 @@ export class MediaRepository {
       })),
       lookup: (asked) => this.metadata.posterItems(asked),
     })
-    return videos.map((media, index) => ({ media, poster: posters[index] ?? null }))
+    return videos.map((media, index) => ({
+      media,
+      poster: (showsCardPoster(media) ? media.item : posters[index]) ?? null,
+    }))
   }
 
   /**

@@ -1,4 +1,10 @@
-import { ARTIST_BACKGROUND_KINDS, type ArtistBackgroundKind } from '@raven/core'
+import {
+  ALBUM_COVER_KINDS,
+  ARTIST_BACKGROUND_KINDS,
+  type AlbumCoverKind,
+  type AlbumCoverOption,
+  type ArtistBackgroundKind,
+} from '@raven/core'
 import { KIT_COPY, factsLineOf } from '@/copy/kit'
 import { COLOR_SCHEMES, THEME_MODES, WREN_THEMES } from '@/themes'
 
@@ -311,12 +317,56 @@ export const DETAIL_COPY = {
   columns: { number: '#', title: 'Title', time: 'Time' },
 } as const
 
+// What each cover option is called, by where it comes from.
+const ALBUM_COVER_KIND_NAMES = {
+  [ALBUM_COVER_KINDS.folder]: 'Album folder',
+  [ALBUM_COVER_KINDS.embedded]: 'In the files',
+  [ALBUM_COVER_KINDS.release]: 'This release',
+  [ALBUM_COVER_KINDS.otherRelease]: 'Another release',
+} as const satisfies Record<AlbumCoverKind, string>
+
+type CoverSizeProps = Pick<AlbumCoverOption, 'width' | 'height'>
+
+type CoverOptionProps = { option: AlbumCoverOption; position: number }
+
+// Said on a cover the automatic choice passes over: a sticker, an obi or a watermark is on it.
+const COVER_PASSED_OVER = 'Not clean'
+
+// Said in place of a cover's size when it could not be read.
+const COVER_SIZE_UNKNOWN = 'Size unknown'
+
+// A cover's size on one line, or that it is not known.
+const coverSizeOf = ({ width, height }: CoverSizeProps): string =>
+  width === null || height === null ? COVER_SIZE_UNKNOWN : `${width} × ${height}`
+
 export const ALBUM_COPY = {
   opening: 'Opening the album',
   missing: 'This album is not on the server.',
   openArtist: (name: string) => `Go to ${name}`,
   // The toast once the album's tracks are queued: "OK Computer added to the queue".
   queued: (title: string) => `${title} added to the queue`,
+  // The owner's button beside Queue, which opens the covers to pick the album's from.
+  chooseCover: 'Choose cover',
+  coverTitle: 'Album cover',
+  coverNote: 'Pick the cover this album wears. One you pick stays through every scan and rematch.',
+  // The choice that goes back to the biggest cover with nothing on the artwork.
+  coverBest: 'Best automatic cover',
+  coverLoading: 'Finding covers',
+  coverFailed: "Couldn't load the covers. Try again.",
+  coverEmpty: 'No cover was found for this album.',
+  // Said on the cover in use.
+  coverWorn: 'In use',
+  coverPassedOver: COVER_PASSED_OVER,
+  // Where an option comes from, over its size.
+  coverKind: (kind: AlbumCoverKind) => ALBUM_COVER_KIND_NAMES[kind],
+  coverSize: coverSizeOf,
+  // What each option is called aloud: where it comes from, its size and its place in the grid.
+  coverOption: ({ option, position }: CoverOptionProps) =>
+    [
+      `${ALBUM_COVER_KIND_NAMES[option.kind]} ${position}`,
+      coverSizeOf(option),
+      ...(option.isClean ? [] : [COVER_PASSED_OVER]),
+    ].join(', '),
 } as const
 
 // What each background option is called, by where it comes from.

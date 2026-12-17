@@ -23,6 +23,9 @@ const RETRIES = 3
 // How many releases a search asks for.
 const SEARCH_LIMIT = 10
 
+// How many of a release group's releases one browse asks for, the most MusicBrainz gives at once.
+const BROWSE_LIMIT = 100
+
 export const MUSICBRAINZ_ERROR_KINDS = {
   notFound: 'not-found',
   unavailable: 'unavailable',
@@ -89,6 +92,8 @@ const MB_FIELDS = {
   labelInfo: 'label-info',
   label: 'label',
   media: 'media',
+  coverArtArchive: 'cover-art-archive',
+  front: 'front',
 } as const
 
 const MB_STATUSES = { official: 'Official' } as const
@@ -181,6 +186,21 @@ export const toRelease = (value: unknown): Release | null => {
     label: label ?? null,
     isOfficial: value[MB_FIELDS.status] === MB_STATUSES.official,
     score: numberOf(value[MB_FIELDS.score]) ?? 100,
+  }
+}
+
+// A release of a release group, as a browse lists it: its id, and whether the Cover Art Archive holds a front for it.
+export type GroupRelease = { mbid: string; hasFront: boolean; isOfficial: boolean }
+
+const toGroupRelease = (value: unknown): GroupRelease | null => {
+  const release = recordOf(value)
+  const mbid = stringOf(release[MB_FIELDS.id])
+  if (mbid === null) return null
+  const art = recordAt({ record: release, key: MB_FIELDS.coverArtArchive })
+  return {
+    mbid,
+    hasFront: !!art[MB_FIELDS.front],
+    isOfficial: release[MB_FIELDS.status] === MB_STATUSES.official,
   }
 }
 
@@ -307,6 +327,24 @@ export class MusicBrainzClient {
       const read = toRelease(release)
       return read === null ? [] : [read]
     })
+  }
+
+  /**
+   * The releases of a release group, every pressing and edition of one album, as far as one
+   * browse lists them, the official ones first. Each says whether the Cover Art Archive holds a
+   * front for it, so no release without one is asked of the archive.
+   */
+  async groupReleases(group: string): Promise<GroupRelease[]> {
+    const body = await this.get({
+      path: '/release',
+      params: { 'release-group': group, limit: String(BROWSE_LIMIT) },
+    })
+    return listAt({ record: recordOf(body), key: MB_FIELDS.releases })
+      .flatMap((release) => {
+        const read = toGroupRelease(release)
+        return read === null ? [] : [read]
+      })
+      .toSorted((a, b) => Number(b.isOfficial) - Number(a.isOfficial))
   }
 
   // One release by its id, with its artists, group and labels.

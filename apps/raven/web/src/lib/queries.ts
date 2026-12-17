@@ -59,6 +59,7 @@ export const {
   mixQuery,
   recentMusicQuery,
   albumQuery,
+  albumCoversQuery,
   artistQuery,
   playlistsQuery,
   ownPlaylistsQuery,

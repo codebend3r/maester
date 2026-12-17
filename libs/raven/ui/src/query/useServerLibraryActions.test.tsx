@@ -17,21 +17,35 @@ const spies = {
   updateRatings: spyOn(api, 'updateLibraryRatings'),
   rematch: spyOn(api, 'matchLibrary'),
   mergeAlbums: spyOn(api, 'mergeLibraryAlbums'),
+  rematchCovers: spyOn(api, 'rematchAlbumCovers'),
 }
 
 type SetUpProps = {
   shown?: Library
   onMarkersQueued?: () => void
   onAlbumsMerged?: (merged: number) => void
+  onCoversRematching?: (albums: number) => void
 }
 
 // The hook for `shown`, library 2 by default, with the libraries list cached.
-const setUp = ({ shown = library(), onMarkersQueued, onAlbumsMerged }: SetUpProps = {}) => {
+const setUp = ({
+  shown = library(),
+  onMarkersQueued,
+  onAlbumsMerged,
+  onCoversRematching,
+}: SetUpProps = {}) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(KEY_PREFIXES.libraries, [shown])
   const { result } = renderQueryHook({
     client,
-    hook: () => useServerLibraryActions({ api, library: shown, onMarkersQueued, onAlbumsMerged }),
+    hook: () =>
+      useServerLibraryActions({
+        api,
+        library: shown,
+        onMarkersQueued,
+        onAlbumsMerged,
+        onCoversRematching,
+      }),
   })
   const isStale = () => client.getQueryState(KEY_PREFIXES.libraries)?.isInvalidated ?? false
   return { result, client, isStale }
@@ -136,6 +150,17 @@ describe('useServerLibraryActions', () => {
     })
     await waitFor(() => expect(onAlbumsMerged).toHaveBeenCalledWith(3))
     expect(onMarkersQueued).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells the host how many albums a rematch of covers will look at, and needs no callback for it', async () => {
+    spies.rematchCovers.mockImplementation(async () => ({ albums: 12 }))
+    const onCoversRematching = mock((albums: number) => albums)
+    const { result } = setUp({ onCoversRematching })
+    act(() => result.current.rematchCovers.mutate())
+    await waitFor(() => expect(onCoversRematching).toHaveBeenCalledWith(12))
+    const quiet = setUp()
+    act(() => quiet.result.current.rematchCovers.mutate())
+    await waitFor(() => expect(quiet.result.current.rematchCovers.data).toEqual({ albums: 12 }))
   })
 
   it('needs no host callbacks', async () => {

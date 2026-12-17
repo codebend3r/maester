@@ -243,6 +243,13 @@ const PLAYABLE = {
   },
 } as const satisfies Record<typeof ITEM_TYPES.movie | typeof ITEM_TYPES.episode, PlayableConfig>
 
+// The cover a split movie's card shows of its own, which its file carries; nothing for the title's own card.
+const cardCoverOf = (primary: MediaItem): Pick<ItemDetails, 'posterVersion'> | null => {
+  const posterVersion = primary.item?.posterVersion ?? null
+  if (primary.card === null || posterVersion === null) return null
+  return { posterVersion }
+}
+
 type PlayableItemViewProps = {
   kind: keyof typeof PLAYABLE
   // The item with every file this browser may see, in any library.
@@ -271,8 +278,12 @@ export const PlayableItemView = ({
   everyCard,
   primary,
 }: PlayableItemViewProps) => {
-  // Each library holding the item can choose its own pictures.
-  const details = { ...picturesIn({ details: item, libraryId: primary.libraryId }), versions }
+  // Each library holding the item can choose its own pictures, and a split movie's card its own cover.
+  const details = {
+    ...picturesIn({ details: item, libraryId: primary.libraryId }),
+    ...cardCoverOf(primary),
+    versions,
+  }
   const config: PlayableConfig = PLAYABLE[kind]
   const titleId = useId()
   const navigate = useNavigate()
@@ -286,7 +297,7 @@ export const PlayableItemView = ({
   const showsLogo = (useQuery(displaySettingsQuery).data?.titles ?? null) !== TITLE_DISPLAYS.text
   const known = libraries.data ?? []
   const editors = useItemEditors({
-    images: { details: item, libraries: known, libraryId: primary.libraryId },
+    images: { details: item, libraries: known, libraryId: primary.libraryId, card: primary },
     metadata: { details, everyCard, itemKind: ITEM_TYPES.movie },
   })
   const back = config.back({ details, primary, libraries: known })

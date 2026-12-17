@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common'
 import {
   type AlbumMerge,
+  type CoverRematchStarted,
   type Library,
   MATCH_SOURCES,
   METADATA_SERVICE_STATES,
@@ -29,6 +30,7 @@ import { MarkerDetection } from '@/markers/markerDetection'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 import { ViewingAccount } from '@/media/viewingAccountParam'
 import { METADATA_QUEUE_KEYS, MetadataService } from '@/metadata/metadataService'
+import { CoverRematch } from '@/music/coverRematch'
 import { MusicMatchStore } from '@/music/musicMatchStore'
 import { SmartMatch } from '@/music/smartMatch'
 import { ROUTE_PARAMS } from '@/requestParts'
@@ -52,6 +54,7 @@ export class LibraryJobsController {
     @Inject(MusicMatchStore) private readonly matches: MusicMatchStore,
     @Inject(ServerEvents) private readonly events: ServerEvents,
     @Inject(SmartMatch) private readonly smartMatch: SmartMatch,
+    @Inject(CoverRematch) private readonly coverRematch: CoverRematch,
   ) {}
 
   // An admin's command on a library: `act` runs on it, and the answer is the library as the admin sees it.
@@ -177,6 +180,32 @@ export class LibraryJobsController {
     this.metadata.schedule({
       key: queueKeyOf({ kind: METADATA_QUEUE_KEYS.smartMatch, parts: [id] }),
       task: () => this.smartMatch.run({ libraryId: id, account }),
+    })
+    return { albums }
+  }
+
+  /**
+   * Rematch covers, in the background: every album of the library whose
+   * cover no owner chose is given the best cover there is for it, the
+   * biggest clean picture among its files and the Cover Art Archive's
+   * fronts of its releases. The caller's account is told how far it is
+   * and what it did as notifications. How many albums it looks at.
+   */
+  @AdminOnly()
+  @Post(':id/albums/rematch-covers')
+  @HttpCode(HTTP_STATUSES.ok)
+  rematchAlbumCovers(
+    @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
+    @ViewingAccount() account: AccountKey,
+  ): CoverRematchStarted {
+    if (!isMusicLibrary(library)) {
+      throw new BadRequestException('Only a library of music has covers to rematch.')
+    }
+    const { id } = library
+    const albums = this.coverRematch.pending(id)
+    this.metadata.schedule({
+      key: queueKeyOf({ kind: METADATA_QUEUE_KEYS.coverRematch, parts: [id] }),
+      task: () => this.coverRematch.run({ libraryId: id, account }),
     })
     return { albums }
   }

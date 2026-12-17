@@ -1,9 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import { type AlbumDetails, ApiError } from '@raven/core'
+import {
+  ALBUM_COVER_KINDS,
+  ALBUM_COVER_LARGE_WIDTH,
+  type AlbumDetails,
+  ApiError,
+} from '@raven/core'
 import { AUDIO_STATES, useAudioQueue, usePlayerPrefs } from '@raven/ui/headless'
 import { useToasts } from '@raven/ui'
 import { Route, Routes } from 'react-router-dom'
+import { ALBUM_COVER_DIALOG_COPY } from '@/components/AlbumCoverDialog/copy'
 import { api } from '@/lib/api'
 import { ravenPlayer } from '@/lib/ravenPlayer'
 import { AlbumPage } from '@/pages/AlbumPage/AlbumPage'
@@ -102,6 +108,43 @@ describe('AlbumPage', () => {
         albumId: 7,
         mbid: '11111111-1111-4111-8111-000000000002',
       }),
+    )
+  })
+
+  it('offers Choose cover to whoever may manage, and wears the pick', async () => {
+    spyOn(api, 'listAlbumCovers').mockResolvedValue({
+      options: [
+        {
+          key: 'front1',
+          kind: ALBUM_COVER_KINDS.release,
+          width: 3000,
+          height: 3000,
+          isClean: true,
+        },
+      ],
+      current: null,
+      best: 'front1',
+      isChosen: false,
+    })
+    const setCover = spyOn(api, 'setAlbumCover').mockResolvedValue(
+      albumDetails({ album: { ...albumDetails().album, coverVersion: 'picked' } }),
+    )
+    const { container } = renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'OK Computer' })
+    expect(container.querySelector('header img')?.getAttribute('srcset')).toContain(
+      `w=${ALBUM_COVER_LARGE_WIDTH}`,
+    )
+    fireEvent.click(screen.getByRole('button', { name: ALBUM_COVER_DIALOG_COPY.choose }))
+    const dialog = await screen.findByRole('dialog', { name: ALBUM_COVER_DIALOG_COPY.title })
+    expect(dialog).toBeTruthy()
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: new RegExp(`^${ALBUM_COVER_DIALOG_COPY.kinds[ALBUM_COVER_KINDS.release]}`),
+      }),
+    )
+    await waitFor(() => expect(setCover).toHaveBeenCalledWith({ albumId: 7, key: 'front1' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: ALBUM_COVER_DIALOG_COPY.title })).toBeNull(),
     )
   })
 

@@ -171,6 +171,7 @@ export const LIBRARY_ACTIONS_SHARED_COPY = {
   fullScan: 'Full scan',
   scanMarkers: 'Scan intros and credits',
   mergeAlbums: 'Merge duplicate albums',
+  rematchCovers: 'Rematch covers',
   updateRatings: 'Update ratings',
   matchAgain: 'Match again',
   cancel: (label: string) => `Cancel ${label.toLowerCase()}`,

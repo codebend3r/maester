@@ -152,9 +152,12 @@ export const ROUTE_QUERIES = {
         : { [DEVICE_DOWNLOAD_VARIANT_PARAM]: variant },
   }),
   itemImages: queryEncoder({
-    // The library whose cards' pictures are being chosen.
-    guard: object({ libraryId: isNumber }),
-    encode: ({ libraryId }) => ({ [ITEM_QUERY_PARAMS.library]: String(libraryId) }),
+    // The library whose cards' pictures are being chosen, and a file on the split card whose poster is.
+    guard: object({ libraryId: isNumber, file: optional(isNumber) }),
+    encode: ({ libraryId, file }): Record<string, string> => ({
+      [ITEM_QUERY_PARAMS.library]: String(libraryId),
+      ...(file == null ? {} : { [ITEM_QUERY_PARAMS.file]: String(file) }),
+    }),
   }),
   homeShelves: queryEncoder({
     guard: optional(isShelfOrderQuery),

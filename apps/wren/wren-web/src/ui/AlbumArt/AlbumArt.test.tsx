@@ -1,5 +1,6 @@
 import { describe, expect, it, mock } from 'bun:test'
 import { fireEvent } from '@testing-library/react'
+import { ALBUM_COVER_LARGE_WIDTH } from '@raven/core'
 import { useCovers } from '@/music/useCovers'
 import { COVER_VERSION, OK_COMPUTER } from '@/test/music'
 import { renderKitWithRoutes } from '@/test/render'
@@ -31,6 +32,27 @@ describe('AlbumArt', () => {
     fireEvent.error(container.querySelector('img')!)
 
     expect(container.querySelector('img')).toBeNull()
+  })
+
+  it('gives way to the standard cover once when the large one will not load, then to the note', () => {
+    const { coverOf, largeCoverOf } = useCovers()
+    const album = { albumId: COVERED.id, coverVersion: COVERED.coverVersion }
+    const standard = coverOf(album)
+    const large = largeCoverOf(album)
+    const { container } = renderKitWithRoutes(<AlbumArt cover={large} fallback={standard} />)
+    expect(container.querySelector('img')?.getAttribute('src') ?? '').toContain(
+      `w=${ALBUM_COVER_LARGE_WIDTH}`,
+    )
+
+    fireEvent.error(container.querySelector('img')!)
+    expect(container.querySelector('img')).toHaveAttribute('src', standard?.src ?? '')
+
+    fireEvent.error(container.querySelector('img')!)
+    expect(container.querySelector('img')).toBeNull()
+  })
+
+  it('has no large cover for an album without one', () => {
+    expect(useCovers().largeCoverOf({ albumId: OK_COMPUTER.id, coverVersion: null })).toBeNull()
   })
 
   it("opens its menu on a right click in the browser's menu's place, given one", () => {

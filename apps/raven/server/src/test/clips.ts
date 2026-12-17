@@ -401,6 +401,7 @@ type EncodeTrackProps = {
       | 'genre'
       | 'compilation'
       | 'MUSICBRAINZ_ALBUMID'
+      | 'MUSICBRAINZ_RELEASEGROUPID'
       | 'MUSICBRAINZ_TRACKID'
       | 'MUSICBRAINZ_ARTISTID'
       | 'REPLAYGAIN_TRACK_GAIN'

@@ -1,12 +1,16 @@
 import type { Transport } from '@/apiClient/transport'
 import {
+  ALBUM_COVER_LARGE_WIDTH,
+  ALBUM_COVER_WIDTHS,
   BACKDROP_OWN_WIDTH,
+  CDN_ALBUM_COVER_WIDTHS,
   CDN_BACKDROP_WIDTHS,
   CDN_POSTER_WIDTHS,
   type ChoosableImageKind,
   IMAGE_SOURCES,
   type ImageOption,
   ITEM_IMAGE_KINDS,
+  ITEM_QUERY_PARAMS,
   type ItemImageKind,
   LIBRARY_BACKDROP_TYPES,
   type LibraryBackdrop,
@@ -20,7 +24,7 @@ import {
   type PosterWidth,
   THUMBNAIL_STATES,
 } from '@/contract'
-import { fillPath, toQueryString } from '@/query'
+import { fillPath, pathWithQuery, toQueryString } from '@/query'
 import { ROUTES, pathFor } from '@/routes'
 import type { SagaPicture } from '@/sagas'
 
@@ -78,12 +82,11 @@ type ArtistPhotoUrlProps = {
 type AlbumCoverUrlProps = {
   albumId: number
   coverVersion: string | null
+  // Whether the cover is shown large, on an album's page or Now Playing, and so asked for at its large width.
+  isLarge?: boolean
 }
 
-type AlbumCoverSrcSetProps = {
-  albumId: number
-  coverVersion: string | null
-}
+type AlbumCoverSrcSetProps = AlbumCoverUrlProps
 
 type AlbumCoverPathProps = { albumId: number; coverVersion: string }
 
@@ -96,10 +99,14 @@ const albumCoverPath = ({ albumId, coverVersion }: AlbumCoverPathProps): string 
 
 type ArtistBackgroundUrlProps = { artistId: number; key: string }
 
+type AlbumCoverOptionUrlProps = { albumId: number; key: string }
+
 type ImageOptionUrlProps = {
   id: number
   kind: ChoosableImageKind
   option: ImageOption
+  // A file on the split card whose poster is being chosen, whose own local poster is the one offered.
+  file?: number
 }
 
 // An `img`'s `src` and `srcset`.
@@ -155,6 +162,10 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
     pictureAt({ path: itemPicturePath(picture) })
 
   const posterWidths = (): readonly number[] => (cdn() === null ? POSTER_WIDTHS : CDN_POSTER_WIDTHS)
+
+  // The widths a large album cover is listed at: what the server keeps, or finer through an image CDN.
+  const albumCoverWidths = (): readonly number[] =>
+    cdn() === null ? ALBUM_COVER_WIDTHS : CDN_ALBUM_COVER_WIDTHS
 
   return {
     // null until the server has generated one; versioned so it can be cached forever.
@@ -262,19 +273,45 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
         }),
       }),
 
-    // An album's cover at its own width; null while the album has none. Versioned, so cached for good.
-    albumCoverUrl: ({ albumId, coverVersion }: AlbumCoverUrlProps): string | null =>
-      coverVersion == null ? null : pictureAt({ path: albumCoverPath({ albumId, coverVersion }) }),
+    /**
+     * An album's cover at its own width, or at its large one for a page that shows it large; null
+     * while the album has none. Versioned, so cached for good.
+     */
+    albumCoverUrl: ({
+      albumId,
+      coverVersion,
+      isLarge = false,
+    }: AlbumCoverUrlProps): string | null => {
+      if (coverVersion == null) return null
+      const path = albumCoverPath({ albumId, coverVersion })
+      return isLarge ? pictureAt({ path, width: ALBUM_COVER_LARGE_WIDTH }) : pictureAt({ path })
+    },
 
-    // An album's cover at each width a poster comes in, for an `img`'s `srcset`; null while it has none.
-    albumCoverSrcSet: ({ albumId, coverVersion }: AlbumCoverSrcSetProps): string | null =>
-      coverVersion == null
-        ? null
-        : pictureSrcSet({
-            path: albumCoverPath({ albumId, coverVersion }),
-            widths: posterWidths(),
-            own: POSTER_OWN_WIDTH,
-          }),
+    /**
+     * An album's cover at each width a poster comes in, and up to its large width for a page that
+     * shows it large, for an `img`'s `srcset`; null while it has none.
+     */
+    albumCoverSrcSet: ({
+      albumId,
+      coverVersion,
+      isLarge = false,
+    }: AlbumCoverSrcSetProps): string | null => {
+      if (coverVersion == null) return null
+      return pictureSrcSet({
+        path: albumCoverPath({ albumId, coverVersion }),
+        widths: isLarge ? albumCoverWidths() : posterWidths(),
+        own: POSTER_OWN_WIDTH,
+      })
+    },
+
+    // One option for an album's cover, by its key.
+    albumCoverOptionUrl: ({ albumId, key }: AlbumCoverOptionUrlProps): string =>
+      pictureAt({
+        path: fillPath({
+          path: PICTURE_PATHS.albumCoverOption,
+          params: { [PICTURE_PARAMS.id]: albumId, [PICTURE_PARAMS.key]: key },
+        }),
+      }),
 
     // A Fix match result's poster, through the server's image cache.
     candidatePosterUrl: (poster: string | null): string | null =>
@@ -301,9 +338,15 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
       url(`${IMAGE_CACHE_PATH}/${ITEM_IMAGE_KINDS.backdrop}${backdrop}`),
 
     // A picture Edit images offers, through the server's cache (TMDB's) or scaled (a local one).
-    imageOptionUrl: ({ id, kind, option }: ImageOptionUrlProps): string =>
-      option.source === IMAGE_SOURCES.local
-        ? url(pathFor({ path: ROUTES.localItemImage.path, params: { id, kind } }))
-        : url(`${IMAGE_CACHE_PATH}/${kind}${option.ref}`),
+    imageOptionUrl: ({ id, kind, option, file }: ImageOptionUrlProps): string => {
+      if (option.source !== IMAGE_SOURCES.local)
+        return url(`${IMAGE_CACHE_PATH}/${kind}${option.ref}`)
+      return url(
+        pathWithQuery({
+          path: pathFor({ path: ROUTES.localItemImage.path, params: { id, kind } }),
+          query: file == null ? {} : { [ITEM_QUERY_PARAMS.file]: String(file) },
+        }),
+      )
+    },
   }
 }

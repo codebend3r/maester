@@ -7,6 +7,7 @@ import {
   nullable,
   object,
   oneOf,
+  optional,
   union,
   literal,
 } from '@/schema'
@@ -57,12 +58,38 @@ export const CDN_POSTER_WIDTHS = [120, 160, 200, 240, 280, 320, 380, 440, POSTER
 export const CDN_BACKDROP_WIDTHS = [480, 640, 800, 960, 1120, BACKDROP_OWN_WIDTH] as const
 
 /**
+ * The widest an album's cover comes in: an album's page and Now Playing show it larger than any
+ * card, and a cover from the Cover Art Archive's original or a folder's scan has the pixels for it.
+ * A cover narrower than this is served as it is, never enlarged.
+ */
+export const ALBUM_COVER_LARGE_WIDTH = 1000
+
+// The widths an album's cover comes in: a poster's, and the large one. A movie's poster keeps its own.
+export const isAlbumCoverWidth = oneOf([...POSTER_WIDTHS, ALBUM_COVER_LARGE_WIDTH])
+
+export type AlbumCoverWidth = Infer<typeof isAlbumCoverWidth>
+
+export const ALBUM_COVER_WIDTHS = isAlbumCoverWidth.values
+
+// The widths a large album cover is asked of an image CDN at, past a poster's, up to the large one.
+export const CDN_ALBUM_COVER_WIDTHS = [
+  ...CDN_POSTER_WIDTHS,
+  640,
+  800,
+  ALBUM_COVER_LARGE_WIDTH,
+] as const
+
+/**
  * The poster width a query's `w` asks for, written as `posterSrcSet` writes
  * it, or null for anything else: another number, or the same one spelled
  * another way.
  */
 export const posterWidthFrom = (param: unknown): PosterWidth | null =>
   POSTER_WIDTHS.find((width) => String(width) === param) ?? null
+
+// The album cover width a query's `w` asks for, read as `posterWidthFrom` reads a poster's; null for anything else.
+export const albumCoverWidthFrom = (param: unknown): AlbumCoverWidth | null =>
+  ALBUM_COVER_WIDTHS.find((width) => String(width) === param) ?? null
 
 // Where a picture comes from: a file beside the media, or TMDB.
 export const IMAGE_SOURCES = { local: 'local', tmdb: 'tmdb' } as const
@@ -105,14 +132,23 @@ export type ImageChoice = Infer<typeof isImageChoice>
 
 /**
  * `PUT /api/items/:id/images/:kind`: the picture one library's cards of a
- * title show. Every other library holding it keeps its own.
+ * title show. Every other library holding it keeps its own. `file`, the id
+ * of a file on a split movie's card, chooses that card's poster alone: the
+ * server reads the card off the file, and the title's other cards keep theirs.
  */
-export const isLibraryImageChoice = object({ libraryId: isNumber, choice: isImageChoice })
+export const isLibraryImageChoice = object({
+  libraryId: isNumber,
+  choice: isImageChoice,
+  file: optional(isNumber),
+})
 
 export type LibraryImageChoice = Infer<typeof isLibraryImageChoice>
 
-// The query Edit images is asked with: the library whose cards' pictures it chooses.
-export const ITEM_QUERY_PARAMS = { library: 'library' } as const
+/**
+ * The query Edit images is asked with: the library whose cards' pictures it
+ * chooses, and a file on the split card whose poster it chooses, if any.
+ */
+export const ITEM_QUERY_PARAMS = { library: 'library', file: 'file' } as const
 
 // Where the server serves TMDB's pictures from its own cache: `${IMAGE_CACHE_PATH}/poster/<tmdb path>`.
 export const IMAGE_CACHE_PATH = '/api/images'
@@ -134,4 +170,6 @@ export const PICTURE_PATHS = {
   // One option for an artist's background, by its key.
   artistBackground: '/api/pictures/artists/:id/backgrounds/:key',
   album: '/api/pictures/albums/:id/:version',
+  // One option for an album's cover, by its key.
+  albumCoverOption: '/api/pictures/albums/:id/covers/:key',
 } as const

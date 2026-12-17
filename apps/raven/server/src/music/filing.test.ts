@@ -1,7 +1,15 @@
 import { ALBUM_TYPES } from '@raven/core'
 import { describe, expect, it } from 'vitest'
 import type { AudioTags } from '@/music/audioReader'
-import { FALLBACK_ARTISTS, albumTypeOf, discOfPath, filingOf, nameKeyOf } from '@/music/filing'
+import {
+  FALLBACK_ARTISTS,
+  albumTypeOf,
+  discOfPath,
+  filingOf,
+  nameKeyOf,
+  takesCover,
+} from '@/music/filing'
+import { COVER_PICKS, COVER_SOURCES } from '@/music/musicCoverStore'
 
 const NO_TAGS: AudioTags = {
   title: null,
@@ -26,6 +34,40 @@ const NO_TAGS: AudioTags = {
   replayGain: { trackGain: null, trackPeak: null, albumGain: null, albumPeak: null },
   hasCover: false,
 }
+
+describe('takesCover', () => {
+  const embedded = { source: COVER_SOURCES.embedded, ref: '7' }
+  const folder = { source: COVER_SOURCES.file, ref: '/music/Blur/cover.jpg' }
+
+  it('takes a cover for an album with none, the same picture again, and a folder picture over an embedded one', () => {
+    const auto = { pick: COVER_PICKS.auto }
+    expect(takesCover({ current: { source: null, ref: null, ...auto }, found: embedded })).toBe(
+      true,
+    )
+    expect(takesCover({ current: { ...embedded, ...auto }, found: embedded })).toBe(true)
+    expect(takesCover({ current: { ...embedded, ...auto }, found: folder })).toBe(true)
+    expect(takesCover({ current: { ...folder, ...auto }, found: embedded })).toBe(false)
+  })
+
+  it('holds a cover a rematch or an owner picked: only its own stamp is read again', () => {
+    const picks = [COVER_PICKS.best, COVER_PICKS.chosen, 'a pick a newer release wrote']
+    expect(
+      picks.map((pick) => takesCover({ current: { ...embedded, pick }, found: folder })),
+    ).toEqual([false, false, false])
+    expect(
+      picks.map((pick) => takesCover({ current: { ...embedded, pick }, found: embedded })),
+    ).toEqual([true, true, true])
+    const archive = { source: COVER_SOURCES.coverArtArchive, ref: 'release/7.jpg' }
+    expect(takesCover({ current: { ...archive, pick: COVER_PICKS.best }, found: folder })).toBe(
+      false,
+    )
+    expect(takesCover({ current: { ...archive, pick: COVER_PICKS.best }, found: null })).toBe(false)
+    // A held cover whose file went has no source left, so the next file's cover is taken.
+    expect(
+      takesCover({ current: { source: null, ref: null, pick: COVER_PICKS.auto }, found: folder }),
+    ).toBe(true)
+  })
+})
 
 describe('nameKeyOf', () => {
   it('finds a name again whatever its case, accents and spacing', () => {

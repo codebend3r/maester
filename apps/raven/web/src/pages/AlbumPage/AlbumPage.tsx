@@ -14,6 +14,8 @@ import { Link } from 'react-router-dom'
 import { AddToPlaylistDialog } from '@/components/AddToPlaylistDialog/AddToPlaylistDialog'
 import { AdminOnly } from '@/components/AdminOnly/AdminOnly'
 import { AlbumCover } from '@/components/AlbumCover/AlbumCover'
+import { AlbumCoverDialog } from '@/components/AlbumCoverDialog/AlbumCoverDialog'
+import { ALBUM_COVER_DIALOG_COPY } from '@/components/AlbumCoverDialog/copy'
 import { AlbumMatchDialog } from '@/components/AlbumMatchDialog/AlbumMatchDialog'
 import { BackButton } from '@/components/BackButton/BackButton'
 import { useAlbumMenu } from '@/components/MusicMenu/useMusicMenu'
@@ -62,7 +64,7 @@ type AlbumViewProps = { details: AlbumDetails }
 /**
  * The page once its album is known: cover, title, artists and facts, then the
  * actions by what they do (play it now, queue it, keep it, and a manager's
- * Fix match at the end), then the tracks by disc.
+ * Fix match and Choose cover at the end), then the tracks by disc.
  */
 const AlbumView = ({ details }: AlbumViewProps) => {
   const titleId = useId()
@@ -74,6 +76,7 @@ const AlbumView = ({ details }: AlbumViewProps) => {
   const playNext = useAudioQueue((store) => store.playNext)
   const addToQueue = useAudioQueue((store) => store.addToQueue)
   const [isFixing, setFixing] = useState(false)
+  const [isChoosingCover, setChoosingCover] = useState(false)
   const [isAdding, setAdding] = useState(false)
   const favourite = useAlbumFavourite({ albumId: album.id })
   const { coverProps, coverClass, menu } = useAlbumMenu({ album, isOnAlbum: true })
@@ -102,7 +105,7 @@ const AlbumView = ({ details }: AlbumViewProps) => {
         {/* A finger's long press alone: the facts and links it opens are beside the cover too. */}
         {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions */}
         <div className={classNames([styles.cover, coverClass])} {...coverProps}>
-          <AlbumCover album={album} sizes={POSTER_SIZES.album} />
+          <AlbumCover album={album} sizes={POSTER_SIZES.album} isLarge />
         </div>
         {menu}
         <div className={styles.heading}>
@@ -168,6 +171,13 @@ const AlbumView = ({ details }: AlbumViewProps) => {
                 <Button tone={BUTTON_TONES.ghost} icon="wand" onClick={() => setFixing(true)}>
                   {album.match === MATCH_STATES.unmatched ? ALBUM_COPY.match : COMMON_COPY.fixMatch}
                 </Button>
+                <Button
+                  tone={BUTTON_TONES.ghost}
+                  icon="image"
+                  onClick={() => setChoosingCover(true)}
+                >
+                  {ALBUM_COVER_DIALOG_COPY.choose}
+                </Button>
               </div>
             </AdminOnly>
           </div>
@@ -188,6 +198,10 @@ const AlbumView = ({ details }: AlbumViewProps) => {
       ))}
 
       {isAdding && <AddToPlaylistDialog tracks={tracks} onClose={() => setAdding(false)} />}
+
+      {isChoosingCover && (
+        <AlbumCoverDialog album={album} onClose={() => setChoosingCover(false)} />
+      )}
 
       {isFixing && (
         <AlbumMatchDialog

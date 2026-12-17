@@ -1,9 +1,10 @@
-import { MEDIA_SORTS, SPLIT_HOWS } from '@raven/core'
+import { ITEM_IMAGE_KINDS, MEDIA_SORTS, SPLIT_HOWS } from '@raven/core'
 import { ConflictException, NotFoundException } from '@nestjs/common'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LibrariesRepository } from '@/libraries/librariesRepository'
 import { MediaIndex } from '@/media/mediaIndex'
 import { MovieSplits } from '@/media/movieSplits'
+import { STORED_IMAGE_SOURCES } from '@/metadata/itemImagesRepository'
 import { BLANK_ITEM, type FetchedItem } from '@/metadata/tmdbShapes'
 import { testDatabase } from '@/test/database'
 import { TEST_ACCOUNTS, repositories } from '@/test/repositories'
@@ -138,12 +139,12 @@ describe('splitting a movie library’s duplicates', () => {
       files: ['300 (2007) 2160p HEVC.mkv', '300 (2007) WEBDL-2160p.mkv'],
     })
 
-    const after = splits().split({
+    splits().split({
       libraryId: state.libraryId,
       mediaId: id('300 (2007) WEBDL-2160p.mkv'),
       how: 'apart',
-      account: TEST_ACCOUNTS.a,
     })
+    const after = splits().list({ libraryId: state.libraryId, account: TEST_ACCOUNTS.a })
 
     expect(cards()).toEqual([
       ['300 (2007) 2160p HEVC.mkv', 1, '2160p HEVC'],
@@ -166,12 +167,12 @@ describe('splitting a movie library’s duplicates', () => {
       ],
     })
 
-    const after = splits().split({
+    splits().split({
       libraryId: state.libraryId,
       mediaId: id('Alexander (2004) Remux-2160p.mkv'),
       how: 'smart',
-      account: TEST_ACCOUNTS.a,
     })
+    const after = splits().list({ libraryId: state.libraryId, account: TEST_ACCOUNTS.a })
 
     expect(cards()).toEqual([
       ['Alexander (2004) Remux-2160p.mkv', 2, null],
@@ -196,7 +197,6 @@ describe('splitting a movie library’s duplicates', () => {
       libraryId: state.libraryId,
       mediaId: id('Avatar Extended (2009) 2160p HEVC.mkv'),
       how: 'smart',
-      account: TEST_ACCOUNTS.a,
     })
 
     expect(cards().map(([, , variant]) => variant)).toEqual(['Extended', 'Theatrical Cut'])
@@ -216,7 +216,6 @@ describe('splitting a movie library’s duplicates', () => {
         libraryId: state.libraryId,
         mediaId: id('Watchmen The Ultimate Cut (2009) 2160p HEVC.mkv'),
         how: 'smart',
-        account: TEST_ACCOUNTS.a,
       }),
     ).toThrow(ConflictException)
     expect(cards()).toEqual([['Watchmen The Ultimate Cut (2009) 2160p HEVC.mkv', 2, null]])
@@ -239,7 +238,6 @@ describe('splitting a movie library’s duplicates', () => {
         libraryId: state.libraryId,
         mediaId: id("Watchmen Director's Cut (2009).mkv"),
         how: 'smart',
-        account: TEST_ACCOUNTS.a,
       }),
     ).toThrow(ConflictException)
   })
@@ -258,7 +256,6 @@ describe('splitting a movie library’s duplicates', () => {
       libraryId: state.libraryId,
       mediaId: id('Watchmen (2009).mkv'),
       how: 'smart',
-      account: TEST_ACCOUNTS.a,
     })
 
     expect(cards()).toEqual([
@@ -275,7 +272,6 @@ describe('splitting a movie library’s duplicates', () => {
         libraryId: state.libraryId,
         mediaId: id('Collateral (2004).mkv'),
         how: 'apart',
-        account: TEST_ACCOUNTS.a,
       }),
     ).toThrow(ConflictException)
     expect(() =>
@@ -283,7 +279,6 @@ describe('splitting a movie library’s duplicates', () => {
         libraryId: state.libraryId,
         mediaId: 999,
         how: SPLIT_HOWS.apart,
-        account: TEST_ACCOUNTS.a,
       }),
     ).toThrow(NotFoundException)
   })
@@ -297,16 +292,14 @@ describe('splitting a movie library’s duplicates', () => {
       libraryId: state.libraryId,
       mediaId: id('300 (2007) 2160p HEVC.mkv'),
       how: 'apart',
-      account: TEST_ACCOUNTS.a,
     })
 
-    const after = splits().join({ libraryId: state.libraryId, itemId, account: TEST_ACCOUNTS.a })
+    splits().join({ libraryId: state.libraryId, itemId })
+    const after = splits().list({ libraryId: state.libraryId, account: TEST_ACCOUNTS.a })
 
     expect(cards()).toEqual([['300 (2007) 2160p HEVC.mkv', 2, null]])
     expect(after[0]?.cards.map((card) => card.files.length)).toEqual([2])
-    expect(() =>
-      splits().join({ libraryId: state.libraryId, itemId, account: TEST_ACCOUNTS.a }),
-    ).toThrow(NotFoundException)
+    expect(() => splits().join({ libraryId: state.libraryId, itemId })).toThrow(NotFoundException)
   })
 
   it('leaves a file’s split behind when it is matched to another movie, and keeps it for the same one', () => {
@@ -318,7 +311,6 @@ describe('splitting a movie library’s duplicates', () => {
       libraryId: state.libraryId,
       mediaId: id('Alexander (2004) Remux-2160p.mkv'),
       how: 'apart',
-      account: TEST_ACCOUNTS.a,
     })
     const { metadata } = repositories(database.get())
     const collateral = metadata.save({ item: movie({ tmdbId: 'Collateral', title: 'Collateral' }) })
@@ -335,5 +327,120 @@ describe('splitting a movie library’s duplicates', () => {
       `file:${id('Alexander (2004) Remux-2160p.mkv')}`,
     )
     expect(splitOf('Alexander (2004) WEBDL-1080p.mkv')).toBeNull()
+  })
+
+  it('gives each card of a split movie its own cover, in the listing and beside its card', () => {
+    const itemId = addMovie({
+      title: 'Doctor Sleep',
+      files: ['Doctor Sleep (2019) 2160p.mkv', 'Doctor Sleep Directors Cut (2019) 1080p.mkv'],
+    })
+    const { images } = repositories(database.get())
+    images.replaceSource({
+      itemId,
+      source: STORED_IMAGE_SOURCES.tmdb,
+      images: { poster: '/sleep.jpg' },
+    })
+    splits().split({
+      libraryId: state.libraryId,
+      mediaId: id('Doctor Sleep (2019) 2160p.mkv'),
+      how: SPLIT_HOWS.apart,
+    })
+    const cut = {
+      libraryId: state.libraryId,
+      itemId,
+      card: `file:${id('Doctor Sleep Directors Cut (2019) 1080p.mkv')}`,
+    }
+    const posters = () =>
+      new Map(
+        media()
+          .list({ libraryId: state.libraryId, sort: MEDIA_SORTS.title, account: TEST_ACCOUNTS.a })
+          .map((item) => [item.fileName, item.item?.posterVersion ?? null]),
+      )
+    const titles = posters().get('Doctor Sleep (2019) 2160p.mkv')
+    expect(titles).toEqual(expect.any(String))
+    expect(posters().get('Doctor Sleep Directors Cut (2019) 1080p.mkv')).toBe(titles)
+
+    images.cards.choose({ ...cut, ref: '/directors.jpg' })
+
+    const chosen = posters().get('Doctor Sleep Directors Cut (2019) 1080p.mkv')
+    expect(chosen).not.toBe(titles)
+    expect(posters().get('Doctor Sleep (2019) 2160p.mkv')).toBe(titles)
+    // The duplicates screen draws each card's own poster.
+    const listed = splits().list({ libraryId: state.libraryId, account: TEST_ACCOUNTS.a })
+    expect(listed[0]?.cards.map((card) => card.entry.poster?.posterVersion)).toEqual([
+      titles,
+      chosen,
+    ])
+    // Each address finds its own picture, and a new choice is a new address.
+    const candidates = images.candidates({ itemId, kind: ITEM_IMAGE_KINDS.poster })
+    expect(candidates.find((candidate) => candidate.version === chosen)?.image).toEqual({
+      source: STORED_IMAGE_SOURCES.chosen,
+      ref: '/directors.jpg',
+    })
+    expect(candidates.find((candidate) => candidate.version === titles)?.image).toEqual({
+      source: STORED_IMAGE_SOURCES.tmdb,
+      ref: '/sleep.jpg',
+    })
+    images.cards.choose({ ...cut, ref: '/other.jpg' })
+    expect(posters().get('Doctor Sleep Directors Cut (2019) 1080p.mkv')).not.toBe(chosen)
+  })
+
+  it('reads every listed card’s cover in one statement, and none for a library with nothing split', () => {
+    addMovie({ title: 'Alexander', files: ['Alexander (2004).mkv', 'Alexander (2004) 4K.mkv'] })
+    addMovie({ title: 'Collateral', files: ['Collateral (2004).mkv', 'Collateral (2004) 4K.mkv'] })
+    const stores = repositories(database.get())
+    const read = vi.spyOn(stores.images.cards, 'images')
+    const prepared = vi.spyOn(database.get().db, 'prepare')
+    const coverReads = () =>
+      prepared.mock.calls.filter(([sql]) => sql.includes('FROM card_images')).length
+    const list = () =>
+      stores.media.list({
+        libraryId: state.libraryId,
+        sort: MEDIA_SORTS.title,
+        account: TEST_ACCOUNTS.a,
+      })
+
+    list()
+    expect(coverReads()).toBe(0)
+
+    ;['Alexander (2004).mkv', 'Collateral (2004).mkv'].forEach((name) =>
+      splits().split({
+        libraryId: state.libraryId,
+        mediaId: id(name),
+        how: SPLIT_HOWS.apart,
+      }),
+    )
+    prepared.mockClear()
+    read.mockClear()
+    expect(list()).toHaveLength(4)
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(coverReads()).toBe(1)
+  })
+
+  it('takes a split movie’s covers away when its files are put back together', () => {
+    const itemId = addMovie({
+      title: '300',
+      files: ['300 (2007) 2160p HEVC.mkv', '300 (2007) WEBDL-2160p.mkv'],
+    })
+    splits().split({
+      libraryId: state.libraryId,
+      mediaId: id('300 (2007) 2160p HEVC.mkv'),
+      how: SPLIT_HOWS.apart,
+    })
+    const { images } = repositories(database.get())
+    const card = {
+      libraryId: state.libraryId,
+      itemId,
+      card: `file:${id('300 (2007) WEBDL-2160p.mkv')}`,
+    }
+    images.cards.choose({ ...card, ref: '/webdl.jpg' })
+    expect(images.cards.placeOf({ itemId, mediaId: id('300 (2007) WEBDL-2160p.mkv') })).toEqual(
+      card,
+    )
+
+    splits().join({ libraryId: state.libraryId, itemId })
+
+    expect(images.cards.all(itemId)).toEqual([])
+    expect(images.cards.placeOf({ itemId, mediaId: id('300 (2007) WEBDL-2160p.mkv') })).toBeNull()
   })
 })

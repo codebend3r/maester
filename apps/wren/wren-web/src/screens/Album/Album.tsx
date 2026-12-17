@@ -5,13 +5,16 @@ import {
   albumDiscsOf,
   artistNames,
 } from '@raven/core'
-import { useServerAlbumFavourite } from '@raven/ui/headless'
-import { ALBUM_COPY, PLAYER_COPY, SONG_LEADS, albumMetaOf } from '@raven/wren'
+import { useIsOwner, useServerAlbumFavourite } from '@raven/ui/headless'
+import { ALBUM_COPY, PLAYER_COPY, SONG_LEADS, WREN_ICONS, albumMetaOf } from '@raven/wren'
+import { useState } from 'react'
+import { DetailAction } from '@/components/DetailAction/DetailAction'
 import { FavouriteAction } from '@/components/FavouriteAction/FavouriteAction'
 import { TracksMenu } from '@/components/TrackMenu/TrackMenu'
 import { api } from '@/lib/api'
 import { queries } from '@/lib/queries'
 import { useCovers } from '@/music/useCovers'
+import { AlbumCoverModal } from '@/screens/Album/AlbumCoverModal'
 import { ArtistLinks } from '@/screens/Album/ArtistLinks'
 import { CollectionHead } from '@/screens/detail/CollectionHead'
 import { DetailRoute } from '@/screens/detail/DetailRoute'
@@ -19,6 +22,7 @@ import { DetailSplit } from '@/screens/detail/DetailSplit'
 import { DetailTrackRow } from '@/screens/detail/DetailTrackRow'
 import { DetailTracks } from '@/screens/detail/DetailTracks'
 import { QueueAction } from '@/screens/detail/QueueAction'
+import { useAuthSession } from '@/stores/authSession'
 import { useTracklist } from '@raven/wren-data'
 import styles from '@/screens/Album/Album.module.scss'
 import { toastFailure } from '@raven/wren-data'
@@ -26,8 +30,11 @@ import { toastFailure } from '@raven/wren-data'
 type AlbumPageProps = { details: AlbumDetails }
 
 function AlbumPage({ details }: AlbumPageProps) {
-  const { coverOf } = useCovers()
+  const { coverOf, largeCoverOf } = useCovers()
   const { album, tracks, discCount, isFavourite } = details
+  const [isCoverOpen, setIsCoverOpen] = useState(false)
+  const userId = useAuthSession((state) => state.session?.userId ?? null)
+  const isOwner = useIsOwner({ queries, userId })
   const favourite = useServerAlbumFavourite({ api, albumId: album.id })
   const { playingId, play, shuffle, playFrom, queue, isMenuOpen, openMenu, closeMenu } =
     useTracklist({
@@ -63,10 +70,18 @@ function AlbumPage({ details }: AlbumPageProps) {
                   onToggle={toggleFavourite}
                 />
                 <QueueAction onPress={queue} />
+                {isOwner && (
+                  <DetailAction
+                    icon={WREN_ICONS.image}
+                    label={ALBUM_COPY.chooseCover}
+                    onPress={() => setIsCoverOpen(true)}
+                  />
+                )}
               </>
             }
             byline={<ArtistLinks artists={album.artists} />}
-            cover={cover}
+            cover={largeCoverOf({ albumId: album.id, coverVersion: album.coverVersion })}
+            coverFallback={cover}
             meta={albumMetaOf({ details })}
             onMore={openMenu}
             onPlay={play}
@@ -82,6 +97,14 @@ function AlbumPage({ details }: AlbumPageProps) {
           </section>
         ))}
       </DetailSplit>
+      {isOwner && (
+        <AlbumCoverModal
+          albumId={album.id}
+          albumTitle={album.title}
+          isOpen={isCoverOpen}
+          onClose={() => setIsCoverOpen(false)}
+        />
+      )}
       {isMenuOpen && (
         <TracksMenu
           canAddToPlaylist
@@ -96,8 +119,8 @@ function AlbumPage({ details }: AlbumPageProps) {
 }
 
 /**
- * `/album/:id`: the cover, the artists and the facts, Play and Shuffle, Like and Queue, and the
- * tracks by disc; from `48rem` the head and the tracklist side by side.
+ * `/album/:id`: the cover, the artists and the facts, Play and Shuffle, Like and Queue, the
+ * owner's Choose cover, and the tracks by disc; from `48rem` the head and the tracklist side by side.
  */
 export function Album() {
   return (

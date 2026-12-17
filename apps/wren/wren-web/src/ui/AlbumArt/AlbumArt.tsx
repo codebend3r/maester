@@ -9,6 +9,8 @@ import styles from '@/ui/AlbumArt/AlbumArt.module.scss'
 type AlbumArtProps = {
   // The server's cover, or null for an album that has none.
   cover: Cover | null
+  // The cover drawn in its place should it not load: the standard one behind a large one.
+  fallback?: Cover | null
   // A fixed size of the kit; left out, the art fills the width it is given.
   size?: Size
   radius?: Radius
@@ -26,7 +28,14 @@ const holdNothing = (): void => {}
  * a quiet square with a note, so a cover still on its way never leaves a hole. Given `onHold`,
  * the cover and its placeholder alike open their menu when held.
  */
-export function AlbumArt({ cover, size, radius, isRaised = false, onHold }: AlbumArtProps) {
+export function AlbumArt({
+  cover,
+  fallback,
+  size,
+  radius,
+  isRaised = false,
+  onHold,
+}: AlbumArtProps) {
   const style: TokenStyle = { '--art-size': size, '--art-radius': radius }
   const hold = useLongPress({ onLongPress: onHold ?? holdNothing })
   const holdProps = onHold === undefined ? {} : hold
@@ -41,7 +50,7 @@ export function AlbumArt({ cover, size, radius, isRaised = false, onHold }: Albu
       style={style}
     >
       <WrenIcon name={WREN_ICONS.song} />
-      <Picture picture={cover} />
+      <Picture fallback={fallback} picture={cover} />
     </span>
   )
 }

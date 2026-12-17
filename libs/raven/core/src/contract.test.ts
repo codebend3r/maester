@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import {
+  IMAGE_SOURCES,
   isListingIndex,
   isMediaPage,
   isShowListingIndex,
@@ -742,6 +743,15 @@ describe('the request bodies', () => {
     expect(isLibraryImageChoice({ libraryId: 2, choice: { source: 'local' } })).toBe(true)
     expect(isLibraryImageChoice({ source: 'local' })).toBe(false)
     expect(isLibraryImageChoice({ libraryId: '2', choice: { source: 'local' } })).toBe(false)
+  })
+
+  it('takes a choice for one split card, named by a file on it', () => {
+    expect(
+      isLibraryImageChoice({ libraryId: 2, file: 31, choice: { source: IMAGE_SOURCES.local } }),
+    ).toBe(true)
+    expect(
+      isLibraryImageChoice({ libraryId: 2, file: '31', choice: { source: IMAGE_SOURCES.local } }),
+    ).toBe(false)
   })
 })
 

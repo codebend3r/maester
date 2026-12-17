@@ -25,7 +25,8 @@ import { libraryHistoryPath } from '@/lib/appPaths'
  * Quick scan, Full scan, Update ratings and Match again for a library, each
  * of the first three with the Cancel that stops it. The caller holds them, as
  * their errors show on its page below the tabs and in its row below the
- * scan's status. A queued markers scan and a merge each say so in a toast.
+ * scan's status. A queued markers scan, a merge and a rematch of covers
+ * each say so in a toast.
  */
 export const useLibraryActions = (library: Library) => {
   const showToast = useToasts((state) => state.show)
@@ -34,6 +35,7 @@ export const useLibraryActions = (library: Library) => {
     library,
     onMarkersQueued: () => showToast(LIBRARY_ACTIONS_COPY.markersQueued),
     onAlbumsMerged: (merged) => showToast(LIBRARY_ACTIONS_COPY.albumsMerged(merged)),
+    onCoversRematching: (albums) => showToast(LIBRARY_ACTIONS_COPY.coversRematching(albums)),
   })
   useRatingsRefreshDone(library)
   return actions
@@ -60,6 +62,7 @@ export const LibraryActionErrors = ({
     cancelRatings,
     rematch,
     mergeAlbums,
+    rematchCovers,
   },
   tone,
   className,
@@ -74,6 +77,7 @@ export const LibraryActionErrors = ({
     { verb: LIBRARY_ACTIONS_COPY.verbs.rematch, failure: rematch.error },
     { verb: LIBRARY_ACTIONS_COPY.verbs.scanMarkers, failure: scanMarkers.error },
     { verb: LIBRARY_ACTIONS_COPY.verbs.mergeAlbums, failure: mergeAlbums.error },
+    { verb: LIBRARY_ACTIONS_COPY.verbs.rematchCovers, failure: rematchCovers.error },
   ].map(
     ({ verb, failure }) =>
       failure && (
@@ -95,6 +99,25 @@ const ACTION_LOOKS = {
   [LIBRARY_ACTION_LAYOUTS.rows]: { run: styles.row, tone: BUTTON_TONES.quiet },
   [LIBRARY_ACTION_LAYOUTS.list]: { run: styles.list, tone: BUTTON_TONES.ghost },
 } as const satisfies Record<LibraryActionLayout, ActionLook>
+
+type OneOffActionProps = {
+  tone: ButtonTone
+  label: string
+  icon: IconName
+  whose: ReactNode
+  title: string
+  isPending: boolean
+  onRun: () => void
+}
+
+// One of a music library's one-off actions: a button that runs it, a spinner beside its name until the server answers.
+const OneOffAction = ({ tone, label, icon, whose, title, isPending, onRun }: OneOffActionProps) => (
+  <Button tone={tone} icon={icon} disabled={isPending} title={title} onClick={onRun}>
+    {isPending && <Spinner />}
+    {label}
+    {whose}
+  </Button>
+)
 
 type LongActionProps = {
   tone: ButtonTone
@@ -187,6 +210,7 @@ export const LibraryActions = ({
     rematch,
     scanMarkers,
     mergeAlbums,
+    rematchCovers,
     isQuickScanning,
     isFullScanning,
     isUpdatingRatings,
@@ -198,7 +222,8 @@ export const LibraryActions = ({
   // Files only leave pending while TMDB answers, so Match again waits on it.
   const canMatch = useCanMatch({ isEnabled: matchType != null })
   const whose = <span className="visually-hidden"> {library.name}</span>
-  const canMergeAlbums = library.settings.kind === LIBRARY_KINDS.music
+  // Merging albums and rematching covers are a music library's alone.
+  const isMusic = library.settings.kind === LIBRARY_KINDS.music
   const look = ACTION_LOOKS[layout]
 
   return (
@@ -284,18 +309,27 @@ export const LibraryActions = ({
               {whose}
             </Button>
           )}
-          {canMergeAlbums && (
-            <Button
-              tone={look.tone}
-              icon="shuffle"
-              disabled={mergeAlbums.isPending}
-              title={LIBRARY_ACTIONS_COPY.mergeAlbumsTitle}
-              onClick={() => mergeAlbums.mutate()}
-            >
-              {mergeAlbums.isPending && <Spinner />}
-              {LIBRARY_ACTIONS_COPY.mergeAlbums}
-              {whose}
-            </Button>
+          {isMusic && (
+            <>
+              <OneOffAction
+                tone={look.tone}
+                label={LIBRARY_ACTIONS_COPY.mergeAlbums}
+                icon="shuffle"
+                whose={whose}
+                title={LIBRARY_ACTIONS_COPY.mergeAlbumsTitle}
+                isPending={mergeAlbums.isPending}
+                onRun={() => mergeAlbums.mutate()}
+              />
+              <OneOffAction
+                tone={look.tone}
+                label={LIBRARY_ACTIONS_COPY.rematchCovers}
+                icon="image"
+                whose={whose}
+                title={LIBRARY_ACTIONS_COPY.rematchCoversTitle}
+                isPending={rematchCovers.isPending}
+                onRun={() => rematchCovers.mutate()}
+              />
+            </>
           )}
           <LongAction
             tone={look.tone}

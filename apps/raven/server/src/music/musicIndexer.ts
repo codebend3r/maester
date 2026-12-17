@@ -1,4 +1,3 @@
-import { stat } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { Inject, Injectable } from '@nestjs/common'
 import { THUMBNAIL_STATES } from '@raven/core'
@@ -6,6 +5,7 @@ import { DatabaseService } from '@/db/database'
 import { MediaIndex } from '@/media/mediaIndex'
 import { AlbumCovers } from '@/music/albumCovers'
 import { AudioReader } from '@/music/audioReader'
+import { fileStampOf } from '@/music/fileStamp'
 import { albumFolderOf } from '@/music/filing'
 import { MusicRepository } from '@/music/musicRepository'
 
@@ -53,8 +53,7 @@ export class MusicIndexer {
       this.reader.read(path),
       this.coverBeside(path),
     ])
-    const info = await stat(folderCover ?? path).catch(() => null)
-    const coverStamp = info === null ? '' : `${info.mtimeMs}:${info.size}`
+    const coverStamp = await fileStampOf(folderCover ?? path)
     this.database.db.transaction(() => {
       this.mediaIndex.saveProbe({ id, probe, tracks, chapters })
       this.music.record({ mediaId: id, libraryId, path, tags, format, folderCover, coverStamp })

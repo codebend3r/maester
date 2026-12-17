@@ -102,7 +102,12 @@ export const ravenQueriesFor = (api: ApiClient) => {
     limit: number
   }
   type RavenQueriesForNextInSessionQueryProps = { id: number; session: ViewingSession }
-  type RavenQueriesForItemImagesQueryProps = { id: number; libraryId: number }
+  type RavenQueriesForItemImagesQueryProps = {
+    id: number
+    libraryId: number
+    // A file on the split card whose poster is being chosen; left out for the title's own pictures.
+    file?: number
+  }
   type RavenQueriesForAlbumsQueryProps = {
     libraryId: number
     search: string
@@ -469,10 +474,10 @@ export const ravenQueriesFor = (api: ApiClient) => {
         queryFn: id == null ? skipToken : () => api.getItem(id),
       }),
 
-    itemImagesQuery: ({ id, libraryId }: RavenQueriesForItemImagesQueryProps) =>
+    itemImagesQuery: ({ id, libraryId, file }: RavenQueriesForItemImagesQueryProps) =>
       queryOptions({
-        queryKey: [...KEY_PREFIXES.itemImages(id), libraryId],
-        queryFn: () => api.getItemImages({ id, libraryId }),
+        queryKey: [...KEY_PREFIXES.itemImages(id), libraryId, ...(file == null ? [] : [file])],
+        queryFn: () => api.getItemImages({ id, libraryId, file }),
       }),
 
     itemMetadataQuery: (id: number) =>
@@ -601,6 +606,13 @@ export const ravenQueriesFor = (api: ApiClient) => {
       queryOptions({
         queryKey: [...KEY_PREFIXES.music, R.albums, id],
         queryFn: id == null ? skipToken : () => api.getAlbum(id),
+      }),
+
+    // The pictures an owner may set as an album's cover, the one worn and the best automatic one.
+    albumCoversQuery: (id: number) =>
+      queryOptions({
+        queryKey: [...KEY_PREFIXES.music, R.albums, id, R.covers],
+        queryFn: () => api.listAlbumCovers(id),
       }),
 
     artistQuery: (id: number | null) =>

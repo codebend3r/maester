@@ -1,45 +1,29 @@
 import type { ArtistBackgroundOption } from '@raven/core'
 import { useChooseArtistBackground } from '@raven/ui/headless'
 import type { ComponentType, ReactNode } from 'react'
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native'
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
-import { type QueryStatus, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 
 import { ARTIST_COPY, WREN_ICONS } from '@raven/wren'
+import { type PickerState, PICKER_STATES } from '@raven/wren-data'
 import { useCovers, toastFailure, type WrenSession } from '@raven/wren-native'
 import {
-  type WrenTheme,
-  themedStyles,
-  useFormFactor,
-  useWrenTheme,
-  WrenIcon,
-} from '@/theme/wrenTheme'
-import {
-  FORM_FACTORS,
-  MOTION,
-  OPACITIES,
-  RADIUS,
-  SIZE,
-  SPACE,
-  TYPE,
-  type FormFactor,
-} from '@/theme/wrenTokens'
-import { LoadingMark } from '@/components/LoadingMark'
+  PickerBody,
+  PickerLoading,
+  PickerMessage,
+  WornBadge,
+  usePickerStyles,
+  usePickerTileWidth,
+} from '@/screens/detail/PickerSheet'
+import { type WrenTheme, themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
+import { MOTION, OPACITIES, RADIUS, SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { BottomSheet } from '@/ui/BottomSheet'
-import { tileWidthOf } from '@/ui/tileWidth'
 
 // What a picture does under a finger or a pointer: it grows by this much.
 const LIFT_SCALE = 1.04
@@ -47,31 +31,7 @@ const LIFT_SCALE = 1.04
 // A picture's width for its height, as the hero crops it: wider than tall.
 const TILE_ASPECT = 1.6
 
-// How many pictures a row of the grid holds on each form factor.
-const BACKGROUND_COLUMNS = {
-  [FORM_FACTORS.phone]: 2,
-  [FORM_FACTORS.tablet]: 4,
-} as const satisfies Record<FormFactor, number>
-
-// The room each side of the grid: the sheet's padding and the body's.
-const SHEET_SIDES = SPACE.s2 + SPACE.s3
-
-// The share of the window's height the grid may take before it scrolls.
-const GRID_HEIGHT_SHARE = 0.55
-
-// What the picker is showing: the options while they load, once they failed, or once found, by the query's status.
-const BACKGROUND_STATES = {
-  loading: 'pending',
-  failed: 'error',
-  ready: 'success',
-} as const satisfies Record<string, QueryStatus>
-
-type BackgroundState = (typeof BACKGROUND_STATES)[keyof typeof BACKGROUND_STATES]
-
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
-  body: { gap: SPACE.s3, paddingHorizontal: SPACE.s3, paddingTop: SPACE.s3 },
-  note: { ...TYPE.meta, color: colors.text2 },
-  grid: { columnGap: SPACE.s3, flexDirection: 'row', flexWrap: 'wrap', rowGap: SPACE.s3 },
   tile: {
     backgroundColor: colors.surface2,
     borderColor: colors.line2,
@@ -85,18 +45,6 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   busy: { opacity: OPACITIES.disabled },
   plain: { alignItems: 'center', gap: SPACE.s2 },
   defaultLabel: { ...TYPE.rowStrong, color: colors.text2, textAlign: 'center' },
-  badge: {
-    backgroundColor: colors.accentText,
-    borderRadius: RADIUS.pill,
-    bottom: SPACE.s2,
-    left: SPACE.s2,
-    paddingHorizontal: SPACE.s2,
-    paddingVertical: SPACE.s1,
-    position: 'absolute',
-  },
-  badgeText: { ...TYPE.actionLabel, color: colors.bg },
-  message: { alignItems: 'center', gap: SPACE.s3, paddingVertical: SPACE.s6 },
-  messageText: { ...TYPE.body, color: colors.text2, textAlign: 'center' },
 }))
 
 type BackgroundTileProps = {
@@ -146,11 +94,7 @@ function BackgroundTile({
         ]}
       >
         {children}
-        {isWorn && (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{ARTIST_COPY.backgroundWorn}</Text>
-          </View>
-        )}
+        {isWorn && <WornBadge text={ARTIST_COPY.backgroundWorn} />}
       </Pressable>
     </Animated.View>
   )
@@ -172,14 +116,13 @@ type PickerViewProps = {
  */
 function ReadyView({ options, chosen, artistId, session, isChoosing, onChoose }: PickerViewProps) {
   const styles = useStyles()
+  const { grid } = usePickerStyles()
   const { colors } = useWrenTheme()
-  const { width: windowWidth } = useWindowDimensions()
   const { artistBackgroundOf } = useCovers(session)
-  const columns = BACKGROUND_COLUMNS[useFormFactor()]
-  const width = tileWidthOf({ width: windowWidth - 2 * SHEET_SIDES, columns, gap: SPACE.s3 })
+  const width = usePickerTileWidth()
   return (
     <>
-      <View style={styles.grid}>
+      <View style={grid}>
         <BackgroundTile
           isDisabled={isChoosing}
           isWorn={chosen === null}
@@ -215,46 +158,31 @@ function ReadyView({ options, chosen, artistId, session, isChoosing, onChoose }:
           )
         })}
       </View>
-      {options.length === 0 && (
-        <View style={styles.message}>
-          <Text style={styles.messageText}>{ARTIST_COPY.backgroundEmpty}</Text>
-        </View>
-      )}
+      {options.length === 0 && <PickerMessage text={ARTIST_COPY.backgroundEmpty} />}
     </>
   )
 }
 
 // The options are on their way.
 function LoadingView() {
-  const styles = useStyles()
-  return (
-    <View style={styles.message}>
-      <LoadingMark label={ARTIST_COPY.backgroundLoading} />
-    </View>
-  )
+  return <PickerLoading text={ARTIST_COPY.backgroundLoading} />
 }
 
 // The server did not answer; opening the sheet again asks again.
 function FailedView() {
-  const styles = useStyles()
-  return (
-    <View style={styles.message}>
-      <Text style={styles.messageText}>{ARTIST_COPY.backgroundFailed}</Text>
-    </View>
-  )
+  return <PickerMessage text={ARTIST_COPY.backgroundFailed} />
 }
 
 const PICKER_VIEWS = {
-  [BACKGROUND_STATES.loading]: LoadingView,
-  [BACKGROUND_STATES.failed]: FailedView,
-  [BACKGROUND_STATES.ready]: ReadyView,
-} as const satisfies Record<BackgroundState, ComponentType<PickerViewProps>>
+  [PICKER_STATES.loading]: LoadingView,
+  [PICKER_STATES.failed]: FailedView,
+  [PICKER_STATES.ready]: ReadyView,
+} as const satisfies Record<PickerState, ComponentType<PickerViewProps>>
 
 type BackgroundPickerProps = { session: WrenSession; artistId: number; onDone: () => void }
 
 // The options, asked for only while the sheet is up, and the choice sent when one is pressed.
 function BackgroundPicker({ session, artistId, onDone }: BackgroundPickerProps) {
-  const styles = useStyles()
   const backgrounds = useQuery(session.queries.artistBackgroundsQuery(artistId))
   const choose = useChooseArtistBackground({
     api: session.api,
@@ -263,21 +191,17 @@ function BackgroundPicker({ session, artistId, onDone }: BackgroundPickerProps) 
     onFailure: toastFailure,
   })
   const PickerView = PICKER_VIEWS[backgrounds.status]
-  const { height } = useWindowDimensions()
   return (
-    <ScrollView style={{ maxHeight: height * GRID_HEIGHT_SHARE }}>
-      <View style={styles.body}>
-        <Text style={styles.note}>{ARTIST_COPY.backgroundNote}</Text>
-        <PickerView
-          artistId={artistId}
-          chosen={backgrounds.data?.chosen ?? null}
-          isChoosing={choose.isPending}
-          onChoose={(key) => choose.mutate(key)}
-          options={backgrounds.data?.options ?? []}
-          session={session}
-        />
-      </View>
-    </ScrollView>
+    <PickerBody note={ARTIST_COPY.backgroundNote}>
+      <PickerView
+        artistId={artistId}
+        chosen={backgrounds.data?.chosen ?? null}
+        isChoosing={choose.isPending}
+        onChoose={(key) => choose.mutate(key)}
+        options={backgrounds.data?.options ?? []}
+        session={session}
+      />
+    </PickerBody>
   )
 }
 

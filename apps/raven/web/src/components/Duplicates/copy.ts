@@ -10,6 +10,8 @@ export const DUPLICATES_COPY = {
   fileWords: { one: 'file', many: 'files' },
   cardWords: { one: 'card', many: 'cards' },
   cards: 'Cards',
+  editCover: 'Edit cover',
+  editCoverOf: (title: string) => `Edit the cover of ${title}`,
   putBack: 'Put back together',
   putBackHint: 'Its files go back on one card.',
   movies: 'Movies with more than one file',

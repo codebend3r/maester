@@ -35,7 +35,7 @@ type RenderDiscProps = { section: AlbumDisc }
 
 function AlbumPage({ session, details }: AlbumPageProps) {
   const styles = useStyles()
-  const { coverOf } = useCovers(session)
+  const { coverOf, largeCoverOf } = useCovers(session)
   const { album, tracks, discCount, isFavourite } = details
   const favourite = useServerAlbumFavourite({ api: session.api, albumId: album.id })
   const source = { kind: QUEUE_SOURCE_KINDS.album, id: album.id } as const
@@ -73,7 +73,8 @@ function AlbumPage({ session, details }: AlbumPageProps) {
             </>
           }
           byline={<ArtistLinks artists={album.artists} />}
-          cover={cover}
+          cover={largeCoverOf({ albumId: album.id, coverVersion: album.coverVersion })}
+          coverFallback={cover}
           menu={{
             canAddToPlaylist: true,
             line: artistNames(album),

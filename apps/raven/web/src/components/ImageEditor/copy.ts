@@ -22,6 +22,8 @@ export const IMAGE_EDITOR_COPY = {
     'The pictures below are this library’s, so a second version of it here would share them.',
   linkedFilesHint:
     'These files are the same movie in this library and share the pictures below; each plays on its own.',
+  cardCover: (title: string) =>
+    `Choosing the cover of ${title}. The poster is this card’s alone; the backdrop and logo are the title’s.`,
   standardEdition: 'Standard',
   couldNotChange: (message: string) => `Could not change the picture: ${message}`,
   asking: 'Asking TMDB for pictures',
