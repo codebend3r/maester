@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import {
   ALBUM_COVER_KINDS,
   ALBUM_COVER_LARGE_WIDTH,
@@ -13,8 +13,9 @@ import { ALBUM_COVER_DIALOG_COPY } from '@/components/AlbumCoverDialog/copy'
 import { api } from '@/lib/api'
 import { ravenPlayer } from '@/lib/ravenPlayer'
 import { AlbumPage } from '@/pages/AlbumPage/AlbumPage'
-import { library } from '@/test/fixtures'
+import { library, mediaItem } from '@/test/fixtures'
 import {
+  album,
   albumDetails,
   albumMatchCandidate,
   playlistDetails,
@@ -23,7 +24,9 @@ import {
 } from '@/test/music'
 import { renderWithProviders } from '@/test/render'
 
-const renderPage = () =>
+type RenderPageProps = Pick<Parameters<typeof renderWithProviders>[0], 'adminLock'>
+
+const renderPage = (props: RenderPageProps = {}) =>
   renderWithProviders({
     ui: (
       <Routes>
@@ -32,7 +35,16 @@ const renderPage = () =>
     ),
     route: '/albums/7',
     libraries: [library({ id: 3, name: 'Music' })],
+    ...props,
   })
+
+type DiscOfProps = { disc: number; ids: readonly number[] }
+
+// A disc's tracks, numbered from one, each 150 seconds long.
+const discOf = ({ disc, ids }: DiscOfProps) =>
+  ids.map((id, index) =>
+    track({ id, disc, number: index + 1, title: `Track ${id}`, duration: 150 }),
+  )
 
 describe('AlbumPage', () => {
   beforeEach(() => {
@@ -92,6 +104,145 @@ describe('AlbumPage', () => {
     expect(screen.getByRole('list', { name: 'Disc 2 tracks' })).toHaveTextContent('Someone')
     fireEvent.click(screen.getByRole('button', { name: 'Play Guest' }))
     expect(useAudioQueue.getState().queue.at).toBe(1)
+  })
+
+  it('lists one disc as one list, with no heading or facts of its own', async () => {
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'OK Computer' })
+    expect(screen.getAllByRole('list')).toHaveLength(1)
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
+    expect(screen.queryByText('2 tracks · 7 min')).toBeNull()
+    expect(
+      screen.getByRole('list', { name: 'Tracks' }).parentElement?.parentElement,
+    ).toHaveAttribute('data-layout', 'single')
+  })
+
+  it('heads each disc with its name and how much is on it', async () => {
+    spyOn(api, 'getAlbum').mockResolvedValue(
+      albumDetails({
+        discCount: 2,
+        tracks: [...discOf({ disc: 1, ids: [101, 102, 103] }), ...discOf({ disc: 2, ids: [104] })],
+      }),
+    )
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'OK Computer' })
+    const first = screen.getByRole('region', { name: 'Disc 1' })
+    expect(within(first).getByRole('heading', { level: 2, name: 'Disc 1' })).toBeTruthy()
+    expect(first).toHaveTextContent('3 tracks · 8 min')
+    const second = screen.getByRole('region', { name: 'Disc 2' })
+    expect(second).toHaveTextContent('1 track · 3 min')
+    expect(first.parentElement).toHaveAttribute('data-layout', 'pair')
+    fireEvent.click(within(second).getByRole('button', { name: 'Play Track 104' }))
+    expect(useAudioQueue.getState().queue.at).toBe(3)
+  })
+
+  it.each([
+    { count: 3, layout: 'trio' },
+    { count: 4, layout: 'pair' },
+    { count: 6, layout: 'pair' },
+  ])('lays $count discs out as $layout', async ({ count, layout }) => {
+    spyOn(api, 'getAlbum').mockResolvedValue(
+      albumDetails({
+        discCount: count,
+        tracks: Array.from({ length: count }, (_, index) =>
+          discOf({ disc: index + 1, ids: [200 + index] }),
+        ).flat(),
+      }),
+    )
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'OK Computer' })
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(count)
+    expect(screen.getByRole('region', { name: 'Disc 1' }).parentElement).toHaveAttribute(
+      'data-layout',
+      layout,
+    )
+  })
+
+  it('likes and unlikes a track from its row without playing it', async () => {
+    const favourites = spyOn(api, 'listLibraryFavourites').mockResolvedValue([])
+    const answer = Promise.withResolvers<ReturnType<typeof mediaItem>>()
+    const set = spyOn(api, 'setFavourite').mockImplementation(() => answer.promise)
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'OK Computer' })
+    const row = screen.getByRole('button', { name: 'Start radio from Airbag' }).closest('li')
+    if (!row) throw new Error('No row for Airbag')
+    const names = within(row)
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label'))
+    expect(names).toEqual([
+      'Play Airbag',
+      'Add Airbag to favourites',
+      'Start radio from Airbag',
+      'Add Airbag to a playlist',
+    ])
+
+    const heart = screen.getByRole('button', { name: 'Add Airbag to favourites' })
+    expect(heart).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(heart)
+    expect(await screen.findByRole('button', { name: 'Remove Airbag from favourites' })).toBe(heart)
+    expect(heart).toHaveAttribute('aria-pressed', 'true')
+    expect(set).toHaveBeenCalledWith({ id: 101, favourite: true })
+    expect(
+      screen.getByRole('button', { name: 'Add Paranoid Android to favourites' }),
+    ).toHaveAttribute('aria-pressed', 'false')
+
+    // The server answers, and the favourites read again now list the track.
+    favourites.mockResolvedValue([{ media: mediaItem({ id: 101 }), poster: null }])
+    await act(async () => answer.resolve(mediaItem({ id: 101 })))
+    await waitFor(() => expect(favourites).toHaveBeenCalledTimes(2))
+    expect(heart).toHaveAttribute('aria-pressed', 'true')
+
+    set.mockResolvedValue(mediaItem({ id: 101 }))
+    favourites.mockResolvedValue([])
+    fireEvent.click(heart)
+    await waitFor(() => expect(set).toHaveBeenLastCalledWith({ id: 101, favourite: false }))
+    expect(await screen.findByRole('button', { name: 'Add Airbag to favourites' })).toBe(heart)
+    expect(useAudioQueue.getState().queue.items).toEqual([])
+    expect(useAudioQueue.getState().state).toBe(AUDIO_STATES.empty)
+  })
+
+  it('says so when a track cannot be liked', async () => {
+    spyOn(api, 'listLibraryFavourites').mockResolvedValue([])
+    spyOn(api, 'setFavourite').mockRejectedValue(new ApiError({ status: 503, message: 'Busy' }))
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'OK Computer' })
+    fireEvent.click(screen.getByRole('button', { name: 'Add Airbag to favourites' }))
+    await waitFor(() =>
+      expect(useToasts.getState().toasts.map((toast) => toast.message)).toContain(
+        'Could not change the favourite. Try again.',
+      ),
+    )
+    useToasts.setState({ toasts: [] })
+  })
+
+  it('names the actions under Play and Shuffle, the heart and the download among them', async () => {
+    usePlayerPrefs.setState({ opensInRavenPlayer: true })
+    try {
+      renderPage()
+      await screen.findByRole('heading', { level: 1, name: 'OK Computer' })
+      expect(screen.getByRole('button', { name: 'Favourite' })).toHaveTextContent('Favourite')
+      expect(screen.getByRole('button', { name: 'Download to Raven' })).toHaveTextContent(
+        'Download',
+      )
+      expect(screen.getByRole('button', { name: 'Shuffle' })).toHaveTextContent('Shuffle')
+    } finally {
+      cleanup()
+      usePlayerPrefs.setState({ opensInRavenPlayer: false })
+    }
+  })
+
+  it('keeps Fix match from whoever may not manage', async () => {
+    renderPage({ adminLock: { state: 'on', available: true } })
+    await screen.findByRole('heading', { level: 1, name: 'OK Computer' })
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Fix match' })).toBeNull()
+  })
+
+  it('offers Match for an album not matched yet', async () => {
+    spyOn(api, 'getAlbum').mockResolvedValue(albumDetails({ album: album({ match: 'unmatched' }) }))
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'OK Computer' })
+    expect(screen.getByRole('button', { name: 'Match' })).toBeTruthy()
   })
 
   it('offers Fix match to whoever may manage, and points the album at the pick', async () => {

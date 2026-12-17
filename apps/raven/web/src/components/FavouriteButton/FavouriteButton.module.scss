@@ -17,4 +17,10 @@
       transition: scale 300ms var(--ease-spring);
     }
   }
+
+  // A list holds a heart a row, so a pressed one drops the outline a page's heart wears.
+  &.bare[aria-pressed='true']:not(:disabled) {
+    border-color: transparent;
+    box-shadow: none;
+  }
 }

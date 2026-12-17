@@ -51,6 +51,15 @@ export const albumFacts = ({ album }: AlbumFactsProps): string[] => [
   ...lengthFacts(album),
 ]
 
+type DiscFactsProps = { tracks: readonly Track[] }
+
+// The line beside a disc's name: "8 tracks · 24 min", counted from the tracks on it.
+export const discFacts = ({ tracks }: DiscFactsProps): string[] =>
+  lengthFacts({
+    trackCount: tracks.length,
+    duration: tracks.reduce((total, track) => total + (track.duration ?? 0), 0),
+  })
+
 type MixFactsProps = { mix: MixSummary }
 
 // The line under a mix's name: "50 tracks · 200 min".
