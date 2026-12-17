@@ -132,4 +132,36 @@
   .current .number {
     display: grid;
   }
+
+  /*
+   * A row that ends in three controls has no room left for its title on a
+   * phone, so it closes its gaps and sets the length under the title.
+   */
+  .row.wideTrail {
+    grid-template-columns: var(--control-size) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'play title trail'
+      'play length trail';
+    gap: 0 var(--space-1);
+    padding-inline: var(--space-1);
+  }
+
+  .wideTrail.current {
+    grid-template-columns: 2rem var(--control-size) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'number play title trail'
+      'number play length trail';
+  }
+
+  .wideTrail .title {
+    align-self: end;
+  }
+
+  .wideTrail .length {
+    align-self: start;
+  }
+
+  .wideTrail .trail {
+    gap: 0;
+  }
 }

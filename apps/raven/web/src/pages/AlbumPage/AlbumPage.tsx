@@ -5,6 +5,7 @@ import {
   MATCH_STATES,
   QUEUE_SOURCE_KINDS,
   RADIO_SEED_KINDS,
+  type Track,
   routeState,
 } from '@raven/core'
 import { BUTTON_TONES, Button, classNames } from '@raven/ui'
@@ -24,8 +25,9 @@ import { FavouriteButton } from '@/components/FavouriteButton/FavouriteButton'
 import { RouteView } from '@/components/RouteState/RouteState'
 import { Bone } from '@/components/Skeleton/Skeleton'
 import { START_RADIO_LOOKS, StartRadio } from '@/components/StartRadio/StartRadio'
+import { RowHeart } from '@/components/TrackHeart/TrackHeart'
 import { TrackList, type TrailProps } from '@/components/TrackList/TrackList'
-import { albumFacts } from '@/lib/music'
+import { albumFacts, discFacts } from '@/lib/music'
 import { useMusicLinks } from '@/lib/useMusicLinks'
 import { POSTER_SIZES } from '@/lib/posters'
 import { albumQuery, libraryQuery } from '@/lib/queries'
@@ -38,11 +40,12 @@ import { handled } from '@/lib/handled'
 
 type AlbumTrackControlsProps = TrailProps
 
-// A track row's own controls: Start radio from it, and Add to playlist, which asks which one.
+// A track row's own controls: its heart, Start radio from it, and Add to playlist, which asks which one.
 const AlbumTrackControls = ({ track }: AlbumTrackControlsProps) => {
   const [isAdding, setAdding] = useState(false)
   return (
     <>
+      <RowHeart track={track} />
       <StartRadio
         seed={{ kind: RADIO_SEED_KINDS.track, id: track.id }}
         title={track.title}
@@ -59,12 +62,86 @@ const AlbumTrackControls = ({ track }: AlbumTrackControlsProps) => {
   )
 }
 
+/**
+ * How the discs share the room beside the panel, by how many there are: one
+ * is a single list, three take a column each where the screen is wide enough,
+ * and any other number goes two by two. The stylesheet reads the name and
+ * decides the columns at each width.
+ */
+const DISC_LAYOUTS = { single: 'single', pair: 'pair', trio: 'trio' } as const
+
+// The layout for each count from none to three; any more pairs up.
+const DISC_LAYOUT_BY_COUNT = [
+  DISC_LAYOUTS.single,
+  DISC_LAYOUTS.single,
+  DISC_LAYOUTS.pair,
+  DISC_LAYOUTS.trio,
+] as const
+
+type Disc = { number: number; tracks: Track[]; startAt: number }
+
+type DiscsOfProps = { tracks: readonly Track[] }
+
+// The album's discs in order, each with its tracks and where its first one stands in the album.
+const discsOf = ({ tracks }: DiscsOfProps): Disc[] =>
+  [...new Set(tracks.map((track) => track.disc))]
+    .toSorted((a, b) => a - b)
+    .map((number) => ({
+      number,
+      tracks: tracks.filter((track) => track.disc === number),
+      startAt: tracks.findIndex((track) => track.disc === number),
+    }))
+
+type AlbumDiscsProps = {
+  tracks: readonly Track[]
+  // Plays the album from the track at this place in it.
+  onPlay: (startAt: number) => void
+  shouldShowArtists: boolean
+}
+
+// The tracks by disc: one list for one disc, else each disc under its name and what is on it.
+const AlbumDiscs = ({ tracks, onPlay, shouldShowArtists }: AlbumDiscsProps) => {
+  const discs = discsOf({ tracks })
+  const hasDiscs = discs.length > 1
+  return (
+    <div
+      className={styles.discs}
+      data-layout={DISC_LAYOUT_BY_COUNT.at(discs.length) ?? DISC_LAYOUTS.pair}
+    >
+      {discs.map((disc) => (
+        <section
+          key={disc.number}
+          className={styles.disc}
+          aria-label={ALBUM_COPY.disc(disc.number)}
+        >
+          {hasDiscs && (
+            <header className={styles.discHeader}>
+              <h2 className={styles.discTitle}>{ALBUM_COPY.disc(disc.number)}</h2>
+              <p className={styles.discFacts}>
+                {discFacts({ tracks: disc.tracks }).join(COMMON_COPY.separator)}
+              </p>
+            </header>
+          )}
+          <TrackList
+            tracks={disc.tracks}
+            onPlay={(index) => onPlay(disc.startAt + index)}
+            shouldShowArtists={shouldShowArtists}
+            Trail={AlbumTrackControls}
+            hasWideTrail
+            label={hasDiscs ? ALBUM_COPY.discTracks(disc.number) : ALBUM_COPY.tracks}
+          />
+        </section>
+      ))}
+    </div>
+  )
+}
+
 type AlbumViewProps = { details: AlbumDetails }
 
 /**
- * The page once its album is known: cover, title, artists and facts, then the
- * actions by what they do (play it now, queue it, keep it, and a manager's
- * Fix match and Choose cover at the end), then the tracks by disc.
+ * The page once its album is known: a panel of the cover, title, artists and
+ * facts over the actions (play it now, then queue it or keep it, and a
+ * manager's Fix match and Choose cover at the end), and beside it the tracks by disc.
  */
 const AlbumView = ({ details }: AlbumViewProps) => {
   const titleId = useId()
@@ -90,43 +167,45 @@ const AlbumView = ({ details }: AlbumViewProps) => {
         (track.artists[0]?.id ?? null) === (album.artists[0]?.id ?? null),
     )
   const play = (startAt: number) => playTracks({ tracks, startAt, source })
-  const discs = [...new Set(tracks.map((track) => track.disc))].toSorted((a, b) => a - b)
 
   return (
     <article className={styles.page} aria-labelledby={titleId}>
-      <BackButton
-        fallback={links.library({
-          libraryId: album.libraryId,
-          name: library.data?.name ?? COMMON_COPY.library,
-        })}
-        className={styles.back}
-      />
-      <header className={styles.header}>
-        {/* A finger's long press alone: the facts and links it opens are beside the cover too. */}
-        {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions */}
-        <div className={classNames([styles.cover, coverClass])} {...coverProps}>
-          <AlbumCover album={album} sizes={POSTER_SIZES.album} isLarge />
-        </div>
-        {menu}
-        <div className={styles.heading}>
-          <p className={styles.eyebrow}>{ALBUM_COPY.eyebrow}</p>
-          <h1 id={titleId} className={styles.title}>
-            {album.title}
-          </h1>
-          <p className={styles.artists}>
-            {album.artists.map((artist, index) => (
-              <span key={artist.id}>
-                {index > 0 && COMMON_COPY.listSeparator}
-                <Link to={links.artist(artist.id)}>{artist.name}</Link>
-              </span>
-            ))}
-          </p>
-          <p className={styles.facts}>{albumFacts({ album }).join(COMMON_COPY.separator)}</p>
-          {details.label !== null && <p className={styles.label}>{details.label}</p>}
+      <div className={styles.layout}>
+        <BackButton
+          fallback={links.library({
+            libraryId: album.libraryId,
+            name: library.data?.name ?? COMMON_COPY.library,
+          })}
+          className={styles.back}
+        />
+        <header className={styles.panel}>
+          {/* A finger's long press alone: the facts and links it opens are beside the cover too. */}
+          {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions */}
+          <div className={classNames([styles.cover, coverClass])} {...coverProps}>
+            <AlbumCover album={album} sizes={POSTER_SIZES.album} isLarge />
+          </div>
+          {menu}
+          <div className={styles.words}>
+            <p className={styles.eyebrow}>{ALBUM_COPY.eyebrow}</p>
+            <h1 id={titleId} className={styles.title}>
+              {album.title}
+            </h1>
+            <p className={styles.artists}>
+              {album.artists.map((artist, index) => (
+                <span key={artist.id}>
+                  {index > 0 && COMMON_COPY.listSeparator}
+                  <Link to={links.artist(artist.id)}>{artist.name}</Link>
+                </span>
+              ))}
+            </p>
+            <p className={styles.facts}>{albumFacts({ album }).join(COMMON_COPY.separator)}</p>
+            {details.label !== null && <p className={styles.label}>{details.label}</p>}
+          </div>
           <div className={styles.actions}>
-            <div className={`${styles.group} ${styles.play}`}>
+            <div className={styles.lead}>
               <Button
                 tone={BUTTON_TONES.primary}
+                size="large"
                 icon="play"
                 disabled={tracks.length === 0}
                 onClick={() => play(0)}
@@ -134,18 +213,15 @@ const AlbumView = ({ details }: AlbumViewProps) => {
                 {COMMON_COPY.play}
               </Button>
               <Button
+                size="large"
                 icon="shuffle"
                 disabled={tracks.length === 0}
                 onClick={() => playTracks({ tracks, source, isShuffled: true })}
               >
                 {COMMON_COPY.shuffle}
               </Button>
-              <StartRadio
-                seed={{ kind: RADIO_SEED_KINDS.album, id: album.id }}
-                title={album.title}
-              />
             </div>
-            <div className={`${styles.group} ${styles.queue}`}>
+            <div className={styles.more}>
               <Button
                 icon="skipNext"
                 disabled={tracks.length === 0}
@@ -156,18 +232,27 @@ const AlbumView = ({ details }: AlbumViewProps) => {
               <Button icon="plus" disabled={tracks.length === 0} onClick={() => addToQueue(tracks)}>
                 {ALBUM_COPY.addToQueue}
               </Button>
-            </div>
-            <div className={`${styles.group} ${styles.keep}`}>
-              <FavouriteButton isFavourite={details.isFavourite} onToggle={favourite.mutate} />
+              <StartRadio
+                seed={{ kind: RADIO_SEED_KINDS.album, id: album.id }}
+                title={album.title}
+              />
               <Button icon="list" disabled={tracks.length === 0} onClick={() => setAdding(true)}>
                 {COMMON_COPY.addToPlaylist}
               </Button>
+              <FavouriteButton
+                isFavourite={details.isFavourite}
+                onToggle={favourite.mutate}
+                isNamed
+              />
               {tracks.length > 0 && (
-                <DownloadButton target={{ kind: DOWNLOAD_TARGET_KINDS.album, albumId: album.id }} />
+                <DownloadButton
+                  target={{ kind: DOWNLOAD_TARGET_KINDS.album, albumId: album.id }}
+                  isNamed
+                />
               )}
             </div>
             <AdminOnly>
-              <div className={`${styles.group} ${styles.manage}`}>
+              <div className={styles.manage}>
                 <Button tone={BUTTON_TONES.ghost} icon="wand" onClick={() => setFixing(true)}>
                   {album.match === MATCH_STATES.unmatched ? ALBUM_COPY.match : COMMON_COPY.fixMatch}
                 </Button>
@@ -181,21 +266,10 @@ const AlbumView = ({ details }: AlbumViewProps) => {
               </div>
             </AdminOnly>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {discs.map((disc) => (
-        <section key={disc} className={styles.disc} aria-label={ALBUM_COPY.disc(disc)}>
-          {discs.length > 1 && <h2 className={styles.discTitle}>{ALBUM_COPY.disc(disc)}</h2>}
-          <TrackList
-            tracks={tracks.filter((track) => track.disc === disc)}
-            onPlay={(index) => play(tracks.findIndex((track) => track.disc === disc) + index)}
-            shouldShowArtists={!isOneArtist}
-            Trail={AlbumTrackControls}
-            label={discs.length > 1 ? ALBUM_COPY.discTracks(disc) : ALBUM_COPY.tracks}
-          />
-        </section>
-      ))}
+        <AlbumDiscs tracks={tracks} onPlay={play} shouldShowArtists={!isOneArtist} />
+      </div>
 
       {isAdding && <AddToPlaylistDialog tracks={tracks} onClose={() => setAdding(false)} />}
 

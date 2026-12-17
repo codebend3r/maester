@@ -47,6 +47,7 @@ type TrackRowProps = {
   // Whether the row names the artists, which an album by one artist need not.
   shouldShowArtists: boolean
   shouldShowAlbumCover: boolean
+  hasWideTrail: boolean
 }
 
 const TrackRow = ({
@@ -58,6 +59,7 @@ const TrackRow = ({
   trail,
   shouldShowArtists,
   shouldShowAlbumCover,
+  hasWideTrail,
 }: TrackRowProps) => {
   const links = useMusicLinks()
   const isCurrent = isPlaying || isPaused
@@ -68,6 +70,7 @@ const TrackRow = ({
         styles.row,
         isCurrent && styles.current,
         shouldShowAlbumCover && styles.withCover,
+        hasWideTrail && styles.wideTrail,
       ])}
       aria-current={isCurrent ? 'true' : undefined}
     >
@@ -133,6 +136,11 @@ type TrackListProps = {
   // Whether every row names its artists; on by default, off for an album by one artist.
   shouldShowArtists?: boolean
   shouldShowAlbumCovers?: boolean
+  /**
+   * Whether each row ends in three controls or more, in a list without covers: a phone's row
+   * then closes its gaps and sets the length under the title, so the title keeps its room.
+   */
+  hasWideTrail?: boolean
   label: string
 }
 
@@ -152,6 +160,7 @@ export const TrackList = ({
   currentPlace,
   shouldShowArtists = true,
   shouldShowAlbumCovers = false,
+  hasWideTrail = false,
   label,
 }: TrackListProps) => {
   const playing = useAudioQueue(playingTrackOf)
@@ -177,6 +186,7 @@ export const TrackList = ({
             trail={Trail !== undefined && <Trail track={track} index={index} />}
             shouldShowArtists={shouldShowArtists}
             shouldShowAlbumCover={shouldShowAlbumCovers}
+            hasWideTrail={hasWideTrail}
           />
         )
       })}
