@@ -8,14 +8,22 @@ import {
   isItemImageKind,
   parseEpisodeName,
 } from '@raven/core'
-import type { FolderReader } from '@/metadata/folderReader'
+import type { CardPicture, CardPlace } from '@/metadata/cardImages'
+import { FolderReader } from '@/metadata/folderReader'
 import { ImageCache } from '@/metadata/imageCache'
 import { ItemImagesRepository, STORED_IMAGE_SOURCES } from '@/metadata/itemImagesRepository'
-import { episodeStill, movieAssets, seasonPoster, showAssets } from '@/metadata/localAssets'
+import {
+  episodeStill,
+  movieAssets,
+  moviePoster,
+  seasonPoster,
+  showAssets,
+} from '@/metadata/localAssets'
 import { type MatchFile, MatchFiles } from '@/metadata/matchFiles'
 import { MetadataRepository, type StoredItem } from '@/metadata/metadataRepository'
 import { MusicCoverStore } from '@/music/musicCoverStore'
 import { showDirOf, stemOf } from '@/metadata/places'
+import { groupBy } from '@/groupBy'
 
 type LocalImages = Partial<Record<ItemImageKind, string>>
 
@@ -39,11 +47,43 @@ type ItemPicturesSyncLocalProps = {
 
 type ItemPicturesSyncOneProps = { itemId: number; folders: FolderReader }
 
+/**
+ * A file of an item, the split card it sits on (null on its title's own),
+ * and whether its folder holds that card's files alone, so the folder's own
+ * poster is the card's too.
+ */
+type FilePlace = { file: MatchFile; card: CardPlace | null; isCardFolder: boolean }
+
+type PlacesOfProps = { files: readonly MatchFile[]; cards: ReadonlyMap<number, CardPlace> }
+
+// Each file with its card, and whether every file of the item in its folder shares that card.
+const placesOf = ({ files, cards }: PlacesOfProps): FilePlace[] => {
+  const inFolder = groupBy({ items: files, key: (file) => dirname(file.path) })
+  return files.map((file) => {
+    const card = cards.get(file.id) ?? null
+    const beside = inFolder.get(dirname(file.path)) ?? []
+    return {
+      file,
+      card,
+      isCardFolder:
+        card != null && beside.every((other) => cards.get(other.id)?.card === card.card),
+    }
+  })
+}
+
+// What one file has beside it: its title's pictures, and its split card's own poster.
+type Beside = { images: LocalImages; card: CardPicture | null }
+
+// A file's pictures that are its title's alone, as every file's but a split movie's are.
+const titleOnly = (images: LocalImages): Beside => ({ images, card: null })
+
 type ItemPicturesBesideProps = {
   item: StoredItem
-  file: MatchFile
+  place: FilePlace
   folders: FolderReader
 }
+
+type ItemPicturesMovieBesideProps = Omit<ItemPicturesBesideProps, 'item'>
 
 /**
  * Item pictures Raven looks after itself: the ones kept beside the media,
@@ -82,43 +122,74 @@ export class ItemPictures {
     )
   }
 
+  // Reads again the pictures beside an item's files now, as a split or a join changes whose poster is whose.
+  reread(itemId: number): Promise<void> {
+    return this.syncLocal({ itemIds: [itemId], folders: new FolderReader(this.files) })
+  }
+
   private async syncOne({ itemId, folders }: ItemPicturesSyncOneProps) {
     const item = this.metadata.get(itemId)
     if (!item) return
-    const files = this.files.under(itemId)
-    const pictures = await Promise.all(files.map((file) => this.beside({ item, file, folders })))
-    this.stored.replaceSource({
+    const places = placesOf({
+      files: this.files.under(itemId),
+      cards: this.stored.cards.placesOf(itemId),
+    })
+    const beside = await Promise.all(places.map((place) => this.beside({ item, place, folders })))
+    // The files come best first, and the first poster found for a card is the one kept.
+    this.stored.replaceBeside({
       itemId,
-      source: STORED_IMAGE_SOURCES.local,
-      images: firstOfEach(pictures),
+      images: firstOfEach(beside.map(({ images }) => images)),
+      cards: beside.flatMap(({ card }) => card ?? []),
     })
   }
 
+  /**
+   * A movie file's pictures. On a split card, the poster tied to the file
+   * is the card's own, and so is the folder's when the folder holds that
+   * card alone; the title then takes only a shared folder's poster.
+   */
+  private async movieBeside({
+    place: { file, card, isCardFolder },
+    folders,
+  }: ItemPicturesMovieBesideProps): Promise<Beside> {
+    const dir = dirname(file.path)
+    const names = await folders.names(dir)
+    const stem = stemOf(file.fileName)
+    const ownFolder = folders.ownFolder({ libraryId: file.libraryId, folder: file.folder })
+    const assets = movieAssets({ names, stem, ownFolder })
+    const backdrop = found({ kind: ITEM_IMAGE_KINDS.backdrop, dir, name: assets.backdrop })
+    if (card == null) {
+      return titleOnly({
+        ...found({ kind: ITEM_IMAGE_KINDS.poster, dir, name: assets.poster }),
+        ...backdrop,
+      })
+    }
+    const title = moviePoster({ names, stem: null, isOwnFolder: ownFolder && !isCardFolder })
+    const own = moviePoster({ names, stem, isOwnFolder: ownFolder && isCardFolder })
+    return {
+      images: { ...found({ kind: ITEM_IMAGE_KINDS.poster, dir, name: title }), ...backdrop },
+      card:
+        own == null ? null : { libraryId: card.libraryId, card: card.card, ref: join(dir, own) },
+    }
+  }
+
   // The pictures one file has beside it for `item`.
-  private async beside({ item, file, folders }: ItemPicturesBesideProps): Promise<LocalImages> {
+  private async beside({ item, place, folders }: ItemPicturesBesideProps): Promise<Beside> {
+    const { file } = place
     const dir = dirname(file.path)
     switch (item.type) {
-      case ITEM_TYPES.movie: {
-        const assets = movieAssets({
-          names: await folders.names(dir),
-          stem: stemOf(file.fileName),
-          ownFolder: folders.ownFolder({ libraryId: file.libraryId, folder: file.folder }),
-        })
-        return {
-          ...found({ kind: ITEM_IMAGE_KINDS.poster, dir, name: assets.poster }),
-          ...found({ kind: ITEM_IMAGE_KINDS.backdrop, dir, name: assets.backdrop }),
-        }
-      }
+      case ITEM_TYPES.movie:
+        return this.movieBeside({ place, folders })
       case ITEM_TYPES.show: {
         const showDir = showDirOf(file)
         const assets = showAssets(await folders.names(showDir))
-        return {
+        return titleOnly({
           ...found({ kind: ITEM_IMAGE_KINDS.poster, dir: showDir, name: assets.poster }),
           ...found({ kind: ITEM_IMAGE_KINDS.backdrop, dir: showDir, name: assets.backdrop }),
-        }
+        })
       }
       case ITEM_TYPES.season: {
-        if (item.number == null) return {}
+        if (item.number == null) return titleOnly({})
         // A season poster sits in the show's folder, or in the season's own.
         const showDir = showDirOf(file)
         const inShowFolder = seasonPoster({
@@ -126,22 +197,28 @@ export class ItemPictures {
           number: item.number,
         })
         if (inShowFolder != null)
-          return found({ kind: ITEM_IMAGE_KINDS.poster, dir: showDir, name: inShowFolder })
-        return found({
-          kind: ITEM_IMAGE_KINDS.poster,
-          dir,
-          name: seasonPoster({ names: await folders.names(dir), number: item.number }),
-        })
+          return titleOnly(
+            found({ kind: ITEM_IMAGE_KINDS.poster, dir: showDir, name: inShowFolder }),
+          )
+        return titleOnly(
+          found({
+            kind: ITEM_IMAGE_KINDS.poster,
+            dir,
+            name: seasonPoster({ names: await folders.names(dir), number: item.number }),
+          }),
+        )
       }
       case ITEM_TYPES.episode: {
         // A file of two episodes keeps its still for the first.
         const [first] = parseEpisodeName(file).episodes
-        if (item.number == null || first !== item.number) return {}
-        return found({
-          kind: ITEM_IMAGE_KINDS.still,
-          dir,
-          name: episodeStill({ names: await folders.names(dir), stem: stemOf(file.fileName) }),
-        })
+        if (item.number == null || first !== item.number) return titleOnly({})
+        return titleOnly(
+          found({
+            kind: ITEM_IMAGE_KINDS.still,
+            dir,
+            name: episodeStill({ names: await folders.names(dir), stem: stemOf(file.fileName) }),
+          }),
+        )
       }
       default: {
         const unknown: never = item.type

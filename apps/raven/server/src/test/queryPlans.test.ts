@@ -35,6 +35,10 @@ const NOT_IN_THE_COPY: ReadonlySet<string> = new Set([
   'scrobble_links',
   'scrobble_queue',
   'upcoming_scores',
+  // A split movie's own covers, which no card had when the copy was taken.
+  'card_images',
+  // The sizes of archive pictures, which nothing had measured when the copy was taken.
+  'cover_art_sizes',
 ])
 
 type KeyOfProps = { table: string; index: string | null }

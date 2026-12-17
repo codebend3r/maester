@@ -5,23 +5,26 @@ import {
   albumDiscsOf,
   artistNames,
 } from '@raven/core'
-import { useServerAlbumFavourite } from '@raven/ui/headless'
-import { ALBUM_COPY, albumMetaOf, PLAYER_COPY, SONG_LEADS } from '@raven/wren'
+import { useIsOwner, useServerAlbumFavourite } from '@raven/ui/headless'
+import { ALBUM_COPY, albumMetaOf, PLAYER_COPY, SONG_LEADS, WREN_ICONS } from '@raven/wren'
+import { useState } from 'react'
 import { SectionList, Text } from 'react-native'
 
+import { DetailAction } from '@/components/DetailAction'
 import { DownloadButton } from '@/components/DownloadButton'
 import { FavouriteAction } from '@/components/FavouriteAction'
 import { TracksMenu } from '@/components/TrackMenu'
 import { TrackRow } from '@/components/TrackRow'
 import { DOWNLOAD_SOURCES } from '@/downloads/downloadEntries'
-import { useCovers, toastFailure, type WrenSession } from '@raven/wren-native'
+import { useCovers, toastFailure, useWrenAccount, type WrenSession } from '@raven/wren-native'
 import { ArtistLinks } from '@/screens/detail/ArtistLinks'
+import { ChooseCoverSheet } from '@/screens/detail/ChooseCoverSheet'
 import { CollectionHead } from '@/screens/detail/CollectionHead'
 import { DetailRoute } from '@/screens/detail/DetailRoute'
 import { DetailSplit } from '@/screens/detail/DetailSplit'
 import { QueueAction } from '@/screens/detail/QueueAction'
 import { useTracklist } from '@/screens/detail/useTracklist'
-import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
+import { type WrenTheme, themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 import { SPACE, TYPE } from '@/theme/wrenTokens'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
@@ -38,8 +41,12 @@ type RenderDiscProps = { section: AlbumDisc }
 
 function AlbumPage({ session, details }: AlbumPageProps) {
   const styles = useStyles()
-  const { coverOf } = useCovers(session)
+  const { colors } = useWrenTheme()
+  const { coverOf, largeCoverOf } = useCovers(session)
   const { album, tracks, discCount, isFavourite } = details
+  const [isCoverOpen, setIsCoverOpen] = useState(false)
+  const userId = useWrenAccount((state) => state.session?.userId ?? null)
+  const isOwner = useIsOwner({ queries: session.queries, userId })
   const favourite = useServerAlbumFavourite({ api: session.api, albumId: album.id })
   const { rowPropsOf, tracksOf, play, shuffle, queue, isMenuOpen, openMenu, closeMenu } =
     useTracklist({
@@ -84,10 +91,18 @@ function AlbumPage({ session, details }: AlbumPageProps) {
                   onToggle={toggleFavourite}
                 />
                 <QueueAction onPress={queue} />
+                {isOwner && (
+                  <DetailAction
+                    glyph={<WrenIcon color={colors.text2} name={WREN_ICONS.image} />}
+                    label={ALBUM_COPY.chooseCover}
+                    onPress={() => setIsCoverOpen(true)}
+                  />
+                )}
               </>
             }
             byline={<ArtistLinks artists={album.artists} />}
-            cover={cover}
+            cover={largeCoverOf({ albumId: album.id, coverVersion: album.coverVersion })}
+            coverFallback={cover}
             meta={albumMetaOf({ details })}
             onMore={openMenu}
             onPlay={play}
@@ -106,6 +121,15 @@ function AlbumPage({ session, details }: AlbumPageProps) {
           />
         )}
       />
+      {isOwner && (
+        <ChooseCoverSheet
+          albumId={album.id}
+          albumTitle={album.title}
+          isOpen={isCoverOpen}
+          onClose={() => setIsCoverOpen(false)}
+          session={session}
+        />
+      )}
       {isMenuOpen && (
         <TracksMenu
           canAddToPlaylist
@@ -122,7 +146,7 @@ function AlbumPage({ session, details }: AlbumPageProps) {
 
 /**
  * `/album/[id]`: the cover, the artists and the facts, Play and Shuffle, Download, Like and
- * Queue, and the tracks by disc; on a tablet the head and the tracklist side by side.
+ * Queue, the owner's Choose cover, and the tracks by disc; on a tablet the head and the tracklist side by side.
  */
 export function Album() {
   return (

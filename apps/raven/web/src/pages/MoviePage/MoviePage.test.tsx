@@ -12,7 +12,9 @@ import {
   DEFAULT_SAGA_BACKDROP,
 } from '@raven/core'
 import { Route, Routes, useParams } from 'react-router-dom'
+import { PLAYABLE_ITEM_VIEW_COPY } from '@/components/PlayableItemView/copy'
 import { api } from '@/lib/api'
+import { COMMON_COPY } from '@/lib/copy'
 import { ravenPlayer } from '@/lib/ravenPlayer'
 import { MoviePage } from '@/pages/MoviePage/MoviePage'
 import { itemDetails, itemSummary, library, matchedMovie } from '@/test/fixtures'
@@ -293,6 +295,41 @@ describe('MoviePage', () => {
     open({ details, route: '/movies/40?file=7' })
     await userEvent.click(await screen.findByRole('link', { name: 'Play Busboys' }))
     expect(await screen.findByText('Watching 7')).toBeInTheDocument()
+  })
+
+  it('shows the cover of the split card the address names, and edits that card’s from the header', async () => {
+    const images = spyOn(api, 'getItemImages').mockImplementation(async () => ({
+      poster: [],
+      backdrop: [],
+      logo: [],
+    }))
+    const cut = matchedMovie({
+      id: 7,
+      card: 'cut:Director’s Cut',
+      variant: 'Director’s Cut',
+      item: itemSummary({ posterVersion: 'cutcover' }),
+    })
+    const details = itemDetails({
+      posterVersion: 'titlecover',
+      versions: [matchedMovie({ id: 8, width: 3840, height: 2160 }), cut],
+    })
+    open({ details, route: '/movies/40?file=7' })
+    const poster = await screen.findByRole('link', {
+      name: PLAYABLE_ITEM_VIEW_COPY.playTitle(details.title),
+    })
+    expect(poster.querySelector('img')?.getAttribute('src')).toContain('/poster/cutcover')
+    await userEvent.click(screen.getByRole('button', { name: COMMON_COPY.editImages }))
+    await screen.findByRole('dialog', { name: COMMON_COPY.editImages })
+    expect(images).toHaveBeenCalledWith({ id: 40, libraryId: 2, file: 7 })
+    cleanup()
+
+    // The movie's own card shows the title's poster.
+    open({ details, route: '/movies/40' })
+    const own = await screen.findByRole('link', {
+      name: PLAYABLE_ITEM_VIEW_COPY.playTitle(details.title),
+    })
+    expect(own.querySelector('img')?.getAttribute('src')).toContain('/poster/titlecover')
+    images.mockRestore()
   })
 
   it('plays the best file when the address names a file that is not the movie’s', async () => {

@@ -147,6 +147,7 @@ it('declares every route exactly as the inventory says', () => {
       ROUTES.artistPicture,
       ROUTES.artistBackgroundPicture,
       ROUTES.albumCover,
+      ROUTES.albumCoverOptionPicture,
       ROUTES.lastFmCallback,
       ROUTES.remoteAccessEcho,
     ].toSorted(byRoute),
@@ -160,6 +161,7 @@ const CAPABILITY_ROUTES: ReadonlySet<Route> = new Set([
   ROUTES.artistPicture,
   ROUTES.artistBackgroundPicture,
   ROUTES.albumCover,
+  ROUTES.albumCoverOptionPicture,
 ])
 
 // The open routes a signed state names the account for: they answer only a live one.
@@ -546,7 +548,7 @@ describe('owner-only management', () => {
 
   it('refuses every owner route to an approved member', async () => {
     const ownerRoutes = ROUTE_LIST.filter(({ account }) => account === ACCOUNT_REQUIREMENTS.owner)
-    expect(ownerRoutes).toHaveLength(54)
+    expect(ownerRoutes).toHaveLength(57)
     const headers = await asMember()
     const observed = await Promise.all(
       asSent(ownerRoutes).map(async ({ route, method }) => {

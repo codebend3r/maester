@@ -1,7 +1,9 @@
 import { jest } from '@jest/globals'
 import {
+  ALBUM_COVER_KINDS,
   ARTIST_BACKGROUND_KINDS,
   type Account,
+  type AlbumCoverOptions,
   type AlbumDetails,
   type AlbumSummary,
   type Artist,
@@ -78,6 +80,8 @@ type ArtistFavouriteProps = { artistId: number; favourite: boolean }
 
 type ArtistBackgroundProps = { artistId: number; key: string | null }
 
+type AlbumCoverProps = { albumId: number; key: string | null }
+
 type TrackFavouriteProps = { id: number; favourite: boolean }
 
 // The signed-in listener as raven knows them: approved, and not its owner.
@@ -95,6 +99,36 @@ export const RADIOHEAD_BACKGROUNDS: ArtistBackgrounds = {
     { key: '0f9e8d7c6b5a', kind: ARTIST_BACKGROUND_KINDS.cover },
   ],
   chosen: '0f9e8d7c6b5a',
+}
+
+// The covers an owner may pick from for OK Computer: its folder's, worn, and two from the archive, one passed over.
+export const OK_COMPUTER_COVERS: AlbumCoverOptions = {
+  options: [
+    {
+      key: '1a2b3c4d5e6f7a8b',
+      kind: ALBUM_COVER_KINDS.folder,
+      width: 600,
+      height: 600,
+      isClean: true,
+    },
+    {
+      key: '8b7a6f5e4d3c2b1a',
+      kind: ALBUM_COVER_KINDS.release,
+      width: 3000,
+      height: 3000,
+      isClean: true,
+    },
+    {
+      key: '0011223344556677',
+      kind: ALBUM_COVER_KINDS.otherRelease,
+      width: null,
+      height: null,
+      isClean: false,
+    },
+  ],
+  current: '1a2b3c4d5e6f7a8b',
+  best: '8b7a6f5e4d3c2b1a',
+  isChosen: true,
 }
 
 // What `jest.fn` takes: a function to mock.
@@ -155,6 +189,10 @@ export const musicApi = () => ({
   setArtistBackground: mockOf(
     async (_props: ArtistBackgroundProps): Promise<ArtistDetails> => RADIOHEAD_PAGE,
   ),
+  listAlbumCovers: mockOf(
+    async (_albumId: number): Promise<AlbumCoverOptions> => OK_COMPUTER_COVERS,
+  ),
+  setAlbumCover: mockOf(async (_props: AlbumCoverProps): Promise<AlbumDetails> => OK_COMPUTER_PAGE),
   getLibraryCounts: mockOf(async (_id: number): Promise<LibraryCounts> => MUSIC_COUNTS),
   listInProgress: mockOf(async (_id: number): Promise<PosterEntry[]> => IN_PROGRESS),
   setFavourite: mockOf(async ({ id }: TrackFavouriteProps): Promise<MediaItem> =>
@@ -175,5 +213,6 @@ export const musicApi = () => ({
   startListen: mockOf(async () => 1),
   reportListen: mockOf(async () => undefined),
   albumCoverUrl: (): string | null => null,
+  albumCoverOptionUrl: addresses.albumCoverOptionUrl,
   artistBackgroundUrl: addresses.artistBackgroundUrl,
 })

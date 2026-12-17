@@ -21,6 +21,7 @@ import {
   MUSIC_SORTS,
   SHELF_ORDERS,
 } from '@raven/core'
+import { KEY_ROOTS } from '@/query/keys'
 import { HISTORY_SHOWS, type RavenQueries, ravenQueriesFor } from '@/query/ravenQueries'
 import { waitFor } from '@testing-library/react'
 import { itemDetails, track } from '@/test/fixtures'
@@ -375,6 +376,12 @@ const QUERIES = [
     key: ['items', 40, 'images', 3],
     pick: (queries) => queries.itemImagesQuery({ id: 40, libraryId: 3 }),
     call: (api) => api.getItemImages({ id: 40, libraryId: 3 }),
+  }),
+  asking({
+    name: 'itemImagesQuery for one split card',
+    key: [KEY_ROOTS.items, 40, KEY_ROOTS.images, 3, 71],
+    pick: (queries) => queries.itemImagesQuery({ id: 40, libraryId: 3, file: 71 }),
+    call: (api) => api.getItemImages({ id: 40, libraryId: 3, file: 71 }),
   }),
   asking({
     name: 'itemMetadataQuery',

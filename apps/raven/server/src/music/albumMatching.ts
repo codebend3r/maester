@@ -25,7 +25,7 @@ import { mapWithConcurrency } from '@/work/concurrency'
 import { ScanControl } from '@/scanner/scanControl'
 
 // Whether a MusicBrainz failure means the rest of a pass should wait for the next one.
-const isMusicBrainzAway = (error: unknown): boolean =>
+export const isMusicBrainzAway = (error: unknown): boolean =>
   error instanceof MusicBrainzError && error.kind === MUSICBRAINZ_ERROR_KINDS.unavailable
 
 // The most track titles Claude is shown of an album, enough to know it by.

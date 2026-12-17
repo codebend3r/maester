@@ -120,4 +120,29 @@ describe('MusicBrainzClient', () => {
     expect(failed).toBeInstanceOf(MusicBrainzError)
     expect(failed).toMatchObject({ kind: MUSICBRAINZ_ERROR_KINDS.unavailable })
   }, 20_000)
+
+  it("browses a release group's releases, the official ones first, each with whether the archive holds its front", async () => {
+    const shared = { title: 'Blur', artist: 'Blur', releaseGroupMbid: 'group-1' }
+    const fake = fakeMusicBrainz({
+      releases: [
+        { ...shared, mbid: 'promo', status: 'Promotion', hasCover: true },
+        { ...shared, mbid: 'plain' },
+        { ...shared, mbid: 'covered', hasCover: true },
+        { mbid: 'other', title: 'Parklife', artist: 'Blur', releaseGroupMbid: 'group-2' },
+      ],
+    })
+    const client = new MusicBrainzClient(fake.fetch)
+    expect(await client.groupReleases('group-1')).toEqual([
+      { mbid: 'plain', hasFront: false, isOfficial: true },
+      { mbid: 'covered', hasFront: true, isOfficial: true },
+      { mbid: 'promo', hasFront: true, isOfficial: false },
+    ])
+    const asked = new URL(fake.requests[0]?.url ?? '')
+    expect(asked.pathname).toBe('/ws/2/release')
+    expect(asked.searchParams.get('release-group')).toBe('group-1')
+    expect(asked.searchParams.get('limit')).toBe('100')
+    const unreadable: OutboundFetch = async () =>
+      new Response(JSON.stringify({ releases: [{ title: 'No id' }, 'nothing'] }))
+    expect(await new MusicBrainzClient(unreadable).groupReleases('group-1')).toEqual([])
+  })
 })

@@ -9,8 +9,10 @@ import {
   type ItemDetails,
   LANGUAGE_FALLBACKS,
   type Library,
+  type MediaItem,
   type PictureItemType,
   CHOOSABLE_KINDS_OF,
+  cardTitle,
   languageName,
   versionFacts,
 } from '@raven/core'
@@ -79,6 +81,8 @@ const OPTION_PICTURE_VIEWS = {
 
 type OptionsProps = {
   itemId: number
+  // A file on the split card whose poster is being chosen; undefined for the title's pictures.
+  file: number | undefined
   kind: ChoosableImageKind
   options: readonly ImageOption[]
   busy: boolean
@@ -179,7 +183,7 @@ const ZoomableOption = ({
 
 type OptionGridProps = OptionsProps
 
-const OptionGrid = ({ itemId, kind, options, busy, onChoose }: OptionGridProps) => {
+const OptionGrid = ({ itemId, file, kind, options, busy, onChoose }: OptionGridProps) => {
   const Picture =
     OPTION_PICTURE_VIEWS[
       kind === ITEM_IMAGE_KINDS.logo ? OPTION_PICTURES.logo : OPTION_PICTURES.plain
@@ -194,7 +198,7 @@ const OptionGrid = ({ itemId, kind, options, busy, onChoose }: OptionGridProps) 
           isDisabled={busy || option.current}
           onChoose={() => onChoose(option)}
         >
-          <Picture src={api.imageOptionUrl({ id: itemId, kind, option })} />
+          <Picture src={api.imageOptionUrl({ id: itemId, kind, option, file })} />
         </ZoomableOption>
       ))}
     </ul>
@@ -220,11 +224,26 @@ type ImageEditorProps = {
   libraryId: number | null
   // A show's or season's pictures are its own; there are no linked files to list.
   itemKind?: PictureItemType
+  // The file the editor was opened from; on a split card, it edits that card's cover.
+  card?: MediaItem
+}
+
+// The split card whose cover is chosen: a file on it, which names it to the server, the card its files share, and its title.
+type CardFocus = { file: number; card: string; title: string }
+
+type CardFocusOfProps = { card: MediaItem | undefined; libraryId: number }
+
+// The card a cover is chosen for: the split card the editor was opened from while its library is the one shown, else none, for the title's pictures.
+const cardFocusOf = ({ card, libraryId }: CardFocusOfProps): CardFocus | null => {
+  if (card === undefined || card.card === null || card.libraryId !== libraryId) return null
+  return { file: card.id, card: card.card, title: cardTitle(card).title }
 }
 
 type LibraryImagesProps = {
   details: ItemDetails
   itemKind: PictureItemType
+  // The split card whose cover is being chosen, in this library; null for the title's pictures.
+  focus: CardFocus | null
   // The library whose cards' pictures are being chosen.
   libraryId: number
   // Every library holding the title that the viewer sees, to pick among.
@@ -237,6 +256,7 @@ type LibraryImagesProps = {
 const LibraryImages = ({
   details,
   itemKind,
+  focus,
   libraryId,
   holders,
   onPick,
@@ -245,16 +265,20 @@ const LibraryImages = ({
   const ids = { versions: useId(), library: useId() }
   const [tab, setTab] = useState<ChoosableImageKind>(ITEM_IMAGE_KINDS.poster)
   const queryClient = useQueryClient()
-  const options = useQuery(itemImagesQuery({ id: details.id, libraryId }))
+  const file = focus === null ? undefined : focus.file
+  const options = useQuery(itemImagesQuery({ id: details.id, libraryId, file }))
   type ChooseMutationFnProps = { kind: ChoosableImageKind; option: ImageOption }
 
   const choose = useMutation({
     mutationFn: ({ kind, option }: ChooseMutationFnProps) =>
-      api.chooseItemImage({ id: details.id, kind, libraryId, choice: choiceOf(option) }),
+      api.chooseItemImage({ id: details.id, kind, libraryId, file, choice: choiceOf(option) }),
     onSuccess: (updated) =>
       afterItemEdited({ queryClient, queries: ravenQueries, updated, part: EDITED_PARTS.images }),
   })
-  const shownVersions = details.versions.filter((version) => version.libraryId === libraryId)
+  // A split card's cover is shared by the files on that card alone.
+  const shownVersions = details.versions.filter(
+    (version) => version.libraryId === libraryId && (focus === null || version.card === focus.card),
+  )
 
   return (
     <>
@@ -278,6 +302,8 @@ const LibraryImages = ({
           <p className={styles.hint}>{IMAGE_EDITOR_COPY.ownPictures}</p>
         </div>
       )}
+
+      {focus !== null && <p className={styles.hint}>{IMAGE_EDITOR_COPY.cardCover(focus.title)}</p>}
 
       {itemKind === ITEM_TYPES.movie && shownVersions.length > 0 && (
         <section className={styles.group} aria-labelledby={ids.versions}>
@@ -339,6 +365,7 @@ const LibraryImages = ({
           >
             <Options
               itemId={details.id}
+              file={file}
               kind={tab}
               options={options.data[tab]}
               busy={choose.isPending}
@@ -356,14 +383,17 @@ const LibraryImages = ({
  * or show could show, the one its library shows marked, and that library's
  * files of this movie, since they share them. Each library holding the title
  * chooses its own, so a title held by several asks which one, starting on the
- * one it was opened from. A choice takes at once, so it has no Save; the
- * modal's X closes it.
+ * one it was opened from. Opened from a split movie's card, it chooses that
+ * card's cover while its library is the one shown: the poster is the
+ * card's alone, the backdrop and logo stay the title's. A choice takes at
+ * once, so it has no Save; the modal's X closes it.
  */
 export const ImageEditor = ({
   details,
   libraries,
   libraryId,
   itemKind = ITEM_TYPES.movie,
+  card,
 }: ImageEditorProps) => {
   const holders = details.libraryPictures.map((pictures) => pictures.libraryId)
   const [picked, setPicked] = useState<number | null>(null)
@@ -378,6 +408,7 @@ export const ImageEditor = ({
         <LibraryImages
           details={details}
           itemKind={itemKind}
+          focus={cardFocusOf({ card, libraryId: shownIn })}
           libraryId={shownIn}
           holders={holders}
           onPick={setPicked}

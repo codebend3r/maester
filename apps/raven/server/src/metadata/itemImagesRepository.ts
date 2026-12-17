@@ -2,13 +2,15 @@ import { Inject, Injectable } from '@nestjs/common'
 import { IMAGE_SOURCES, ITEM_IMAGE_KINDS, type ItemImageKind } from '@raven/core'
 import type Sqlite from 'better-sqlite3'
 import { DatabaseService } from '@/db/database'
+import { CARD_IMAGE_SOURCES, type CardPicture, CardImages } from '@/metadata/cardImages'
 import { PictureVersions } from '@/metadata/pictureVersions'
 
 /**
  * `chosen` is what Edit images picked for one library's card, a TMDB path;
- * it beats a local picture, which beats TMDB's own.
+ * it beats a local picture, which beats TMDB's own. `card` is a poster
+ * beside one split card's own files, which only that card shows.
  */
-export const STORED_IMAGE_SOURCES = { ...IMAGE_SOURCES, chosen: 'chosen' } as const
+export const STORED_IMAGE_SOURCES = { ...IMAGE_SOURCES, ...CARD_IMAGE_SOURCES } as const
 
 type StoredImageSource = (typeof STORED_IMAGE_SOURCES)[keyof typeof STORED_IMAGE_SOURCES]
 
@@ -65,6 +67,14 @@ type ItemImagesRepositoryReplaceSourceProps = {
   images: Partial<Record<ItemImageKind, string | null>>
 }
 
+type ItemImagesRepositoryReplaceBesideProps = {
+  itemId: number
+  // The title's own pictures beside its files.
+  images: ItemImagesRepositoryReplaceSourceProps['images']
+  // The posters beside split cards' own files, the first for each card staying.
+  cards: readonly CardPicture[]
+}
+
 type ItemImagesRepositoryImageProps = {
   itemId: number
   kind: ItemImageKind
@@ -118,10 +128,15 @@ type BackdropPick = { id: number; version: string }
  */
 @Injectable()
 export class ItemImagesRepository {
+  // The covers split movies' cards hold of their own.
+  readonly cards: CardImages
+
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(PictureVersions) private readonly pictureVersions: PictureVersions,
-  ) {}
+  ) {
+    this.cards = new CardImages({ database, pictureVersions })
+  }
 
   private get db(): Sqlite.Database {
     return this.database.db
@@ -139,6 +154,14 @@ export class ItemImagesRepository {
       Object.entries(images).forEach(([kind, ref]) => {
         if (ref != null) insert.run(itemId, kind, source, ref)
       })
+    })()
+  }
+
+  // Replaces every picture found beside an item's files, its title's and its split cards', in one go.
+  replaceBeside({ itemId, images, cards }: ItemImagesRepositoryReplaceBesideProps): void {
+    this.db.transaction(() => {
+      this.replaceSource({ itemId, source: STORED_IMAGE_SOURCES.local, images })
+      this.cards.replaceBeside({ itemId, pictures: cards })
     })()
   }
 
@@ -185,8 +208,9 @@ export class ItemImagesRepository {
   }
 
   /**
-   * Every picture an item is shown with for `kind`: its own, and each one a
-   * library chose, so a picture's address finds the one it names.
+   * Every picture an item is shown with for `kind`: its own, each one a
+   * library chose, and for a poster each one a split card shows of its own,
+   * so a picture's address finds the one it names.
    */
   candidates({ itemId, kind }: ItemImagesRepositoryCandidatesProps): PictureCandidate[] {
     const own = this.image({ itemId, kind, libraryId: null })
@@ -196,7 +220,8 @@ export class ItemImagesRepository {
       )
       .all(itemId, kind)
       .map((row): ImageRef => ({ source: STORED_IMAGE_SOURCES.chosen, ref: row.ref }))
-    return [...(own == null ? [] : [own]), ...chosen].map((image) => ({
+    const ofCards = kind === ITEM_IMAGE_KINDS.poster ? this.cards.all(itemId) : []
+    return [...(own == null ? [] : [own]), ...chosen, ...ofCards].map((image) => ({
       image,
       version: this.pictureVersions.item({ id: itemId, kind, ...image }),
     }))

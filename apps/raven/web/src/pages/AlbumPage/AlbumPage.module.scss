@@ -87,8 +87,9 @@
 
 /*
  * The actions by what they do: playing the album now in the first row, then
- * queueing it, keeping it, and a manager's Fix match at the row's end. The
- * heading is the container, so the groups stack where it is narrow.
+ * queueing it, keeping it, and a manager's Fix match and Choose cover at the
+ * row's end. The heading is the container, so the groups stack where it is
+ * narrow.
  */
 .actions {
   display: grid;

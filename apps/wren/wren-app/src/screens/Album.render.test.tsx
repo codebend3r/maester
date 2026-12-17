@@ -9,7 +9,7 @@ import {
 import type * as NativeTest from '@/test/nativeWithFakeDisk'
 import { RAVEN_SERVER, downloadKeyOf } from '@raven/native/headless'
 import { useAudioQueue } from '@raven/ui/headless'
-import { fireEvent, renderRouter, screen, within } from 'expo-router/testing-library'
+import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library'
 import { Dimensions } from 'react-native'
 import { HTTP_STATUSES } from '@shared/http'
 
@@ -35,9 +35,11 @@ import { PHONE_WINDOW } from '@/test/jestSetup'
 import {
   AIRBAG,
   LISTENER,
+  LISTENER_ACCOUNT,
   LUCKY,
   MIXTAPE,
   OK_COMPUTER,
+  OK_COMPUTER_COVERS,
   OK_COMPUTER_PAGE,
   RADIOHEAD,
   musicApi,
@@ -110,6 +112,8 @@ const openAddToPlaylist = async () => {
 describe('Album', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockApi.getMe.mockResolvedValue(LISTENER_ACCOUNT)
+    mockApi.listAlbumCovers.mockResolvedValue(OK_COMPUTER_COVERS)
     queryClient.clear()
     useWrenAccount.setState({ session: LISTENER })
     useAudioQueue.setState({ playTracks, playNext, addToQueue })
@@ -292,6 +296,78 @@ describe('Album', () => {
       serverId: RAVEN_SERVER.id,
       collection: { kind: DOWNLOAD_SOURCES.album, album: OK_COMPUTER },
     })
+  })
+
+  it('gives the owner, and no one else, a button to choose the cover', async () => {
+    await renderRouter(WREN_TREE, { initialUrl: ALBUM_URL })
+    expect(await screen.findByRole('header', { name: OK_COMPUTER.title })).toBeTruthy()
+    expect(mockApi.getMe).toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: ALBUM_COPY.chooseCover })).toBeNull()
+  })
+
+  it('lists the covers with their facts, marks the one worn, and sets the one pressed', async () => {
+    mockApi.getMe.mockResolvedValue({ ...LISTENER_ACCOUNT, isOwner: true })
+    await renderRouter(WREN_TREE, { initialUrl: ALBUM_URL })
+    await fireEvent.press(await screen.findByRole('button', { name: ALBUM_COPY.chooseCover }))
+
+    const [folder, front, stickered] = OK_COMPUTER_COVERS.options
+    const worn = await screen.findByRole('radio', {
+      name: ALBUM_COPY.coverOption({ option: folder!, position: 1 }),
+    })
+    expect(worn.props.accessibilityState).toEqual(expect.objectContaining({ checked: true }))
+    expect(within(worn).getByText(ALBUM_COPY.coverWorn)).toBeTruthy()
+    expect(mockApi.listAlbumCovers).toHaveBeenCalledWith(OK_COMPUTER.id)
+    const passedOver = screen.getByRole('radio', {
+      name: ALBUM_COPY.coverOption({ option: stickered!, position: 3 }),
+    })
+    expect(within(passedOver).getByText(ALBUM_COPY.coverPassedOver)).toBeTruthy()
+    expect(
+      screen.getByRole('radio', { name: ALBUM_COPY.coverBest }).props.accessibilityState,
+    ).toEqual(expect.objectContaining({ checked: false }))
+
+    await fireEvent.press(
+      screen.getByRole('radio', { name: ALBUM_COPY.coverOption({ option: front!, position: 2 }) }),
+    )
+    await waitFor(() =>
+      expect(mockApi.setAlbumCover).toHaveBeenCalledWith({
+        albumId: OK_COMPUTER.id,
+        key: front!.key,
+      }),
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole('radio', { name: ALBUM_COPY.coverBest })).toBeNull(),
+    )
+  })
+
+  it('goes back to the best automatic cover with null', async () => {
+    mockApi.getMe.mockResolvedValue({ ...LISTENER_ACCOUNT, isOwner: true })
+    await renderRouter(WREN_TREE, { initialUrl: ALBUM_URL })
+    await fireEvent.press(await screen.findByRole('button', { name: ALBUM_COPY.chooseCover }))
+    await fireEvent.press(await screen.findByRole('radio', { name: ALBUM_COPY.coverBest }))
+    await waitFor(() =>
+      expect(mockApi.setAlbumCover).toHaveBeenCalledWith({ albumId: OK_COMPUTER.id, key: null }),
+    )
+  })
+
+  it('says so when no cover was found', async () => {
+    mockApi.getMe.mockResolvedValue({ ...LISTENER_ACCOUNT, isOwner: true })
+    mockApi.listAlbumCovers.mockResolvedValue({
+      options: [],
+      current: null,
+      best: null,
+      isChosen: false,
+    })
+    await renderRouter(WREN_TREE, { initialUrl: ALBUM_URL })
+    await fireEvent.press(await screen.findByRole('button', { name: ALBUM_COPY.chooseCover }))
+    expect(await screen.findByText(ALBUM_COPY.coverEmpty)).toBeTruthy()
+  })
+
+  it('says so when the covers cannot be loaded', async () => {
+    mockApi.getMe.mockResolvedValue({ ...LISTENER_ACCOUNT, isOwner: true })
+    mockApi.listAlbumCovers.mockRejectedValue(new Error('down'))
+    await renderRouter(WREN_TREE, { initialUrl: ALBUM_URL })
+    await fireEvent.press(await screen.findByRole('button', { name: ALBUM_COPY.chooseCover }))
+    expect(await screen.findByText(ALBUM_COPY.coverFailed)).toBeTruthy()
   })
 
   it('sets the head beside the tracklist on a tablet', async () => {

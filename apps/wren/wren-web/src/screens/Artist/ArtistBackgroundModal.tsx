@@ -1,7 +1,7 @@
 import type { ArtistBackgroundOption } from '@raven/core'
 import { classNames, useChooseArtistBackground } from '@raven/ui/headless'
 import { ARTIST_COPY, WREN_ICONS } from '@raven/wren'
-import { type QueryStatus, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import type { ComponentType, ReactNode } from 'react'
 import { LoadingMark } from '@/components/LoadingMark/LoadingMark'
 import { Notice } from '@/components/Notice/Notice'
@@ -11,16 +11,7 @@ import { SIZES } from '@/theme/tokens'
 import { BottomSheet } from '@/ui/BottomSheet/BottomSheet'
 import { WrenIcon } from '@/ui/WrenIcon/WrenIcon'
 import styles from '@/screens/Artist/ArtistBackgroundModal.module.scss'
-import { toastFailure } from '@raven/wren-data'
-
-// Where the options are, by the status of the query that finds them: still found, not found, or found.
-const PICKER_STATES = {
-  loading: 'pending',
-  failed: 'error',
-  ready: 'success',
-} as const satisfies Record<string, QueryStatus>
-
-type PickerState = (typeof PICKER_STATES)[keyof typeof PICKER_STATES]
+import { type PickerState, PICKER_STATES, toastFailure } from '@raven/wren-data'
 
 type Choosing = {
   // The option worn, by its key; null for the default photo.

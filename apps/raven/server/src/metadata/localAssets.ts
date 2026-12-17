@@ -22,6 +22,28 @@ export const firstImage = ({ names, stems }: FirstImageProps) =>
     )
     .find((name) => name != null) ?? null
 
+// The names a folder's own poster goes by, which count for the one movie the folder holds.
+const FOLDER_POSTERS = ['poster', 'folder', 'cover'] as const
+
+type MoviePosterProps = {
+  names: readonly string[]
+  // The file whose own poster (`<stem>-poster`) counts; null to pass it over.
+  stem: string | null
+  // Whether the folder's own poster counts.
+  isOwnFolder: boolean
+}
+
+/**
+ * A movie's poster among its folder's file names: the one tied to the file
+ * first, then the folder's own. A split movie reads each apart, since a
+ * file's own poster is its card's and the folder's may be the title's.
+ */
+export const moviePoster = ({ names, stem, isOwnFolder }: MoviePosterProps): string | null =>
+  firstImage({
+    names,
+    stems: [...(stem == null ? [] : [`${stem}-poster`]), ...(isOwnFolder ? FOLDER_POSTERS : [])],
+  })
+
 export type MovieAssets = {
   poster: string | null
   backdrop: string | null
@@ -41,10 +63,7 @@ type MovieAssetsProps = {
  * movie, so a `folder.jpg` at a library's root is not every movie's poster.
  */
 export const movieAssets = ({ names, stem, ownFolder }: MovieAssetsProps): MovieAssets => ({
-  poster: firstImage({
-    names,
-    stems: [`${stem}-poster`, ...(ownFolder ? ['poster', 'folder', 'cover'] : [])],
-  }),
+  poster: moviePoster({ names, stem, isOwnFolder: ownFolder }),
   backdrop: firstImage({
     names,
     stems: [`${stem}-fanart`, ...(ownFolder ? ['fanart', 'backdrop', 'background'] : [])],

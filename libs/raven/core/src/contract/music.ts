@@ -221,6 +221,54 @@ export const isArtistBackgroundChoice = object({ key: nullable(isString) })
 
 export type ArtistBackgroundChoice = Infer<typeof isArtistBackgroundChoice>
 
+/**
+ * Where a cover an album could wear comes from: a picture in its folder, one embedded in its
+ * files, or the Cover Art Archive's front of the release it is matched to or of another release
+ * of the same album.
+ */
+export const ALBUM_COVER_KINDS = {
+  folder: 'folder',
+  embedded: 'embedded',
+  release: 'release',
+  otherRelease: 'other-release',
+} as const
+
+export const isAlbumCoverKind = oneOf(Object.values(ALBUM_COVER_KINDS))
+
+export type AlbumCoverKind = Infer<typeof isAlbumCoverKind>
+
+// One picture an owner may set as an album's cover; `key` names it in the picture's address and in the choice.
+export const isAlbumCoverOption = object({
+  key: isString,
+  kind: isAlbumCoverKind,
+  // The picture's size in pixels; null when it could not be read.
+  width: nullable(isNumber),
+  height: nullable(isNumber),
+  // False for a picture passed over by the automatic pick: something is laid over the artwork.
+  isClean: isBoolean,
+})
+
+export type AlbumCoverOption = Infer<typeof isAlbumCoverOption>
+
+/**
+ * `GET /api/albums/:id/covers`: every option, the key of the cover the album wears (null when it
+ * is none of them), the key of the one the automatic pick would take (null when none is clean),
+ * and whether an owner chose the cover by hand.
+ */
+export const isAlbumCoverOptions = object({
+  options: listOf(isAlbumCoverOption),
+  current: nullable(isString),
+  best: nullable(isString),
+  isChosen: isBoolean,
+})
+
+export type AlbumCoverOptions = Infer<typeof isAlbumCoverOptions>
+
+// `PUT /api/albums/:id/cover`: the option to wear, or null to go back to the best automatic cover.
+export const isAlbumCoverChoice = object({ key: nullable(isString) })
+
+export type AlbumCoverChoice = Infer<typeof isAlbumCoverChoice>
+
 // A MusicBrainz release id: a UUID.
 export const isMbid = isUuid
 
@@ -309,3 +357,8 @@ export type AlbumMerge = Infer<typeof isAlbumMerge>
 export const isSmartMatchStarted = object({ albums: isNumber })
 
 export type SmartMatchStarted = Infer<typeof isSmartMatchStarted>
+
+// What starting a rematch of a music library's covers did: how many albums it will look at.
+export const isCoverRematchStarted = object({ albums: isNumber })
+
+export type CoverRematchStarted = Infer<typeof isCoverRematchStarted>

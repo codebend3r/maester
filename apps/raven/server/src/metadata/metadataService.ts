@@ -66,6 +66,7 @@ export const METADATA_QUEUE_KEYS = {
   preference: 'prefer',
   layout: 'layout',
   smartMatch: 'smart-match',
+  coverRematch: 'cover-rematch',
   sweep: 'sweep',
 } as const
 

@@ -5,6 +5,7 @@ import { rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import {
+  type AlbumCoverWidth,
   BACKDROP_OWN_WIDTH,
   isMbid,
   type ItemImageKind,
@@ -19,6 +20,13 @@ import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import { RAVEN_CONTENT_TYPES } from '@/http'
 import { OUTBOUND_FETCH, type OutboundFetch } from '@/outboundFetch'
 import { TMDB_IMAGE_PATH } from '@/metadata/tmdbShapes'
+import {
+  ARCHIVE_ADDRESSES,
+  ARCHIVE_EXTENSIONS,
+  type ArchiveImageRef,
+  archiveFileStem,
+  coverArtRequest,
+} from '@/music/coverArtArchive'
 import { createOnce } from '@/once'
 import { type Gate, createGate } from '@/work/concurrency'
 import { removeFiles } from '@/fileSweep'
@@ -47,6 +55,12 @@ const KEPT_WIDTHS: readonly ImageWidth[] = [
 ]
 
 const TIMEOUT_MS = 10_000
+
+// An archive picture as uploaded is a scan of many megabytes, from a slow host.
+const ORIGINAL_TIMEOUT_MS = 120_000
+
+// What an owner's options for an album's cover are scaled under, apart from the cover it wears.
+const OPTION_MARK = 'option-'
 
 type FileInsideProps = { dir: string; name: string }
 
@@ -82,6 +96,14 @@ type ImageCacheDownloadedProps = {
   url: string
   // What the picture is, for the warning when it cannot be had.
   what: string
+  // How `url` is asked for: TMDB's plainly, the Cover Art Archive's under its one limit and naming Raven.
+  ask: (url: string) => Promise<Response>
+}
+
+type ImageCacheCoverArtImageProps = {
+  image: ArchiveImageRef
+  // Whether the archive's 500 pixel copy is wanted, for an option an owner is shown, not the picture as uploaded.
+  isPreview?: boolean
 }
 
 type ImageCacheLocalProps = {
@@ -97,7 +119,9 @@ type ImageCacheAlbumProps = {
   albumId: number
   // The file the cover is read from: the one that embeds it, or the picture itself.
   source: string
-  width: ImageWidth
+  width: ImageWidth | AlbumCoverWidth
+  // Whether it is an option an owner is shown, kept apart from the cover the album wears.
+  isPreview?: boolean
 }
 
 type ImageCacheScaledProps = {
@@ -105,14 +129,16 @@ type ImageCacheScaledProps = {
   // What names the picture's owner in the file name, up to the mtime: `<item>-<kind>-`, `<album>-`.
   prefix: string
   source: string
-  width: ImageWidth
+  width: ImageWidth | AlbumCoverWidth
+  // Whether scales of other sources under the prefix stay: an album's options sit side by side.
+  shouldKeepOthers?: boolean
 }
 
 type ImageCacheSweepProps = {
   tmdbPaths: ReadonlySet<string>
   itemIds: ReadonlySet<number>
   albumIds: ReadonlySet<number>
-  // The release ids whose archive covers albums still show.
+  // What names the archive pictures albums still show: a release's or a group's id, or `<release id>-<file id>`.
   coverArtIds: ReadonlySet<string>
 }
 
@@ -183,6 +209,7 @@ export class ImageCache {
       name: path.slice(1),
       url: `https://image.tmdb.org/t/p/${size}${path}`,
       what: `${size}${path}`,
+      ask: (url) => this.askPlainly(url),
     })
   }
 
@@ -196,8 +223,31 @@ export class ImageCache {
     return this.downloaded({
       dir: join(this.root, COVER_ART_DIR),
       name: `${mbid}.jpg`,
-      url: `https://coverartarchive.org/release/${encodeURIComponent(mbid)}/front-500`,
+      url: ARCHIVE_ADDRESSES.front(mbid),
       what: `the cover of release ${mbid}`,
+      ask: this.askArchive(TIMEOUT_MS),
+    })
+  }
+
+  /**
+   * One picture the Cover Art Archive holds of a release, as it was
+   * uploaded, which a cover picked from the archive is scaled from, or at
+   * 500 pixels for an option an owner is shown. Downloaded on first use and
+   * kept as `<release>-<file id>.<format>`; null when the archive cannot
+   * serve it.
+   */
+  coverArtImage({
+    image,
+    isPreview = false,
+  }: ImageCacheCoverArtImageProps): Promise<string | null> {
+    if (!isMbid(image.release)) return Promise.resolve(null)
+    const stem = archiveFileStem(image)
+    return this.downloaded({
+      dir: join(this.root, COVER_ART_DIR),
+      name: isPreview ? `${stem}-500.${ARCHIVE_EXTENSIONS.jpg}` : `${stem}.${image.extension}`,
+      url: isPreview ? ARCHIVE_ADDRESSES.preview(image) : ARCHIVE_ADDRESSES.original(image),
+      what: `picture ${image.id} of release ${image.release}`,
+      ask: this.askArchive(isPreview ? TIMEOUT_MS : ORIGINAL_TIMEOUT_MS),
     })
   }
 
@@ -211,13 +261,37 @@ export class ImageCache {
     return this.downloaded({
       dir: join(this.root, COVER_ART_DIR),
       name: `${mbid}.jpg`,
-      url: `https://coverartarchive.org/release-group/${encodeURIComponent(mbid)}/front-500`,
+      url: ARCHIVE_ADDRESSES.groupFront(mbid),
       what: `the cover of release group ${mbid}`,
+      ask: this.askArchive(TIMEOUT_MS),
     })
   }
 
+  // How any other host is asked for a picture.
+  private askPlainly(url: string): Promise<Response> {
+    return this.fetch({
+      url,
+      init: {
+        headers: { [HEADERS.accept]: RAVEN_CONTENT_TYPES.anyImage },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      },
+    })
+  }
+
+  // How the Cover Art Archive is asked for a picture, waiting up to `timeoutMs`.
+  private askArchive(timeoutMs: number): ImageCacheDownloadedProps['ask'] {
+    return (url) =>
+      coverArtRequest({ fetch: this.fetch, url, accept: RAVEN_CONTENT_TYPES.anyImage, timeoutMs })
+  }
+
   // A picture fetched from `url` into `dir` once; null when it cannot be had, warned of once.
-  private downloaded({ dir, name, url, what }: ImageCacheDownloadedProps): Promise<string | null> {
+  private downloaded({
+    dir,
+    name,
+    url,
+    what,
+    ask,
+  }: ImageCacheDownloadedProps): Promise<string | null> {
     const target = fileInside({ dir, name })
     if (target == null) return Promise.resolve(null)
     return this.working.run({
@@ -225,13 +299,7 @@ export class ImageCache {
       make: async () => {
         if (await exists(target)) return target
         return this.downloads.run(async () => {
-          const response = await this.fetch({
-            url,
-            init: {
-              headers: { [HEADERS.accept]: RAVEN_CONTENT_TYPES.anyImage },
-              signal: AbortSignal.timeout(TIMEOUT_MS),
-            },
-          }).catch(() => null)
+          const response = await ask(url).catch(() => null)
           if (!response?.ok) {
             this.warnOnce({ key: url, message: `Could not fetch ${what}` })
             return null
@@ -259,6 +327,7 @@ export class ImageCache {
       name: `${artistId}-${identity}.jpg`,
       url: source,
       what: `the photo of artist ${artistId}`,
+      ask: (url) => this.askPlainly(url),
     })
   }
 
@@ -268,13 +337,40 @@ export class ImageCache {
   }
 
   /**
+   * A poster beside one split card's own files, scaled once to `width`. Its
+   * name carries the file's identity before the kind, so a title's own
+   * picture and its other cards' never clear each other's scales away.
+   */
+  card({ itemId, kind, source, width }: ImageCacheLocalProps): Promise<string | null> {
+    const identity = createHash('sha256').update(source).digest('hex').slice(0, 12)
+    return this.scaled({
+      dir: SCALED_DIRS.local,
+      prefix: `${itemId}-card-${identity}-${kind}-`,
+      source,
+      width,
+    })
+  }
+
+  /**
    * An album's cover, scaled once to `width` from the file that holds it:
    * the picture in its folder, or a track that embeds one, whose attached
    * picture is the one frame ffmpeg reads off it. Null when the file is
-   * gone or will not decode.
+   * gone or will not decode. An option an owner is shown is scaled the same
+   * way under a name of its own, so it never displaces the cover worn.
    */
-  album({ albumId, source, width }: ImageCacheAlbumProps): Promise<string | null> {
-    return this.scaled({ dir: SCALED_DIRS.albums, prefix: `${albumId}-`, source, width })
+  album({
+    albumId,
+    source,
+    width,
+    isPreview = false,
+  }: ImageCacheAlbumProps): Promise<string | null> {
+    return this.scaled({
+      dir: SCALED_DIRS.albums,
+      prefix: isPreview ? `${albumId}-${OPTION_MARK}` : `${albumId}-`,
+      source,
+      width,
+      shouldKeepOthers: isPreview,
+    })
   }
 
   /**
@@ -286,6 +382,7 @@ export class ImageCache {
     prefix,
     source,
     width,
+    shouldKeepOthers = false,
   }: ImageCacheScaledProps): Promise<string | null> {
     const dir = join(this.root, name)
     // Every file a scale reads or writes starts with the owner's prefix, so one check covers them all.
@@ -328,6 +425,7 @@ export class ImageCache {
           })
           return null
         }
+        if (shouldKeepOthers) return target
         // Scales of the picture before it changed, at any width, and any named before widths were.
         await removeFiles({
           dir,
@@ -340,7 +438,8 @@ export class ImageCache {
 
   /**
    * Removes cached pictures nothing points at any more: TMDB files no item
-   * or person uses, and scales of items and albums that are gone.
+   * or person uses, scales of items and albums that are gone, the options
+   * an owner was shown for a cover, and archive pictures no album wears.
    */
   async sweep({ tmdbPaths, itemIds, albumIds, coverArtIds }: ImageCacheSweepProps): Promise<void> {
     const tmdb = KEPT_WIDTHS.map((width) => ({
@@ -354,11 +453,11 @@ export class ImageCache {
       },
       {
         dir: join(this.root, SCALED_DIRS.albums),
-        isKept: (file: string) => albumIds.has(ownerOf(file)),
+        isKept: (file: string) => albumIds.has(ownerOf(file)) && !file.includes(`-${OPTION_MARK}`),
       },
       {
         dir: join(this.root, COVER_ART_DIR),
-        isKept: (file: string) => coverArtIds.has(file.replace(/\.jpg$/, '')),
+        isKept: (file: string) => coverArtIds.has(file.replace(/\.(?:jpg|png)$/, '')),
       },
     ]
     await Promise.all(

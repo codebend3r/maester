@@ -11,8 +11,10 @@ import {
 } from '@raven/core'
 import { usePlayerPrefs } from '@raven/ui/headless'
 import { useState } from 'react'
+import { IMAGE_EDITOR_COPY } from '@/components/ImageEditor/copy'
 import { MediaMenu } from '@/components/MediaMenu/MediaMenu'
 import { api } from '@/lib/api'
+import { COMMON_COPY } from '@/lib/copy'
 import { ravenPlayer } from '@/lib/ravenPlayer'
 import { asDesktop, fakeClient } from '@/test/desktop'
 import { itemDetails, itemSummary, matchedMovie, mediaItem } from '@/test/fixtures'
@@ -195,6 +197,20 @@ describe('MediaMenu', () => {
       expect(asked).toEqual([40])
       await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
       expect(screen.queryByRole('dialog', { name: 'Edit images' })).toBeNull()
+    })
+
+    it('edits the cover of the split card it was opened on', async () => {
+      serve()
+      const cut = matchedMovie({ id: 9, card: 'cut:Extended', variant: 'Extended' })
+      spies.item.mockImplementation(async (id) => itemDetails({ id, versions: [cut] }))
+      renderWithProviders({ ui: <Harness media={cut} /> })
+      await openAny()
+      await userEvent.click(screen.getByRole('menuitem', { name: COMMON_COPY.editImages }))
+      const dialog = await screen.findByRole('dialog', { name: COMMON_COPY.editImages })
+      expect(
+        await within(dialog).findByText(IMAGE_EDITOR_COPY.cardCover('Busboys (Extended)')),
+      ).toBeInTheDocument()
+      expect(spies.images).toHaveBeenCalledWith({ id: 40, libraryId: cut.libraryId, file: 9 })
     })
 
     it("edits an episode's show's pictures", async () => {

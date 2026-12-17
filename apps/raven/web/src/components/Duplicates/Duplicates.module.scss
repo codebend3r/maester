@@ -13,19 +13,32 @@
  * The poster down the left; the title, the cards and, once split, the way
  * to put them back together stacked beside it.
  */
-.movie {
+.movie,
+.splitMovie {
   display: grid;
-  grid-template-columns: 5rem minmax(0, 1fr);
-  grid-template-areas:
-    'poster header'
-    'poster cards'
-    'poster join';
   align-content: start;
   gap: var(--space-2) var(--space-4);
   padding: var(--space-4);
   border: 1px solid var(--color-line-faint);
   border-radius: var(--radius-xl);
   background: var(--color-canopy);
+}
+
+.movie {
+  grid-template-columns: 5rem minmax(0, 1fr);
+  grid-template-areas:
+    'poster header'
+    'poster cards'
+    'poster join';
+}
+
+// Once split, each card draws its own cover, so the movie has none of its own.
+.splitMovie {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'header'
+    'cards'
+    'join';
 }
 
 .poster {
@@ -72,15 +85,38 @@
   gap: var(--space-2);
 }
 
-// One card of a split movie, under its own title.
+// One card of a split movie: its own cover down the left, its title and files beside it.
 .card {
   display: grid;
-  gap: var(--space-1);
+  grid-template-columns: 5rem minmax(0, 1fr);
+  grid-template-areas: 'poster body';
+  gap: var(--space-4);
   padding-top: var(--space-2);
   border-top: 1px solid var(--color-line);
 }
 
+.cardBody {
+  grid-area: body;
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+// The card's title, with Edit cover at the end of its row.
+.cardHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'title edit';
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.editCover {
+  grid-area: edit;
+}
+
 .cardTitle {
+  grid-area: title;
   font-size: var(--font-size-md);
   font-weight: 600;
 }
@@ -155,13 +191,22 @@
 }
 
 @media (max-width: 30rem) {
+  .movie,
+  .splitMovie {
+    padding: var(--space-3);
+  }
+
   .movie {
     grid-template-columns: 3.5rem minmax(0, 1fr);
-    padding: var(--space-3);
     grid-template-areas:
       'poster header'
       'cards cards'
       'join join';
+  }
+
+  .card {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    gap: var(--space-3);
   }
 
   .facts {

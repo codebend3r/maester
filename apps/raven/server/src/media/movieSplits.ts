@@ -15,6 +15,7 @@ import { cutSplit, fileSplit } from '@/media/cardSplits'
 import { groupBy } from '@/groupBy'
 import { MediaRepository } from '@/media/mediaRepository'
 import { BEST_FIRST, FIRST_ITEM } from '@/media/mediaSql'
+import { forgetCardImages } from '@/metadata/cardImages'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 
 // A movie's file in a library: the card it sits on, and TMDB's own titles for the movie.
@@ -48,18 +49,9 @@ const byTitle = (a: ByTitleProps, b: ByTitleProps) =>
 
 type MovieSplitsListProps = { libraryId: number; account: AccountKey }
 
-type MovieSplitsSplitProps = {
-  libraryId: number
-  mediaId: number
-  how: SplitHow
-  account: AccountKey
-}
+type MovieSplitsSplitProps = { libraryId: number; mediaId: number; how: SplitHow }
 
-type MovieSplitsJoinProps = {
-  libraryId: number
-  itemId: number
-  account: AccountKey
-}
+type MovieSplitsJoinProps = { libraryId: number; itemId: number }
 
 /**
  * A movie library's duplicates: the movies with more than one file, whose
@@ -156,8 +148,9 @@ export class MovieSplits {
    * Splits the card `mediaId` sits on: `apart` gives each of its files a
    * card of its own; `smart` gives each cut its own, keeping the files of
    * one cut together and those that name no cut on the movie's own card.
+   * The movie whose card it was; `list` reads the cards as they now are.
    */
-  split({ libraryId, mediaId, how, account }: MovieSplitsSplitProps): Duplicates {
+  split({ libraryId, mediaId, how }: MovieSplitsSplitProps): number {
     const rows = this.files(libraryId)
     const target = rows.find((row) => row.id === mediaId)
     if (!target) throw new NotFoundException(`No movie file ${mediaId} in library ${libraryId}`)
@@ -170,7 +163,7 @@ export class MovieSplits {
     )
     if (how === SPLIT_HOWS.apart) {
       this.db.transaction(() => card.forEach((row) => update.run(fileSplit(row.id), row.id)))()
-      return this.list({ libraryId, account })
+      return target.item_id
     }
     const files = card.map((row) => ({ row, cut: cutOf(row) }))
     if (!canSplitByCut(files)) {
@@ -186,20 +179,22 @@ export class MovieSplits {
         group.forEach(({ row }) => update.run(named == null ? null : cutSplit(named.label), row.id))
       }),
     )()
-    return this.list({ libraryId, account })
+    return target.item_id
   }
 
-  // Puts every file of the movie in the library back on its one card.
-  join({ libraryId, itemId, account }: MovieSplitsJoinProps): Duplicates {
-    const changed = this.db
-      .prepare(
-        `UPDATE media SET split = NULL
-          WHERE library_id = ? AND split IS NOT NULL
-            AND id IN (SELECT media_id FROM media_items WHERE item_id = ?)`,
-      )
-      .run(libraryId, itemId).changes
+  // Puts every file of the movie in the library back on its one card; the cards' own covers go with them.
+  join({ libraryId, itemId }: MovieSplitsJoinProps): void {
+    const changed = this.db.transaction(() => {
+      forgetCardImages({ db: this.db, itemId, libraryId })
+      return this.db
+        .prepare(
+          `UPDATE media SET split = NULL
+            WHERE library_id = ? AND split IS NOT NULL
+              AND id IN (SELECT media_id FROM media_items WHERE item_id = ?)`,
+        )
+        .run(libraryId, itemId).changes
+    })()
     if (changed === 0)
       throw new NotFoundException(`No split movie ${itemId} in library ${libraryId}`)
-    return this.list({ libraryId, account })
   }
 }

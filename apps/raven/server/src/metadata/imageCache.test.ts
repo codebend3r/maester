@@ -1,13 +1,14 @@
 import { mkdtemp, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DEFAULT_PLAYBACK_SETTINGS, POSTER_WIDTHS } from '@raven/core'
+import { DEFAULT_PLAYBACK_SETTINGS, ITEM_IMAGE_KINDS, POSTER_WIDTHS } from '@raven/core'
 import { HEADERS, CONTENT_TYPES } from '@shared/server'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { readServerConfig } from '@/config'
 import { ScanControl } from '@/scanner/scanControl'
 import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import { ImageCache } from '@/metadata/imageCache'
+import { ARCHIVE_EXTENSIONS } from '@/music/coverArtArchive'
 import { encodeImage, jpegSize } from '@/test/clips'
 import { FAKE_JPEG } from '@/test/fakeTmdb'
 
@@ -131,6 +132,61 @@ describe('the image cache', () => {
     expect(await at(185)).toBe(narrow)
   })
 
+  it('keeps a title’s poster and each split card’s own side by side, none clearing another’s scales', async () => {
+    const [title, theatrical, extended] = await Promise.all(
+      ['poster.jpg', 'Alien (1979)-poster.jpg', 'Alien Extended (1979)-poster.jpg'].map(
+        async (name) => {
+          const source = join(state.root, 'Alien (1979)', name)
+          await encodeImage({ path: source, size: '400x600' })
+          return source
+        },
+      ),
+    )
+    const own = await cache().local({
+      itemId: 11,
+      kind: ITEM_IMAGE_KINDS.poster,
+      source: title ?? '',
+      width: 185,
+    })
+    const first = await cache().card({
+      itemId: 11,
+      kind: ITEM_IMAGE_KINDS.poster,
+      source: theatrical ?? '',
+      width: 185,
+    })
+    const second = await cache().card({
+      itemId: 11,
+      kind: ITEM_IMAGE_KINDS.poster,
+      source: extended ?? '',
+      width: 185,
+    })
+    expect(new Set([own, first, second]).size).toBe(3)
+    expect(await Promise.all([own, first, second].map((path) => exists(path ?? '')))).toEqual([
+      true,
+      true,
+      true,
+    ])
+    // Each is the item's, so the sweep keeps it while the item is kept and drops it after.
+    await cache().sweep({
+      tmdbPaths: new Set(),
+      itemIds: new Set([11]),
+      albumIds: new Set(),
+      coverArtIds: new Set(),
+    })
+    expect(await exists(second ?? '')).toBe(true)
+    await cache().sweep({
+      tmdbPaths: new Set(),
+      itemIds: new Set(),
+      albumIds: new Set(),
+      coverArtIds: new Set(),
+    })
+    expect(await Promise.all([own, first, second].map((path) => exists(path ?? '')))).toEqual([
+      false,
+      false,
+      false,
+    ])
+  })
+
   it('scales at most two pictures beside the media at once, however many are asked for', async () => {
     const sources = await Promise.all(
       ['Collateral (2004)', 'Miami Vice (2006)', 'Manhunter (1986)'].map(async (folder, index) => {
@@ -239,5 +295,58 @@ describe('the image cache', () => {
     })
     expect(await Promise.all(kept.map((path) => exists(path ?? '')))).toEqual([true, true, true])
     expect(await Promise.all(gone.map((path) => exists(path ?? '')))).toEqual([false, false, false])
+  })
+
+  it('keeps an archive picture as uploaded and at 500 pixels under its release and file id, asked for naming Raven', async () => {
+    const release = 'abcdefab-1234-4234-8234-abcdefabcdef'
+    const dir = join(state.root, 'data', 'images', 'cover-art')
+    const image = { release, id: '829521842', extension: ARCHIVE_EXTENSIONS.png } as const
+    expect(await cache().coverArtImage({ image })).toBe(join(dir, `${release}-829521842.png`))
+    expect(await cache().coverArtImage({ image, isPreview: true })).toBe(
+      join(dir, `${release}-829521842-500.jpg`),
+    )
+    expect(state.calls).toContain(`https://coverartarchive.org/release/${release}/829521842.png`)
+    expect(state.calls).toContain(
+      `https://coverartarchive.org/release/${release}/829521842-500.jpg`,
+    )
+    const calls = state.calls.length
+    expect(await cache().coverArtImage({ image })).toBe(join(dir, `${release}-829521842.png`))
+    expect(
+      await cache().coverArtImage({ image: { ...image, release: '../../outside' } }),
+    ).toBeNull()
+    expect(state.calls).toHaveLength(calls)
+
+    // The sweep keeps the picture an album wears, by its release and file id, and drops the one only shown as an option.
+    await cache().sweep({
+      tmdbPaths: new Set(),
+      itemIds: new Set(),
+      albumIds: new Set(),
+      coverArtIds: new Set([`${release}-829521842`]),
+    })
+    expect(await exists(join(dir, `${release}-829521842.png`))).toBe(true)
+    expect(await exists(join(dir, `${release}-829521842-500.jpg`))).toBe(false)
+  })
+
+  it("scales an album's cover up to its large width, and an option beside the cover worn, which only the sweep removes", async () => {
+    const worn = join(state.root, 'Blur', 'cover.jpg')
+    const option = join(state.root, 'Blur', 'front.jpg')
+    await encodeImage({ path: worn, size: '1600x1600' })
+    await encodeImage({ path: option, size: '800x800' })
+    const large = await cache().album({ albumId: 5, source: worn, width: 1000 })
+    expect(await widthOf(large)).toBe(1000)
+    const shown = await cache().album({ albumId: 5, source: option, width: 500, isPreview: true })
+    expect(await widthOf(shown)).toBe(500)
+    expect(shown).toContain(`${join('albums', '5-option-')}`)
+    // Neither displaced the other.
+    expect(await exists(large ?? '')).toBe(true)
+    expect(await cache().album({ albumId: 5, source: worn, width: 1000 })).toBe(large)
+    await cache().sweep({
+      tmdbPaths: new Set(),
+      itemIds: new Set(),
+      albumIds: new Set([5]),
+      coverArtIds: new Set(),
+    })
+    expect(await exists(large ?? '')).toBe(true)
+    expect(await exists(shown ?? '')).toBe(false)
   })
 })

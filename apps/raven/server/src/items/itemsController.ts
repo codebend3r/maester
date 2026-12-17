@@ -28,6 +28,7 @@ import {
   isMatchItemType,
   isShowMatchChoice,
   type ItemDetails,
+  type ItemImageKind,
   type ItemImageOptions,
   type ItemMetadataState,
   type MediaItem,
@@ -47,7 +48,8 @@ import { MediaRepository } from '@/media/mediaRepository'
 import { TitleFavourites } from '@/media/titleFavourites'
 import { UserRatings } from '@/media/userRatings'
 import { ViewingAccounts } from '@/media/viewingAccounts'
-import { IMAGE_WIDTHS, ImageCache } from '@/metadata/imageCache'
+import { type CardPlace, cardOfKind } from '@/metadata/cardImages'
+import { IMAGE_WIDTHS, type ImageWidth, ImageCache } from '@/metadata/imageCache'
 import { ItemImagesRepository, STORED_IMAGE_SOURCES } from '@/metadata/itemImagesRepository'
 import { ItemOverrides } from '@/metadata/itemOverrides'
 import { ItemRefresher } from '@/metadata/itemRefresher'
@@ -68,6 +70,17 @@ import { HTTP_STATUSES } from '@shared/server'
 type ItemsControllerDetailsProps = { id: number; request: FastifyRequest }
 
 type ItemsControllerRequireHolderProps = { id: number; libraryId: number | undefined }
+
+type ItemsControllerCardLocalPathProps = {
+  id: number
+  kind: ItemImageKind
+  file: number | undefined
+  width: ImageWidth
+}
+
+type ItemsControllerTitleLocalPathProps = Omit<ItemsControllerCardLocalPathProps, 'file'>
+
+type ItemsControllerCardOfProps = { id: number; libraryId: number; file: number | undefined }
 
 // Movies, shows, seasons and episodes: their pages, their pictures, and fetching them again.
 @Controller('api/items')
@@ -101,6 +114,20 @@ export class ItemsController {
       throw new BadRequestException('Name a library that holds this title.')
     }
     return libraryId
+  }
+
+  /**
+   * The split card Edit images works on, named by a file on it: null with no
+   * file, or for a file on its movie's own card, which shows the title's
+   * pictures. A file that is not this title's in `libraryId` is refused.
+   */
+  private cardOf({ id, libraryId, file }: ItemsControllerCardOfProps): CardPlace | null {
+    if (file == null) return null
+    const card = this.stored.cards.placeOf({ itemId: id, mediaId: file })
+    const isHeld =
+      card == null ? this.metadata.mediaUnder(id).includes(file) : card.libraryId === libraryId
+    if (!isHeld) throw new BadRequestException('Name a file of this title in that library.')
+    return card
   }
 
   // The item's page, with only the files, children and AI note this caller may see.
@@ -303,7 +330,8 @@ export class ItemsController {
   /**
    * Edit images: every poster, backdrop and logo a movie or show could show,
    * the one beside the media first, then TMDB's, with the one `?library=`
-   * shows marked.
+   * shows marked. `?file=`, a file on a split movie's card, asks for that
+   * card's posters instead of the title's.
    */
   @AdminOnly()
   @Get(':id/images')
@@ -311,12 +339,15 @@ export class ItemsController {
     @Param(ROUTE_PARAMS.id, ParseIntPipe) id: number,
     @Query(ITEM_QUERY_PARAMS.library, new ParseIntPipe({ optional: true }))
     library: number | undefined,
+    @Query(ITEM_QUERY_PARAMS.file, new ParseIntPipe({ optional: true }))
+    file: number | undefined,
   ): Promise<ItemImageOptions> {
     const item = this.metadata.get(id)
     if (!item) throw new NotFoundException(`No item ${id}`)
     const libraryId = this.requireHolder({ id, libraryId: library })
+    const card = this.cardOf({ id, libraryId, file })
     const fetched = await this.tmdbImagesOf(item)
-    return imageOptionsOf({ itemId: id, libraryId, stored: this.stored, fetched })
+    return imageOptionsOf({ itemId: id, libraryId, card, stored: this.stored, fetched })
   }
 
   // What TMDB offers Edit images for a movie or show, or a season's posters; none for a made-up title.
@@ -344,7 +375,9 @@ export class ItemsController {
   /**
    * Edit images, for one library's cards of the title alone: `{ source:
    * 'tmdb', ref }` shows that picture of TMDB's there; `{ source: 'local' }`
-   * goes back to the one beside the media, or TMDB's own.
+   * goes back to the one beside the media, or TMDB's own. With `file`, a
+   * file on a split movie's card, a poster is chosen for that card alone,
+   * and `local` goes back to the one beside its own files, or its title's.
    */
   @AdminOnly()
   @Put(':id/images/:kind')
@@ -365,36 +398,68 @@ export class ItemsController {
     }
     if (!isLibraryImageChoice(body)) {
       throw new BadRequestException(
-        'Send { libraryId, choice: { source: "tmdb", ref } } or { libraryId, choice: { source: "local" } }',
+        'Send { libraryId, choice: { source: "tmdb", ref } } or { libraryId, choice: { source: "local" } }, with file for a split card',
       )
     }
     const { choice } = body
     if (choice.source === IMAGE_SOURCES.tmdb && !TMDB_IMAGE_PATH.test(choice.ref)) {
       throw new BadRequestException('ref must be a TMDB image path')
     }
-    this.stored.chooseImage({
-      itemId: id,
-      kind,
-      libraryId: this.requireHolder({ id, libraryId: body.libraryId }),
-      ref: choice.source === IMAGE_SOURCES.tmdb ? choice.ref : null,
-    })
+    const libraryId = this.requireHolder({ id, libraryId: body.libraryId })
+    const card = cardOfKind({ card: this.cardOf({ id, libraryId, file: body.file }), kind })
+    const ref = choice.source === IMAGE_SOURCES.tmdb ? choice.ref : null
+    if (card == null) this.stored.chooseImage({ itemId: id, kind, libraryId, ref })
+    else this.stored.cards.choose({ ...card, ref })
     return this.details({ id, request })
   }
 
-  // The picture beside the media, scaled, whatever the item shows: Edit images previews it.
+  /**
+   * The picture beside the media, scaled, whatever the item shows: Edit
+   * images previews it. `?file=`, a file on a split movie's card, asks for
+   * the poster beside that card's own files, where it has one.
+   */
   @Get(':id/images/:kind/local')
   async localImage(
     @Param(ROUTE_PARAMS.id, ParseIntPipe) id: number,
     @Param(ROUTE_PARAMS.kind) kind: string,
+    @Query(ITEM_QUERY_PARAMS.file, new ParseIntPipe({ optional: true }))
+    file: number | undefined,
     @Res() reply: FastifyReply,
   ): Promise<void> {
     if (!isItemImageKind(kind)) throw new NotFoundException(`No ${kind} pictures`)
-    const local = this.stored.imageFrom({ itemId: id, kind, source: STORED_IMAGE_SOURCES.local })
+    const width = IMAGE_WIDTHS[kind]
     const path =
-      local == null
-        ? null
-        : await this.images.local({ itemId: id, kind, source: local, width: IMAGE_WIDTHS[kind] })
+      (await this.cardLocalPath({ id, kind, file, width })) ??
+      (await this.titleLocalPath({ id, kind, width }))
     await sendImage({ reply, path, version: undefined })
+  }
+
+  // The scaled picture beside the title's media; null with none.
+  private titleLocalPath({
+    id,
+    kind,
+    width,
+  }: ItemsControllerTitleLocalPathProps): Promise<string | null> {
+    const source = this.stored.imageFrom({ itemId: id, kind, source: STORED_IMAGE_SOURCES.local })
+    return source == null
+      ? Promise.resolve(null)
+      : this.images.local({ itemId: id, kind, source, width })
+  }
+
+  // The scaled poster beside the files of the split card `file` sits on; null with no file, card or poster.
+  private async cardLocalPath({
+    id,
+    kind,
+    file,
+    width,
+  }: ItemsControllerCardLocalPathProps): Promise<string | null> {
+    const place = file == null ? null : this.stored.cards.placeOf({ itemId: id, mediaId: file })
+    const card = cardOfKind({ card: place, kind })
+    const source =
+      card == null
+        ? null
+        : this.stored.cards.imageFrom({ ...card, source: STORED_IMAGE_SOURCES.card })
+    return source == null ? null : this.images.card({ itemId: id, kind, source, width })
   }
 
   /**

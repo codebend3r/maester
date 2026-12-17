@@ -42,16 +42,24 @@ export class ItemPictureFiles {
     @Inject(ItemImagesRepository) private readonly stored: ItemImagesRepository,
   ) {}
 
+  // The picture `image` names by itself: the TMDB one Edit images chose, or the one beside a split card's files.
+  private named({ id, kind, width, image }: ItemPictureFilesPathOfProps): Promise<string | null> {
+    if (image?.source === STORED_IMAGE_SOURCES.chosen) {
+      return this.images.tmdb({ path: image.ref, width })
+    }
+    if (image?.source === STORED_IMAGE_SOURCES.card) {
+      return this.images.card({ itemId: id, kind, source: image.ref, width })
+    }
+    return Promise.resolve(null)
+  }
+
   /**
    * `image` first, then one beside the media, then TMDB's; null when the
    * item has none that can be had.
    */
   async pathOf({ id, kind, width, image }: ItemPictureFilesPathOfProps): Promise<string | null> {
-    const chosen =
-      image?.source === STORED_IMAGE_SOURCES.chosen
-        ? await this.images.tmdb({ path: image.ref, width })
-        : null
-    if (chosen != null) return chosen
+    const named = await this.named({ id, kind, width, image })
+    if (named != null) return named
     const localRef =
       image?.source === STORED_IMAGE_SOURCES.local
         ? image.ref

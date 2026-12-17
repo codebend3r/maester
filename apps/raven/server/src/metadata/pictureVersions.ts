@@ -29,6 +29,12 @@ type PictureVersionsAlbumProps = {
   cover: { source: string; ref: string; stamp?: string } | null
 }
 
+type PictureVersionsCoverOptionProps = {
+  albumId: number
+  // What the option is: where its picture is, and its size.
+  option: string
+}
+
 /**
  * A picture's version: its owner, its kind and its source hashed with this
  * server's own secret, so it changes exactly when the picture does and
@@ -63,6 +69,14 @@ export class PictureVersions {
     return cover == null
       ? null
       : this.of(`album:${id}:${cover.source}:${cover.ref}:${cover.stamp ?? ''}`)
+  }
+
+  /**
+   * The key of one picture an owner may set as album `albumId`'s cover. Keyed as a version is, so
+   * the key in an option's open address cannot be worked out from a file's id or a release's.
+   */
+  coverOption({ albumId, option }: PictureVersionsCoverOptionProps): string {
+    return this.of(`album-option:${albumId}:${option}`)
   }
 
   // The version of person `id`'s TMDB photo at `photo`; null for none.

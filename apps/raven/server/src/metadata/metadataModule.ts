@@ -13,6 +13,6 @@ import { MusicModule } from '@/music/musicModule'
 @Module({
   imports: [CatalogModule, MarkersModule, MusicModule, SourcesModule],
   providers: [MetadataService, Scores, ScoreSweep, ItemPictures, ItemRefresher],
-  exports: [ItemRefresher, MetadataService, ScoreSweep],
+  exports: [ItemPictures, ItemRefresher, MetadataService, ScoreSweep],
 })
 export class MetadataModule {}

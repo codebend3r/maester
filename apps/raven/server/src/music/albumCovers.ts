@@ -1,28 +1,57 @@
-import { stat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import {
+  BadRequestException,
   Inject,
   Injectable,
   Logger,
   type OnApplicationBootstrap,
   type OnModuleDestroy,
 } from '@nestjs/common'
-import { POSTER_WIDTHS } from '@raven/core'
+import {
+  ALBUM_COVER_WIDTHS,
+  type AlbumCoverWidth,
+  POSTER_OWN_WIDTH,
+  POSTER_WIDTHS,
+  albumCoverWidthFrom,
+} from '@raven/core'
 import { ImageCache, type ImageWidth } from '@/metadata/imageCache'
 import { firstImage, listFolder } from '@/metadata/localAssets'
 import { MediaIndex } from '@/media/mediaIndex'
 import { mapWithConcurrency } from '@/work/concurrency'
+import { archiveImageOf } from '@/music/coverArtArchive'
 import { albumFolderOf } from '@/music/filing'
-import { COVER_SOURCES, type AlbumCover, MusicCoverStore } from '@/music/musicCoverStore'
+import { fileStampOf } from '@/music/fileStamp'
+import {
+  COVER_SOURCES,
+  type AlbumCover,
+  type CoverFile,
+  MusicCoverStore,
+} from '@/music/musicCoverStore'
 import { MusicRepository } from '@/music/musicRepository'
 
 // Files tried for a picture of their own when an album's cover failed: each read is a probe over the network share, and an album's files embed one picture or none.
 const EMBEDDED_RETRIES = 3
 const COVER_STEMS = ['cover', 'folder', 'front', 'album', 'artwork', 'albumart'] as const
 
-type AlbumCoversPathOfProps = { id: number; version: string; width: ImageWidth }
-type AlbumCoversReadProps = { id: number; cover: AlbumCover; width: ImageWidth }
-type AlbumCoversTryProps = { id: number; covers: readonly AlbumCover[]; width: ImageWidth }
+// A width an album's cover is kept at: a poster's, or the large one its page shows.
+type CoverWidth = ImageWidth | AlbumCoverWidth
+
+type AlbumCoversPathOfProps = { id: number; version: string; width: CoverWidth }
+type AlbumCoversReadProps = { id: number; cover: AlbumCover; width: CoverWidth }
+type AlbumCoversTryProps = { id: number; covers: readonly AlbumCover[]; width: CoverWidth }
+
+/**
+ * The width an album's cover is served at: its own, or the one `asked`
+ * names in `?w=`, a poster's or the large one. Any other width is refused.
+ */
+export const albumCoverWidth = (asked: unknown): AlbumCoverWidth => {
+  if (asked === undefined) return POSTER_OWN_WIDTH
+  const width = albumCoverWidthFrom(asked)
+  if (width === null) {
+    throw new BadRequestException(`w must be one of ${ALBUM_COVER_WIDTHS.join(', ')}`)
+  }
+  return width
+}
 
 // How long after the server starts the covers are made ahead, so the start itself is not slowed.
 const WARM_DELAY_MS = 20_000
@@ -77,7 +106,8 @@ export class AlbumCovers implements OnApplicationBootstrap, OnModuleDestroy {
     return warmed
   }
 
-  private async inFolderCandidates(folder: string): Promise<AlbumCover[]> {
+  // Every picture in a folder that is named as a cover is, the likeliest name first.
+  async folderCovers(folder: string): Promise<AlbumCover[]> {
     const names = await listFolder(folder)
     return COVER_STEMS.flatMap((stem) => {
       const name = firstImage({ names, stems: [stem] })
@@ -86,18 +116,46 @@ export class AlbumCovers implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   async inFolder(folder: string): Promise<string | null> {
-    return (await this.inFolderCandidates(folder))[0]?.ref ?? null
+    return (await this.folderCovers(folder))[0]?.ref ?? null
+  }
+
+  // The pictures named as covers in the album folder of each of an album's files and in the folder it sits in.
+  async coversBeside(files: readonly CoverFile[]): Promise<AlbumCover[]> {
+    const folders = [...new Set(files.flatMap(({ path }) => [albumFolderOf(path), dirname(path)]))]
+    return (await Promise.all(folders.map((folder) => this.folderCovers(folder)))).flat()
+  }
+
+  // The file a local cover is read from: the picture itself, or the track that embeds it; null for an archive cover, or once that track is gone.
+  localPathOf(cover: AlbumCover): string | null {
+    if (cover.source === COVER_SOURCES.file) return cover.ref
+    if (cover.source === COVER_SOURCES.embedded) {
+      return this.index.fileOf(Number(cover.ref))?.path ?? null
+    }
+    return null
+  }
+
+  // A local cover with its file's stamp, as an album's row stores it.
+  async stamped(cover: AlbumCover): Promise<AlbumCover> {
+    const path = this.localPathOf(cover)
+    return { ...cover, stamp: path === null ? '' : await fileStampOf(path) }
   }
 
   private async read({ id, cover, width }: AlbumCoversReadProps): Promise<string | null> {
     switch (cover.source) {
-      case COVER_SOURCES.embedded: {
-        const file = this.index.fileOf(Number(cover.ref))
-        return file === null ? null : this.images.album({ albumId: id, source: file.path, width })
+      case COVER_SOURCES.embedded:
+      case COVER_SOURCES.file: {
+        const source = this.localPathOf(cover)
+        return source === null ? null : this.images.album({ albumId: id, source, width })
       }
-      case COVER_SOURCES.file:
-        return this.images.album({ albumId: id, source: cover.ref, width })
       case COVER_SOURCES.coverArtArchive: {
+        // A cover picked from the archive names one picture, read as uploaded; a bare release id names its main front.
+        const picked = archiveImageOf(cover.ref)
+        if (picked !== null) {
+          const original = await this.images.coverArtImage({ image: picked })
+          return original === null
+            ? null
+            : this.images.album({ albumId: id, source: original, width })
+        }
         const group = this.covers.releaseGroupOf(id)
         const fetched =
           (await this.images.coverArt(cover.ref)) ??
@@ -116,14 +174,9 @@ export class AlbumCovers implements OnApplicationBootstrap, OnModuleDestroy {
     if (!cover) return null
     const result = await this.read({ id, cover, width })
     if (result === null) return this.tryCovers({ id, covers: rest, width })
-    if (cover.source !== COVER_SOURCES.coverArtArchive) {
-      const source =
-        cover.source === COVER_SOURCES.file
-          ? cover.ref
-          : (this.index.fileOf(Number(cover.ref))?.path ?? '')
-      const info = await stat(source).catch(() => null)
-      const stamp = info === null ? '' : `${info.mtimeMs}:${info.size}`
-      this.covers.setCover({ id, cover: { ...cover, stamp } })
+    // A cover a rematch or an owner picked stays the album's, though another is served while it cannot be read.
+    if (cover.source !== COVER_SOURCES.coverArtArchive && !this.covers.isHeld(id)) {
+      this.covers.setCover({ id, cover: await this.stamped(cover) })
     }
     return result
   }
@@ -135,10 +188,7 @@ export class AlbumCovers implements OnApplicationBootstrap, OnModuleDestroy {
     const selected = await this.read({ id, cover, width })
     if (selected !== null) return selected
     const files = this.covers.coverFiles(id)
-    const folders = [...new Set(files.flatMap(({ path }) => [albumFolderOf(path), dirname(path)]))]
-    const local = (
-      await Promise.all(folders.map((folder) => this.inFolderCandidates(folder)))
-    ).flat()
+    const local = await this.coversBeside(files)
     const embedded = files
       .slice(0, EMBEDDED_RETRIES)
       .map((file) => ({ source: COVER_SOURCES.embedded, ref: String(file.id) }))

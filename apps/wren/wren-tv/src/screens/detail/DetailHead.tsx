@@ -30,6 +30,8 @@ type DetailHeadProps = {
   session: WrenSession
   title: string
   cover: Cover | null
+  // The cover drawn should `cover` not load: the standard one behind an album's large one.
+  coverFallback?: Cover | null
   // A round picture, an artist's photo.
   isRound?: boolean
   // What sits under the title: an album's artists.
@@ -56,6 +58,7 @@ export function DetailHead({
   session,
   title,
   cover,
+  coverFallback,
   isRound = false,
   byline,
   meta,
@@ -70,7 +73,7 @@ export function DetailHead({
   return (
     <>
       <View style={styles.head}>
-        <AlbumArt cover={cover} isRound={isRound} size={SIZE.headArt} />
+        <AlbumArt cover={cover} fallback={coverFallback} isRound={isRound} size={SIZE.headArt} />
         <PageHeader title={title} />
         {byline}
         <Text style={styles.meta}>{meta}</Text>

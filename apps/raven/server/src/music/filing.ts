@@ -1,7 +1,7 @@
 import { basename, dirname } from 'node:path'
 import { ALBUM_TYPES, type AlbumType, MATCH_STATES, titleFromFileName } from '@raven/core'
 import type { AudioTags } from '@/music/audioReader'
-import { COVER_SOURCES } from '@/music/musicCoverStore'
+import { COVER_SOURCES, isHeldPick } from '@/music/musicCoverStore'
 
 // The names a file with no album artist is filed under.
 export const FALLBACK_ARTISTS = { unknown: 'Unknown Artist', various: 'Various Artists' } as const
@@ -128,20 +128,29 @@ export const assertNoManualConflict = ({ albums }: AssertNoManualConflictProps):
     )
 }
 
-// An album's cover as its row holds it: where the picture is, if anywhere.
-export type CoverColumns = { source: string | null; ref: string | null }
+// A cover as an album's row names it: where the picture is, if anywhere.
+type CoverPlace = { source: string | null; ref: string | null }
 
-type TakesCoverProps = { current: CoverColumns; found: CoverColumns | null }
+// An album's cover as its row holds it: where the picture is, and how the album came by it (`cover_pick`).
+export type CoverColumns = CoverPlace & { pick: string }
+
+type TakesCoverProps = { current: CoverColumns; found: CoverPlace | null }
 
 /**
  * Whether a cover `found` for an album replaces the one it has: when it has
  * none, when it is the same picture (its stamp is read again), and when a
- * picture in the folder turns up for an album showing an embedded one.
+ * picture in the folder turns up for an album showing an embedded one. A
+ * cover a rematch or an owner picked is held: only its own stamp is read again.
  */
-export const takesCover = ({ current, found }: TakesCoverProps): boolean =>
-  current.source === null ||
-  (found !== null && current.source === found.source && current.ref === found.ref) ||
-  (current.source === COVER_SOURCES.embedded && found?.source === COVER_SOURCES.file)
+export const takesCover = ({ current, found }: TakesCoverProps): boolean => {
+  const isSame = found !== null && current.source === found.source && current.ref === found.ref
+  if (current.source !== null && isHeldPick(current.pick)) return isSame
+  return (
+    current.source === null ||
+    isSame ||
+    (current.source === COVER_SOURCES.embedded && found?.source === COVER_SOURCES.file)
+  )
+}
 
 // A track as the album grouping reads it.
 export type FiledTrack = {

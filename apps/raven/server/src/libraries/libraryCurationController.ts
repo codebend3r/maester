@@ -29,6 +29,7 @@ import { PrivateBy } from '@/lock/lockGuard'
 import { PRIVACIES } from '@/lock/lockService'
 import { DolbyVisionTitles } from '@/media/dolbyVisionTitles'
 import { MovieSplits } from '@/media/movieSplits'
+import { ItemPictures } from '@/metadata/itemPictures'
 import { SagaBackdrops } from '@/media/sagaBackdrops'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 import { ViewingAccount } from '@/media/viewingAccountParam'
@@ -47,6 +48,8 @@ const requireMovies = (library: LibraryRecord): void => {
   }
 }
 
+type RecoveredProps = { libraryId: number; itemId: number; account: AccountKey }
+
 // Tidying a library: its sagas' backdrops, its Dolby Vision only files, and its duplicate movies.
 @Controller(LIBRARY_ROUTES)
 @PrivateBy(PRIVACIES.library)
@@ -56,7 +59,18 @@ export class LibraryCurationController {
     @Inject(MovieSplits) private readonly splits: MovieSplits,
     @Inject(DolbyVisionTitles) private readonly dolbyVision: DolbyVisionTitles,
     @Inject(SagaBackdrops) private readonly sagaBackdrops: SagaBackdrops,
+    @Inject(ItemPictures) private readonly pictures: ItemPictures,
   ) {}
+
+  /**
+   * A split or a join changes whose poster is whose: one beside a file is
+   * its card's while split and its title's once joined. So the pictures
+   * beside the movie's files are read again before the cards are listed.
+   */
+  private async recovered({ libraryId, itemId, account }: RecoveredProps): Promise<Duplicates> {
+    await this.pictures.reread(itemId)
+    return this.splits.list({ libraryId, account })
+  }
 
   /**
    * Picks what a saga's page shows behind its title: its movies' backdrops
@@ -113,14 +127,15 @@ export class LibraryCurationController {
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
     @Body() body: unknown,
     @ViewingAccount() account: AccountKey,
-  ): Duplicates {
+  ): Promise<Duplicates> {
     requireMovies(library)
     const asked = parseBody({
       guard: isSplitRequest,
       body,
       message: 'Send { mediaId, how }, how being "apart" or "smart".',
     })
-    return this.splits.split({ libraryId: library.id, ...asked, account })
+    const itemId = this.splits.split({ libraryId: library.id, ...asked })
+    return this.recovered({ libraryId: library.id, itemId, account })
   }
 
   // Puts a split movie's files back on one card.
@@ -131,9 +146,10 @@ export class LibraryCurationController {
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
     @Body() body: unknown,
     @ViewingAccount() account: AccountKey,
-  ): Duplicates {
+  ): Promise<Duplicates> {
     requireMovies(library)
     const { itemId } = parseBody({ guard: isJoinRequest, body, message: 'Send { itemId }.' })
-    return this.splits.join({ libraryId: library.id, itemId, account })
+    this.splits.join({ libraryId: library.id, itemId })
+    return this.recovered({ libraryId: library.id, itemId, account })
   }
 }

@@ -1,9 +1,22 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { IMAGE_SOURCES, ITEM_TYPES, type ItemImageOptions, type MatchItemType } from '@raven/core'
+import {
+  IMAGE_SOURCES,
+  ITEM_IMAGE_KINDS,
+  ITEM_QUERY_PARAMS,
+  ITEM_TYPES,
+  type ItemImageOptions,
+  type MatchItemType,
+  type MediaItem,
+  ROUTES,
+  pathFor,
+  pathWithQuery,
+} from '@raven/core'
 import { ImageEditor } from '@/components/ImageEditor/ImageEditor'
+import { IMAGE_EDITOR_COPY } from '@/components/ImageEditor/copy'
 import { api } from '@/lib/api'
+import { COMMON_COPY } from '@/lib/copy'
 import { itemDetails, library, matchedMovie } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
 
@@ -36,9 +49,10 @@ describe('ImageEditor', () => {
   type OpenProps = {
     overrides?: Parameters<typeof itemDetails>[0]
     itemKind?: MatchItemType
+    card?: MediaItem
   }
 
-  const open = ({ overrides = {}, itemKind = ITEM_TYPES.movie }: OpenProps = {}) => {
+  const open = ({ overrides = {}, itemKind = ITEM_TYPES.movie, card }: OpenProps = {}) => {
     spies.options.mockImplementation(async () => OPTIONS)
     spies.choose.mockImplementation(async () => itemDetails({ posterVersion: 'new' }))
     renderWithProviders({
@@ -48,6 +62,7 @@ describe('ImageEditor', () => {
           libraries={[library({ id: 2, name: 'Films' }), library({ id: 3, name: '4K Films' })]}
           libraryId={2}
           itemKind={itemKind}
+          card={card}
         />
       ),
     })
@@ -216,6 +231,87 @@ describe('ImageEditor', () => {
     expect(screen.getByText('Avatar (2009) {edition-Extended} Remux-2160p.mkv')).toBeInTheDocument()
     expect(screen.getByText('Extended')).toBeInTheDocument()
     expect(screen.getByText('Standard')).toBeInTheDocument()
+  })
+
+  describe('opened from a split movie’s card', () => {
+    const theatrical = matchedMovie({ id: 1, fileName: 'Doctor Sleep (2019).mkv' })
+    const directors = matchedMovie({
+      id: 2,
+      fileName: 'Doctor Sleep Directors Cut (2019).mkv',
+      card: 'cut:Director’s Cut',
+      variant: 'Director’s Cut',
+    })
+
+    const cutHint = IMAGE_EDITOR_COPY.cardCover('Busboys (Director’s Cut)')
+    const besideFiles = IMAGE_EDITOR_COPY.optionLabel({
+      kind: IMAGE_EDITOR_COPY.kinds.poster,
+      description: IMAGE_EDITOR_COPY.besideFiles,
+    })
+
+    it('chooses that card’s cover, saying which cut it is and listing its files alone', async () => {
+      open({ overrides: { versions: [theatrical, directors] }, card: directors })
+      expect(await screen.findByText(cutHint)).toBeInTheDocument()
+      expect(spies.options).toHaveBeenCalledWith({ id: 40, libraryId: 2, file: 2 })
+      expect(screen.getByRole('heading', { name: IMAGE_EDITOR_COPY.thisFile })).toBeInTheDocument()
+      expect(screen.getByText('Doctor Sleep Directors Cut (2019).mkv')).toBeInTheDocument()
+      expect(screen.queryByText('Doctor Sleep (2019).mkv')).toBeNull()
+      // The poster beside the card's own files is asked for by a file on the card.
+      const local = await screen.findByRole('button', { name: besideFiles })
+      expect(local.querySelector('img')?.getAttribute('src')).toContain(
+        pathWithQuery({
+          path: pathFor({
+            path: ROUTES.localItemImage.path,
+            params: { id: 40, kind: ITEM_IMAGE_KINDS.poster },
+          }),
+          query: { [ITEM_QUERY_PARAMS.file]: String(directors.id) },
+        }),
+      )
+
+      await userEvent.click(
+        screen.getByRole('button', {
+          name: IMAGE_EDITOR_COPY.optionLabel({
+            kind: IMAGE_EDITOR_COPY.kinds.poster,
+            description: [
+              COMMON_COPY.tmdb,
+              IMAGE_EDITOR_COPY.size({ width: 2000, height: 3000 }),
+              'English',
+            ].join(COMMON_COPY.listSeparator),
+          }),
+        }),
+      )
+      await waitFor(() => expect(spies.choose).toHaveBeenCalledTimes(1))
+      expect(spies.choose.mock.calls[0]?.[0]).toEqual({
+        id: 40,
+        kind: ITEM_IMAGE_KINDS.poster,
+        libraryId: 2,
+        file: 2,
+        choice: { source: IMAGE_SOURCES.tmdb, ref: '/p2.jpg' },
+      })
+    })
+
+    it('edits the title’s pictures for a file on the movie’s own card, or once another library is picked', async () => {
+      open({ overrides: { versions: [theatrical, directors] }, card: theatrical })
+      await screen.findByRole('button', { name: besideFiles })
+      expect(spies.options).toHaveBeenCalledWith({ id: 40, libraryId: 2 })
+      expect(screen.queryByText(/^Choosing the cover of/)).toBeNull()
+      cleanup()
+      spies.options.mockClear()
+
+      open({
+        overrides: {
+          versions: [directors, matchedMovie({ id: 3, libraryId: 3 })],
+          libraryPictures: [
+            { libraryId: 2, posterVersion: 'p', backdropVersion: null, logoVersion: null },
+            { libraryId: 3, posterVersion: 'p', backdropVersion: null, logoVersion: null },
+          ],
+        },
+        card: directors,
+      })
+      expect(await screen.findByText(cutHint)).toBeInTheDocument()
+      await userEvent.selectOptions(screen.getByLabelText(IMAGE_EDITOR_COPY.picturesFor), '3')
+      await waitFor(() => expect(spies.options).toHaveBeenLastCalledWith({ id: 40, libraryId: 3 }))
+      expect(screen.queryByText(cutHint)).toBeNull()
+    })
   })
 
   it('grows a pointed-at picture from the side that keeps it inside the grid', async () => {

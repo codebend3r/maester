@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { ApiError, QUEUE_SOURCE_KINDS } from '@raven/core'
+import { ALBUM_COVER_LARGE_WIDTH, ApiError, QUEUE_SOURCE_KINDS } from '@raven/core'
 import { HTTP_STATUSES } from '@shared/http'
 import {
   ALBUM_COPY,
@@ -116,7 +116,9 @@ describe('Album', () => {
     const { container } = renderWithProviders({ ui: <AppRoutes />, route: ALBUM_URL })
     await screen.findByRole('heading', { level: 1, name: OK_COMPUTER.title })
 
-    expect(container.querySelector('main img')?.getAttribute('src') ?? '').toContain(COVER_VERSION)
+    const src = container.querySelector('main img')?.getAttribute('src') ?? ''
+    expect(src).toContain(COVER_VERSION)
+    expect(src).toContain(`w=${ALBUM_COVER_LARGE_WIDTH}`)
   })
 
   it('opens the artist from their name under the title', async () => {

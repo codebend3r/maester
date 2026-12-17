@@ -282,6 +282,7 @@ const Playing = ({ track }: PlayingProps) => {
               coverVersion: track.album.coverVersion,
             }}
             sizes={POSTER_SIZES.nowPlaying}
+            isLarge
           />
           <CoverVisualizer visualizer={visualizer} isPlaying={isPlaying} />
         </div>

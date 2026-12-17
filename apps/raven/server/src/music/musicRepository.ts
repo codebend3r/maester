@@ -34,7 +34,13 @@ import {
 } from '@/music/filing'
 import { REPLAYGAIN_SOURCES } from '@/music/loudness'
 import { CREDITS, creditArtists, creditsOf } from '@/music/musicCredits'
-import { type AlbumCover, COVER_SOURCES, type CoverOfProps, coverOf } from '@/music/musicCoverStore'
+import {
+  type AlbumCover,
+  COVER_PICKS,
+  COVER_SOURCES,
+  type CoverOfProps,
+  coverOf,
+} from '@/music/musicCoverStore'
 import {
   ALBUM_SEARCH_FIELDS,
   APPEARS_ON_ALBUMS,
@@ -381,7 +387,7 @@ export class MusicRepository {
   private fillAlbum({ id, tags, cover }: MusicRepositoryFillAlbumProps): void {
     const current = this.db
       .prepare<[number], CoverColumns>(
-        'SELECT cover_source AS source, cover_ref AS ref FROM albums WHERE id = ?',
+        'SELECT cover_source AS source, cover_ref AS ref, cover_pick AS pick FROM albums WHERE id = ?',
       )
       .get(id)
     const isTaken =
@@ -570,10 +576,10 @@ export class MusicRepository {
       this.db.exec('DELETE FROM albums WHERE id NOT IN (SELECT album_id FROM tracks)')
       this.db
         .prepare(
-          `UPDATE albums SET cover_source = NULL, cover_ref = NULL
-            WHERE cover_source = ? AND CAST(cover_ref AS INTEGER) NOT IN (SELECT media_id FROM tracks)`,
+          `UPDATE albums SET cover_source = NULL, cover_ref = NULL, cover_pick = @auto
+            WHERE cover_source = @embedded AND CAST(cover_ref AS INTEGER) NOT IN (SELECT media_id FROM tracks)`,
         )
-        .run(COVER_SOURCES.embedded)
+        .run({ embedded: COVER_SOURCES.embedded, auto: COVER_PICKS.auto })
       this.db.exec(`
         DELETE FROM artists
          WHERE id NOT IN (SELECT artist_id FROM album_artists)

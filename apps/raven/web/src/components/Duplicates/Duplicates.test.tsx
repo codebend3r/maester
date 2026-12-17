@@ -2,10 +2,13 @@ import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { ApiError, type Duplicates as DuplicatesListing } from '@raven/core'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { DUPLICATES_COPY } from '@/components/Duplicates/copy'
+import { IMAGE_EDITOR_COPY } from '@/components/ImageEditor/copy'
 import { api } from '@/lib/api'
+import { COMMON_COPY } from '@/lib/copy'
 import { POSTER_SIZES } from '@/lib/posters'
 import { SectionView } from '@/pages/LibraryPage/SectionViews'
-import { itemSummary, library, matchedMovie } from '@/test/fixtures'
+import { itemDetails, itemSummary, library, matchedMovie } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
 import { inPlaceFrame } from '@/test/libraryPage'
 
@@ -31,6 +34,13 @@ const finalCut = matchedMovie({
 })
 
 const FINAL_CUT = { label: 'Revisited the Final Cut', key: 'revisited final' }
+
+// The Final Cut once it sits on a card of its own.
+const finalCutCard = {
+  ...finalCut,
+  card: 'cut:Revisited the Final Cut',
+  variant: 'Revisited the Final Cut',
+}
 
 const heat = itemSummary({ id: 50, title: 'Heat', year: 1995 })
 const heatCopies = [
@@ -246,6 +256,71 @@ describe('the Duplicates tab', () => {
     )
     expect(spies.join).toHaveBeenCalledWith({ libraryId: 2, itemId: 40 })
     expect(await within(movie('Alexander')).findByText('2004 · 3 files')).toBeInTheDocument()
+  })
+
+  const FINAL_CUT_TITLE = 'Alexander (Revisited the Final Cut)'
+  const editsCover = new RegExp(`^${DUPLICATES_COPY.editCoverOf('')}`)
+
+  it('draws each card of a split movie with its own cover, and the movie’s poster only while its files share a card', async () => {
+    const [own, cut] = AFTER_SPLIT[0]?.cards ?? []
+    if (!own || !cut) throw new Error('no split cards')
+    await show([
+      {
+        itemId: 40,
+        cards: [
+          own,
+          { ...cut, entry: { ...cut.entry, poster: { ...alexander, posterVersion: 'cut' } } },
+        ],
+      },
+      heatMovie,
+    ])
+    const cards = within(movie('Alexander')).getByRole('list', { name: DUPLICATES_COPY.cards })
+    const covers = [...cards.querySelectorAll('img')].map((img) => img.getAttribute('src'))
+    expect(covers).toHaveLength(2)
+    expect(covers[0]).toContain(`/poster/${alexander.posterVersion}`)
+    expect(covers[1]).toContain('/poster/cut')
+    // Every cover is in its card: the split movie draws none of its own.
+    expect(movie('Alexander').querySelectorAll('img')).toHaveLength(2)
+    expect(movie('Heat').querySelectorAll('img')).toHaveLength(1)
+    expect(within(movie('Heat')).queryByRole('button', { name: editsCover })).toBeNull()
+  })
+
+  it('opens Edit images for one card’s cover from its Edit cover button', async () => {
+    const images = spyOn(api, 'getItemImages').mockImplementation(async () => ({
+      poster: [],
+      backdrop: [],
+      logo: [],
+    }))
+    const item = spyOn(api, 'getItem').mockImplementation(async () =>
+      itemDetails({ id: 40, title: 'Alexander', versions: [theatrical, webdl, finalCutCard] }),
+    )
+    await show([
+      {
+        itemId: 40,
+        cards: [
+          ...(AFTER_SPLIT[0]?.cards.slice(0, 1) ?? []),
+          {
+            entry: { media: finalCutCard, poster: alexander },
+            files: [{ media: finalCutCard, cut: FINAL_CUT }],
+          },
+        ],
+      },
+    ])
+    expect(within(movie('Alexander')).getAllByRole('button', { name: editsCover })).toHaveLength(2)
+    await userEvent.click(
+      within(movie('Alexander')).getByRole('button', {
+        name: DUPLICATES_COPY.editCoverOf(FINAL_CUT_TITLE),
+      }),
+    )
+    const dialog = await screen.findByRole('dialog', { name: COMMON_COPY.editImages })
+    expect(
+      await within(dialog).findByText(IMAGE_EDITOR_COPY.cardCover(FINAL_CUT_TITLE)),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(images).toHaveBeenCalledWith({ id: 40, libraryId: 2, file: 5 }))
+    await userEvent.click(within(dialog).getByRole('button', { name: COMMON_COPY.close }))
+    expect(screen.queryByRole('dialog', { name: COMMON_COPY.editImages })).toBeNull()
+    images.mockRestore()
+    item.mockRestore()
   })
 
   it('splits every file apart', async () => {

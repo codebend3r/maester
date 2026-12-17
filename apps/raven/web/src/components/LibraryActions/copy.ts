@@ -1,3 +1,4 @@
+import { plural } from '@raven/core'
 import { LIBRARY_ACTIONS_SHARED_COPY } from '@raven/ui/headless'
 
 export const LIBRARY_ACTIONS_COPY = {
@@ -12,6 +13,7 @@ export const LIBRARY_ACTIONS_COPY = {
     cancelRatings: 'cancel the ratings update',
     rematch: 'match again',
     mergeAlbums: 'merge duplicate albums',
+    rematchCovers: 'rematch the covers',
   },
   tmdbDown: 'TMDB is not answering, so files cannot be matched right now',
   nothingToMatch: (matchType: string) =>
@@ -27,6 +29,10 @@ export const LIBRARY_ACTIONS_COPY = {
     count === 0
       ? 'No duplicate albums found.'
       : `Merged ${count} duplicate ${count === 1 ? 'album' : 'albums'}.`,
+  rematchCoversTitle:
+    'Give every album the biggest clean cover there is for it, among its own files and the Cover Art Archive, passing over covers with a sticker, an obi or a watermark on them; a cover chosen by hand stays',
+  coversRematching: (count: number) =>
+    `Rematching the covers of ${plural({ n: count, one: 'album', many: 'albums' })}. How far it is and what it changed show in Notifications.`,
   quickScanTitle:
     'Look only for videos added since the last scan and add them, then fetch their ratings once they are matched',
   cancelQuickScanTitle: 'Stop the quick scan, and the ratings that would follow it',
