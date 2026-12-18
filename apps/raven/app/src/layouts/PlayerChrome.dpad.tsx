@@ -42,7 +42,15 @@ import {
   surfaceStateOf,
   type VideoSurface,
 } from '@/layouts/playerKit'
-import { REMOTE_HOLDERS, isSeekingWith, remoteAnswerOf, remoteHolderOf } from '@/layouts/remoteKeys'
+import {
+  CONTROLS_LANDINGS,
+  type ControlsLanding,
+  REMOTE_HOLDERS,
+  controlsLandingOf,
+  isSeekingWith,
+  remoteAnswerOf,
+  remoteHolderOf,
+} from '@/layouts/remoteKeys'
 import { type PlateView, PlateButton } from '@/layouts/tvControls'
 import { requestTVFocus } from '@/layouts/tvFocus'
 import { useControlsLinger } from '@/layouts/useControlsLinger'
@@ -90,11 +98,14 @@ type ControlsProps = Pick<
   | 'next'
   | 'previous'
   | 'mode'
+  | 'channels'
   | 'chapters'
   | 'onBack'
 > & {
-  // Whether the remote is the controls': each time it comes to them Play or Pause asks for the focus.
+  // Whether the remote is the controls': each time it comes to them, `landing` asks for the focus.
   hasRemote: boolean
+  // Where the focus lands as they come up: the line after a seek, else Play or Pause.
+  landing: ControlsLanding
   // Skip intro, after its card has prompted, while the video is still inside the intro; null otherwise.
   intro: IntroOffer | null
   // A skip either way, by the chrome's one ladder.
@@ -128,7 +139,8 @@ const liftedSubtitleStyleOf = ({
  * own (back to the start, skip back, Play or Pause half again as large in the middle, skip
  * forward, the next episode or film), and under that the audio, subtitle and quality pickers,
  * centred and named, with the lists they open. Play or Pause takes the remote's focus as they
- * appear, and until it has had it; Up from it reaches the line, where left and right skip, and
+ * appear, and until it has had it, unless a seek brought them, when the line does; Up from Play
+ * reaches the line, where left and right skip, and
  * Down the pickers. Each row is a band, and Back is a band of its own, so Up from anywhere below
  * reaches it.
  */
@@ -141,6 +153,7 @@ const Controls = ({
   next,
   previous,
   mode,
+  channels,
   chapters,
   intro,
   onBack,
@@ -149,6 +162,7 @@ const Controls = ({
   onBottomHeight,
   onSkip,
   hasRemote,
+  landing,
 }: ControlsProps) => {
   const scrubber: Focusable = useRef(null)
   const play: PlateView = useRef(null)
@@ -159,12 +173,18 @@ const Controls = ({
   const [isChaptersOpen, setChaptersOpen] = useState(false)
   /**
    * Brought back while they fade out, the controls are still drawn, and the hidden state's
-   * catcher, which had the focus, goes: Play asks again. While the up next card is offered
-   * its Play now has the remote, and Play takes it back as the card goes.
+   * catcher, which had the focus, goes: the landing asks again. While the up next card is
+   * offered its Play now has the remote, and the landing takes it back as the card goes. A seek
+   * lands on the line, so left and right keep seeking; nothing moves the focus while they show.
    */
   useEffect(() => {
-    if (hasRemote) requestTVFocus(play.current)
-  }, [hasRemote])
+    if (!hasRemote) return
+    const views = {
+      [CONTROLS_LANDINGS.play]: play,
+      [CONTROLS_LANDINGS.scrubber]: scrubber,
+    } as const
+    requestTVFocus(views[landing].current)
+  }, [hasRemote, landing])
   return (
     <View style={styles.frame}>
       <View style={styles.top}>
@@ -179,7 +199,7 @@ const Controls = ({
           </FocusBand>
           <Heading heading={heading} />
         </View>
-        <Corner mode={mode} heading={heading} />
+        <Corner channels={channels} heading={heading} mode={mode} />
       </View>
       <View
         onLayout={({ nativeEvent }) => onBottomHeight(nativeEvent.layout.height)}
@@ -220,7 +240,7 @@ const Controls = ({
                   icon={transport.isPaused ? APP_ICONS.play : APP_ICONS.pause}
                   isLarge
                   isOverPicture
-                  isPreferred={isOpening}
+                  isPreferred={isOpening && landing === CONTROLS_LANDINGS.play}
                   label={transport.isPaused ? PLAYER_COPY.play : PLAYER_COPY.pause}
                   onFocused={() => setOpening(false)}
                   onPress={transport.onTogglePlay}
@@ -355,6 +375,7 @@ const DpadPlayer = ({
   next,
   previous,
   mode,
+  channels,
   intro,
   credits,
   chapters,
@@ -425,21 +446,31 @@ const DpadPlayer = ({
     onBack()
   }
 
+  // Where the focus lands as the controls next come up, set by the press that brings them.
+  const [landing, setLanding] = useState<ControlsLanding>(CONTROLS_LANDINGS.play)
+  const showFrom = (isSeek: boolean) => {
+    if (!isOnButtons) setLanding(controlsLandingOf({ isSeek }))
+    show()
+  }
+
   useRemote((event) => {
     if (held.respond(event)) {
-      show()
+      showFrom(true)
       return
     }
     const key = pressedKeyOf(event)
     if (key === null) return
-    show()
-    if (transport === null) return
+    if (transport === null) {
+      showFrom(false)
+      return
+    }
     const { skip: way, shouldTogglePlay } = remoteAnswerOf({
       key,
       isShown: isOnButtons,
       isScrubbing: isScrubbing.current,
       isPaused: transport.isPaused,
     })
+    showFrom(way !== null)
     if (way !== null) skipBy(way)
     if (!shouldTogglePlay) return
     flashOf(flashOfToggle(transport.isPaused))
@@ -487,7 +518,7 @@ const DpadPlayer = ({
           <OpeningMark />
         </View>
       )}
-      {holder === REMOTE_HOLDERS.catcher && <ControlsCatcher onPress={show} />}
+      {holder === REMOTE_HOLDERS.catcher && <ControlsCatcher onPress={() => showFrom(false)} />}
       {notice !== null && (
         <View pointerEvents="none" style={styles.noticeSlot}>
           <Text accessibilityLiveRegion="polite" style={styles.notice}>
@@ -504,6 +535,7 @@ const DpadPlayer = ({
           <View pointerEvents="none" style={styles.scrim} />
           <Controls
             audio={audio}
+            channels={channels}
             heading={heading}
             mode={mode}
             next={next}
@@ -514,6 +546,7 @@ const DpadPlayer = ({
             onSkip={skipBy}
             quality={quality}
             hasRemote={holder === REMOTE_HOLDERS.controls}
+            landing={landing}
             onScrubbing={(isOnLine) => {
               isScrubbing.current = isOnLine
             }}

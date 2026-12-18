@@ -1,0 +1,35 @@
+appId: tv.maester.raven
+name: In the player a tap on the picture plays while the controls are up, only brings them back once they have gone, and then pauses
+tags:
+  - touch
+---
+- runFlow: signIn.yaml
+- runFlow: steps/openFilmUnstarted.touch.yaml
+- runFlow:
+    file: steps/playAndPause.touch.yaml
+    env:
+      PLAY: Play
+# Maestro's presses come too far apart to make a double tap, so the skip it makes is the render
+# tests' to check (Player.render.test.tsx).
+- assertVisible: Play the video
+# Paused, the controls stay up, so one press on the picture plays. Playing, they go by
+# themselves, and the picture then says a press only shows them.
+- tapOn:
+    point: 50%, 50%
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: Show the controls
+    timeout: 30000
+# Two presses a second apart, past a double tap's window: the first only brings the controls
+# back and the second, under them, pauses. Were the first to pause, the second would play again.
+# The presses go together because a CI simulator takes about as long to make one press and look
+# again as the controls stay up.
+- tapOn:
+    point: 50%, 50%
+    repeat: 2
+    delay: 1000
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: Play the video
+    timeout: 10000
+- runFlow: steps/leaveUnstarted.touch.yaml

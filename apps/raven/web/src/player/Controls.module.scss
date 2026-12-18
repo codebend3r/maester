@@ -1,7 +1,9 @@
 /*
  * The bar sits low over the picture on a fade rising from the bottom, and
  * stays dark in every theme: its text, buttons and pills read the fixed
- * on-picture colours.
+ * on-picture colours. The transport stands in the middle of the picture's
+ * width, as on the TV apps: two equal sides hold the volume and the length
+ * at the left and the pills at the right.
  */
 .controls {
   grid-area: stage;
@@ -9,10 +11,10 @@
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: repeat(6, auto) minmax(0, 1fr) repeat(2, auto);
+  grid-template-columns: minmax(0, 1fr) repeat(5, auto) minmax(0, 1fr);
   grid-template-areas:
-    'timeline timeline timeline timeline timeline timeline timeline timeline timeline'
-    'restart back play forward next ends . volume pills';
+    'timeline timeline timeline timeline timeline timeline timeline'
+    'start restart back play forward next pills';
   gap: var(--space-2) var(--space-1);
   align-items: center;
   padding: var(--space-6) var(--space-4) var(--space-4);
@@ -36,9 +38,9 @@
  */
 .withCard {
   grid-template-areas:
-    'card card card card card card card card card'
-    'timeline timeline timeline timeline timeline timeline timeline timeline timeline'
-    'restart back play forward next ends . volume pills';
+    'card card card card card card card'
+    'timeline timeline timeline timeline timeline timeline timeline'
+    'start restart back play forward next pills';
 }
 
 .card {
@@ -115,8 +117,18 @@
   }
 }
 
+// The bar's left side: the volume, then the length or the end time.
+.start {
+  grid-area: start;
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+
 .volume {
-  grid-area: volume;
   display: grid;
   grid-auto-flow: column;
   gap: var(--space-0);
@@ -130,8 +142,6 @@
 
 // The length or the end time, a bare button that reads like the time played.
 .ends {
-  grid-area: ends;
-  justify-self: start;
   padding: var(--space-0) var(--space-1);
   border: 0;
   border-radius: var(--radius-md);
@@ -256,25 +266,25 @@
 }
 
 /*
- * On a phone the transport takes a row of its own, mute moves down beside
- * the pills, and the end time gives way to the time played.
+ * On a phone the transport takes a row of its own, still in the middle, mute
+ * moves down to the left of the pills, and the end time gives way to the
+ * time played.
  */
 @media (max-width: 30rem) {
   .controls {
-    grid-template-columns: repeat(5, auto) minmax(0, 1fr);
     grid-template-areas:
-      'timeline timeline timeline timeline timeline timeline'
-      'restart back play forward next .'
-      'volume pills pills pills pills pills';
+      'timeline timeline timeline timeline timeline timeline timeline'
+      '. restart back play forward next .'
+      'start start start start pills pills pills';
     padding: var(--space-6) var(--space-3) var(--space-3);
   }
 
   .withCard {
     grid-template-areas:
-      'card card card card card card'
-      'timeline timeline timeline timeline timeline timeline'
-      'restart back play forward next .'
-      'volume pills pills pills pills pills';
+      'card card card card card card card'
+      'timeline timeline timeline timeline timeline timeline timeline'
+      '. restart back play forward next .'
+      'start start start start pills pills pills';
   }
 
   .card {
@@ -284,10 +294,6 @@
   .button {
     width: var(--field-size);
     height: var(--field-size);
-  }
-
-  .volume {
-    justify-self: start;
   }
 
   .elapsed {

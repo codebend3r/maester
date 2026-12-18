@@ -2,13 +2,16 @@ import {
   type AudioTrack,
   DOLBY_VISION_PROFILES,
   type DolbyVisionConfig,
+  EAC3_MAX_CHANNELS,
   ENCODER_KINDS,
   HLS_COPY_AUDIO_CODECS,
   MAX_HEIGHTS,
   PLAYBACK_MODES,
   QUALITIES,
+  STEREO_CHANNELS,
   type StreamMode,
   VIDEO_CODECS,
+  eac3Channels,
 } from '@raven/core'
 import type { VideoEncoder } from '@/ffmpeg/encoder'
 
@@ -637,14 +640,10 @@ export const imageScaleArgs = ({ input, output, width }: ImageScaleArgsProps): s
   output,
 ]
 
-// E-AC-3 carries at most 5.1; a 7.1 track is folded down to it.
-const EAC3_MAX_CHANNELS = 6
-const STEREO = 2
-
 // E-AC-3's bitrate for a channel count: 5.1, the layouts between stereo and it, and stereo or mono.
 const eac3Bitrate = (channels: number): string => {
   if (channels >= EAC3_MAX_CHANNELS) return '640k'
-  if (channels > STEREO) return '448k'
+  if (channels > STEREO_CHANNELS) return '448k'
   return '224k'
 }
 
@@ -669,7 +668,7 @@ type Eac3OrCopyArgsProps = {
 export const eac3OrCopyArgs = ({ track, copies, stream }: Eac3OrCopyArgsProps): string[] => {
   const flags = audioFlagsFor(stream)
   if (track.codec !== null && copies.includes(track.codec)) return [flags.codec, 'copy']
-  const channels = Math.min(Math.max(track.channels ?? STEREO, 1), EAC3_MAX_CHANNELS)
+  const channels = eac3Channels(track.channels)
   return [
     flags.codec,
     HLS_COPY_AUDIO_CODECS.eac3,

@@ -1,14 +1,27 @@
 ---
 name: run-branch-e2e
 description: >-
-  Use when the 🎬 E2E Tests workflow (`.github/workflows/e2e-tests.yml`) should run on GitHub for a branch before it merges, instead of only after a push to main: "run the e2e workflow on this branch", "run the e2e tests from this branch", "test this PR end to end on CI", "make sure every e2e passes before I merge", "dispatch e2e-tests.yml for <branch>". Targets any branch with an open pull request. Covers the manual trigger (on main already; a temporary one only for a branch whose base lacks it) and its removal afterwards, waiting for the pull request checks to build the apps, starting the run, reporting each job as it lands, the known flakes and the jobs that never got a runner, and the loop that is the point of it: fix each real failure locally, push, wait for the builds and run again, unattended for hours, until one run has every job green.
+  Use when the 🎬 E2E Tests workflow (`.github/workflows/e2e-tests.yml`) should run on GitHub for a branch before it merges, instead of only after a push to main: "run the e2e workflow on this branch", "run the e2e tests from this branch", "test this PR end to end on CI", "make sure every e2e passes before I merge", "dispatch e2e-tests.yml for <branch>". Targets any branch with an open pull request. Covers the manual trigger (on main already; a temporary one only for a branch whose base lacks it) and its removal afterwards, waiting for the pull request checks to build the apps, starting the run, reporting each job as it lands, the known flakes and the jobs that never got a runner, and the loop that is the point of it: fix each real failure locally, push, wait for the builds and run again, unattended for hours, until one run has every job green. Takes one argument, yes or no: whether to squash-merge the pull request once that run is green.
+argument-hint: yes | no (merge the pull request once every job passes)
 ---
 
 # Run the E2E workflow on a branch
 
 `e2e-tests.yml` runs on a push to main and by hand (`workflow_dispatch`, which main carries, with `scripts/find_pr_builds.sh` reading an open pull request's builds on a manual run). Its device, desktop and Wren suites build nothing: they download the apps a pull request's checks run (`pull-request-checks.yml`) built for its head commit. To test a branch end to end before it merges, its own pull request checks build the apps and a manual run reads those builds. A branch based on a main from before the trigger gets it as a **temporary** commit (section 2), which comes out again once every job passes.
 
-Invoking this skill is permission to add and later drop a temporary commit, to force-push the branch, to start the workflow by hand, to rerun its jobs, and to fix what fails and push the fix, as many times as it takes. It is never permission to touch main.
+Invoking this skill is permission to add and later drop a temporary commit, to force-push the branch, to start the workflow by hand, to rerun its jobs, and to fix what fails and push the fix, as many times as it takes. It is never permission to touch main, except for the one merge the argument below allows.
+
+## The argument: merge or not
+
+The skill takes one argument that says whether to merge the pull request once the loop ends green.
+
+| Argument                                                 | Means  |
+| -------------------------------------------------------- | ------ |
+| `yes`, `y`, `true`, `merge`, `on`, `1`, or any plain yes | Merge  |
+| `no`, `n`, `false`, `off`, `0`, or any plain no          | Do not |
+| Missing, or anything that is neither                     | Do not |
+
+Read it once at the start, write it at the top of the ledger (`Merge: yes` or `Merge: no`), and say it back to the user in the first message, so a missing or unclear argument is seen at once. An affirmative is permission to squash-merge **this** pull request, once, after the final green run (section 8), and nothing else on main: no other pull request, no push to main, no merge on a run that was not fully green. A merge to main starts a release, so the default is always no.
 
 ## The loop
 
@@ -16,7 +29,7 @@ This skill is a loop, and it ends only when one run has every job green. The use
 
 1. Wait for the pull request checks of the head commit (section 3).
 2. Start the run and watch it to its end (sections 4 and 5).
-3. Every job passed: take a temporary trigger out (section 7; nothing to do when main carries it), report, done.
+3. Every job passed: take a temporary trigger out (section 7; nothing to do when main carries it), merge when the argument said yes (section 8), report, done.
 4. Anything else: read each job that did not pass (section 6). Rerun what never ran or flaked; fix what is real, locally, prove the fix with the suite's local twin, push, and go back to 1.
 
 Keep going without asking. A red job, a cancelled job, a flake, a fix that did not work and a tenth round are all the loop's own business, never a reason to stop or to ask the user what to do. Never end a turn with the run unfinished and nothing armed to wake you: a `Monitor` on the run, a background `watch-ci.sh`, or a `ScheduleWakeup` when the only thing to do is wait (runners that are not coming, a GitHub outage).
@@ -157,6 +170,26 @@ git push --force-with-lease origin "HEAD:refs/heads/$branch"
 
 When the trigger was put in the branch's own commit instead (no separate temporary commit), undo the three edits of section 2 by hand and amend. Either way, check `git diff origin/main -- .github/workflows/e2e-tests.yml scripts/find_pr_builds.sh scripts/tests/test_native_ci.py` shows none of the trigger's edits, update the pull request body if it mentions the manual run (the `pr-format` skill), and watch the new head's pull request checks to green.
 
+## 8. Merge, when the argument said yes
+
+Skip this section when the ledger says `Merge: no`. Otherwise, once section 7 is done and the head's pull request checks are green:
+
+```bash
+gh pr view "$branch" --json number,state,isDraft,headRefOid,mergeable,mergeStateStatus,title,body
+```
+
+1. The head is the commit the final green run tested, or that commit with only the temporary trigger dropped. Any other change since (someone pushed, a fix landed after the run) means a new round: back to section 3.
+2. `state` is `OPEN`. A draft is marked ready first: `gh pr ready "$branch"`.
+3. `mergeable` is `CONFLICTING`: rebase onto `origin/main` with the `rebase-and-fix-merge-conflicts` skill, push, and go back to section 3, since the new head has not been tested. A branch that is only behind main and merges cleanly is merged as it is.
+4. Write the squash commit by the `commit-format` skill's squash-merge rules (the PR title with ` (#<n>)`, the What and Why as plain text, no attribution) to `<scratch>/merge-body.txt`, then merge:
+
+   ```bash
+   gh pr merge <n> --squash --subject "MAE: <title> (#<n>)" --body-file "<scratch>/merge-body.txt"
+   ```
+
+5. Never `--admin`, never `--auto`, never a merge commit or a rebase merge. When GitHub refuses (a required review, a ruleset, a check it still waits on), it is a repository setting the skill does not change: stop and tell the user why, with the pull request ready to merge.
+6. Confirm with `gh pr view <n> --json state,mergeCommit` that `state` is `MERGED`, and write the merge commit in the ledger. The repository deletes the remote branch on merge; leave the local branch and its worktree alone.
+
 ## Never
 
 - Dispatch before the pull request checks of that exact commit pass.
@@ -166,7 +199,8 @@ When the trigger was put in the branch's own commit instead (no separate tempora
 - Stop, or ask what to do, because a run failed or a job was cancelled: read it, rerun or fix it, and go round again.
 - End a turn mid-loop with nothing armed to wake you.
 - Call the loop done on anything less than one run with every job green on the branch's final commit.
+- Merge when the argument was missing, negative or unclear, before a fully green run on the head being merged, or with `--admin` or `--auto`. Merge any pull request but the one the skill ran on, or push to main.
 
 ## Report
 
-From the ledger: each round's run URL and head commit, each job's result as it came, the flakes and the never-ran jobs rerun, each real failure with its cause and fix, the final run that passed, and the commit the branch ended on with any temporary trigger gone.
+From the ledger: each round's run URL and head commit, each job's result as it came, the flakes and the never-ran jobs rerun, each real failure with its cause and fix, the final run that passed, the commit the branch ended on with any temporary trigger gone, and whether the pull request was merged (its merge commit), left open because the argument said no, or refused by GitHub and why.

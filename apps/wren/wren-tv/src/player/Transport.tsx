@@ -16,6 +16,9 @@ import { BUTTON_TONES, FocusButton } from '@/ui/FocusButton'
 
 const useStyles = themedStyles(() => ({
   row: { alignItems: 'center', flexDirection: 'row', gap: SPACE.s3 },
+  // Two equal sides keep the transport in the row's middle, as Raven's TV player does.
+  side: { flex: 1 },
+  transport: { alignItems: 'center', flexDirection: 'row', gap: SPACE.s3 },
   toggles: { flex: 1, flexDirection: 'row', gap: SPACE.s3, justifyContent: 'flex-end' },
 }))
 
@@ -89,16 +92,20 @@ type TransportProps = {
 }
 
 /**
- * Previous, Play or Pause and Next, then Shuffle and Repeat at the row's end: on a TV the
- * player's one row holds the queue's toggles too, a press of right away from the transport.
+ * Previous, Play or Pause and Next in the middle of the row, then Shuffle and Repeat at its end:
+ * on a TV the player's one row holds the queue's toggles too, a press of right away from the
+ * transport.
  */
 export function Transport({ hasPreferredFocus = false }: TransportProps) {
   const styles = useStyles()
   return (
     <View style={styles.row}>
-      <StepButton step={STEPS.previous} />
-      <PlayButton hasPreferredFocus={hasPreferredFocus} />
-      <StepButton step={STEPS.next} />
+      <View style={styles.side} />
+      <View style={styles.transport}>
+        <StepButton step={STEPS.previous} />
+        <PlayButton hasPreferredFocus={hasPreferredFocus} />
+        <StepButton step={STEPS.next} />
+      </View>
       <View style={styles.toggles}>
         <ShuffleToggle />
         <RepeatToggle />

@@ -47,7 +47,8 @@ export const useDpadChromeStyles = pictureStyles((colours) =>
       flexShrink: 1,
       gap: TV_SIZES.space4,
     },
-    heading: { gap: TV_SIZES.space2, maxWidth: TV_SIZES.measure },
+    // Shrinks before the corner does, its name two lines at most and each line under it one.
+    heading: { flexShrink: 1, gap: TV_SIZES.space2, maxWidth: TV_SIZES.measure },
     /**
      * Never squeezed by the heading beside it, which shrinks instead, and as wide as the clock
      * needs: the time is always whole on one line.

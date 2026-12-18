@@ -3,6 +3,7 @@ import {
   type MediaItem,
   type MediaTracks,
   PLAYBACK_MODES,
+  STEREO_CHANNELS,
   type PlaybackMode,
   type Resolution,
   STREAM_QUALITIES,
@@ -183,6 +184,23 @@ export const audioPillLabel = ({
   const track = tracks?.audio.find((candidate) => candidate.index === index) ?? null
   if (!track) return null
   return joined({ parts: [audioLabel(track).name, formatChannels(track.channels)], separator: ' ' })
+}
+
+/**
+ * The channels the audio reaches the screen with, as the corner's chip says them ("5.1", "7.1"):
+ * the playing track's own from the file, and stereo from any stream the server converts, whose
+ * audio is always stereo AAC. Null until the tracks are read.
+ */
+export const playingChannels = ({
+  mode,
+  tracks,
+  audio,
+  shouldPlayPickedAudio,
+}: AudioPillLabelProps): string | null => {
+  if (mode !== PLAYBACK_MODES.direct) return formatChannels(STEREO_CHANNELS)
+  const index = playingAudio({ mode, tracks, audio, shouldPlayPickedAudio })
+  const track = tracks?.audio.find((candidate) => candidate.index === index) ?? null
+  return formatChannels(track?.channels ?? null)
 }
 
 // The subtitles pill's language, or Off.

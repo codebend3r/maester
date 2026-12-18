@@ -49,7 +49,12 @@ import { PICTURE_HEARINGS } from '@/player/missingPicture'
 import { useSeekGrace } from '@/player/useSeekGrace'
 import { viewingOf } from '@/player/viewing'
 import { AUDIO_HEARINGS } from '@/player/droppedAudio'
-import { SUBTITLE_CHOICES, audioOptionsOf, audioPlaceFor } from '@/player/playerTracks'
+import {
+  SUBTITLE_CHOICES,
+  audioOptionsOf,
+  audioPlaceFor,
+  playingChannelsOf,
+} from '@/player/playerTracks'
 import { qualityKeyOf } from '@/player/qualityOptions'
 import { usePlaybackSession } from '@/player/usePlaybackSession'
 import { usePlayerPicks } from '@/player/usePlayerPicks'
@@ -399,6 +404,7 @@ export const Playing = ({
               }
         }
         mode={mode}
+        channels={playingChannelsOf({ mode, tracks, audio: audioPlaying })}
         chapters={markers.data?.chapters ?? NO_CHAPTERS}
         intro={markers.data?.intro ?? null}
         credits={markers.data?.credits ?? null}

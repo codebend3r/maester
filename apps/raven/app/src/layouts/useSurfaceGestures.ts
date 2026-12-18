@@ -39,29 +39,33 @@ type UseSurfaceGesturesProps = {
   width: number
   // A double tap's skip, and each tap that goes on from it.
   onSkip: (direction: TouchSide) => void
-  // A tap's own answer, playing or pausing the video.
+  // Every tap that is no skip, at once, which brings the controls up.
   onTap: () => void
+  // A tap no second one followed, which plays or pauses the video while the controls are up.
+  onLone: () => void
 }
 
 /**
  * A finger on the picture under the thumb: its taps are `useTapLadder`'s, a double tap on the
- * right half skipping forward and on the left half back, a lone tap `onTap`, the pair leaving the
- * video playing or paused as it found it. `held` is the side a finger rests on, null
- * while none does: the chrome plays the right at twice the speed, and holds the left paused
- * while this seeks it back at twice the speed every tick, since neither platform's player runs
- * in reverse. `transport` is the one to draw, its position the hold's while one runs back.
+ * right half skipping forward and on the left half back, every other tap `onTap` at once and
+ * `onLone` once it is sure no second follows, so a double tap never pauses the video. `held` is
+ * the side a finger rests on, null while none does: the chrome plays the right at twice the
+ * speed, and holds the left paused while this seeks it back at twice the speed every tick, since
+ * neither platform's player runs in reverse. `transport` is the one to draw, its position the
+ * hold's while one runs back.
  */
 export const useSurfaceGestures = ({
   transport,
   width,
   onSkip,
   onTap,
+  onLone,
 }: UseSurfaceGesturesProps) => {
   const latest = useRef(transport)
   useEffect(() => {
     latest.current = transport
   })
-  const taps = useTapLadder({ onSkip, onTap })
+  const taps = useTapLadder({ onSkip, onTap, onLone })
   const [hold, setHold] = useState<Hold | null>(null)
   const isRewinding = hold !== null && hold.side < 0
   const rewoundAt = isRewinding ? hold.at : null

@@ -16,9 +16,10 @@ name: Press ${PLAY}, wait for the video it opens to play, then pause it with the
 - tapOn:
     text: ${PLAY}
     waitToSettleTimeoutMs: 500
-# The picture itself says what a press on it does: "Pause the video" while it plays.
+# The picture itself says what a press on it does: "Pause the video" while it plays under its
+# controls, and "Show the controls" once they have faded, which a slow simulator may look after.
 - extendedWaitUntil:
-    visible: Pause|Pause the video
+    visible: Pause|Pause the video|Show the controls
     timeout: 60000
 # The opening mark, never shown in words but said aloud, stays until the video has loaded, and a
 # skip pressed before then moves nothing. The video is left playing while it loads.
@@ -29,9 +30,11 @@ name: Press ${PLAY}, wait for the video it opens to play, then pause it with the
 # its presses by the simulator's orientation, so there the simulator is turned with the player,
 # as an iPad was before it opened; steps/back.yaml stands either upright again once Back has left
 # the player, and signIn.yaml before every flow, for a flow that failed in the player.
-# Where Pause stands is the Android phone emulator's unless the device is Apple's: an iPad's, or
-# an iPhone's once it is turned.
-- evalScript: ${output.pauseSpot = '20%, 84%'}
+# A sideways phone, the Android emulator or an iPhone, has too little room for its transport to
+# stand centred beside the tools, so it moves left, more so with Next; there the flow presses the
+# picture left of the middle and clear of every control, which plays or pauses once the controls
+# are up, as Pause does. An iPad has the room, and the flow presses beside its transport.
+- evalScript: ${output.pauseSpot = '25%, 45%'}
 - runFlow:
     when:
       platform: iOS
@@ -43,21 +46,33 @@ name: Press ${PLAY}, wait for the video it opens to play, then pause it with the
           commands:
             - setOrientation: LANDSCAPE_LEFT
             - evalScript: ${output.isTurned = true}
-            - evalScript: ${output.pauseSpot = '25%, 85%'}
+            - evalScript: ${output.pauseSpot = '25%, 45%'}
 # A playing video never settles, so a button found by its name has faded by the time it is
-# pressed. A press anywhere on the picture pauses, as Pause does, so the flow makes one press
-# where Pause stands, by its place: with the controls up it lands on Pause, and once they have
-# faded on the picture under them, and either pauses. Every button is in one row at the foot of
-# the screen, Pause third from the left: its place differs on an iPhone, an iPad and the Android
-# phone emulator, each on its side; signIn.yaml says which Apple device this is. Play showing
-# says the press landed. Paused, the controls stay up and the screen settles, so the presses that
-# follow need no cap.
+# pressed, and the flow presses where Pause stands, by its place. The picture says what a press
+# on it does: "Show the controls" once they have faded, when a press lands on the picture under
+# them and only brings them back, and "Pause the video" while they are up, when a press lands on
+# Pause. Once they have faded the flow presses twice, a second apart: the first brings them back
+# and the second lands on Pause, since a CI simulator takes about as long to make one press and
+# look again as the controls stay up, and a second press a step later found them gone. A second
+# is past a double tap's window, so the pair never skips. Every button is in one row at the foot of the screen, Pause third from the left: its
+# place differs on an iPhone, an iPad and the Android phone emulator, each on its side;
+# signIn.yaml says which Apple device this is. Play showing says the press landed. Paused, the
+# controls stay up and the screen settles, so the presses that follow need no cap.
 - retry:
     maxRetries: 4
     commands:
       - extendedWaitUntil:
-          visible: Pause the video|Play
+          visible: Show the controls|Pause the video|Play
           timeout: 30000
+      - runFlow:
+          when:
+            visible: Show the controls
+          commands:
+            - tapOn:
+                point: ${output.pauseSpot}
+                repeat: 2
+                delay: 1000
+                waitToSettleTimeoutMs: 500
       - runFlow:
           when:
             visible: Pause the video

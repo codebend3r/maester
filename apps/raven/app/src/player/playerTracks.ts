@@ -8,6 +8,8 @@ import {
   type SubtitleTrack,
   type TrackLabel,
   audioLabel,
+  formatChannels,
+  hlsAudioChannels,
   isOverlaySubtitle,
   isShowableSubtitle,
   languageName,
@@ -23,6 +25,28 @@ type TrackOption = { key: string; label: string }
 
 const labelText = ({ name, details }: TrackLabel): string =>
   details === '' ? name : `${name} · ${details}`
+
+type PlayingChannelsOfProps = {
+  mode: PlaybackMode | null
+  tracks: MediaTracks | null
+  // The playing track's index.
+  audio: number | null
+}
+
+/**
+ * The channels the playing audio reaches the player with, as the corner's chip says them ("5.1",
+ * "7.1"): the file's own track as it is, and over HLS as the server carries it (copied, or
+ * E-AC-3 up to 5.1). Null until the track and the way it plays are known.
+ */
+export const playingChannelsOf = ({
+  mode,
+  tracks,
+  audio,
+}: PlayingChannelsOfProps): string | null => {
+  const track = tracks?.audio.find((candidate) => candidate.index === audio) ?? null
+  if (track === null || mode === null) return null
+  return formatChannels(mode === PLAYBACK_MODES.direct ? track.channels : hlsAudioChannels(track))
+}
 
 // The file's audio tracks, keyed by their index.
 export const audioOptionsOf = (tracks: MediaTracks): TrackOption[] =>

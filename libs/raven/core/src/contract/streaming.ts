@@ -1,4 +1,5 @@
 import { isMediaItem } from '@/contract/items'
+import type { AudioTrack } from '@/contract/tracks'
 import {
   type Infer,
   isBoolean,
@@ -161,6 +162,22 @@ export const HLS_COPY_AUDIO_CODECS = {
 } as const
 
 export const HLS_COPY_AUDIO = Object.values(HLS_COPY_AUDIO_CODECS)
+
+// E-AC-3 carries at most 5.1; a 7.1 track is folded down to it.
+export const EAC3_MAX_CHANNELS = 6
+
+// Stereo's two channels: a track's count where it has none, and every progressive stream's AAC.
+export const STEREO_CHANNELS = 2
+
+// How many channels E-AC-3 carries a track's in: its own, up to 5.1.
+export const eac3Channels = (channels: number | null): number =>
+  Math.min(Math.max(channels ?? STEREO_CHANNELS, 1), EAC3_MAX_CHANNELS)
+
+type HlsAudioTrack = Pick<AudioTrack, 'codec' | 'channels'>
+
+// How many channels an HLS stream carries a track in: its own when copied, else E-AC-3's; null when unknown.
+export const hlsAudioChannels = ({ codec, channels }: HlsAudioTrack): number | null =>
+  HLS_COPY_AUDIO.some((copied) => copied === codec) ? channels : eac3Channels(channels)
 
 // A session id is 16 random bytes in base64url without padding.
 export const isHlsSessionId = matching(/^[A-Za-z0-9_-]{22}$/)

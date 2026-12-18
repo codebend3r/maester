@@ -34,8 +34,8 @@ const VOLUME_TRACK = { width: SIZES.fieldHeight, height: SIZES.fieldHeight * 6 }
 // How tall the title art in the corner stands.
 export const LOGO_HEIGHT = SIZES.space6 * 1.5
 
-// What the top row keeps for all but the title when it has the row: the frame's sides, Back and the gap after it.
-const BESIDE_TITLE = SIZES.space4 * 2 + SIZES.controlLarge + SIZES.space3
+// How many lines a title set in type wraps to, held either way, before it ends in an ellipsis.
+export const TITLE_LINES = 2
 
 const CHROME_ORIENTATIONS = { landscape: 'landscape', portrait: 'portrait' } as const
 
@@ -44,28 +44,28 @@ type ChromeOrientation = (typeof CHROME_ORIENTATIONS)[keyof typeof CHROME_ORIENT
 type WindowSize = Pick<ScaledSize, 'width' | 'height'>
 
 type ChromeLayout = {
-  // How many lines a title set in type wraps to before it is cut short.
-  titleLines: number
-  // The widest the title may run in a window this wide.
+  // The widest the title's art may run in a window this wide; its name in type takes the row's room.
   titleWidthOf: (width: number) => number
-  // Whether the corner's facts leave the top row for the foot, set small, so the title has the row.
-  isCornerAtFoot: boolean
+  // Whether the corner's time of day is set smaller, so the title keeps some of the narrow row.
+  isCornerSmall: boolean
+  // Whether the volume and the pickers take a centred row under the transport rather than its right.
+  areToolsBelow: boolean
 }
 
 /**
- * How the chrome lays out held each way: sideways the title takes two fifths of the width beside
- * the corner; upright the corner goes to the foot and the title runs the row, wrapping further.
+ * How the chrome lays out held each way. The corner stays at the top right either way, whole,
+ * and the title between Back and it takes what is left; upright its time of day is set smaller.
  */
 const CHROME_LAYOUTS = {
   [CHROME_ORIENTATIONS.landscape]: {
-    titleLines: 2,
     titleWidthOf: (width) => width * 0.4,
-    isCornerAtFoot: false,
+    isCornerSmall: false,
+    areToolsBelow: false,
   },
   [CHROME_ORIENTATIONS.portrait]: {
-    titleLines: 4,
-    titleWidthOf: (width) => width - BESIDE_TITLE,
-    isCornerAtFoot: true,
+    titleWidthOf: (width) => width * 0.45,
+    isCornerSmall: true,
+    areToolsBelow: true,
   },
 } as const satisfies Record<ChromeOrientation, ChromeLayout>
 
@@ -83,18 +83,18 @@ export const useTouchChromeStyles = pictureStyles((colours) =>
     },
     frame: { flex: 1, justifyContent: 'space-between' },
     top: { flexDirection: 'row', alignItems: 'flex-start', gap: SIZES.space3 },
-    // Beside Back, its art centred on the button's height until the art stands taller.
-    logoSlot: { flexShrink: 1, minHeight: SIZES.controlLarge, justifyContent: 'center' },
-    // The title with the row to itself, the corner having gone to the foot.
-    rowLogoSlot: { flex: 1 },
+    // Between Back and the corner, its art centred on the button's height until the art stands taller.
+    logoSlot: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: SIZES.controlLarge,
+      justifyContent: 'center',
+    },
     logo: { gap: SIZES.space1 },
-    // Pushed to the right edge, never squeezed by the title, which shrinks instead.
-    cornerSlot: { flex: 1, alignItems: 'flex-end' },
+    // At the right edge, never squeezed by the title, which shrinks instead.
+    cornerSlot: { flexShrink: 0, alignItems: 'flex-end' },
     corner: { flexShrink: 0, alignItems: 'flex-end', gap: SIZES.space1 },
-    // The controls along the foot, and the corner's facts under them when they sit there.
     foot: { gap: SIZES.space2 },
-    // The corner at the foot's right, under the controls.
-    footCorner: { alignSelf: 'flex-end' },
     // The time of day over any picture, so a shadow keeps it readable unfaded.
     clock: {
       color: colours.text,
@@ -103,8 +103,8 @@ export const useTouchChromeStyles = pictureStyles((colours) =>
       textShadowColor: colours.ground,
       textShadowRadius: SIZES.space2,
     },
-    // The time of day in small text, where the corner sits at the foot.
-    smallClock: { fontSize: SIZES.textSm },
+    // The time of day held upright, smaller so the title keeps some of the row.
+    smallClock: { fontSize: SIZES.textLg },
     // Direct play, Remux or Transcode, on the player's glass.
     wayChip: {
       paddingHorizontal: SIZES.space2,
@@ -129,13 +129,11 @@ export const useTouchChromeStyles = pictureStyles((colours) =>
     },
     bottom: { gap: SIZES.space1 },
     timeline: { flexDirection: 'row', alignItems: 'center', gap: SIZES.space3 },
-    bar: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: SIZES.space2,
-    },
+    // The transport in the middle, as the TV's: two equal sides, the tools on the right one.
+    bar: { flexDirection: 'row', alignItems: 'center', gap: SIZES.space2 },
+    // Upright, the tools take a row of their own under the transport, both centred.
+    stackedBar: { alignItems: 'center', gap: SIZES.space2 },
+    side: { flex: 1, flexDirection: 'row', justifyContent: 'flex-end' },
     run: { flexDirection: 'row', alignItems: 'center', gap: SIZES.space1 },
     skipIcon: {
       width: ICON_SIZES.skip,
