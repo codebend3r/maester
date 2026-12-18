@@ -109,3 +109,30 @@ export const runSegmentTimes = ({ plan, from }: RunSegmentTimesProps): number[] 
   const start = toMs(plan.boundaries[from] ?? 0)
   return plan.boundaries.slice(from + 1).map((boundary) => toSeconds(toMs(boundary) - start))
 }
+
+/**
+ * Where a player opens a session: `offset` seconds into its playlists, which
+ * the video playlist names as its start, and the `segment` holding it, which
+ * the session converts first. A session opened at its start is at 0 and 0.
+ */
+export type PlanStart = { offset: number; segment: number }
+
+export const PLAN_OPENING: PlanStart = { offset: 0, segment: 0 }
+
+type PlanStartOfProps = { plan: SegmentPlan; at: number }
+
+/**
+ * Where a player asking to open at `at` seconds into the stream starts: the
+ * segment whose span holds it. A spot at or past the end, or none, opens at
+ * the start, since a player there plays nothing.
+ */
+export const planStartOf = ({ plan, at }: PlanStartOfProps): PlanStart => {
+  const first = toMs(plan.boundaries[0] ?? 0)
+  const atMs = toMs(at)
+  if (atMs <= 0 || atMs >= toMs(plan.duration) - first) return PLAN_OPENING
+  const segment = plan.boundaries.reduce(
+    (holding, boundary, index) => (toMs(boundary) - first <= atMs ? index : holding),
+    0,
+  )
+  return { offset: toSeconds(atMs), segment }
+}

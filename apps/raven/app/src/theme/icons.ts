@@ -27,6 +27,7 @@ export const APP_ICONS = {
   heart: 'heart',
   history: 'history',
   home: 'home',
+  image: 'image',
   libraries: 'libraries',
   list: 'list',
   lock: 'lock',

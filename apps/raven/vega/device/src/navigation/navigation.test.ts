@@ -13,6 +13,15 @@ describe('useNavigation', () => {
     expect(topOf(useNavigation.getState().stack)).toEqual(HOME_SCREEN)
   })
 
+  it('swaps the screen on show, so Back goes to the one below it', () => {
+    useNavigation.getState().open({ kind: SCREEN_KINDS.item, itemId: 7 })
+    useNavigation.getState().replace({ kind: SCREEN_KINDS.item, itemId: 8 })
+    expect(useNavigation.getState().stack).toEqual([
+      HOME_SCREEN,
+      { kind: SCREEN_KINDS.item, itemId: 8 },
+    ])
+  })
+
   it('leaves Home to the system, so Back there closes the app', () => {
     expect(useNavigation.getState().back()).toBe(false)
     expect(useNavigation.getState().stack).toEqual([HOME_SCREEN])

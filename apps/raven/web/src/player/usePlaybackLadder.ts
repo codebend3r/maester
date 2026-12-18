@@ -7,14 +7,11 @@ import {
   DEFAULT_PLAYBACK_SETTINGS,
   PICTURE_SUBTITLES,
   PLAYBACK_MODES,
-  offeredQualities,
-  planPlayback,
-  preferredQualityOf,
 } from '@raven/core'
 import { useMemo, useReducer } from 'react'
-import { browserCanPlay, browserCanStream } from '@raven/ui/canPlay'
 import { useQuery } from '@tanstack/react-query'
 import { playerQueriesFor, usePlayerPrefs } from '@raven/ui/headless'
+import { ladderBasisOf } from '@/player/firstRendition'
 import { originalDetails } from '@/player/playbackFacts'
 import { PICK_KINDS, type PlayPick, type PlayChoices, choiceGroups } from '@/player/playChoices'
 import type { Rendition } from '@/player/rendition'
@@ -182,36 +179,21 @@ export const usePlaybackLadder = ({
 }: UsePlaybackLadderProps): PlaybackStatus => {
   const settings = useQuery(playerQueriesFor(api).playbackSettings)
   const policy = settings.data?.settings ?? (settings.isError ? DEFAULT_PLAYBACK_SETTINGS : null)
-  const plan = useMemo(
-    () =>
-      policy &&
-      planPlayback({
-        media,
-        canPlay: browserCanPlay,
-        canStream: browserCanStream,
-        defaultAudio: isDefaultAudio,
-        policy,
-      }),
-    [media, isDefaultAudio, policy],
+  const videoQuality = usePlayerPrefs((prefs) => prefs.videoQuality)
+  const basis = useMemo(
+    () => policy && ladderBasisOf({ media, policy, isDefaultAudio, videoQuality }),
+    [media, isDefaultAudio, policy, videoQuality],
   )
   const [{ isForced, fallback, failure, steppedDown, picked: byHand, attempts }, dispatch] =
     useReducer(ladderReducer, INITIAL_LADDER)
-  const videoQuality = usePlayerPrefs((prefs) => prefs.videoQuality)
 
   /**
    * The server's settings say whether to force the original file and what it
    * converts; a plan made without them starts a stream it may refuse.
    */
-  if (!plan) return { status: PLAYBACK_STATUSES.waiting }
+  if (!basis) return { status: PLAYBACK_STATUSES.waiting }
 
-  const canConvert = plan.modes.includes(PLAYBACK_MODES.transcode)
-  const qualities = canConvert
-    ? offeredQualities({
-        media,
-        maxHeight: policy?.maxHeight ?? DEFAULT_PLAYBACK_SETTINGS.maxHeight,
-      })
-    : []
-  const preferred = preferredQualityOf({ media, offered: qualities, preferred: videoQuality })
+  const { plan, canConvert, qualities, preferred } = basis
   const preference: PlayPick | null =
     preferred == null ? null : { kind: PICK_KINDS.size, quality: preferred }
   const picked = byHand ?? preference

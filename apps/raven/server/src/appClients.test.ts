@@ -4,6 +4,8 @@ import {
   APP_OWNER_CALLS,
   type AppClientCall,
   type FetchLike,
+  IMAGE_SOURCES,
+  ITEM_IMAGE_KINDS,
   ITEM_TYPES,
   SCROBBLE_RETURNS,
   SCROBBLE_SERVICES,
@@ -37,7 +39,7 @@ const routeOf = ({ method, path }: AppClientCall) =>
  * and the account's scrobbling links, a playlist's sharing and its copies, by the music spec's
  * PR 10; and the account's binge list, by the device Home's binge cards; and a Coming soon
  * title's request, by the app's Coming soon page; and the owner's own,
- * which only `APP_OWNER_CALLS` lists, by the app's admin settings.
+ * which only `APP_OWNER_CALLS` lists, by the app's admin settings and Edit images.
  */
 const WRITES = [
   APP_CLIENT_CALLS.saveProgress,
@@ -80,6 +82,7 @@ const WRITES = [
   APP_OWNER_CALLS.setArtistBackground,
   APP_OWNER_CALLS.setAlbumCover,
   APP_OWNER_CALLS.deleteMedia,
+  APP_OWNER_CALLS.chooseItemImage,
 ]
 
 const ownerCallNames: readonly string[] = Object.keys(APP_OWNER_CALLS)
@@ -201,6 +204,12 @@ describe('the calls raven’s app may make', () => {
       api.setArtistBackground({ artistId: 5, key: null }),
       api.setAlbumCover({ albumId: 6, key: null }),
       api.deleteMedia(7),
+      api.chooseItemImage({
+        id: 4,
+        kind: ITEM_IMAGE_KINDS.poster,
+        libraryId: 1,
+        choice: { source: IMAGE_SOURCES.local },
+      }),
     ])
     expect(heard).toEqual(WRITES)
   })

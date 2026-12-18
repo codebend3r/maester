@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Controller,
   Get,
@@ -15,6 +16,7 @@ import {
   AUTH_REFUSALS,
   HLS_PARAMS,
   HLS_PATHS,
+  HLS_WARM_KINDS,
   MEDIA_TICKET_PARAM,
   PLAYBACK_MODES,
   STREAM_PURPOSES,
@@ -43,7 +45,13 @@ import {
   subtitlePlaylist,
   subtitleSegmentCount,
 } from '@/hls/playlists'
-import { type SegmentPlan, playlistLength, remuxPlan, transcodePlan } from '@/hls/segmentPlan'
+import {
+  type SegmentPlan,
+  planStartOf,
+  playlistLength,
+  remuxPlan,
+  transcodePlan,
+} from '@/hls/segmentPlan'
 import { subtitleSegmentVtt, subtitleSpanOf, subtitleWindowsOf } from '@/hls/subtitleSegments'
 import { variantOf, videoStringOf } from '@/hls/variant'
 import { RAVEN_CACHE_POLICIES, RAVEN_CONTENT_TYPES } from '@/http'
@@ -55,7 +63,8 @@ import { MEDIA_ROUTES, routeOf } from '@/media/mediaRoutes'
 import { ConversionRequests } from '@/playback/conversionRequests'
 import { SubtitlesService } from '@/playback/subtitlesService'
 import { TracksService } from '@/playback/tracksService'
-import { QUERY_PARAMS } from '@/queryValues'
+import { askOf, warmOf } from '@/playback/warmAsks'
+import { QUERY_PARAMS, queryText } from '@/queryValues'
 import { StreamSessions } from '@/streams/streamSessions'
 import { RESPONSE_EVENTS, trackStream } from '@/streams/trackStream'
 
@@ -136,8 +145,11 @@ export class HlsController {
 
   /**
    * Opens a session for one way of playing the file and lists its variant
-   * and a rendition for each text subtitle track. Nothing is converted
-   * until a segment is asked for. A remux whose keyframes lie too far
+   * and a rendition for each text subtitle track. The session starts
+   * converting at once, from `start` (whole seconds into the stream, where
+   * a resume opens, which its video playlist names) or from its beginning,
+   * so the player's first segment is under way while it reads its
+   * playlists. A remux whose keyframes lie too far
    * apart, or whose video HLS cannot carry, is a 409: transcode it instead.
    * A transcode may burn a picture subtitle into the picture (`burn`), the
    * one way a player shows Blu-ray PGS or VobSub over a stream.
@@ -150,11 +162,18 @@ export class HlsController {
     @Query(QUERY_PARAMS.audio) audio: unknown,
     @Query(QUERY_PARAMS.quality) quality: unknown,
     @Query(QUERY_PARAMS.burn) burn: unknown,
+    @Query(QUERY_PARAMS.start) start: unknown,
+    @Query(QUERY_PARAMS.prepare) prepare: unknown,
+    @Query(QUERY_PARAMS.prepared) prepared: unknown,
     @Query(MEDIA_TICKET_PARAM) query: unknown,
     @Req() request: FastifyRequest,
     @Res() reply: FastifyReply,
   ): Promise<void> {
     const ticket = ticketIn(query)
+    const startText = queryText({ value: start, name: QUERY_PARAMS.start })
+    const at = startText == null ? 0 : wholeNumber(startText)
+    if (at == null) throw new BadRequestException('start must be a whole number of seconds')
+    const warm = warmOf({ prepare, prepared })
     const conversion = await this.conversions.open({
       id,
       query: { mode, audio, quality, burn },
@@ -183,21 +202,38 @@ export class HlsController {
       streamMode === PLAYBACK_MODES.transcode && isTransportStream(output)
         ? this.transportKeyframes(file)
         : null
-    const session = this.sessions.mint({
-      mediaId: id,
-      asked: conversion.sized?.key ?? null,
-      source: {
-        input: file.path,
-        plan,
-        startTime: clock.start,
-        frameRate: clock.frameRate,
-        audio: conversion.audio,
-        video,
-      },
-      keyframesFor,
-      // Only an account ticket's session has a pass; any other caller's needs no capability.
-      access: this.accesses.accessOf({ request, mediaId: id }),
-    })
+    const access = this.accesses.accessOf({ request, mediaId: id })
+    // Who asked and what, which a warm-up's claim on its held session must match.
+    const asked = {
+      owner: access?.account.id ?? null,
+      ask: askOf({ mode, audio, quality, burn, at }),
+    }
+    const claimed =
+      warm !== null && warm.kind === HLS_WARM_KINDS.prepared
+        ? this.sessions.claim({ ...asked, key: warm.key, mediaId: id })
+        : null
+    const session =
+      claimed ??
+      this.sessions.mint({
+        mediaId: id,
+        asked: conversion.sized?.key ?? null,
+        source: {
+          input: file.path,
+          plan,
+          startTime: clock.start,
+          frameRate: clock.frameRate,
+          audio: conversion.audio,
+          video,
+        },
+        keyframesFor,
+        // Only an account ticket's session has a pass; any other caller's needs no capability.
+        access,
+        start: planStartOf({ plan, at }),
+      })
+    if (warm !== null && warm.kind === HLS_WARM_KINDS.prepare) {
+      this.sessions.hold({ ...asked, key: warm.key, session: session.id })
+    }
+    await this.sessions.prime({ session: session.id })
 
     const uris = sessionUris({ session, key: keyFor({ session, ticket }) })
     const playlist = masterPlaylist({
@@ -239,7 +275,12 @@ export class HlsController {
     const uris = sessionUris({ session: opened, key: keyFor({ session: opened, ticket }) })
     await this.sendPlaylist({
       reply,
-      playlist: mediaPlaylist({ plan: opened.plan, initUri: uris.init, segmentUri: uris.segment }),
+      playlist: mediaPlaylist({
+        plan: opened.plan,
+        initUri: uris.init,
+        segmentUri: uris.segment,
+        startOffset: opened.start.offset,
+      }),
     })
   }
 

@@ -19,11 +19,13 @@ import {
 import { type AccountPass, type PassAccess, type PassGrant, openPass } from '@/auth/accountPasses'
 import { AUTH_ENCODINGS } from '@/auth/accessToken'
 import { CLOCK, type Clock } from '@/clock'
+import { type WarmAsked, WarmHolds } from '@/playback/warmHolds'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import type { HlsDialect } from '@/ffmpeg/ffmpegVersion'
 import { type HlsSource, hlsArgs } from '@/ffmpeg/hlsArgs'
 import { mintCapability } from '@/hls/hlsCapability'
+import { PLAN_OPENING, type PlanStart } from '@/hls/segmentPlan'
 import { markedBySlot } from '@/deploy/deploySlot'
 import { splitSegmentFile } from '@/hls/segmentFiles'
 import { RunReplaced, SegmentRun } from '@/hls/segmentRun'
@@ -89,6 +91,8 @@ export type HlsSession = HlsSource & {
   mediaId: number
   asked: StreamQuality | null
   capability: string | null
+  // Where the player opens it, which its video playlist names and its first run converts from.
+  start: PlanStart
 }
 
 type Entry = {
@@ -170,7 +174,13 @@ type HlsSessionsMintProps = {
   keyframesFor: (() => readonly number[] | null) | null
   // The account an account ticket opened it for; null for any other caller.
   access: PassAccess | null
+  // Where the player opens it; its start when left out.
+  start?: PlanStart
 }
+
+type HlsSessionsPrimeProps = { session: string }
+
+type HlsSessionsHoldProps = Omit<WarmAsked, 'mediaId'> & { session: string }
 
 type HlsSessionsGetProps = { mediaId: number; session: string; key?: unknown }
 
@@ -271,6 +281,8 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
   private readonly root: string
   private readonly slot: ServerConfig['deploySlot']
   private readonly entries = new Map<string, Entry>()
+  // Sessions warm-ups opened, held for their players.
+  private readonly held: WarmHolds<Entry>
   private readonly cleanups = new Set<Promise<void>>()
 
   constructor(
@@ -279,6 +291,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {
     this.slot = config.deploySlot
+    this.held = new WarmHolds<Entry>({ clock, end: (entry) => this.end(entry) })
     // Each slot keeps its own folder, so a new instance never clears one the draining instance still serves.
     this.root = join(config.dataDir, 'hls', config.deploySlot ?? '')
   }
@@ -294,8 +307,15 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     await Promise.all(this.cleanups)
   }
 
-  // Opens a session. Nothing runs until a segment is asked for.
-  mint({ mediaId, asked, source, keyframesFor, access }: HlsSessionsMintProps): HlsSession {
+  // Opens a session. Nothing runs until `prime` or a request starts it.
+  mint({
+    mediaId,
+    asked,
+    source,
+    keyframesFor,
+    access,
+    start = PLAN_OPENING,
+  }: HlsSessionsMintProps): HlsSession {
     const kept = [...this.entries.values()]
     if (kept.length >= HLS_SESSION_CAP) {
       this.end(
@@ -312,6 +332,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
       mediaId,
       asked,
       capability,
+      start,
     }
     const entry: Entry = {
       session,
@@ -345,6 +366,52 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * Starts the session's first run at the segment its player opens at, as
+   * the master playlist is answered, so the init and that segment are being
+   * cut while the player reads its playlists rather than after it asks.
+   * A session with a run already, or one gone, is left as it is. Never
+   * rejects: a run that fails to start is started again by the first request.
+   */
+  async prime({ session }: HlsSessionsPrimeProps): Promise<void> {
+    const entry = this.entries.get(session)
+    if (!entry) return
+    await this.enqueue({
+      entry,
+      work: async () => {
+        if (entry.run) return
+        await this.restart({ entry, from: entry.session.start.segment })
+      },
+    }).catch((error: unknown) => {
+      this.logger.warn(
+        `Media ${entry.session.mediaId}'s first run did not start: ${messageOf(error)}`,
+      )
+    })
+  }
+
+  /**
+   * Holds a session a warm-up opened for the player that claims it, for `HLS_PREPARED_MS`, after
+   * which it ends unclaimed. It does not rest meanwhile, so what its first run cut is still there.
+   * An account holds `HLS_PREPARED_CAPS.account` at most and the server `HLS_PREPARED_CAPS.server`:
+   * one more ends the oldest.
+   */
+  hold({ session, key, owner, ask }: HlsSessionsHoldProps): void {
+    const entry = this.entries.get(session)
+    if (!entry) return
+    this.held.hold({ key, owner, ask, mediaId: entry.session.mediaId, value: entry })
+  }
+
+  /**
+   * The held session a warm-up opened under `key`, when the same account asks the same of the
+   * same media, taken off hold and played from then on as any other; null otherwise.
+   */
+  claim(asked: WarmAsked): HlsSession | null {
+    const entry = this.held.claim(asked)
+    if (!entry) return null
+    this.touch(entry)
+    return entry.session
+  }
+
+  /**
    * The session, when it is kept, plays this media, and `key` is its
    * capability or it has none: once it has one, nothing else opens it, and
    * a request past the capability's deadline ends it.
@@ -365,7 +432,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
    * The `ftyp moov` every segment of the session plays after, cut from a
    * run's first file and kept for the session's life, rests included. With
    * no run, it waits `HLS_INIT_GRACE_MS` for a segment request to start
-   * one, and then starts one at segment 0 itself. `signal` is the
+   * one, and then starts one itself at the segment the player opens at. `signal` is the
    * request's: once it aborts, the init is no longer waited for.
    */
   async init({ session, signal }: HlsSessionsInitProps): Promise<Uint8Array> {
@@ -515,8 +582,9 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     const run = entry.run
     if (run && !run.hasStarted) return waitThenRetry(run.waitFor(run.from))
     if (!canStart) return { kind: STEPS.wait, until: this.nextLaunch(entry) }
-    const fresh = await this.restart({ entry, from: 0 })
-    return waitThenRetry(fresh.waitFor(0))
+    const from = entry.session.start.segment
+    const fresh = await this.restart({ entry, from })
+    return waitThenRetry(fresh.waitFor(from))
   }
 
   // Whether waiting ended with no run started; the next launch resolves it false.
@@ -647,6 +715,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
 
   // Lets an idle session's run and files go, keeping the session to resume.
   private rest(entry: Entry): void {
+    if (this.held.isHeld(entry)) return
     this.enqueue({
       entry,
       work: async () => {
@@ -664,6 +733,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
   private end(entry: Entry): void {
     if (!this.isKept(entry)) return
     this.entries.delete(entry.session.id)
+    this.held.release(entry)
     entry.cancelTimers()
     entry.pass?.end()
     this.release(entry)

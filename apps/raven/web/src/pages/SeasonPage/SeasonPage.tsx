@@ -38,6 +38,7 @@ import { AdminOnly } from '@/components/AdminOnly/AdminOnly'
 import { ImageEditorDialog } from '@/components/ImageEditor/ImageEditorDialog'
 import { COMMON_COPY } from '@/lib/copy'
 import { useCanManage } from '@/lib/management'
+import { useWatchWarmUp } from '@/lib/warmUp'
 import { DownloadButton } from '@/components/DownloadButton/DownloadButton'
 import { FavouriteButton } from '@/components/FavouriteButton/FavouriteButton'
 import {
@@ -183,6 +184,7 @@ const SeasonView = ({ show, season }: SeasonViewProps) => {
   const { watched: watchedCount, total: count } = episodesWatched(episodes)
   const next = nextEpisodeIn(episodes)
   const nextFile = next?.primary ?? null
+  useWatchWarmUp(nextFile?.id ?? null)
   const firstFile = firstEpisodeIn(episodes)?.primary ?? null
   const nextCode = next ? episodeCode(next) : null
   const canManage = useCanManage()

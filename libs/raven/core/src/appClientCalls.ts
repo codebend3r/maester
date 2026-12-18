@@ -30,6 +30,9 @@ export const APP_OWNER_CALLS = {
   setAlbumCover: ROUTES.setAlbumCover,
   listEveryonesRequests: ROUTES.listEveryonesRequests,
   deleteMedia: ROUTES.deleteMedia,
+  // Edit images on a movie's, a show's or a season's page.
+  getItemImages: ROUTES.getItemImages,
+  chooseItemImage: ROUTES.chooseItemImage,
 } as const satisfies Record<string, AppClientCall>
 
 /**
@@ -111,6 +114,8 @@ export const APP_CLIENT_CALLS = {
   nextEpisode: ROUTES.nextEpisode,
   shuffleEpisodes: ROUTES.shuffleEpisodes,
   itemImage: ROUTES.itemImage,
+  // A picture beside the files that Edit images offers, scaled.
+  localItemImage: ROUTES.localItemImage,
   personPhoto: ROUTES.personPhoto,
   itemPicture: ROUTES.itemPicture,
   personPicture: ROUTES.personPicture,

@@ -12,6 +12,7 @@ import { failureMessage, useVideoEvents } from '@raven/ui'
 import type { HtmlSource } from '@raven/ui/headless'
 import type { Rendition } from '@/player/rendition'
 import { type Delivery, browserEnvironment, createStreamSession } from '@/player/streamSource'
+import { streamWarmUps } from '@/player/streamWarmUps'
 
 // The video element's event once the file's length and tracks are known.
 const LOADED_METADATA = 'loadedmetadata'
@@ -54,7 +55,18 @@ export const sourceFor = ({
     : {
         kind: VIDEO_SOURCE_KINDS.stream,
         mime,
-        url: (start) => api.streamUrl({ id, mode, start, audio, quality, burn, access: access() }),
+        // The first request claims a warm-up's stream that asked the same, held on the server.
+        url: (start) =>
+          api.streamUrl({
+            id,
+            mode,
+            start,
+            audio,
+            quality,
+            burn,
+            access: access(),
+            warm: streamWarmUps.claim({ mediaId: id, mode, audio, burn, quality, start }),
+          }),
       }
 
 /**

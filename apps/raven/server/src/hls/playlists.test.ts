@@ -77,6 +77,20 @@ describe('mediaPlaylist', () => {
 
     expect(playlist).toContain('#EXT-X-TARGETDURATION:10\n')
   })
+
+  it('names where a resumed session opens, and nothing for one opened at its start', () => {
+    const resumed = mediaPlaylist({
+      plan: SPIKE_PLAN,
+      initUri: 'i',
+      segmentUri: (n) => `s${n}`,
+      startOffset: 35,
+    })
+    expect(resumed).toContain(
+      '#EXT-X-PLAYLIST-TYPE:VOD\n#EXT-X-START:TIME-OFFSET=35.000,PRECISE=YES\n',
+    )
+    const opened = mediaPlaylist({ plan: SPIKE_PLAN, initUri: 'i', segmentUri: (n) => `s${n}` })
+    expect(opened).not.toContain('#EXT-X-START')
+  })
 })
 
 describe('masterPlaylist', () => {

@@ -365,6 +365,7 @@ export const WatchPlayer = ({
             detail: episodePlace(offered),
             posterUrl: api.thumbnailUrl(offered),
             isNextSeason: next === null,
+            mediaId: offered.id,
           }
         : null,
       ...around,

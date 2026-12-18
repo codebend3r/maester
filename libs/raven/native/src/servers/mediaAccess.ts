@@ -1,5 +1,6 @@
 import {
   ACCESS_REFUSALS,
+  type HlsWarm,
   HTTP_METHODS,
   type AudioBitrate,
   type ApiClient,
@@ -19,6 +20,8 @@ import {
   type AccessRefusal,
   isStreamQuality,
   toQueryString,
+  type WarmAsk,
+  warmLedgerFor,
 } from '@raven/core'
 
 import { checkAppCall } from '@/servers/allowlist'
@@ -51,6 +54,11 @@ export type SourceRequest = {
    * out for none, when a transcode away from home still asks the cap's.
    */
   quality?: StreamQuality | null
+  /**
+   * Where the player opens a stream, in seconds; null or left out for its start. A remux's or a
+   * transcode's session converts from there first, so a resume never waits on the opening.
+   */
+  start?: number | null
 }
 
 /**
@@ -98,9 +106,33 @@ export type MediaSources = {
    * word on remote play. Never rejects: what it cannot read is the server's own address at home.
    */
   networkFor: (mediaId: number) => Promise<PlayNetwork>
+  /**
+   * Readies a video to play as `request` asks, the first source a player would ask for: its
+   * origin and ticket are read, and a remux or a transcode has the server open its session and
+   * start converting, held for the player whose `source` asks the same within
+   * core's `WARM_CLAIM_MS`. Never rejects: a warm-up that fails leaves the player to start as ever.
+   */
+  warm: (request: SourceRequest) => Promise<void>
   // Stops watching the network.
   close: () => void
 }
+
+// Opens a master playlist, as a warm-up asks the server to start its session; its playlist is not read.
+type OpenMaster = (source: PlayerSource) => Promise<void>
+
+type WarmAskOfProps = { request: SourceRequest }
+
+// What a source request asks of the server, as a warm-up and its claim compare it.
+const warmAskOf = ({
+  request: { media, mode, audio, burn, quality = null, start = null },
+}: WarmAskOfProps): WarmAsk => ({
+  mediaId: media.id,
+  mode,
+  audio,
+  burn,
+  quality,
+  start: start ?? 0,
+})
 
 // The ways one piece of media is reached: `accessFrom`'s answer, a video's shared by its picture and its subtitles.
 const ACCESS_WAYS = {
@@ -140,6 +172,10 @@ type MediaAccessForProps = {
   readAccessToken?: () => string | null
   watchNetwork: WatchNetwork
   awayMaxHeight: () => MaxHeight
+  // How a warm-up opens a master; left out where nothing warms (music), when a warm-up reads only the origin and ticket.
+  openMaster?: OpenMaster
+  // A warm-up's key; random unless a test names one.
+  warmKey?: () => string
 }
 
 /**
@@ -166,9 +202,12 @@ export const mediaAccessFor = ({
   readAccessToken = () => null,
   watchNetwork,
   awayMaxHeight,
+  openMaster = async () => undefined,
+  warmKey,
 }: MediaAccessForProps): MediaSources => {
   const { pickOf, close } = originPickerFor({ api, probe, watchNetwork })
   const ticketFor = ticketCacheFor({ api, server, now })
+  const warmUps = warmLedgerFor({ now, newKey: warmKey })
 
   // A transcode's size: capped away from home, from the `public` origin, and else the server's.
   const transcodeQualityOf = (access: MediaAccess | null): StreamQuality | null =>
@@ -182,17 +221,20 @@ export const mediaAccessFor = ({
   type UriForProps = {
     request: SourceRequest
     access: MediaAccess | null
+    // The warm-up the master holds a session for, or claims; null for neither.
+    warm?: HlsWarm | null
   }
 
   const uriFor = ({
-    request: { media, mode, audio, burn, quality = null },
+    request: { media, mode, audio, burn, quality = null, start = null },
     access,
+    warm = null,
   }: UriForProps): string => {
     switch (mode) {
       case PLAYBACK_MODES.direct:
         return api.fileUrl({ id: media.id, access })
       case PLAYBACK_MODES.remux:
-        return api.hlsUrl({ id: media.id, mode, audio, quality: null, access })
+        return api.hlsUrl({ id: media.id, mode, audio, quality: null, access, start, warm })
       case PLAYBACK_MODES.transcode:
         return api.hlsUrl({
           id: media.id,
@@ -201,6 +243,8 @@ export const mediaAccessFor = ({
           quality: quality ?? transcodeQualityOf(access),
           access,
           burn,
+          start,
+          warm,
         })
       default: {
         const unreachable: never = mode
@@ -339,12 +383,31 @@ export const mediaAccessFor = ({
     })
   }
 
+  const warm = async (request: SourceRequest): Promise<void> => {
+    if (request.mode === PLAYBACK_MODES.direct) {
+      await accessOf(request.media.id)
+      return
+    }
+    const prepare = warmUps.prepare()
+    const outcome = await outcomeOf({
+      reach: accessOf(request.media.id),
+      uriOf: (access) => uriFor({ request, access, warm: prepare }),
+    })
+    if (!outcome.ok) return
+    await openMaster(outcome.source)
+    warmUps.hold({ ask: warmAskOf({ request }), warm: prepare })
+  }
+
   return {
-    source: (request) =>
-      outcomeOf({
+    source: (request) => {
+      const claim =
+        request.mode === PLAYBACK_MODES.direct ? null : warmUps.claim(warmAskOf({ request }))
+      return outcomeOf({
         reach: accessOf(request.media.id),
-        uriOf: (access) => uriFor({ request, access }),
-      }),
+        uriOf: (access) => uriFor({ request, access, warm: claim }),
+      })
+    },
+    warm: (request) => warm(request).catch(() => undefined),
     sidecars: (request) => sidecarsFor(request).catch(() => []),
     trackSource: (request) =>
       outcomeOf({ reach: trackAccessOf(request.mediaId), uriOf: trackUriOf(request) }),

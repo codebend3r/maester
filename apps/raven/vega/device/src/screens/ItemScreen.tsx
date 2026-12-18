@@ -22,6 +22,7 @@ import { isStatusUnder, scoreCellsOf } from '@/item/scoreCells'
 import { timeLeftIn } from '@/item/underWay'
 import { useNavigation } from '@/navigation/navigation'
 import { type Screen, SCREEN_KINDS } from '@/navigation/screens'
+import { useVegaWarmUp } from '@/player/warmUp'
 import { useItem, useSetItemRating } from '@/queries/queries'
 import { COLOURS, FONT_SIZES, SPACE } from '@/theme/tokens'
 
@@ -35,6 +36,8 @@ type PlayRowProps = { media: MediaItem }
  */
 const PlayRow = ({ media }: PlayRowProps) => {
   const open = useNavigation((state) => state.open)
+  // Play opens at once: the video is readied once the page has stood a moment.
+  useVegaWarmUp({ media })
   const isStarted = media.position > 0
   const left = timeLeftIn(media)
   return (

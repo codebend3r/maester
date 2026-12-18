@@ -10,6 +10,7 @@ import type { DownloadButton } from '@/downloads/downloadControl'
 import type { Pictures } from '@/queries/cards'
 import { type ItemLink, LINK_ICONS } from '@/queries/itemLinks'
 import { canDownload } from '@/layouts'
+import { EDIT_IMAGES_COPY } from '@/layouts/imagesKit'
 import { ITEM_ACTIONS, type ItemAction } from '@/layouts/itemKit'
 import { ROUTE_TARGETS, type RouteTarget } from '@/routes'
 import { ITEM_COPY } from '@/screens/copy'
@@ -17,7 +18,7 @@ import { APP_ICONS } from '@/theme/icons'
 
 /**
  * The actions an item's page offers, built from what the page knows: Play or Resume, from the
- * start, the next episode, Download, Play all, Shuffle and the item's links. Each is a plain
+ * start, the next episode, Download, Play all, Shuffle, the owner's Edit images and the item's links. Each is a plain
  * `ItemAction` the layouts draw their own way; the viewer's marks are `itemMarks.ts`'s.
  */
 
@@ -28,6 +29,7 @@ const ACTION_KEYS = {
   playAll: 'playAll',
   shuffle: 'shuffle',
   download: 'download',
+  editImages: 'editImages',
 } as const
 
 // What a page's item is shown with: its pictures' headers, and where it leads.
@@ -216,4 +218,33 @@ export const shuffleOf = ({ onShuffle }: ShuffleOfProps): ItemAction[] =>
     icon: APP_ICONS.shuffle,
     label: ITEM_COPY.shuffle,
     onPress: onShuffle,
+  })
+
+type EditImagesOfProps = {
+  itemId: number
+  // The owner's account id; null for anyone else, who is offered nothing.
+  ownerId: string | null
+  // The library the page shows the item as, whose pictures Edit images starts on; null for none.
+  libraryId: number | null
+  // A file on the split card the page was opened on, whose cover it chooses; null for the title's pictures.
+  fileId: number | null
+  context: ItemContext
+}
+
+// Edit images, the owner's alone, as the web's item pages offer it: a title's poster, backdrop and logo.
+export const editImagesOf = ({
+  itemId,
+  ownerId,
+  libraryId,
+  fileId,
+  context,
+}: EditImagesOfProps): ItemAction[] =>
+  wordedOptionOf({
+    key: ACTION_KEYS.editImages,
+    icon: APP_ICONS.image,
+    label: EDIT_IMAGES_COPY.title,
+    onPress:
+      ownerId === null
+        ? null
+        : () => context.onOpen({ kind: ROUTE_TARGETS.images, itemId, libraryId, fileId }),
   })

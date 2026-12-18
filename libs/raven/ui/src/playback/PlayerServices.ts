@@ -34,6 +34,8 @@ export type UpNext = {
   posterUrl?: string | null
   // The next season's first episode, after a season played on its own: offered, never played by itself.
   isNextSeason?: boolean
+  // The server's video it plays, which the web's player readies from the credits on; left out for none.
+  mediaId?: number
 }
 
 // One video of the session's queue, as the Queue menu lists it and plays it when picked.

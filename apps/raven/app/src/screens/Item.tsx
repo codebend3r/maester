@@ -21,9 +21,11 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import type { ComponentType } from 'react'
 
 import { seasonTargetOf, showTargetOf, videoTargetOf } from '@/downloads/downloadTargets'
+import { useOwnerId } from '@/account/useOwnerId'
 import { useDownloadButton } from '@/downloads/useDownloadButton'
 import { DEVICE_PLATFORM } from '@/platform/devicePlatform'
 import { playablePage, seasonPage, showPage } from '@/queries/itemPage'
+import { useServerWarmUp, warmTargetOf } from '@/player/useServerWarmUp'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
 import { useItemMarks, useItemRating, useVideoMarks } from '@/queries/useMarks'
 import { usePictures } from '@/queries/usePictures'
@@ -35,6 +37,7 @@ import { useGoBack } from '@/layouts/useGoBack'
 import { APP_ROUTE_PARAMS, ROUTE_TARGETS, type RouteTarget, hrefOf } from '@/routes'
 import {
   downloadOf,
+  editImagesOf,
   fromStartOf,
   ItemContext,
   linkActionOf,
@@ -113,11 +116,21 @@ const PlayableItem = ({
   // Play alone is its icon; Resume shows the spot.
   const resume =
     primary.position > 0 ? ITEM_COPY.resumeFrom({ at: formatDuration(primary.position) }) : null
+  useServerWarmUp({ session, target: warmTargetOf(primary) })
+  const ownerId = useOwnerId(session)
   const actions = [
     playOf({ media: primary, label: resume ?? ITEM_COPY.play, text: resume, context }),
     ...fromStartOf({ media: primary, context }),
     ...(nextFile === null ? [] : [nextOf({ media: nextFile, context })]),
     ...downloadOf(download),
+    // An episode's pictures are its show's and season's, so only a film offers Edit images.
+    ...editImagesOf({
+      itemId: details.id,
+      ownerId: isEpisode ? null : ownerId,
+      libraryId: primary.libraryId,
+      fileId: primary.card === null ? null : primary.id,
+      context,
+    }),
   ]
   return (
     <ItemLayout
@@ -189,6 +202,8 @@ const ShowItem = ({ details, library: libraryId, session, context }: ShowItemPro
     library,
     target: showTargetOf({ api: session.api, platform: DEVICE_PLATFORM, show: details }),
   })
+  useServerWarmUp({ session, target: warmTargetOf(nextFile) })
+  const ownerId = useOwnerId(session)
   const actions = [
     ...playNextActionsOf({
       next: nextFile,
@@ -200,6 +215,7 @@ const ShowItem = ({ details, library: libraryId, session, context }: ShowItemPro
     ...playAllOf({ first: firstFile, context }),
     ...shuffleOf({ onShuffle }),
     ...downloadOf(download),
+    ...editImagesOf({ itemId: details.id, ownerId, libraryId, fileId: null, context }),
   ]
   return (
     <ItemLayout
@@ -250,6 +266,8 @@ const SeasonItem = ({ details, library: libraryId, session, context }: SeasonIte
       show: show.data ?? null,
     }),
   })
+  useServerWarmUp({ session, target: warmTargetOf(nextFile) })
+  const ownerId = useOwnerId(session)
   const actions = [
     ...playNextActionsOf({
       next: nextFile,
@@ -261,6 +279,14 @@ const SeasonItem = ({ details, library: libraryId, session, context }: SeasonIte
     ...playAllOf({ first: firstFile, context }),
     ...shuffleOf({ onShuffle }),
     ...downloadOf(download),
+    // A season's poster, chosen as the web's season page chooses it: for the library its next episode is in.
+    ...editImagesOf({
+      itemId: details.id,
+      ownerId,
+      libraryId: libraryId ?? nextFile?.libraryId ?? firstFile?.libraryId ?? null,
+      fileId: null,
+      context,
+    }),
   ]
   return (
     <ItemLayout

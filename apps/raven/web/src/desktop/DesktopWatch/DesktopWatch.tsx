@@ -163,6 +163,7 @@ const useLinkedNext = ({ next, handed }: UseLinkedNextProps): PlayerServices['ti
     to: watchPathFor({ mediaId: media.id, at: 0, next: rest }),
     state: null,
     label: mediaLabel(media),
+    mediaId: media.id,
   }
 }
 

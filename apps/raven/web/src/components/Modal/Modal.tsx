@@ -12,8 +12,8 @@ const MODAL_SIZES = { framed: 'framed', full: 'full' } as const
 type ModalSize = (typeof MODAL_SIZES)[keyof typeof MODAL_SIZES]
 
 /**
- * How wide a framed modal is, each a share of the window so none stands narrow on a wide screen:
- * compact for a question or a pad of keys, regular for a form, wide for an editor of pictures.
+ * How wide a framed modal is: compact for a question or a pad of keys, a share of the window;
+ * regular for a form, a fixed measure; wide for an editor of pictures, a share of the window.
  */
 export const MODAL_WIDTHS = { compact: 'compact', regular: 'regular', wide: 'wide' } as const
 

@@ -1,0 +1,41 @@
+appId: tv.maester.raven
+name: On a TV a film's page offers Edit images to the owner alone, so the fixture's viewer sees none
+tags:
+  - dpad
+---
+- runFlow: signIn.yaml
+- runFlow: steps/healHome.dpad.yaml
+# The film's page, opened from its library's grid, opens with the remote on Play. The fixture is
+# accountless, so no account is the owner's and its actions hold no Edit images.
+- runFlow:
+    file: steps/openLibrary.dpad.yaml
+    env:
+      LIBRARY: Films
+- extendedWaitUntil:
+    visible: Kestrel Point
+    timeout: 30000
+- repeat:
+    while:
+      notVisible:
+        text: Kestrel Point
+        focused: true
+    times: 6
+    commands:
+      - pressKey: Remote Dpad Right
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Play
+      focused: true
+    timeout: 30000
+- assertNotVisible: Edit images
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: Kestrel Point
+      focused: true
+    timeout: 30000
+- runFlow:
+    file: steps/leaveLibrary.dpad.yaml
+    env:
+      LIBRARY: Films

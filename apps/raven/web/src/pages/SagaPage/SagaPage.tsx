@@ -45,6 +45,7 @@ import { WatchedToggle } from '@/components/WatchedToggle/WatchedToggle'
 import { api } from '@/lib/api'
 import { useLibraryLock } from '@/lib/libraryLock'
 import { libraryQuery, sagasQuery } from '@/lib/queries'
+import { useWatchWarmUp } from '@/lib/warmUp'
 import { pickRoute, useRouteId } from '@/lib/routeQuery'
 import { useWatchedToggle } from '@/lib/useWatchedChange'
 import { LIBRARY_SECTIONS, sectionPath } from '@/pages/LibraryPage/librarySections'
@@ -115,6 +116,7 @@ const ShownSaga = ({ library, saga }: ShownSagaProps) => {
   const watchedCount = saga.media.filter((media) => media.watched).length
   const backdrop = headerBackdrop(saga)
   const [first] = saga.media
+  useWatchWarmUp(first?.id ?? null)
 
   return (
     <SelectionScope {...sourceOf(saga.media.map(mediaEntryOf))}>
