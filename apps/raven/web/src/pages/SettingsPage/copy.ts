@@ -162,6 +162,9 @@ export const SETTINGS_COPY = {
   advanced: {
     heading: 'Advanced',
     help: 'For this browser only.',
+    shareCardSize: 'Use one card size for every library',
+    shareCardSizeHint:
+      'Off, each library keeps the card size it was last set to. On, the size set in any library goes for all of them, and for every other page of cards.',
     linger: "Hide the player's controls after",
     lingerHint: ({ min, max }: RangeHintProps) =>
       `How long the controls and the cursor stay over the video once the mouse, the keys and clicks go quiet, from ${min} to ${max} seconds.`,

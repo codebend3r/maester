@@ -14,9 +14,8 @@ tags:
     centerElement: true
     timeout: 30000
 - tapOn: See all in Films
-# A phone folds the sort and its order into one button, said with both ("Sort: Rating,
-# Highest first"), and its sheet lists the sorts over the orders; an iPad keeps Order a button of
-# its own.
+# The sort and its order are a button each at every width: the sort's sheet lists the sorts
+# alone, and Order turns the order round.
 - extendedWaitUntil:
     visible: 'Sort: Rating(, Highest first)?'
     timeout: 30000

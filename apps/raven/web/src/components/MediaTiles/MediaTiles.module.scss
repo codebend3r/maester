@@ -12,7 +12,7 @@
     auto-fill,
     minmax(
       max(
-        min(16rem, 100%),
+        min(calc(16rem * var(--card-scale, 1)), 100%),
         calc((100% - (var(--tile-columns) - 1) * var(--space-2)) / var(--tile-columns))
       ),
       1fr

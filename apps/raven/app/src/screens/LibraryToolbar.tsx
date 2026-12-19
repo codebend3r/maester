@@ -6,7 +6,6 @@ import {
   type LibrarySettings,
   type LibraryView,
   type MediaItem,
-  SORT_DIRECTIONS,
   SORT_DIRECTION_LABELS,
   SORT_FIELD_LABELS,
   groupingsFor,
@@ -76,42 +75,29 @@ type LibraryToolsProps = {
   onChange: (change: LibraryChoice) => void
 }
 
-// The sort's fold on a phone: every field, then both ways the chosen field runs, each ticked while in use.
+// The sort's sheet on a phone: every field the library sorts on, the one in use ticked. The direction is never in it.
 const sortChoicesOf = ({ settings, onChange }: LibraryToolsProps): FoldChoice[] => {
   const parts = sortParts(settings.sort)
-  const fields = sortFieldsFor(settings.kind).map((field) => ({
+  return sortFieldsFor(settings.kind).map((field) => ({
     key: field,
     label: SORT_FIELD_LABELS[field],
     isOn: field === parts.field,
     onPress: () => onChange({ sort: startingSort(field) }),
   }))
-  if (parts.direction === null) return fields
-  const { direction } = parts
-  const directions = Object.values(SORT_DIRECTIONS).map((way) => ({
-    key: way,
-    label: SORT_DIRECTION_LABELS[parts.field][way],
-    isOn: way === direction,
-    onPress: () => way !== direction && onChange({ sort: reversedSort(settings.sort) }),
-  }))
-  return [...fields, ...directions]
 }
 
-// The sort as its folded button says it aloud: "Sort: Title, A to Z".
-const sortLabelOf = (settings: LibrarySettings): string => {
-  const parts = sortParts(settings.sort)
-  return foldLabelOf({
+// The sort as its button says it aloud: "Sort: Title".
+const sortLabelOf = (settings: LibrarySettings): string =>
+  foldLabelOf({
     label: LIBRARY_COPY.sort,
-    values: [
-      SORT_FIELD_LABELS[parts.field],
-      ...(parts.direction === null ? [] : [SORT_DIRECTION_LABELS[parts.field][parts.direction]]),
-    ],
+    values: [SORT_FIELD_LABELS[sortParts(settings.sort).field]],
   })
-}
 
 /**
  * Sort and its direction, as the web's toolbar offers them: the library's type's own, so a
- * sort it cannot use is never offered. On a phone the two fold into one icon button, whose
- * sheet lists the fields and both directions.
+ * sort it cannot use is never offered. Each is a control of its own at every width: on a
+ * phone the sort is a button naming the field in use, whose sheet lists the fields alone, and
+ * the direction a button beside it that turns the order round.
  */
 export const LibrarySort = ({ settings, onChange }: LibraryToolsProps) => {
   const parts = sortParts(settings.sort)
@@ -119,8 +105,21 @@ export const LibrarySort = ({ settings, onChange }: LibraryToolsProps) => {
     <ToolFold
       accessibilityLabel={sortLabelOf(settings)}
       choices={sortChoicesOf({ settings, onChange })}
-      icon={parts.direction ?? APP_ICONS.ascending}
+      icon={APP_ICONS.sort}
       label={LIBRARY_COPY.sort}
+      text={SORT_FIELD_LABELS[parts.field]}
+      beside={
+        parts.direction !== null && (
+          <ToolButton
+            accessibilityLabel={LIBRARY_COPY.order(
+              SORT_DIRECTION_LABELS[parts.field][parts.direction],
+            )}
+            icon={parts.direction}
+            label={SORT_DIRECTION_LABELS[parts.field][parts.direction]}
+            onPress={() => onChange({ sort: reversedSort(settings.sort) })}
+          />
+        )
+      }
     >
       <Picker
         icon={APP_ICONS.ascending}
@@ -132,16 +131,6 @@ export const LibrarySort = ({ settings, onChange }: LibraryToolsProps) => {
         }))}
         value={parts.field}
       />
-      {parts.direction !== null && (
-        <ToolButton
-          accessibilityLabel={LIBRARY_COPY.order(
-            SORT_DIRECTION_LABELS[parts.field][parts.direction],
-          )}
-          icon={parts.direction}
-          label={SORT_DIRECTION_LABELS[parts.field][parts.direction]}
-          onPress={() => onChange({ sort: reversedSort(settings.sort) })}
-        />
-      )}
     </ToolFold>
   )
 }

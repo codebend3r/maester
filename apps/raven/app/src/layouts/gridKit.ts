@@ -176,13 +176,17 @@ export type FoldChoice = { key: string; label: string; isOn: boolean; onPress: (
 export type ToolFoldProps = {
   // What the folded button and its sheet are called: "Sort".
   label: string
-  // What the folded button says aloud: "Sort: Title, A to Z".
+  // What the folded button says aloud: "Sort: Title".
   accessibilityLabel: string
   icon: IconName
+  // The choice in use, written on the folded button beside its icon; left out, the button is its icon alone.
+  text?: string
   // Every choice the tools inside offer, in one list, for the folded button's sheet.
   choices: readonly FoldChoice[]
   // The tools as they stand where there is room for them.
   children: ReactNode
+  // A tool that stands beside the fold at every width, never inside its sheet: the sort's direction.
+  beside?: ReactNode
 }
 
 /**
@@ -211,7 +215,7 @@ type FoldLabelOfProps = {
   values: readonly string[]
 }
 
-// A folded button as it is read out, its tools' choices after its name: "Sort: Title, A to Z".
+// A folded button as it is read out, its tools' choices after its name: "View: Grouped, Genre".
 export const foldLabelOf = ({ label, values }: FoldLabelOfProps): string =>
   `${label}: ${values.join(', ')}`
 

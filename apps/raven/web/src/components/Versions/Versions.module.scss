@@ -20,6 +20,13 @@
   border-bottom: 1px solid var(--color-line-faint);
 }
 
+// A file part watched says how far in it is, under its chips and name.
+.underWay {
+  grid-template-areas:
+    'facts file play'
+    'progress progress play';
+}
+
 .facts {
   grid-area: facts;
   display: grid;
@@ -42,6 +49,26 @@
   @include mixins.one-line;
   color: var(--color-lichen);
   font-size: var(--font-size-sm);
+}
+
+.progress {
+  grid-area: progress;
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) auto;
+  justify-content: start;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bar {
+  height: 3px;
+}
+
+.left {
+  color: var(--color-birch);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .play {
@@ -73,6 +100,13 @@
     grid-template-areas:
       'facts play'
       'file file';
+  }
+
+  .underWay {
+    grid-template-areas:
+      'facts play'
+      'file file'
+      'progress progress';
   }
 
   .file {

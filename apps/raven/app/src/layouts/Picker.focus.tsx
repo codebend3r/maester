@@ -6,11 +6,11 @@ import {
   type PickerKit,
   type PickerProps,
   type ToolButtonProps,
-  type ToolFoldProps,
   chosenLabelOf,
   pickerLabelOf,
 } from '@/layouts/gridKit'
 import { PICKER_LIST_COPY } from '@/layouts/copy'
+import { SpreadFold } from '@/layouts/SpreadFold'
 import { Text } from '@/layouts/Text'
 import { TvSheet, useSheetStyles } from '@/layouts/TvSheet.focus'
 import { PlateButton, usePlateStyles } from '@/layouts/tvControls'
@@ -154,11 +154,11 @@ const ToolButton = ({
   />
 )
 
-// A TV has the room: a fold's tools always stand as themselves.
-const ToolFold = ({ children }: ToolFoldProps) => children
-
-// The toolbar on a TV: chips the remote reaches, each opening a list it moves through.
-export const focusPicker: PickerKit = { Picker, ToolButton, ToolFold }
+/**
+ * The toolbar on a TV: chips the remote reaches, each opening a list it moves through. A TV
+ * has the room, so a fold's tools always stand as themselves.
+ */
+export const focusPicker: PickerKit = { Picker, ToolButton, ToolFold: SpreadFold }
 
 const useStyles = themedStyles((colours) =>
   StyleSheet.create({

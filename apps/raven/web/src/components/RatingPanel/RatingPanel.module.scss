@@ -89,22 +89,6 @@
   }
 }
 
-.letterboxd {
-  --source-colour: var(--color-brand-letterboxd);
-}
-
-.imdb {
-  --source-colour: var(--color-brand-imdb);
-}
-
-.metacritic {
-  --source-colour: var(--color-brand-metacritic);
-}
-
-.tmdb {
-  --source-colour: var(--color-brand-tmdb-line);
-}
-
 .score {
   display: grid;
   grid-auto-flow: column;

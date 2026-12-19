@@ -1,6 +1,8 @@
+@use '../../styles/mixins';
+
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  @include mixins.card-columns(15rem);
   gap: calc(var(--space-4) + var(--space-0)) var(--space-4);
 
   /*
@@ -31,7 +33,7 @@
  * still on a narrower screen.
  */
 .posters {
-  grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 100%), 1fr));
+  @include mixins.card-columns(10.5rem);
   gap: calc(var(--space-4) + var(--space-0)) var(--space-3);
 
   > li {
@@ -41,12 +43,12 @@
 
 @media (max-width: 64rem) {
   .posters {
-    grid-template-columns: repeat(auto-fill, minmax(min(9.375rem, 100%), 1fr));
+    @include mixins.card-columns(9.375rem);
   }
 }
 
 @media (max-width: 48rem) {
   .posters {
-    grid-template-columns: repeat(auto-fill, minmax(min(8rem, 100%), 1fr));
+    @include mixins.card-columns(8rem);
   }
 }

@@ -544,23 +544,23 @@
 // Favourite shows and seasons, in the poster grid's columns so the videos below line up.
 .titles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 100%), 1fr));
+  @include mixins.card-columns(10.5rem);
   gap: calc(var(--space-4) + var(--space-0)) var(--space-3);
 
   @media (max-width: 64rem) {
-    grid-template-columns: repeat(auto-fill, minmax(min(9.375rem, 100%), 1fr));
+    @include mixins.card-columns(9.375rem);
   }
 
   @media (max-width: 48rem) {
-    grid-template-columns: repeat(auto-fill, minmax(min(8rem, 100%), 1fr));
+    @include mixins.card-columns(8rem);
   }
 }
 
-// A music library's tools: the search, then the sort and which way it runs.
+// A music library's tools: the search, then the sort, which way it runs and the card size.
 .musicToolbar {
   display: grid;
-  grid-template-columns: minmax(9rem, 22rem) auto auto;
-  grid-template-areas: 'search sort order';
+  grid-template-columns: minmax(9rem, 22rem) auto auto auto;
+  grid-template-areas: 'search sort order size';
   justify-content: start;
   align-items: center;
   gap: var(--space-2);
@@ -585,6 +585,10 @@
   grid-area: order;
 }
 
+.musicSize {
+  grid-area: size;
+}
+
 /*
  * A phone's music tools stand beside the tabs' picker: the sort cut to a
  * width and the direction as its arrow alone, its words still read aloud.
@@ -599,6 +603,10 @@
 
   .musicSearch {
     grid-area: auto;
+  }
+
+  .musicSize {
+    display: none;
   }
 
   .musicSort select {

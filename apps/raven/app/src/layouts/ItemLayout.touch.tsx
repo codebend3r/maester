@@ -290,6 +290,7 @@ const Versions = ({ versions, onOpen }: VersionsProps) => {
             <Text numberOfLines={1} style={styles.small}>
               {version.fileName}
             </Text>
+            {version.progress !== null && <ProgressLine progress={version.progress} />}
           </View>
           <Text style={styles.play}>{ITEM_LAYOUT_COPY.play}</Text>
         </Pressable>

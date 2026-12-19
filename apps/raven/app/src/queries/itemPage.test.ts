@@ -136,6 +136,19 @@ describe('playablePage', () => {
     expect(rows[1]!.facts).toEqual(['40.0 GB'])
   })
 
+  it('says where each version stopped, apart from the others', () => {
+    const duration = 6000
+    const fifth = { ...BUSBOYS_FILE, duration, position: duration / 5 }
+    const half = mediaItemFor({ ...BUSBOYS_FILE, id: 22, duration, position: duration / 2 })
+    const fresh = mediaItemFor({ ...BUSBOYS_FILE, id: 23, duration, position: 0 })
+    const rows = movie({ versions: [fifth, half, fresh] }).versions
+    expect(rows.map(({ progress }) => progress)).toEqual([
+      { fraction: 0.2, label: '1h 20m left' },
+      { fraction: 0.5, label: '50m left' },
+      null,
+    ])
+  })
+
   it("marks the file's picture as chips, its other facts staying words", () => {
     const [video, audio] = movie().file
     expect(video).toEqual({

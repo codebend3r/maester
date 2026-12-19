@@ -112,7 +112,7 @@ type MetadataRepositoryStaleProps = {
 
 type MetadataRepositorySummariesProps = {
   ids: readonly number[]
-  // The library whose cards these are; null for none, which shows no library's choice.
+  // The library whose cards these are; null for none, which shows the first library's choice.
   libraryId: number | null
 }
 
@@ -628,7 +628,7 @@ export class MetadataRepository {
 
   /**
    * The versions of the pictures an item's page shows, as `libraryId`
-   * shows them; with no library, its own. An episode has a still where the
+   * shows them; with no library, as the first library that chose any does. An episode has a still where the
    * others have a backdrop.
    */
   private pictures({

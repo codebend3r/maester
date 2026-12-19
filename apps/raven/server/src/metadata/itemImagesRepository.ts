@@ -17,25 +17,35 @@ type StoredImageSource = (typeof STORED_IMAGE_SOURCES)[keyof typeof STORED_IMAGE
 // Where an item's picture comes from: a file beside the media wins over TMDB's.
 export type ImageRef = { source: StoredImageSource; ref: string }
 
+// What a read that names no library shows: the title's own picture, or the first library's choice.
+const UNNAMED_LIBRARY = { own: 0, firstChoice: 1 } as const
+
+type UnnamedLibrary = (typeof UNNAMED_LIBRARY)[keyof typeof UNNAMED_LIBRARY]
+
 /**
  * The picture each item shows for `kind` in library `@library`: the one
- * chosen there first, then local, then TMDB's. With no library, as on an
- * item's own page reached from no library, the chosen ones are passed over.
+ * chosen there first, then local, then TMDB's. With no library the chosen
+ * ones are passed over, which is the title's own picture, unless
+ * `@anyLibrary` is `UNNAMED_LIBRARY.firstChoice`: then it is the one chosen in the first library that
+ * chose any, so Edit images decides what a title wears wherever no library
+ * is named, as on Binge, Continue watching and a page reached from none.
  */
 const IMAGE_REFS = `
   SELECT item_id, source, ref FROM (
-    SELECT item_id, @chosen AS source, ref, 0 AS rank FROM library_item_images
-     WHERE library_id = @library AND kind = @kind
+    SELECT item_id, @chosen AS source, ref, 0 AS rank, library_id FROM library_item_images
+     WHERE (library_id = @library OR (@library IS NULL AND @anyLibrary = ${UNNAMED_LIBRARY.firstChoice})) AND kind = @kind
        AND item_id IN (SELECT value FROM json_each(@ids))
     UNION ALL
-    SELECT item_id, source, ref, CASE source WHEN @local THEN 1 ELSE 2 END AS rank
+    SELECT item_id, source, ref, CASE source WHEN @local THEN 1 ELSE 2 END AS rank,
+           0 AS library_id
       FROM item_images
      WHERE kind = @kind AND source <> @chosen
        AND item_id IN (SELECT value FROM json_each(@ids)))
-   ORDER BY item_id, rank`
+   ORDER BY item_id, rank, library_id`
 
 type ImageRefsParams = {
   library: number | null
+  anyLibrary: UnnamedLibrary
   kind: string
   ids: string
   chosen: StoredImageSource
@@ -47,6 +57,22 @@ const RANKED_SOURCES = {
   chosen: STORED_IMAGE_SOURCES.chosen,
   local: STORED_IMAGE_SOURCES.local,
 } as const
+
+type RefsParamsProps = {
+  ids: readonly number[]
+  kind: ItemImageKind
+  libraryId: number | null
+  unnamed: UnnamedLibrary
+}
+
+// `IMAGE_REFS`' parameters for `ids`' pictures of `kind` as `libraryId` shows them.
+const refsParams = ({ ids, kind, libraryId, unnamed }: RefsParamsProps): ImageRefsParams => ({
+  library: libraryId,
+  anyLibrary: unnamed,
+  kind,
+  ids: JSON.stringify(ids),
+  ...RANKED_SOURCES,
+})
 
 type ImageRefRow = { item_id: number; source: string; ref: string }
 
@@ -78,7 +104,7 @@ type ItemImagesRepositoryReplaceBesideProps = {
 type ItemImagesRepositoryImageProps = {
   itemId: number
   kind: ItemImageKind
-  // The library whose card it is; null for none, which shows no library's choice.
+  // The library whose card it is; null for none, which shows the title's own, no library's choice.
   libraryId: number | null
 }
 
@@ -112,7 +138,7 @@ type ItemImagesRepositoryReplaceImageProps = {
 type ItemImagesRepositoryVersionsProps = {
   ids: readonly number[]
   kind: ItemImageKind
-  // The library whose cards these are; null for none, which shows no library's choice.
+  // The library whose cards these are; null for none, which shows the first library's choice.
   libraryId: number | null
 }
 
@@ -169,7 +195,7 @@ export class ItemImagesRepository {
   image({ itemId, kind, libraryId }: ItemImagesRepositoryImageProps): ImageRef | null {
     const row = this.db
       .prepare<ImageRefsParams, ImageRefRow>(IMAGE_REFS)
-      .get({ library: libraryId, kind, ids: JSON.stringify([itemId]), ...RANKED_SOURCES })
+      .get(refsParams({ ids: [itemId], kind, libraryId, unnamed: UNNAMED_LIBRARY.own }))
     if (!row) return null
     return { source: toImageSource(row.source), ref: row.ref }
   }
@@ -251,11 +277,11 @@ export class ItemImagesRepository {
     })()
   }
 
-  // The version of the picture each item shows for `kind` in `libraryId`; one with none is left out.
+  // The version of the picture each item shows for `kind` in `libraryId`, or with none, in the first library that chose one; an item with none is left out.
   versions({ ids, kind, libraryId }: ItemImagesRepositoryVersionsProps): Map<number, string> {
     const rows = this.db
       .prepare<ImageRefsParams, ImageRefRow>(IMAGE_REFS)
-      .all({ library: libraryId, kind, ids: JSON.stringify(ids), ...RANKED_SOURCES })
+      .all(refsParams({ ids, kind, libraryId, unnamed: UNNAMED_LIBRARY.firstChoice }))
     return rows.reduce(
       (versions, row) =>
         versions.has(row.item_id)

@@ -1,7 +1,9 @@
+@use '../../styles/mixins';
+
 // Covers packed tight, as many to a row as fit at 8.5rem or more.
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  @include mixins.card-columns(15rem);
   gap: var(--space-1);
 
   /*
@@ -32,7 +34,7 @@
  * still on a narrower screen.
  */
 .posters {
-  grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr));
+  @include mixins.card-columns(8.5rem);
 
   > li {
     contain-intrinsic-block-size: auto 13rem;
@@ -41,7 +43,7 @@
 
 @media (max-width: 48rem) {
   .posters {
-    grid-template-columns: repeat(auto-fill, minmax(min(6.5rem, 100%), 1fr));
+    @include mixins.card-columns(6.5rem);
   }
 }
 

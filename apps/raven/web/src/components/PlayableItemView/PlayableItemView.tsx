@@ -18,12 +18,10 @@ import {
   showPath,
   episodeFacts,
   formatDuration,
-  formatRuntime,
   inLibrary,
   itemPath,
   movieFacts,
   picturesIn,
-  progressOf,
   watchLink,
   ITEM_IMAGE_KINDS,
   libraryPath,
@@ -35,6 +33,7 @@ import { USER_RATING_COPY } from '@/components/UserRating/copy'
 import { AdminOnly } from '@/components/AdminOnly/AdminOnly'
 import { BUTTON_TONES, ButtonLink } from '@raven/ui'
 import type { BackFallback } from '@/components/BackButton/BackButton'
+import { timeLeftOf, underWayOf } from '@/lib/underWay'
 import { AiMatchNote } from '@/components/AiMatchNote/AiMatchNote'
 import { CastRow } from '@/components/CastRow/CastRow'
 import { DownloadButton } from '@/components/DownloadButton/DownloadButton'
@@ -144,15 +143,6 @@ const episodeEyebrow = ({ show, season, episode }: ItemDetails): ReactNode[] =>
     !show && season != null && seasonTag(season),
     episode != null && episodeNumberTag(episode),
   ].filter((part) => !!part)
-
-// How far through a video the viewer is, 0 to 1; nothing once it is watched.
-const underWayOf = (media: MediaItem): number => (media.watched ? 0 : progressOf(media))
-
-// How much of a video under way is left, "34m left"; null for one not started or watched.
-const timeLeftOf = (media: MediaItem): string | null => {
-  const left = formatRuntime((media.duration ?? 0) - media.position)
-  return underWayOf(media) > 0 && left ? PLAYABLE_ITEM_VIEW_COPY.timeLeft(left) : null
-}
 
 type AboutProps = {
   details: ItemDetails

@@ -24,12 +24,12 @@ export const COLOURS = {
   scrim: 'rgba(0, 0, 0, 0.55)',
 } as const
 
-// Each review source's own colour along its score's bar: the --color-brand-* tokens.
+// Each review source's own colour along its score's bar: the --color-score-* tokens.
 export const SCORE_COLOURS = {
-  metacritic: '#5a9e5f',
-  letterboxd: '#00c030',
-  imdb: '#e3b45f',
-  tmdb: '#4fb3a0',
+  metacritic: '#c79bf2',
+  letterboxd: '#5fd68a',
+  imdb: '#f2c230',
+  tmdb: '#5cc8f0',
 } as const
 
 // The spacing scale in points, sized for a television watched from the sofa.

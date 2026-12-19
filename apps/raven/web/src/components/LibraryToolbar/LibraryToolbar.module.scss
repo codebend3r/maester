@@ -16,12 +16,12 @@
 
 /*
  * One row: search, the sort, a rating sort's source and which way it runs, what a TV library lists,
- * the grouping in the grouped view, then at the far end Select and the views.
+ * the grouping in the grouped view, then at the far end Select, the card size and the views.
  */
 .row {
   display: grid;
-  grid-template-columns: minmax(9rem, 22rem) auto auto auto auto auto minmax(0, 1fr) auto auto;
-  grid-template-areas: 'search sort source direction level group . pick views';
+  grid-template-columns: minmax(9rem, 22rem) auto auto auto auto auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'search sort source direction level group . pick size views';
   align-items: center;
   gap: var(--space-2);
 }
@@ -72,8 +72,20 @@
 }
 
 .label {
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: var(--space-1);
   color: var(--color-lichen);
   cursor: pointer;
+}
+
+// The rating source's own colour, the one its score rings wear.
+.dot {
+  width: var(--space-1);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--source-colour);
 }
 
 .select {
@@ -101,6 +113,11 @@
 .row .pick {
   grid-area: pick;
   justify-self: end;
+}
+
+// Smaller and larger cards, between Select and the views.
+.size {
+  grid-area: size;
 }
 
 /*
@@ -173,6 +190,21 @@
 
     min-width: var(--control-size);
   }
+
+  /*
+   * The card size keeps its two buttons here, so the row makes their room: Select is its tick
+   * alone, and a rating sort's source is its dot and its name, "Rated by" still read aloud.
+   */
+  .row .pick {
+    @include icon-alone;
+
+    min-width: var(--control-size);
+  }
+
+  .source .label {
+    gap: 0;
+    font-size: 0;
+  }
 }
 
 /*
@@ -181,10 +213,10 @@
  */
 @container (max-width: 48rem) {
   .row {
-    grid-template-columns: auto auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto auto auto auto minmax(0, 1fr) auto auto auto;
     grid-template-areas:
-      'search search search search search search search'
-      'sort source direction level . pick views';
+      'search search search search search search search search'
+      'sort source direction level . pick size views';
   }
 
   .group {
@@ -192,19 +224,10 @@
   }
 }
 
-/*
- * The shortest row beside the rail leaves what a TV library lists to the
- * View menu as well, and Select is its tick alone, its word still read aloud.
- */
+// The shortest row beside the rail leaves what a TV library lists to the View menu as well.
 @container (max-width: 40rem) {
   .level {
     display: none;
-  }
-
-  .row .pick {
-    @include icon-alone;
-
-    min-width: var(--control-size);
   }
 }
 
@@ -212,7 +235,7 @@
  * A phone's toolbar is a run of squares beside the tabs' picker, each a
  * finger wide: the Sort menu, the View menu and Select, with the search
  * lifted to the page's top row. The pickers,
- * the direction and the row of views are inside the two menus there. The
+ * the direction, the card size and the row of views are inside the two menus there. The
  * toolbar stands in a column as wide as its squares, which a container
  * cannot be, so it is not one on a phone.
  */
@@ -233,6 +256,7 @@
   .source,
   .level,
   .group,
+  .size,
   .views,
   .row .direction {
     display: none;

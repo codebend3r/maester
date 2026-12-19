@@ -3,7 +3,7 @@
 // The wide cards side by side, as many as fit at 280 px or more.
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(17.5rem, 100%), 1fr));
+  @include mixins.card-columns(17.5rem);
   gap: var(--space-3);
 
   /*

@@ -83,13 +83,14 @@ describe('a music library', () => {
     expect(screen.getByRole('button', { name: 'Sort: Release Date' })).toBeTruthy()
   })
 
-  it("folds a phone's pages into one picker and its sort into one button", async () => {
+  it("folds a phone's pages into one picker, and keeps its sort and its order a button each", async () => {
     mockWidth.mockReturnValue(WIDTHS.phone)
     const offered = answerSheet({ answer: 'Artists' })
     await renderScreen({ ui: <Library /> })
     await screen.findByText(OK_COMPUTER.title)
     expect(screen.queryByRole('button', { name: 'Show Artists' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Sort: Release Date, Descending' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sort: Release Date' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Descending/ })).toBeTruthy()
 
     await fireEvent.press(screen.getByRole('button', { name: 'Section: Albums' }))
     expect(offered).toEqual([['✓ Albums', 'Artists', 'Playlists', 'Cancel']])
