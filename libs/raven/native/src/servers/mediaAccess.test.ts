@@ -16,6 +16,7 @@ import {
   PLAYBACK_MODES,
   SERVER_COOKIES,
   type StreamQuality,
+  WARM_CLAIM_MS,
   toQueryString,
 } from '@raven/core'
 
@@ -64,6 +65,7 @@ const setUp = ({
   const away: { maxHeight: MaxHeight } = { maxHeight: MAX_HEIGHTS.fullHd }
   const probes = probesOf({ elapsedMs })
   const network = fakeNetwork()
+  const opened: string[] = []
   const media = mediaAccessFor({
     api: server.api,
     server: NAS,
@@ -73,8 +75,12 @@ const setUp = ({
     readAccessToken: () => accessToken,
     watchNetwork: network.watchNetwork,
     awayMaxHeight: () => away.maxHeight,
+    openMaster: async ({ uri }) => {
+      opened.push(uri)
+    },
+    warmKey: () => WARM_KEY,
   })
-  return { media, clock, away, probes, network, heard: server.heard }
+  return { media, clock, away, probes, network, opened, heard: server.heard }
 }
 
 const sourceOf = (outcome: SourceOutcome) => {
@@ -123,7 +129,51 @@ const cookieHeader = {
   [AUTH_HEADERS.cookie]: `${SERVER_COOKIES.unlock}=${NAS_COOKIES[SERVER_COOKIES.unlock]}`,
 }
 
+const WARM_KEY = 'warm-key-0123456789'
+
 describe('mediaAccessFor', () => {
+  describe('a warm-up', () => {
+    const resumed: SourceRequest = { ...remux, start: 1312 }
+
+    it("opens a stream's master to hold its session, which the same source then claims once", async () => {
+      const { media, opened } = setUp()
+      await media.warm(resumed)
+
+      expect(opened).toHaveLength(1)
+      expect(opened[0]).toContain(`${HLS_PARAMS.prepare}=${WARM_KEY}`)
+      expect(sourceOf(await media.source(resumed)).uri).toContain(
+        `${HLS_PARAMS.prepared}=${WARM_KEY}`,
+      )
+      expect(sourceOf(await media.source(resumed)).uri).not.toContain(HLS_PARAMS.prepared)
+    })
+
+    it('claims nothing for another ask, or once its session may have ended', async () => {
+      const { media, clock } = setUp()
+      await media.warm(resumed)
+      expect(sourceOf(await media.source(remux)).uri).not.toContain(HLS_PARAMS.prepared)
+      await media.warm(resumed)
+      clock.now += WARM_CLAIM_MS
+      expect(sourceOf(await media.source(resumed)).uri).not.toContain(HLS_PARAMS.prepared)
+    })
+
+    it('opens no master for a direct play, only reading its origin and ticket', async () => {
+      const { media, opened, heard } = setUp()
+      await media.warm(direct)
+      expect(opened).toEqual([])
+      expect(heard.some((path) => path.startsWith(ticketPath))).toBe(true)
+    })
+  })
+
+  it("names a stream's start on its master playlist, and never a file's", async () => {
+    const { media } = setUp()
+    expect(sourceOf(await media.source({ ...remux, start: 1312.4 })).uri).toContain(
+      `${HLS_PARAMS.start}=1312`,
+    )
+    expect(sourceOf(await media.source({ ...direct, start: 1312.4 })).uri).not.toContain(
+      `${HLS_PARAMS.start}=`,
+    )
+  })
+
   it('plays from the LAN origin that answers fastest, by ticket and with no cookie', async () => {
     const { media, probes } = setUp()
     expect(sourceOf(await media.source(direct))).toEqual({

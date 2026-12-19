@@ -1,5 +1,7 @@
 import { focusCodeCamera } from '@/layouts/CodeCamera.focus'
 import { touchCodeCamera } from '@/layouts/CodeCamera.touch'
+import { focusImages } from '@/layouts/EditImages.focus'
+import { touchImages } from '@/layouts/EditImages.touch'
 import { focusDownloads } from '@/layouts/Downloads.focus'
 import { touchDownloads } from '@/layouts/Downloads.touch'
 import { focusForm } from '@/layouts/Form.focus'
@@ -85,6 +87,15 @@ export const { HomeHero } = byInput({
 export const { LibrariesPage, LibraryCard } = byInput({
   [INPUT_KINDS.focus]: focusLibraries,
   [INPUT_KINDS.touch]: touchLibraries,
+})
+
+/**
+ * Edit images, the owner's: a row a kind of picture the remote moves along on a TV, tabs over a
+ * grid under the thumb, an iPad's down its left.
+ */
+export const { EditImagesLayout } = byInput({
+  [INPUT_KINDS.focus]: focusImages,
+  [INPUT_KINDS.touch]: touchImages,
 })
 
 /**

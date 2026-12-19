@@ -10,6 +10,8 @@ export const APP_ROUTES = {
   home: '/',
   signIn: '/sign-in',
   item: '/item/[id]',
+  // Edit images for a movie, a show or a season, the owner's alone.
+  itemImages: '/item/[id]/images',
   library: '/library/[id]',
   play: '/play/[mediaId]',
   album: '/album/[id]',
@@ -58,6 +60,7 @@ export const APP_SCREENS = {
   home: 'index',
   signIn: 'sign-in',
   item: 'item/[id]',
+  itemImages: 'item/[id]/images',
   library: 'library/[id]',
   play: 'play/[mediaId]',
   album: 'album/[id]',
@@ -79,11 +82,13 @@ export const APP_SCREENS = {
 } as const
 
 /**
- * Where a card or a link takes the viewer: an item's page, the player, a library, an album, an
- * artist, a saga, one of the account's playlists, a title still to come or a person's page.
+ * Where a card or a link takes the viewer: an item's page, its Edit images, the player, a
+ * library, an album, an artist, a saga, one of the account's playlists, a title still to come
+ * or a person's page.
  */
 export const ROUTE_TARGETS = {
   item: 'item',
+  images: 'images',
   play: 'play',
   library: 'library',
   album: 'album',
@@ -101,6 +106,14 @@ export type RouteTarget =
       // The library whose files alone the page shows; null to let the page choose.
       libraryId: number | null
       // The file the page's Play starts, for a card a movie was split onto; null otherwise.
+      fileId: number | null
+    }
+  | {
+      kind: typeof ROUTE_TARGETS.images
+      itemId: number
+      // The library whose pictures it starts on; null to start on the first that holds the title.
+      libraryId: number | null
+      // A file on the split card whose poster it chooses; null for the title's pictures.
       fileId: number | null
     }
   | {
@@ -155,6 +168,15 @@ export const hrefOf = (target: RouteTarget): Href => {
     case ROUTE_TARGETS.item:
       return {
         pathname: APP_ROUTES.item,
+        params: {
+          [APP_ROUTE_PARAMS.id]: String(target.itemId),
+          ...paramOf({ name: APP_ROUTE_PARAMS.library, value: target.libraryId }),
+          ...paramOf({ name: APP_ROUTE_PARAMS.file, value: target.fileId }),
+        },
+      }
+    case ROUTE_TARGETS.images:
+      return {
+        pathname: APP_ROUTES.itemImages,
         params: {
           [APP_ROUTE_PARAMS.id]: String(target.itemId),
           ...paramOf({ name: APP_ROUTE_PARAMS.library, value: target.libraryId }),

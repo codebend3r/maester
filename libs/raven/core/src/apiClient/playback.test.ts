@@ -3,6 +3,7 @@ import { ApiError, type MediaAccess } from '@/apiClient'
 import {
   DEVICE_DOWNLOAD_STATES,
   DEVICE_DOWNLOAD_VARIANTS,
+  HLS_WARM_KINDS,
   MEDIA_ORIGIN_KINDS,
   MEDIA_PROBE_BYTES,
   type MediaOrigin,
@@ -183,6 +184,29 @@ describe('playback calls', () => {
     ).toBe('http://nas:8484/api/media/7/hls/master.m3u8?mode=transcode&quality=low720')
   })
 
+  it('names where an HLS stream starts in whole seconds, and nothing for its start', () => {
+    const { client } = clientReturning(respond({}))
+    const base = { id: 7, mode: PLAYBACK_MODES.remux, audio: null, quality: null, access: null }
+    expect(client.hlsUrl({ ...base, start: 1312.8 })).toBe(
+      'http://nas:8484/api/media/7/hls/master.m3u8?mode=remux&start=1312',
+    )
+    expect(client.hlsUrl({ ...base, start: 0 })).toBe(
+      'http://nas:8484/api/media/7/hls/master.m3u8?mode=remux',
+    )
+  })
+
+  it("names a warm-up's key as it asks for the held session or claims it", () => {
+    const { client } = clientReturning(respond({}))
+    const base = { id: 7, mode: PLAYBACK_MODES.remux, audio: null, quality: null, access: null }
+    const key = 'warm-key-0123456789'
+    expect(client.hlsUrl({ ...base, warm: { kind: HLS_WARM_KINDS.prepare, key } })).toBe(
+      `http://nas:8484/api/media/7/hls/master.m3u8?mode=remux&prepare=${key}`,
+    )
+    expect(client.hlsUrl({ ...base, warm: { kind: HLS_WARM_KINDS.prepared, key } })).toBe(
+      `http://nas:8484/api/media/7/hls/master.m3u8?mode=remux&prepared=${key}`,
+    )
+  })
+
   it('builds a transcode URL with the bitrate, on the origin access names with its ticket', () => {
     const { client } = clientReturning(respond({}))
     const access = {
@@ -236,5 +260,14 @@ describe('playback calls', () => {
     expect(client.streamUrl({ id: 7, mode: 'transcode', start: -3, audio: null })).toBe(
       'http://nas:8484/api/media/7/stream?mode=transcode&start=0',
     )
+    expect(
+      client.streamUrl({
+        id: 7,
+        mode: PLAYBACK_MODES.remux,
+        start: 0,
+        audio: null,
+        warm: { kind: HLS_WARM_KINDS.prepare, key: 'warm-key-0123456789' },
+      }),
+    ).toBe('http://nas:8484/api/media/7/stream?mode=remux&start=0&prepare=warm-key-0123456789')
   })
 })

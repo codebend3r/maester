@@ -24,6 +24,7 @@ import { watchAppHide } from '@raven/native'
 import {
   VIDEO_EVENTS,
   initialVideoState,
+  isAtCreditsOf,
   useCaptionStyle,
   useProgressReport,
   usePictureCues,
@@ -57,6 +58,8 @@ import {
 } from '@/player/playerTracks'
 import { qualityKeyOf } from '@/player/qualityOptions'
 import { usePlaybackSession } from '@/player/usePlaybackSession'
+import { isStillServed } from '@/player/stallCheck'
+import { useServerWarmUp } from '@/player/useServerWarmUp'
 import { usePlayerPicks } from '@/player/usePlayerPicks'
 import { usePlayingSource } from '@/player/usePlayingSource'
 import { useStepDownWatch } from '@/player/useStepDownWatch'
@@ -223,8 +226,19 @@ export const Playing = ({
      */
     isWaiting: video.waiting && !isPaused && !video.ended && !isHeldOf(startState),
     clock: video.time,
+    isServed: isStillServed,
   })
   const [duration, setDuration] = useState(media.duration)
+  // From the credits on, what plays next is readied, so it starts at once.
+  const isAtCredits = isAtCreditsOf({
+    time: video.time,
+    duration,
+    credits: markers.data?.credits ?? null,
+  })
+  useServerWarmUp({
+    session,
+    target: isAtCredits && nextMedia !== null ? { mediaId: nextMedia.id, at: null } : null,
+  })
   const player = useRef<VideoRef>(null)
   // A refetched video is a new object; the sink, and the save it waits on, stay the same.
   const { id: mediaId, libraryId } = media

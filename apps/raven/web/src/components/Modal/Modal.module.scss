@@ -1,12 +1,12 @@
 /*
  * A dialog at a size of its own: the header over a hairline, then a body that
  * scrolls on its own, so the X and Full screen never scroll away. It lets go
- * of the measure elements.scss caps a dialog at, and takes a share of the
- * window instead, so it is never a narrow column on a wide screen, and never
- * wider than a small one.
+ * of the measure elements.scss caps a dialog at for a width of its own,
+ * never wider than a small window. A form stops at a measure it reads well
+ * at, so a large screen does not stretch it across the page.
  */
 .modal {
-  --modal-width: max(60rem, 60vw);
+  --modal-width: 60rem;
 
   width: min(var(--modal-width), calc(100vw - 2 * var(--space-3)));
   max-width: none;

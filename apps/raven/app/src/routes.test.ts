@@ -26,6 +26,20 @@ describe('hrefOf', () => {
     })
   })
 
+  it("opens an item's Edit images on the library it was opened in, and a split card's file", () => {
+    expect(
+      hrefOf({ kind: ROUTE_TARGETS.images, itemId: 40, libraryId: null, fileId: null }),
+    ).toEqual({ pathname: APP_ROUTES.itemImages, params: { [APP_ROUTE_PARAMS.id]: '40' } })
+    expect(hrefOf({ kind: ROUTE_TARGETS.images, itemId: 40, libraryId: 1, fileId: 20 })).toEqual({
+      pathname: APP_ROUTES.itemImages,
+      params: {
+        [APP_ROUTE_PARAMS.id]: '40',
+        [APP_ROUTE_PARAMS.library]: '1',
+        [APP_ROUTE_PARAMS.file]: '20',
+      },
+    })
+  })
+
   it("plays a saga's film in its session, so the next is the saga's", () => {
     expect(
       hrefOf({

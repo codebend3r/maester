@@ -1,0 +1,12 @@
+appId: tv.maester.raven
+name: A film's page offers Edit images to the owner alone, so the fixture's viewer sees none
+tags:
+  - touch
+---
+- runFlow: signIn.yaml
+# The end to end build opens on the accountless fixture, where no account is the owner's, so
+# the page's actions stop at Download: Edit images is the owner's, as on the web. The owner's
+# own screen is covered by the render tests, since the fixture signs no owner in.
+- runFlow: steps/openFilmUnstarted.touch.yaml
+- assertVisible: Play
+- assertNotVisible: Edit images

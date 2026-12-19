@@ -3,6 +3,7 @@ export type { Ranges, VideoEvent, VideoState } from '@/playback/videoState'
 export { fromPlayerEvent, rangesFrom } from '@/playback/fromPlayerEvent'
 export { SAVE_EVERY_S } from '@/playback/watchProgress'
 export { useProgressReport } from '@/playback/useProgressReport'
+export { type WarmTarget, type WarmUp, isAtCreditsOf, useWarmUp } from '@/playback/useWarmUp'
 export type { WatchHide } from '@/playback/useProgressReport'
 export { ENGINE_KINDS, sendQuietly, sourceKey } from '@/playback/engine'
 export type {
@@ -145,6 +146,7 @@ export { mediaMutationsFor, useServerMediaMutations } from '@/query/useMediaMuta
 export { useTrackFavourite } from '@/query/useTrackFavourite'
 export { useChooseArtistBackground } from '@/query/useChooseArtistBackground'
 export { useChooseAlbumCover } from '@/query/useChooseAlbumCover'
+export { imageChoiceOf, useChooseItemImage } from '@/query/useChooseItemImage'
 export { useIsOwner } from '@/query/useIsOwner'
 export { type Suspension, useSuspension } from '@/query/useSuspension'
 export {

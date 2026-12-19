@@ -138,7 +138,29 @@ export const HLS_PARAMS = {
   quality: 'quality',
   // A transcode's picture subtitle (Blu-ray PGS, VobSub) to burn into the picture, by track id.
   burn: 'burn',
+  // Where the player starts, in seconds into the stream: the session converts from there first.
+  start: 'start',
+  // A warm-up's key: the session is opened and held, unplayed, for the player that names it as `prepared`.
+  prepare: 'prepare',
+  // The key of a warm-up this master's player claims: its held session, when it was asked for the same.
+  prepared: 'prepared',
 } as const
+
+// The form of a warm-up's key: 16 to 64 letters, digits, `-` or `_`, so it rides in an address as it is.
+const PREPARE_KEY = /^[\w-]{16,64}$/
+
+export const isPrepareKey = (value: string): boolean => PREPARE_KEY.test(value)
+
+export const HLS_WARM_KINDS = { prepare: 'prepare', prepared: 'prepared' } as const
+
+// A warm-up's side of the master's address: asking for the held session, or claiming it.
+export type HlsWarm = { kind: (typeof HLS_WARM_KINDS)[keyof typeof HLS_WARM_KINDS]; key: string }
+
+// How long a warmed session waits for its player before the server ends it.
+export const HLS_PREPARED_MS = 90_000
+
+// How many warmed sessions one account, and the whole server, hold at once; the oldest goes first.
+export const HLS_PREPARED_CAPS = { account: 2, server: 4 } as const
 
 // How long a segment lasts, in seconds; a remux stretches it to the next keyframe.
 export const HLS_SEGMENT_SECONDS = 6

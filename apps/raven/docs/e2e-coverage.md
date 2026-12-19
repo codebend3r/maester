@@ -2,7 +2,7 @@
 
 Which features each Raven app's end to end suite exercises, so the gaps show at a glance. A row is a feature some suite tests, or one the apps have that no suite tests yet; a column is an app. It covers Raven's video apps only: Wren, Raven's music app, has a table of its own, [Wren's end to end coverage](../../wren/docs/e2e-coverage.md), and Sparrow has none. It lists what the suites run, not what unit tests cover.
 
-Read on 2026-12-15 from the suites themselves. A new end to end test, or a new app, changes this table: update it in the same change.
+Read on 2026-12-18 from the suites themselves. A new end to end test, or a new app, changes this table: update it in the same change.
 
 | Mark | Meaning |
 | :-: | --- |
@@ -71,13 +71,17 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 | Coming soon: held titles and requesting one | ✅ | ❌ | ❌ | ⚠️ 21 | ⚠️ 21 | ⚠️ 21 | ⚠️ 21 | ❌ | ❌ |
 | Settings tabs, and a preference kept across a reload or relaunch | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 23 | ⚠️ 18 |
 | A locked library asks for the PIN and opens for the owner | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
+| Edit images: the owner changes a title's poster, backdrop or logo, and anyone else is offered none | ❌ | ❌ | ❌ | ⚠️ 33 | ⚠️ 33 | ⚠️ 33 | ⚠️ 33 | ❌ | ⚠️ 18 |
 | An address that leads nowhere offers the way home | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
 | **Video playback** | | | | | | | | | |
+| A title's page readies the video its Play opens, and Play starts on the readied session | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Play a film | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 17 |
 | Pause and play | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 5 | ⚠️ 17 |
+| On a touch screen a tap on the picture brings back the controls once they have gone, and under them plays or pauses | ❌ | ➖ | ❌ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |
 | Skip back and forward ten seconds | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 5 | ⚠️ 17 |
 | Back to the start | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 5 | ⚠️ 18 |
 | Resume from where it stopped | ⚠️ 19 | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 19 | ⚠️ 5 | ⚠️ 17 |
+| From the credits on, the player readies the next episode or film | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
 | Next video | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ⚠️ 18 |
 | Previous video | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
 | Skip intro | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
@@ -155,9 +159,12 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 30. The words are read and the picture is not. The web and Raven on the desktop read the percentage and the time left of a film under way and Yes on a watched one, never the bar or the check, which are hidden from a screen reader and have no handle. Android TV reads the time left and the percentage, the Apple TV the time left alone, and neither the bar. Raven on Vega OS reads Yes and never the check. All but the web's are unrun (note 27).
 31. The Apple TV presses the film's heart on and off and reads its value change each time; it never opens Favourites to find the film there. Unrun (note 27).
 32. The web and the touch flows turn Binging on and off on the show's page and read the cell say On and Off; none looks for the show's card on Home or plays from it. The touch flows' are unrun (note 27).
+33. `editImages.yaml` (touch) and `editImages.dpad.yaml` open Kestrel Point's page on the accountless fixture and check that it offers Play and no Edit images: the half a viewer who is not the owner sees. The fixture signs no owner in, so no flow opens the Edit images screen, picks a picture or sees it on the page; only the render tests do. Both flows were added on 2026-12-18 and have not run yet.
 
 ## The widest gaps
 
+- **Playback warm-up is tested end to end nowhere.** Every Raven readies the video a title's Play opens, and every player with an up next readies the next one from the credits, through the server's `?prepare=` and `?prepared=` masters; no suite checks that a page made a prepared session, that Play claimed it rather than minting one, or that the credits readied the next episode. A break would only slow the start, so nothing else would catch it.
+- **Edit images is checked from the viewer's side only.** The device app's flows see that a non-owner is offered no Edit images; no suite signs the owner in, opens the screen and sees a new picture land, on the web, Raven on the desktop or any device, and the Apple TV checks neither half.
 - **Raven on Vega OS is four screens, and CI runs none of its tests.** It has no sign-in, so no account, no QR code, no library page, no search of its libraries and no settings; its player has no subtitles, audio pick or next. What it has is tested on a Mac with the Vega SDK alone, and its playback only through the server's saved spot. Requests has no test, and its title page's panels have one that is not yet run.
 - **The status panel's tests are mostly unrun.** Rating a title, the cells' words and the Favourite, Watched and Binging presses now have a test on every app but Raven on the desktop, which rates nothing and never opens a show's panel. Only the web's have run; the device app's, the Apple TV's, the desktop's and Raven on Vega OS's stand on the code until their lanes pass (note 27). Some and All are read nowhere, and no app changes a rating it has already given.
 - **A title's three states are read by their words, the picture mostly not.** Under way, every app reads the time left and all but the Apple TV the percentage; watched, the web, the desktop, the touch flows and Raven on Vega OS read Yes and neither TV does. The bar and the check on the picture are seen by the touch flows and, for the bar, Raven on Vega OS alone. An episode's page is checked in none of the three states.

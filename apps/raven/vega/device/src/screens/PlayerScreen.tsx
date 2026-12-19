@@ -11,7 +11,7 @@ import {
 } from '@raven/core'
 import { KeplerVideoSurfaceView, VideoPlayer } from '@amazon-devices/react-native-w3cmedia'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useReducer, useRef } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { StyleSheet, useTVEventHandler, View } from 'react-native'
 
 import { QueryBody } from '@/components/QueryBody'
@@ -21,6 +21,8 @@ import { type Screen, SCREEN_KINDS } from '@/navigation/screens'
 import { planFor } from '@/playback/plan'
 import { PROGRESS_EVERY_MS, remoteAnswerOf } from '@/player/remote'
 import { sourceFor } from '@/player/sources'
+import { type Playhead, useUpNext } from '@/player/upNext'
+import { vegaWarmUps } from '@/player/warmUp'
 import { usePlaybackSettings } from '@/queries/queries'
 import { type Api, api } from '@/server/server'
 import { COLOURS } from '@/theme/tokens'
@@ -38,7 +40,17 @@ const VIDEO_EVENTS = {
   error: 'error',
   playing: 'playing',
   pause: 'pause',
+  ended: 'ended',
 } as const
+
+// Where a video stands before it has played: at its start, its length not yet known.
+const PLAYHEAD_AT_START: Playhead = { time: 0, duration: null }
+
+// Where `video` stands now; a length the player does not know yet (NaN, or a live stream's Infinity) is null.
+const playheadOf = (video: VideoPlayer): Playhead => ({
+  time: video.currentTime,
+  duration: Number.isFinite(video.duration) ? video.duration : null,
+})
 
 /**
  * The video on Vega's own surface: `VideoPlayer` decodes, `KeplerVideoSurfaceView` shows it.
@@ -47,6 +59,7 @@ const VIDEO_EVENTS = {
  * As the device app's player does, nothing is saved until frames flow, so a way that never
  * played leaves the resume spot alone; then the play is counted once, and the spot is saved
  * every ten seconds, on a pause and as the screen closes, after which every answer is read again.
+ * An episode's next is readied from its credits and played in its place once it ends (`useUpNext`).
  */
 const PlayerSurface = ({ media, plan }: SurfaceProps) => {
   const player = useRef<VideoPlayer | null>(null)
@@ -62,6 +75,9 @@ const PlayerSurface = ({ media, plan }: SurfaceProps) => {
   const mode = modeOf(session)
   const isPlayCounted = useRef(false)
   const queryClient = useQueryClient()
+  const [playhead, setPlayhead] = useState(PLAYHEAD_AT_START)
+  const [hasEnded, setHasEnded] = useState(false)
+  useUpNext({ media, playhead, hasEnded })
 
   useEffect(() => {
     if (mode === null || attempt === null) return undefined
@@ -84,17 +100,27 @@ const PlayerSurface = ({ media, plan }: SurfaceProps) => {
       void api.recordPlay(media.id).catch(() => undefined)
     })
     video.addEventListener(VIDEO_EVENTS.pause, () => void save())
+    video.addEventListener(VIDEO_EVENTS.ended, () => setHasEnded(true))
     player.current = video
     const opened = video
       .initialize()
       .then(() => {
         if (surface.current !== null) video.setSurfaceHandle(surface.current)
-        video.src = sourceFor({ api, media, mode })
+        video.src = sourceFor({
+          api,
+          media,
+          mode,
+          start,
+          warm: vegaWarmUps.claimOf({ media, mode, start }),
+        })
         dispatch({ type: SESSION_EVENTS.sourced, attempt, outcome: { ok: true } })
         return video.play()
       })
       .catch(stepDown)
-    const progress = setInterval(() => void save(), PROGRESS_EVERY_MS)
+    const progress = setInterval(() => {
+      setPlayhead(playheadOf(video))
+      void save()
+    }, PROGRESS_EVERY_MS)
     return () => {
       clearInterval(progress)
       player.current = null
@@ -141,10 +167,13 @@ type PlayerReadyProps = {
   settings: Awaited<ReturnType<Api['getPlaybackSettings']>>
 }
 
-// The plan is made once per answer, since the player starts over whenever its ladder changes.
+/**
+ * The plan is made once per answer, since the player starts over whenever its ladder changes; a
+ * next video in its place gets a surface of its own, its ladder walked afresh.
+ */
 const PlayerReady = ({ media, settings }: PlayerReadyProps) => {
   const plan = useMemo(() => planFor({ media, policy: settings.settings }), [media, settings])
-  return <PlayerSurface media={media} plan={plan} />
+  return <PlayerSurface key={media.id} media={media} plan={plan} />
 }
 
 type PlayerScreenProps = { screen: Screen<typeof SCREEN_KINDS.player> }

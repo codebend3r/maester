@@ -9,6 +9,8 @@ type NavigationState = {
   // Home at the bottom, the screen on show at the top.
   stack: readonly Screen[]
   open: (screen: Screen) => void
+  // Swaps the screen on show for `screen`, so Back skips it: the player moving on to what plays next.
+  replace: (screen: Screen) => void
   // Back to the screen below; false on Home, where Back leaves the app.
   back: () => boolean
 }
@@ -16,6 +18,7 @@ type NavigationState = {
 export const useNavigation = create<NavigationState>((set, get) => ({
   stack: [HOME_SCREEN],
   open: (screen) => set(({ stack }) => ({ stack: [...stack, screen] })),
+  replace: (screen) => set(({ stack }) => ({ stack: [...stack.slice(0, -1), screen] })),
   back: () => {
     const { stack } = get()
     if (stack.length <= 1) return false

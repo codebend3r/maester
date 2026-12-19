@@ -112,6 +112,15 @@ describe('appClientCallOf', () => {
     expect(callOf({ method: get, url: '/api/auth/members?pageSize=100' })).toBe(
       APP_OWNER_CALLS.listMembers,
     )
+    expect(callOf({ method: get, url: '/api/items/4/images?library=1' })).toBe(
+      APP_OWNER_CALLS.getItemImages,
+    )
+    expect(callOf({ method: put, url: '/api/items/4/images/poster' })).toBe(
+      APP_OWNER_CALLS.chooseItemImage,
+    )
+    expect(callOf({ method: get, url: '/api/items/4/images/poster/local?file=9' })).toBe(
+      APP_CLIENT_CALLS.localItemImage,
+    )
   })
 
   it('names every call it lists', () => {

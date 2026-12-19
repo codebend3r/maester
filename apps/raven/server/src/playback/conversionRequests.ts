@@ -23,6 +23,7 @@ import {
   type VideoEncoding,
   videoEncodingOf,
 } from '@/playback/conversion'
+import { ProbeCache } from '@/playback/probeCache'
 import { TracksService } from '@/playback/tracksService'
 import { QUERY_PARAMS, queryText } from '@/queryValues'
 import type { ClientRequest } from '@/remoteAccess/clientNetwork'
@@ -64,7 +65,7 @@ export type Conversion = {
   // A ceiling on a transcode's video bitrate, when the viewer asked for a size.
   bitrate: number | null
   video: PicturePlan
-  // ffprobe's report of the file, read at most once whoever asks.
+  // ffprobe's report of the file, read once per file version (`ProbeCache`).
   probe: () => Promise<unknown>
 }
 
@@ -80,15 +81,6 @@ type PictureOfProps = Pick<
 > & {
   burn: Awaited<ReturnType<typeof burnSubtitleOf>>
   encoding: VideoEncoding
-}
-
-// Reads a file's probe on its first ask only.
-const probeOnce = (read: () => Promise<unknown>): (() => Promise<unknown>) => {
-  const held: { probe: Promise<unknown> | null } = { probe: null }
-  return () => {
-    held.probe ??= read()
-    return held.probe
-  }
 }
 
 /**
@@ -137,6 +129,7 @@ export class ConversionRequests {
     @Inject(MediaIndex) private readonly index: MediaIndex,
     @Inject(TracksService) private readonly tracks: TracksService,
     @Inject(FfmpegService) private readonly ffmpeg: FfmpegService,
+    @Inject(ProbeCache) private readonly probes: ProbeCache,
   ) {}
 
   async open({ id, query, request }: ConversionRequestsOpenProps): Promise<Conversion> {
@@ -153,7 +146,7 @@ export class ConversionRequests {
     })
     const file = this.index.requireFile(id)
     const bytes = await sizeOnDisk(file)
-    const probe = probeOnce(() => this.ffmpeg.probeJson(file.path))
+    const probe = () => this.probes.probeOf({ file })
     const [{ tracks }, encoding] = await Promise.all([
       this.tracks.tracksFor(file),
       videoEncodingOf({ ffmpeg: this.ffmpeg, file, mode, playback }),

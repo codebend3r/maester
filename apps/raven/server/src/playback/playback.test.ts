@@ -4,10 +4,18 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
-import { type ApiClient, type MediaItem, STREAM_TIME_SHIFT, type StreamMode } from '@raven/core'
+import {
+  type ApiClient,
+  HLS_WARM_KINDS,
+  type MediaItem,
+  PLAYBACK_MODES,
+  STREAM_TIME_SHIFT,
+  type StreamMode,
+} from '@raven/core'
 import { CONTENT_TYPES, HEADERS } from '@shared/server'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '@/app'
+import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import { RAVEN_CONTENT_TYPES } from '@/http'
 import { MediaIndex } from '@/media/mediaIndex'
 import { SubtitlesService } from '@/playback/subtitlesService'
@@ -325,6 +333,42 @@ describe('playback', () => {
       expect(video).toBeLessThanOrEqual(12)
       expect(Number.isInteger(ms(video))).toBe(true)
       expect(times.audio - STREAM_TIME_SHIFT).toBeGreaterThan(7.9)
+    })
+
+    it("holds a warm-up's stream for the player that asks the same, once", async () => {
+      const started = vi.spyOn(app().get(FfmpegService), 'stream')
+      const key = 'warm-up-key-0123456789'
+      const asked = { id: movieId(), mode: PLAYBACK_MODES.remux, start: 12, audio: 1 } as const
+      const held = await app().inject({
+        method: 'GET',
+        url: api().streamUrl({ ...asked, warm: { kind: HLS_WARM_KINDS.prepare, key } }),
+      })
+      expect(held.statusCode).toBe(204)
+      expect(started).toHaveBeenCalledTimes(1)
+
+      const claim = api().streamUrl({ ...asked, warm: { kind: HLS_WARM_KINDS.prepared, key } })
+      const times = await firstPacketTimes(await fetchStream(claim))
+      expect(times.video - STREAM_TIME_SHIFT - state.lead).toBeLessThanOrEqual(12)
+      expect(started).toHaveBeenCalledTimes(1)
+      // Claimed once: the same key again, or another ask, starts a stream of its own.
+      await fetchStream(claim)
+      expect(started).toHaveBeenCalledTimes(2)
+      started.mockRestore()
+    })
+
+    it('starts afresh for a claim that asks other than the warm-up did', async () => {
+      const started = vi.spyOn(app().get(FfmpegService), 'stream')
+      const key = 'warm-up-key-9876543210'
+      const asked = { id: movieId(), mode: PLAYBACK_MODES.remux, start: 12, audio: 1 } as const
+      await app().inject({
+        method: 'GET',
+        url: api().streamUrl({ ...asked, warm: { kind: HLS_WARM_KINDS.prepare, key } }),
+      })
+      await fetchStream(
+        api().streamUrl({ ...asked, start: 30, warm: { kind: HLS_WARM_KINDS.prepared, key } }),
+      )
+      expect(started).toHaveBeenCalledTimes(2)
+      started.mockRestore()
     })
 
     it('starts at the shift itself from the top of the file', async () => {

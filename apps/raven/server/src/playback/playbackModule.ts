@@ -10,8 +10,10 @@ import { FilePasses } from '@/media/filePasses'
 import { MediaArtifacts } from '@/media/mediaArtifacts'
 import { ConversionRequests } from '@/playback/conversionRequests'
 import { PlaybackController } from '@/playback/playbackController'
+import { ProbeCache } from '@/playback/probeCache'
 import { SubtitlesService } from '@/playback/subtitlesService'
 import { TracksService } from '@/playback/tracksService'
+import { HeldStreams } from '@/streams/heldStreams'
 import { StreamSessions } from '@/streams/streamSessions'
 import { StreamsController } from '@/streams/streamsController'
 import { ThumbnailsModule } from '@/thumbnails/thumbnailsModule'
@@ -27,9 +29,11 @@ export const PLAYBACK_CONTROLLERS = [PlaybackController, HlsController, StreamsC
     TracksService,
     SubtitlesService,
     ConversionRequests,
+    ProbeCache,
     KeyframesService,
     HlsSessions,
     StreamSessions,
+    HeldStreams,
     FilePasses,
     MediaArtifacts,
   ],

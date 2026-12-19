@@ -428,6 +428,82 @@ describe('the HLS route', () => {
     )
   })
 
+  it('opens a resumed stream where it was left, and a fresh one with no start named', async () => {
+    const resumed = await master({
+      clip: 'rich',
+      mode: PLAYBACK_MODES.remux,
+      query: { [HLS_PARAMS.start]: '30' },
+    })
+    const variant = await playlistAt(resumed.uris.find((uri) => uri.includes('/video.m3u8')) ?? '')
+    expect(variant.playlist).toContain('#EXT-X-START:TIME-OFFSET=30.000,PRECISE=YES\n')
+
+    const opened = await videoPlaylist({ clip: 'rich', mode: PLAYBACK_MODES.remux })
+    expect(opened.playlist).not.toContain('#EXT-X-START')
+  })
+
+  it("hands a warm-up's session to the master that claims it asking the same", async () => {
+    const key = 'warm-up-key-0123456789'
+    type VideoOfProps = { uris: string[] }
+    const videoOf = ({ uris }: VideoOfProps) =>
+      (uris.find((uri) => uri.includes('/video.m3u8')) ?? '').split('?')[0]
+    const asked = { [HLS_PARAMS.start]: '30' }
+    const warmed = await master({
+      clip: 'rich',
+      mode: PLAYBACK_MODES.remux,
+      query: { ...asked, [HLS_PARAMS.prepare]: key },
+    })
+    const elsewhere = await master({
+      clip: 'rich',
+      mode: PLAYBACK_MODES.remux,
+      query: { [HLS_PARAMS.start]: '12', [HLS_PARAMS.prepared]: key },
+    })
+    const claimed = await master({
+      clip: 'rich',
+      mode: PLAYBACK_MODES.remux,
+      query: { ...asked, [HLS_PARAMS.prepared]: key },
+    })
+    const again = await master({
+      clip: 'rich',
+      mode: PLAYBACK_MODES.remux,
+      query: { ...asked, [HLS_PARAMS.prepared]: key },
+    })
+
+    expect(videoOf(claimed)).toBe(videoOf(warmed))
+    expect(videoOf(elsewhere)).not.toBe(videoOf(warmed))
+    expect(videoOf(again)).not.toBe(videoOf(warmed))
+  })
+
+  it('refuses a warm-up key of the wrong form, or one held and claimed at once, with 400', async () => {
+    const refused: Record<string, string>[] = [
+      { [HLS_PARAMS.prepare]: 'short' },
+      {
+        [HLS_PARAMS.prepare]: 'warm-up-key-0123456789',
+        [HLS_PARAMS.prepared]: 'warm-up-key-0123456789',
+      },
+    ]
+    const asked = await Promise.all(
+      refused.map((query) =>
+        get({ url: masterUrl({ clip: 'rich', mode: PLAYBACK_MODES.remux, query }) }),
+      ),
+    )
+    expect(asked.map(({ statusCode }) => statusCode)).toEqual([400, 400])
+  })
+
+  it('refuses a start that is no whole number of seconds with 400', async () => {
+    const asked = await Promise.all(
+      ['-5', '12.5', 'soon'].map((start) =>
+        get({
+          url: masterUrl({
+            clip: 'rich',
+            mode: PLAYBACK_MODES.remux,
+            query: { [HLS_PARAMS.start]: start },
+          }),
+        }),
+      ),
+    )
+    expect(asked.map(({ statusCode }) => statusCode)).toEqual([400, 400, 400])
+  })
+
   it('refuses a bad mode, audio track or quality with 400', async () => {
     const asked = await Promise.all(
       [

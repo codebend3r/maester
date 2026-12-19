@@ -12,6 +12,7 @@ import {
 import type { MediaSources, SourceRequest } from '@raven/native/headless'
 import { act, renderHook } from '@testing-library/react-native'
 
+import type { IsServed } from '@/player/stallCheck'
 import { LOAD_TIMEOUT_MS, STALL_REOPEN_MS, usePlaybackSession } from '@/player/usePlaybackSession'
 
 const { direct, remux, transcode } = PLAYBACK_MODES
@@ -28,6 +29,7 @@ const SOURCES: MediaSources = {
     trackIds.map((trackId) => ({ trackId, uri: `http://nas:8080/${mediaId}/${trackId}` })),
   subtitleAccess: async () => null,
   networkFor: async () => AT_HOME,
+  warm: async () => undefined,
   close: () => undefined,
 }
 
@@ -39,7 +41,12 @@ const attemptOf = (state: SessionState): number =>
 
 type RenderSessionProps = { isWaiting: boolean; clock?: number }
 
-const renderSession = (modes: readonly PlaybackMode[]) =>
+// A server that has let go of every stalled file, as a lapsed pass leaves it.
+const LET_GO: IsServed = async () => false
+
+type SessionOfProps = { modes: readonly PlaybackMode[]; isServed?: IsServed }
+
+const renderSession = ({ modes, isServed = LET_GO }: SessionOfProps) =>
   renderHook(
     ({ isWaiting, clock = 0 }: RenderSessionProps) =>
       usePlaybackSession({
@@ -52,6 +59,7 @@ const renderSession = (modes: readonly PlaybackMode[]) =>
         sidecars: SIDECAR_IDS,
         isWaiting,
         clock,
+        isServed,
       }),
     { initialProps: { isWaiting: false } },
   )
@@ -69,18 +77,18 @@ describe('usePlaybackSession', () => {
   })
 
   it('hands a file played as it is its sidecars with the source, and a stream none', async () => {
-    const file = await renderSession([direct])
+    const file = await renderSession({ modes: [direct] })
     await settle()
     expect(sourcedOf(file.result.current.state)?.sidecars).toEqual([
       { trackId: SIDECAR_IDS[0], uri: `http://nas:8080/20/${SIDECAR_IDS[0]}` },
     ])
-    const stream = await renderSession([remux])
+    const stream = await renderSession({ modes: [remux] })
     await settle()
     expect(sourcedOf(stream.result.current.state)?.sidecars).toEqual([])
   })
 
   it('takes no late load for a way it timed out, and times the next way afresh', async () => {
-    const { result } = await renderSession([direct, remux, transcode])
+    const { result } = await renderSession({ modes: [direct, remux, transcode] })
     await settle()
     expect(result.current.state.phase).toBe(SESSION_PHASES.loading)
     const timedOut = attemptOf(result.current.state)
@@ -110,7 +118,7 @@ describe('usePlaybackSession', () => {
   })
 
   it('stops the clock once the way it timed loads', async () => {
-    const { result } = await renderSession([direct, remux])
+    const { result } = await renderSession({ modes: [direct, remux] })
     await settle()
     await act(async () => {
       result.current.dispatch({
@@ -127,8 +135,8 @@ describe('usePlaybackSession', () => {
 
   describe('a stall', () => {
     // The session playing its first way, its source loaded.
-    const playing = async (modes: readonly PlaybackMode[]) => {
-      const session = await renderSession(modes)
+    const playing = async ({ modes, isServed }: SessionOfProps) => {
+      const session = await renderSession({ modes, isServed })
       await settle()
       await act(async () => {
         session.result.current.dispatch({
@@ -139,22 +147,63 @@ describe('usePlaybackSession', () => {
       return session
     }
 
-    it('opens a direct play again from the spot once it has waited for data too long, as a lapsed ticket leaves AVPlayer', async () => {
-      const { result, rerender } = await playing([direct, remux])
+    it('opens a direct play again from the spot once it has waited for data too long and the server let go of its file, as a lapsed ticket leaves AVPlayer', async () => {
+      const asked: string[] = []
+      const isServed: IsServed = async ({ source }) => {
+        asked.push(source.uri)
+        return false
+      }
+      const { result, rerender } = await playing({ modes: [direct, remux], isServed })
       await rerender({ isWaiting: true, clock: 312.5 })
       await act(async () => {
         jest.advanceTimersByTime(STALL_REOPEN_MS - 1)
       })
       expect(result.current.state.phase).toBe(SESSION_PHASES.playing)
+      expect(asked).toEqual([])
       await act(async () => {
         jest.advanceTimersByTime(1)
       })
+      await settle()
+      expect(asked).toEqual(['http://nas:8080/direct'])
       expect(modeOf(result.current.state)).toBe(direct)
       expect(result.current.state).toMatchObject({ at: 312.5, attempt: 1 })
     })
 
+    it('keeps a direct play and its buffer while the server still hands out its file, asking again each round', async () => {
+      const asked: string[] = []
+      const isServed: IsServed = async ({ source }) => {
+        asked.push(source.uri)
+        return true
+      }
+      const { result, rerender } = await playing({ modes: [direct, remux], isServed })
+      await rerender({ isWaiting: true, clock: 40 })
+      await act(async () => {
+        jest.advanceTimersByTime(STALL_REOPEN_MS)
+      })
+      await settle()
+      await act(async () => {
+        jest.advanceTimersByTime(STALL_REOPEN_MS)
+      })
+      await settle()
+      expect(asked).toHaveLength(2)
+      expect(result.current.state).toMatchObject({ phase: SESSION_PHASES.playing, attempt: 0 })
+    })
+
+    it('opens it again when the check itself fails, as no answer from the server is its letting go', async () => {
+      const isServed: IsServed = async () => {
+        throw new Error('network down')
+      }
+      const { result, rerender } = await playing({ modes: [direct, remux], isServed })
+      await rerender({ isWaiting: true, clock: 12 })
+      await act(async () => {
+        jest.advanceTimersByTime(STALL_REOPEN_MS)
+      })
+      await settle()
+      expect(result.current.state).toMatchObject({ at: 12, attempt: 1 })
+    })
+
     it('waits while the clock still moves, as a player still playing what it holds', async () => {
-      const { result, rerender } = await playing([direct, remux])
+      const { result, rerender } = await playing({ modes: [direct, remux] })
       await rerender({ isWaiting: true, clock: 1 })
       await act(async () => {
         jest.advanceTimersByTime(STALL_REOPEN_MS - 1)
@@ -167,7 +216,7 @@ describe('usePlaybackSession', () => {
     })
 
     it('lets a stall end by itself when the data comes', async () => {
-      const { result, rerender } = await playing([direct, remux])
+      const { result, rerender } = await playing({ modes: [direct, remux] })
       await rerender({ isWaiting: true })
       await act(async () => {
         jest.advanceTimersByTime(STALL_REOPEN_MS - 1)
@@ -180,7 +229,7 @@ describe('usePlaybackSession', () => {
     })
 
     it('leaves a stream to its player, which says when the server let go of it', async () => {
-      const { result, rerender } = await playing([remux, transcode])
+      const { result, rerender } = await playing({ modes: [remux, transcode] })
       await rerender({ isWaiting: true })
       await act(async () => {
         jest.advanceTimersByTime(STALL_REOPEN_MS * 2)

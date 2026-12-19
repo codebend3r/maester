@@ -409,7 +409,7 @@ describe('Player on Android TV', () => {
     const master = pathWithId({ path: HLS_PATHS.master, id: BUSBOYS_UNSUBTITLED.id })
     await waitFor(() =>
       expect(sourceUri(videoProps())).toBe(
-        `${NAS.origin}${master}?${HLS_PARAMS.mode}=${PLAYBACK_MODES.remux}`,
+        `${NAS.origin}${master}?${HLS_PARAMS.mode}=${PLAYBACK_MODES.remux}&${HLS_PARAMS.start}=1`,
       ),
     )
   })

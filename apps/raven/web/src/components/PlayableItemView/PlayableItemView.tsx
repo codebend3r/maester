@@ -62,6 +62,7 @@ import { WatchedToggle } from '@/components/WatchedToggle/WatchedToggle'
 import { WATCHED_VALUES } from '@raven/ui/headless'
 import { api } from '@/lib/api'
 import { displaySettingsQuery, itemQuery, librariesQuery, tracksQuery } from '@/lib/queries'
+import { useWatchWarmUp } from '@/lib/warmUp'
 import { useMediaMutations } from '@/lib/useMediaMutations'
 import { PLAYABLE_ITEM_VIEW_COPY } from '@/components/PlayableItemView/copy'
 import styles from '@/components/PlayableItemView/PlayableItemView.module.scss'
@@ -291,6 +292,7 @@ export const PlayableItemView = ({
   const { favourite, watched } = useMediaMutations({ media: primary })
   const libraries = useQuery(librariesQuery)
   const tracks = useQuery(tracksQuery(primary.id))
+  useWatchWarmUp(primary.id)
   // The neighbours read the show too, so the backdrop costs no request of its own.
   const show = useQuery(itemQuery(item.show?.id ?? null))
   // A logo until Settings says to spell titles out, as a fresh install does.

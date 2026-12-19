@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { remuxPlan, runSegmentTimes, segmentDurations, transcodePlan } from '@/hls/segmentPlan'
+import {
+  PLAN_OPENING,
+  planStartOf,
+  remuxPlan,
+  runSegmentTimes,
+  segmentDurations,
+  transcodePlan,
+} from '@/hls/segmentPlan'
 
 const SPIKE_PLAN = {
   boundaries: [0, 15.5, 22.125, 31.458, 41.458, 51.458, 59.542, 69.542, 80.042],
@@ -116,5 +123,23 @@ describe('runSegmentTimes', () => {
 
   it('lists nothing past the last segment', () => {
     expect(runSegmentTimes({ plan: SPIKE_PLAN, from: 20 })).toEqual([])
+  })
+})
+
+describe('planStartOf', () => {
+  it('opens at the segment whose span holds the spot, the spot itself the offset', () => {
+    expect(planStartOf({ plan: SPIKE_PLAN, at: 35 })).toEqual({ offset: 35, segment: 3 })
+    expect(planStartOf({ plan: SPIKE_PLAN, at: 15.5 })).toEqual({ offset: 15.5, segment: 1 })
+  })
+
+  it('counts the spot from the first segment of a plan that starts late', () => {
+    const late = { boundaries: [2, 8, 14], duration: 20 }
+    expect(planStartOf({ plan: late, at: 7 })).toEqual({ offset: 7, segment: 1 })
+  })
+
+  it('opens at the start for no spot, or one at or past the end', () => {
+    expect(planStartOf({ plan: SPIKE_PLAN, at: 0 })).toEqual(PLAN_OPENING)
+    expect(planStartOf({ plan: SPIKE_PLAN, at: 89.959 })).toEqual(PLAN_OPENING)
+    expect(planStartOf({ plan: SPIKE_PLAN, at: 500 })).toEqual(PLAN_OPENING)
   })
 })

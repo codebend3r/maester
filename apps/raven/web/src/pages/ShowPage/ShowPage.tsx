@@ -51,6 +51,7 @@ import { WatchedToggle } from '@/components/WatchedToggle/WatchedToggle'
 import { HeroToggle } from '@/components/HeroToggle/HeroToggle'
 import { api } from '@/lib/api'
 import { displaySettingsQuery, librariesQuery, nextEpisodeQuery } from '@/lib/queries'
+import { useWatchWarmUp } from '@/lib/warmUp'
 import { useRouteItem } from '@/lib/routeQuery'
 import { UserRatingButton } from '@/components/UserRating/UserRatingButton'
 import { USER_RATING_COPY } from '@/components/UserRating/copy'
@@ -72,6 +73,7 @@ const ShowView = ({ details }: ShowViewProps) => {
   const navigate = useNavigate()
   const [fixing, setFixing] = useState(false)
   const next = useQuery(nextEpisodeQuery(details.id))
+  useWatchWarmUp(next.data?.id ?? null)
   const favourite = useItemFavourite({ item: details })
   const canManage = useCanManage()
   // A logo until Settings says to spell titles out, as a fresh install does.

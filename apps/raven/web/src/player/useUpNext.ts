@@ -1,7 +1,8 @@
 import type { Marker } from '@raven/core'
 import { useEffect, useEffectEvent, useRef } from 'react'
+import { warmWatch } from '@/lib/warmUp'
 import { useWatchReplace } from '@/player/useWatchReplace'
-import { useUpNextCountdown, useHostServices } from '@raven/ui/headless'
+import { isAtCreditsOf, useHostServices, useUpNextCountdown, useWarmUp } from '@raven/ui/headless'
 
 type UseUpNextProps = {
   hasEnded: boolean
@@ -26,6 +27,13 @@ type UseUpNextProps = {
 export const useUpNext = ({ hasEnded, time, duration, credits, seek }: UseUpNextProps) => {
   const replace = useWatchReplace()
   const next = useHostServices((services) => services.title.next)
+  // From the credits on, the server's video that plays next is readied, so it starts at once.
+  const nextId = next?.mediaId ?? null
+  const isAtCredits = isAtCreditsOf({ time, duration, credits })
+  useWarmUp({
+    target: isAtCredits && nextId !== null ? { mediaId: nextId, at: null } : null,
+    warm: warmWatch,
+  })
   const wasEnded = useRef(false)
   const hasLeft = useRef(false)
   const playNext = () => {

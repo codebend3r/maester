@@ -135,15 +135,28 @@ type MediaPlaylistProps = {
   plan: SegmentPlan
   initUri: string
   segmentUri: (n: number) => string
+  // Where the player opens, in seconds into the playlist; 0 names no start, the player's own.
+  startOffset?: number
 }
 
 // The video playlist: every segment of the plan, behind the init segment.
-export const mediaPlaylist = ({ plan, initUri, segmentUri }: MediaPlaylistProps): string => {
+export const mediaPlaylist = ({
+  plan,
+  initUri,
+  segmentUri,
+  startOffset = 0,
+}: MediaPlaylistProps): string => {
   const durations = segmentDurations(plan)
   return [
     '#EXTM3U',
     '#EXT-X-VERSION:7',
     '#EXT-X-PLAYLIST-TYPE:VOD',
+    /**
+     * A resume opens at its spot: AVPlayer and ExoPlayer load from the segment
+     * holding it, never from segment 0 and then seek, so the session's first
+     * conversion is the one the viewer waits on.
+     */
+    ...(startOffset > 0 ? [`#EXT-X-START:TIME-OFFSET=${startOffset.toFixed(3)},PRECISE=YES`] : []),
     `#EXT-X-TARGETDURATION:${Math.ceil(durations.reduce((longest, seconds) => Math.max(longest, seconds), 0))}`,
     `#EXT-X-MAP:URI=${quoted(initUri)}`,
     ...durations.flatMap((seconds, n) => [extinf(seconds), segmentUri(n)]),

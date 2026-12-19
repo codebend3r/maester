@@ -133,17 +133,17 @@ export const PLAY_STATE_TEST_IDS = {
   paused: 'play-state-paused',
 } as const
 
-// The icon and test id the play state's mark wears, playing and paused.
+// The icon and test id the play state's mark wears, playing and paused: the bar's play or pause button's icon.
 const PLAY_STATE_LOOKS = {
-  playing: { icon: APP_ICONS.play, testID: PLAY_STATE_TEST_IDS.playing },
-  paused: { icon: APP_ICONS.pause, testID: PLAY_STATE_TEST_IDS.paused },
+  playing: { icon: APP_ICONS.pause, testID: PLAY_STATE_TEST_IDS.playing },
+  paused: { icon: APP_ICONS.play, testID: PLAY_STATE_TEST_IDS.paused },
 } as const
 
 type PlayStateMarkProps = { isPlaying: boolean }
 
 /**
- * Whether the video plays or stands paused, in the middle of the picture: the play icon while it
- * plays, the pause icon while it is paused. The chrome draws it inside its controls, so it shows
+ * Whether the video plays or stands paused, in the middle of the picture, wearing the bar's play
+ * or pause button's icon: the pause icon while it plays, the play icon while it is paused. The chrome draws it inside its controls, so it shows
  * and fades with them and nothing lies over a video being watched. It says nothing aloud and
  * takes no touch: the picture under it answers the tap and names what it does.
  */

@@ -294,7 +294,7 @@ describe('Player on a phone or tablet', () => {
     const master = pathWithId({ path: HLS_PATHS.master, id: BUSBOYS_MP4.id })
     await screen.findByRole('button', { name: 'Pause' })
     expect(videoProps().source!.uri).toBe(
-      `${NAS.origin}${master}?${HLS_PARAMS.mode}=${PLAYBACK_MODES.remux}`,
+      `${NAS.origin}${master}?${HLS_PARAMS.mode}=${PLAYBACK_MODES.remux}&${HLS_PARAMS.start}=3125`,
     )
     await startVideo({ props: videoProps(), duration: BUSBOYS_MP4.duration ?? 0 })
     expect(drawnVideo.seek).toHaveBeenLastCalledWith(3125)
@@ -304,10 +304,13 @@ describe('Player on a phone or tablet', () => {
     const file = pathWithId({ path: APP_CLIENT_CALLS.file.path, id: BUSBOYS_MP4.id })
     const master = pathWithId({ path: HLS_PATHS.master, id: BUSBOYS_MP4.id })
     const ticketQuery = toQueryString({ [MEDIA_TICKET_PARAM]: PLAYER_TICKET })
-    const remuxQuery = toQueryString({
-      [HLS_PARAMS.mode]: PLAYBACK_MODES.remux,
-      [MEDIA_TICKET_PARAM]: PLAYER_TICKET,
-    })
+    // The remux's master, opening its session at `start` seconds.
+    const remuxQuery = (opensAt: number) =>
+      toQueryString({
+        [HLS_PARAMS.mode]: PLAYBACK_MODES.remux,
+        [HLS_PARAMS.start]: String(opensAt),
+        [MEDIA_TICKET_PARAM]: PLAYER_TICKET,
+      })
     // What AVPlayer said on the iOS simulator once the server had forgotten the stream's session.
     const SESSION_GONE = {
       error: {
@@ -344,14 +347,16 @@ describe('Player on a phone or tablet', () => {
       })
       await screen.findByRole('button', { name: 'Pause' })
       const stream = videoProps()
-      expect(stream.source!.uri).toBe(`${NAS.origin}${master}?${remuxQuery}`)
+      expect(stream.source!.uri).toBe(
+        `${NAS.origin}${master}?${remuxQuery(BUSBOYS_MP4.position ?? 0)}`,
+      )
       await start(stream)
       await moveVideoTo({ props: stream, seconds: 4210 })
       await act(async () => {
         stream.onError!(SESSION_GONE)
       })
       await screen.findByRole('button', { name: 'Pause' })
-      expect(videoProps().source!.uri).toBe(`${NAS.origin}${master}?${remuxQuery}`)
+      expect(videoProps().source!.uri).toBe(`${NAS.origin}${master}?${remuxQuery(4210)}`)
       await start(videoProps())
       expect(drawnVideo.seek).toHaveBeenLastCalledWith(4210)
       expect(
@@ -554,7 +559,7 @@ describe('Player on a phone or tablet', () => {
     expect(screen.getByText(mediaLabel(BUSBOYS_MP4))).toBeTruthy()
   })
 
-  it('marks the middle of the picture with the play icon while it plays and the pause icon while paused, inside the controls that fade', async () => {
+  it("marks the middle of the picture with the bar button's icon, pause while it plays and play while paused, inside the controls that fade", async () => {
     await renderPlayer({ [APP_ROUTE_PARAMS.mediaId]: String(BUSBOYS_MP4.id) })
     const props = await loadedVideo()
     await start(props)
@@ -570,9 +575,17 @@ describe('Player on a phone or tablet', () => {
     }
     expect(faderOf(playing)).not.toBeNull()
     expect(faderOf(playing)).toBe(faderOf(controls))
-    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.pause }))
-    expect(screen.getByTestId(PLAY_STATE_TEST_IDS.paused, HIDDEN)).toBeTruthy()
+    // The drawing an icon's paths make, so two icons compare by what they show.
+    const drawingOf = (node: typeof playing) =>
+      node.queryAll((child) => typeof child.props.d === 'string').map((path) => path.props.d)
+    const pauseButton = screen.getByRole('button', { name: PLAYER_COPY.pause })
+    expect(drawingOf(playing)).toEqual(drawingOf(pauseButton))
+    await fireEvent.press(pauseButton)
+    const paused = screen.getByTestId(PLAY_STATE_TEST_IDS.paused, HIDDEN)
     expect(screen.queryByTestId(PLAY_STATE_TEST_IDS.playing, HIDDEN)).toBeNull()
+    expect(drawingOf(paused)).toEqual(
+      drawingOf(screen.getByRole('button', { name: PLAYER_COPY.play })),
+    )
   })
 
   it('only brings the controls back on a tap once they have gone, and pauses on the next', async () => {

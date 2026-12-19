@@ -20,6 +20,10 @@ export const mediaSourcesFor = lastPerServer({
       readAccessToken: () => accessTokenNow({ session: useAccountSession }),
       watchNetwork,
       awayMaxHeight: () => useAppPrefs.getState().awayMaxHeight,
+      // A warm-up only has the server open its session; the playlist itself is the player's to read.
+      openMaster: async ({ uri, headers }) => {
+        await fetch(uri, { headers, credentials: 'omit' })
+      },
     }),
   drop: (sources) => sources.close(),
 })

@@ -1,6 +1,11 @@
 import {
+  type Account,
   HTTP_METHODS,
   APP_CLIENT_CALLS,
+  APP_OWNER_CALLS,
+  IMAGE_SOURCES,
+  ITEM_IMAGE_KINDS,
+  type ItemImageOptions,
   type ApiClient,
   CREDIT_JOBS,
   DEFAULT_SAGA_BACKDROP,
@@ -15,6 +20,7 @@ import {
   type SeasonSummary,
   createApiClient,
   isRecord,
+  pathFor,
   type Saga,
   isUserRatingChange,
 } from '@raven/core'
@@ -105,8 +111,49 @@ export const BUSBOYS = detailsFor({
       },
     ],
     versions: [BUSBOYS_FILE],
+    libraryPictures: [
+      {
+        libraryId: FILMS.id,
+        posterVersion: BUSBOYS_SUMMARY.posterVersion,
+        backdropVersion: BUSBOYS_SUMMARY.backdropVersion,
+        logoVersion: null,
+      },
+    ],
   },
 })
+
+// What Edit images offers for Busboys in the films' library: TMDB's two posters, one in use, and a backdrop.
+export const BUSBOYS_IMAGES: ItemImageOptions = {
+  poster: [
+    {
+      source: IMAGE_SOURCES.tmdb,
+      ref: '/busboys-en.jpg',
+      width: 2000,
+      height: 3000,
+      language: 'en',
+      current: true,
+    },
+    {
+      source: IMAGE_SOURCES.tmdb,
+      ref: '/busboys-plain.jpg',
+      width: 1000,
+      height: 1500,
+      language: null,
+      current: false,
+    },
+  ],
+  backdrop: [
+    {
+      source: IMAGE_SOURCES.tmdb,
+      ref: '/busboys-wide.jpg',
+      width: 3840,
+      height: 2160,
+      language: null,
+      current: true,
+    },
+  ],
+  logo: [],
+}
 
 const SEVERANCE_SUMMARY = summaryFor({
   id: 4,
@@ -225,7 +272,10 @@ const {
   setItemRating,
   getBinge,
   setBinge,
+  getMe,
 } = APP_CLIENT_CALLS
+
+const { getItemImages, chooseItemImage } = APP_OWNER_CALLS
 
 // The saga Busboys is part of, as the films' library lists it.
 export const BUSBOYS_SAGA: Saga = {
@@ -246,6 +296,7 @@ const READS: Record<string, unknown> = {
   [pathWithId({ path: getTracks.path, id: BUSBOYS_FILE.id })]: TRACKS,
   [pathWithId({ path: getTracks.path, id: 12 })]: TRACKS,
   [pathWithId({ path: listSagas.path, id: FILMS.id })]: [BUSBOYS_SAGA],
+  [pathWithId({ path: getItemImages.path, id: BUSBOYS.id })]: BUSBOYS_IMAGES,
   [pathWithId({ path: shuffleEpisodes.path, id: SEVERANCE.id })]: [
     GOOD_NEWS.primary,
     HALF_LOOP.primary,
@@ -260,6 +311,13 @@ const NO_CONTENT: Answer = { status: STATUSES.noContent, body: null }
 
 const WRITES: Record<string, (body: unknown) => Answer> = {
   [setWatched.path]: () => NO_CONTENT,
+  [pathFor({
+    path: chooseItemImage.path,
+    params: { id: BUSBOYS.id, kind: ITEM_IMAGE_KINDS.poster },
+  })]: () => ({
+    status: STATUSES.ok,
+    body: BUSBOYS,
+  }),
   [pathWithId({ path: setFavourite.path, id: BUSBOYS_FILE.id })]: (body) => ({
     status: STATUSES.ok,
     body: { ...BUSBOYS_FILE, favourite: isMarked(body) },
@@ -335,6 +393,8 @@ type ItemApiProps = {
   reads?: (path: string) => Promise<void>
   // The account's binge list, most recently added first, where the test keeps it across its screens' clients.
   binge?: BingeList
+  // Who `GET /api/me` names as signed in; null answers it as a server that knows no one.
+  account?: () => Account | null
 }
 
 /**
@@ -349,6 +409,7 @@ export const itemApi = ({
   writes = async () => undefined,
   reads = async () => undefined,
   binge = ownBingeList(),
+  account = () => null,
 }: ItemApiProps = {}): ApiClient =>
   createApiClient({
     baseUrl: NAS.origin,
@@ -360,6 +421,8 @@ export const itemApi = ({
         hear({ method, path, body: sent })
         await (method === HTTP_METHODS.get ? reads(path) : writes())
         binge.write(bingeAfter({ method, path, body: sent, ids: binge.read() }) ?? binge.read())
+        const me = path === getMe.path ? account() : null
+        if (me !== null) return responseOf({ status: STATUSES.ok, body: me })
         return responseOf(
           isBingeCall({ method, path })
             ? { status: STATUSES.ok, body: { ids: binge.read(), historyIds: [], hasSeenTip: true } }

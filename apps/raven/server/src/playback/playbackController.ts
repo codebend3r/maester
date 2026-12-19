@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common'
 import {
   AUTH_CONFIG_STATES,
+  HLS_WARM_KINDS,
   type AuthConfig,
   type MediaMarkers,
   type MediaStreams,
@@ -23,11 +24,11 @@ import {
   TRANSCODINGS,
   isAudioContainer,
 } from '@raven/core'
-import { CONTENT_TYPES, HEADERS, wholeNumber, CACHE_POLICIES } from '@shared/server'
+import { CONTENT_TYPES, HEADERS, HTTP_STATUSES, wholeNumber, CACHE_POLICIES } from '@shared/server'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { AccessRechecks } from '@/auth/accessRechecks'
 import { AccountTickets } from '@/auth/accountTickets'
-import { AuthSessions } from '@/auth/authSessions'
+import { AuthSessions, CALLERS } from '@/auth/authSessions'
 import { AUTH_STATE } from '@/auth/effectiveAuth'
 import { VIDEO_PLAN_KINDS, streamArgs } from '@/ffmpeg/args'
 import { FFMPEG_SIGNALS, FfmpegService } from '@/ffmpeg/ffmpegService'
@@ -45,6 +46,8 @@ import { MediaTickets } from '@/media/mediaTickets'
 import { ConversionRequests } from '@/playback/conversionRequests'
 import { CUE_KINDS, SubtitlesService } from '@/playback/subtitlesService'
 import { TracksService } from '@/playback/tracksService'
+import { askOf, warmOf } from '@/playback/warmAsks'
+import { HeldStreams } from '@/streams/heldStreams'
 import { StreamSessions } from '@/streams/streamSessions'
 import { RESPONSE_EVENTS, trackStream } from '@/streams/trackStream'
 import { ROUTE_PARAMS } from '@/requestParts'
@@ -74,6 +77,7 @@ export class PlaybackController {
     @Inject(KeyframesService) private readonly keyframes: KeyframesService,
     @Inject(MarkersService) private readonly markers: MarkersService,
     @Inject(ConversionRequests) private readonly conversions: ConversionRequests,
+    @Inject(HeldStreams) private readonly held: HeldStreams,
   ) {}
 
   /**
@@ -164,7 +168,10 @@ export class PlaybackController {
    * A converted stream: fragmented MP4 starting at `start` seconds, on the
    * file's clock plus `STREAM_TIME_SHIFT`. ffmpeg runs for as long as the
    * response is open and is killed the moment the client lets go, which
-   * happens on every seek outside what is buffered.
+   * happens on every seek outside what is buffered. A warm-up's `prepare`
+   * starts it and answers 204 at once, its output held (`HeldStreams`) for
+   * the player whose first request names the key as `prepared` and asks the
+   * same from the same whole second.
    */
   @MediaPlane()
   @Get(':id/stream')
@@ -175,6 +182,8 @@ export class PlaybackController {
     @Query(QUERY_PARAMS.audio) audio: unknown,
     @Query(QUERY_PARAMS.quality) quality: unknown,
     @Query(QUERY_PARAMS.burn) burn: unknown,
+    @Query(QUERY_PARAMS.prepare) prepare: unknown,
+    @Query(QUERY_PARAMS.prepared) prepared: unknown,
     @Req() request: FastifyRequest,
     @Res() reply: FastifyReply,
   ): Promise<void> {
@@ -183,23 +192,45 @@ export class PlaybackController {
     if (!Number.isFinite(from) || from < 0) {
       throw new BadRequestException('start must be a number of seconds')
     }
+    const warm = warmOf({ prepare, prepared })
     const conversion = await this.conversions.open({
       id,
       query: { mode, audio, quality, burn },
       request,
     })
     const { file, sized } = conversion
-    const child = this.ffmpeg.stream(
-      streamArgs({
-        input: file.path,
-        start: from,
-        audio: conversion.audio?.index ?? null,
-        video: isAudioContainer(file.container)
-          ? { kind: VIDEO_PLAN_KINDS.none }
-          : conversion.video,
-        streamShift: STREAM_TIME_SHIFT,
-      }),
-    )
+    const caller = this.callers.callerOf({ request })
+    // Who asked and what, which a warm-up's claim on its held stream must match.
+    const asked = {
+      owner: caller.kind === CALLERS.legacy ? null : caller.session.account.id,
+      ask: askOf({ mode, audio, quality, burn, at: Math.floor(from) }),
+      mediaId: id,
+    }
+    const claimed =
+      warm !== null && warm.kind === HLS_WARM_KINDS.prepared
+        ? this.held.claim({ ...asked, key: warm.key })
+        : null
+    const child =
+      claimed?.child ??
+      this.ffmpeg.stream(
+        streamArgs({
+          input: file.path,
+          start: from,
+          audio: conversion.audio?.index ?? null,
+          video: isAudioContainer(file.container)
+            ? { kind: VIDEO_PLAN_KINDS.none }
+            : conversion.video,
+          streamShift: STREAM_TIME_SHIFT,
+        }),
+      )
+    if (warm !== null && warm.kind === HLS_WARM_KINDS.prepare) {
+      this.held.hold({ ...asked, key: warm.key, child })
+      await reply
+        .code(HTTP_STATUSES.noContent)
+        .header(HEADERS.cacheControl, CACHE_POLICIES.noStore)
+        .send()
+      return
+    }
     /**
      * The response closes when it finishes or when the client goes away;
      * killing an ffmpeg that already exited does nothing.
@@ -221,6 +252,6 @@ export class PlaybackController {
     await reply
       .header(HEADERS.contentType, RAVEN_CONTENT_TYPES.mp4)
       .header(HEADERS.cacheControl, CACHE_POLICIES.noStore)
-      .send(child.stdout)
+      .send(claimed?.output ?? child.stdout)
   }
 }

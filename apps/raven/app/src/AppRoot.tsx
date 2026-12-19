@@ -196,6 +196,7 @@ const AppRoutes = () => {
             >
               <Stack.Screen name={APP_SCREENS.home} />
               <Stack.Screen name={APP_SCREENS.item} />
+              <Stack.Screen name={APP_SCREENS.itemImages} />
               <Stack.Screen name={APP_SCREENS.library} />
               <Stack.Screen name={APP_SCREENS.play} options={PLAY_SCREEN_OPTIONS} />
               <Stack.Screen name={APP_SCREENS.album} />

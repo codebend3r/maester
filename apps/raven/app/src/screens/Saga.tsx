@@ -15,10 +15,11 @@ import type { ComponentType } from 'react'
 
 import { Grid, ToolButton } from '@/layouts'
 import { useGoBack } from '@/layouts/useGoBack'
+import { useServerWarmUp } from '@/player/useServerWarmUp'
 import { sagaFilmsSectionsOf, sagaPlayTarget } from '@/queries/sagaCards'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
 import { usePictures } from '@/queries/usePictures'
-import { APP_ROUTE_PARAMS, hrefOf } from '@/routes'
+import { APP_ROUTE_PARAMS, ROUTE_TARGETS, hrefOf } from '@/routes'
 import { SAGA_COPY } from '@/screens/copy'
 import { RouteError, RouteLoading, RouteMissing, type RouteViewProps } from '@/screens/RouteNotices'
 import { APP_ICONS } from '@/theme/icons'
@@ -35,6 +36,11 @@ const SagaGrid = ({ session, saga }: SagaGridProps) => {
   const goBack = useGoBack()
   const pictures = usePictures({ server, api })
   const play = sagaPlayTarget({ sagaId: saga.tmdbId, media: saga.media })
+  // Play all opens at once: the film it plays is readied once the page has stood a moment.
+  useServerWarmUp({
+    session,
+    target: play?.kind === ROUTE_TARGETS.play ? { mediaId: play.mediaId, at: null } : null,
+  })
   const sections =
     pictures === null ? [] : sagaFilmsSectionsOf({ saga, api, headersFor: pictures.headersFor })
   return (

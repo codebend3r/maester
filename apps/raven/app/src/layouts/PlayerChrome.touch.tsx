@@ -48,8 +48,8 @@ const pictureLabelOf = ({ isVisible, isPlaying }: PictureLabelOfProps): string =
  * all inside the safe area while the video fills the screen. They fade once the video has played
  * untouched for the viewer's linger, and a tap brings them back and does nothing else; while
  * they are up a tap on the picture plays or pauses, as Plex's player does. What is playing fades
- * with them, and so does the play state's mark in the middle of the picture: the play icon while
- * the video plays, the pause icon while it is paused, never over a video being watched. A double tap on the picture's right half skips forward and on its left half back,
+ * with them, and so does the play state's mark in the middle of the picture: the pause icon while
+ * the video plays, the play icon while it is paused, as the bar's button shows, never over a video being watched. A double tap on the picture's right half skips forward and on its left half back,
  * never pausing, and a finger held there plays on at twice the speed or runs back at it. Every
  * skip, a button's, a key's or a tap's, climbs one ladder: 10 seconds, then 20 and 30 when they
  * come quickly. A hardware keyboard drives it as it drives the web's player, each key bringing

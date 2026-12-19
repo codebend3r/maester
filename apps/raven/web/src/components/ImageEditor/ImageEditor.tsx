@@ -4,7 +4,6 @@ import {
   IMAGE_SOURCES,
   ITEM_IMAGE_KINDS,
   ITEM_TYPES,
-  type ImageChoice,
   type ImageOption,
   type ItemDetails,
   LANGUAGE_FALLBACKS,
@@ -22,7 +21,7 @@ import { LogoImage } from '@/components/LogoImage/LogoImage'
 import { RavenLoader } from '@/components/RavenLoader/RavenLoader'
 import { Tabs } from '@/components/Tabs/Tabs'
 import { api } from '@/lib/api'
-import { EDITED_PARTS, afterItemEdited } from '@raven/ui/headless'
+import { EDITED_PARTS, afterItemEdited, imageChoiceOf } from '@raven/ui/headless'
 import { itemImagesQuery, ravenQueries } from '@/lib/queries'
 import { IMAGE_EDITOR_COPY } from '@/components/ImageEditor/copy'
 import styles from '@/components/ImageEditor/ImageEditor.module.scss'
@@ -45,11 +44,6 @@ const describe = (option: ImageOption): string =>
   ]
     .filter((part): part is string => part != null)
     .join(COMMON_COPY.listSeparator)
-
-const choiceOf = (option: ImageOption): ImageChoice =>
-  option.source === IMAGE_SOURCES.local
-    ? { source: IMAGE_SOURCES.local }
-    : { source: IMAGE_SOURCES.tmdb, ref: option.ref }
 
 const GRIDS: Record<ChoosableImageKind, string | undefined> = {
   [ITEM_IMAGE_KINDS.poster]: styles.posters,
@@ -271,7 +265,7 @@ const LibraryImages = ({
 
   const choose = useMutation({
     mutationFn: ({ kind, option }: ChooseMutationFnProps) =>
-      api.chooseItemImage({ id: details.id, kind, libraryId, file, choice: choiceOf(option) }),
+      api.chooseItemImage({ id: details.id, kind, libraryId, file, choice: imageChoiceOf(option) }),
     onSuccess: (updated) =>
       afterItemEdited({ queryClient, queries: ravenQueries, updated, part: EDITED_PARTS.images }),
   })

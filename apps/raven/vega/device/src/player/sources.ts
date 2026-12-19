@@ -1,8 +1,15 @@
-import { type MediaItem, PLAYBACK_MODES, type PlaybackMode } from '@raven/core'
+import { type HlsWarm, type MediaItem, PLAYBACK_MODES, type PlaybackMode } from '@raven/core'
 
 import type { Api } from '@/server/server'
 
-type SourceProps = { api: Pick<Api, 'fileUrl' | 'hlsUrl'>; media: MediaItem }
+type SourceProps = {
+  api: Pick<Api, 'fileUrl' | 'hlsUrl'>
+  media: MediaItem
+  // Where the video opens, in seconds: a stream's session converts from there first.
+  start: number
+  // A warm-up the master holds a session for, or claims; null or left out for neither.
+  warm?: HlsWarm | null
+}
 
 /**
  * The address each way of playing reads from: the file as it is, or the server's HLS route
@@ -14,8 +21,8 @@ type HlsMode = Parameters<Api['hlsUrl']>[0]['mode']
 // The server's HLS master for a way that copies or converts the file.
 const hlsOf =
   (mode: HlsMode) =>
-  ({ api, media }: SourceProps): string =>
-    api.hlsUrl({ id: media.id, mode, audio: null, quality: null, access: null })
+  ({ api, media, start, warm = null }: SourceProps): string =>
+    api.hlsUrl({ id: media.id, mode, audio: null, quality: null, access: null, start, warm })
 
 const SOURCES = {
   [PLAYBACK_MODES.direct]: ({ api, media }) => api.fileUrl({ id: media.id }),

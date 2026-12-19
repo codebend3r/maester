@@ -7,6 +7,7 @@ import {
   DEVICE_DOWNLOAD_VARIANT_PARAM,
   type DeviceDownloadVariant,
   HLS_PARAMS,
+  type HlsWarm,
   MEDIA_PROBE_BYTES,
   PING_BYTES_PARAM,
   isPictureCues,
@@ -66,6 +67,10 @@ type HlsUrlProps = {
   access: MediaAccess | null
   // A transcode's picture subtitle to burn into the picture, by track id; null for none.
   burn?: string | null
+  // Where the player starts, in seconds into the stream; null or left out for its start.
+  start?: number | null
+  // A warm-up: `prepare` opens and holds a session under its key, `prepared` claims it; null for neither.
+  warm?: HlsWarm | null
 }
 
 type StreamUrlProps = {
@@ -77,6 +82,8 @@ type StreamUrlProps = {
   access?: MediaAccess | null
   // A transcode's picture subtitle to burn into the picture, by track id; null for none.
   burn?: string | null
+  // A warm-up: `prepare` starts the stream and holds it, `prepared` takes it; null for neither.
+  warm?: HlsWarm | null
 }
 
 // The addresses a player loads, and the subtitles it reads by address rather than through the API.
@@ -164,9 +171,19 @@ export const playbackCalls = ({ url, mediaUrl, sendForText, askMedia }: Transpor
   /**
    * The HLS master playlist for a converted stream. It mints a session
    * that holds `mode`, `audio` and `quality`, which are read as for
-   * `streamUrl`.
+   * `streamUrl`, and `start`, the whole second the player opens at, where
+   * the session converts first and its playlist says to begin.
    */
-  hlsUrl: ({ id, mode, audio, quality, access, burn = null }: HlsUrlProps): string =>
+  hlsUrl: ({
+    id,
+    mode,
+    audio,
+    quality,
+    access,
+    burn = null,
+    start = null,
+    warm = null,
+  }: HlsUrlProps): string =>
     mediaUrl({
       path: pathFor({ path: ROUTES.hlsMaster.path, params: { [HLS_PARAMS.id]: id } }),
       query: {
@@ -174,6 +191,8 @@ export const playbackCalls = ({ url, mediaUrl, sendForText, askMedia }: Transpor
         ...(audio == null ? {} : { [HLS_PARAMS.audio]: String(audio) }),
         ...(quality == null ? {} : { [HLS_PARAMS.quality]: quality }),
         ...(burn == null ? {} : { [HLS_PARAMS.burn]: burn }),
+        ...(start == null || start <= 0 ? {} : { [HLS_PARAMS.start]: String(Math.floor(start)) }),
+        ...(warm === null ? {} : { [HLS_PARAMS[warm.kind]]: warm.key }),
       },
       access,
     }),
@@ -182,7 +201,9 @@ export const playbackCalls = ({ url, mediaUrl, sendForText, askMedia }: Transpor
    * A converted stream as fragmented MP4, starting at `start` seconds into
    * the file and stamped with file time plus `STREAM_TIME_SHIFT`. `audio`
    * picks the track by its `0:a:N` index; left out, the default plays.
-   * `quality` sizes a transcode; left out, the server's settings do.
+   * `quality` sizes a transcode; left out, the server's settings do. A
+   * `warm` of `prepare` has the server start it and answer 204, holding it
+   * for the player whose first address names the key as `prepared`.
    */
   streamUrl: ({
     id,
@@ -192,6 +213,7 @@ export const playbackCalls = ({ url, mediaUrl, sendForText, askMedia }: Transpor
     quality = null,
     access = null,
     burn = null,
+    warm = null,
   }: StreamUrlProps): string =>
     mediaUrl({
       path: pathFor({ path: ROUTES.stream.path, params: { id } }),
@@ -201,6 +223,7 @@ export const playbackCalls = ({ url, mediaUrl, sendForText, askMedia }: Transpor
         ...(audio == null ? {} : { audio: String(audio) }),
         ...(quality == null ? {} : { quality }),
         ...(burn == null ? {} : { [HLS_PARAMS.burn]: burn }),
+        ...(warm === null ? {} : { [HLS_PARAMS[warm.kind]]: warm.key }),
       },
       access,
     }),
