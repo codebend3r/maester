@@ -14,6 +14,14 @@ export default {
    */
   ignoreBinaries: ['uv', 'uvx', 'pgrep'],
   workspaces: {
+    '.': {
+      // The build-all-apps dashboard: two scripts Bun runs by path, and the page script its index.html loads.
+      entry: [
+        '.claude/skills/build-all-apps/dashboard/run.ts',
+        '.claude/skills/build-all-apps/dashboard/server.ts',
+        '.claude/skills/build-all-apps/dashboard/page.ts',
+      ],
+    },
     'apps/raven/app': {
       /**
        * expo-router reads each route under app/ by its path, which no import

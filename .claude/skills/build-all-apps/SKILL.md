@@ -19,25 +19,62 @@ Wren on the TVs is its own app, `@wren/tv` (`apps/wren/wren-tv`), installed besi
 
 Run it from the repo root on a Mac with Apple silicon and Xcode. Each step goes through Nx, so a step whose inputs are unchanged replays from the cache in seconds.
 
+Open the [dashboard](#the-dashboard) first, every time, and run every step through its runner, so the user watches each app reach each device.
+
 Run the steps **one after another, never at once**: every device deploy regenerates a native project with `expo prebuild --clean`, and two prebuilds at once break each other. Run each long step in the background, report its steps as they print, and never ask before taking a device over: each install replaces the app on that device, over whatever is playing, and opens it.
 
 ## The steps
 
-| #   | What                                    | Command                                                                           | Cold time                         |
-| --- | --------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------- |
-| 0   | Install                                 | `bun install --frozen-lockfile`                                                   | 1 min                             |
-| 1   | Every project's build (web too)         | `bun run build`                                                                   | 2 min                             |
-| 2   | **raven on the Google TV Streamer**     | `bun run app:deploy:android-tv`                                                   | 20 min cold, 2 min warm           |
-| 3   | **raven on the Apple TV**               | `bun run app:deploy:tvos`                                                         | 15 min cold                       |
-| 4   | **raven on both iPads and the iPhone**  | `bun run app:deploy:ios`                                                          | 15 min cold                       |
-| 5   | **Wren on both iPads and the iPhone**   | `bun run wren:deploy:ios`                                                         | 15 min cold                       |
-| 5a  | **Wren on the Google TV Streamer**      | `bun run wren:tv:deploy:android-tv`                                               | 20 min cold, 2 min warm           |
-| 5b  | **Wren on the Apple TV**                | `bun run wren:tv:deploy:tvos`                                                     | 15 min cold                       |
-| 6   | Mac: native pieces, build only          | see [Desktop for Mac](#desktop-for-mac)                                           | 40 min, or seconds with a handoff |
-| 7   | Mac: signed, notarized, audited package | see [Signing](#signing): `@raven/desktop:make` then `@raven/desktop:audit:bundle` | 5 min, plus Apple's notary        |
-| 8   | Windows                                 | CI only, see [Desktop for Windows](#desktop-for-windows)                          | Windows only                      |
+| #   | What                                              | Command                                                                           | Cold time                         |
+| --- | ------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------- |
+| 0   | Install                                           | `bun install --frozen-lockfile`                                                   | 1 min                             |
+| 1   | Every project's build (web too)                   | `bun run build`                                                                   | 2 min                             |
+| 2   | **Raven on the Google TV Streamer**               | `bun app:deploy:android-tv`                                                       | 20 min cold, 2 min warm           |
+| 3   | **Raven on the Apple TV**                         | `bun app:deploy:tvos`                                                             | 15 min cold                       |
+| 4   | **Raven on both iPads and the iPhone**            | `bun app:deploy:ios`                                                              | 15 min cold                       |
+| 5   | Raven for Mac: native pieces                      | see [Desktop for Mac](#desktop-for-mac)                                           | 40 min, or seconds with a handoff |
+| 6   | Raven for Mac: signed, notarized, audited package | see [Signing](#signing): `@raven/desktop:make` then `@raven/desktop:audit:bundle` | 5 min, plus Apple's notary        |
+| 7   | **Wren on both iPads and the iPhone**             | `bun wren:deploy:ios`                                                             | 15 min cold                       |
+| 8   | **Wren on the Google TV Streamer**                | `bun wren:tv:deploy:android-tv`                                                   | 20 min cold, 2 min warm           |
+| 9   | **Wren on the Apple TV**                          | `bun wren:tv:deploy:tvos`                                                         | 15 min cold                       |
+| 10  | Raven for Windows                                 | CI only, see [Desktop for Windows](#desktop-for-windows)                          | Windows only                      |
 
-Steps 2 to 5b are one command, `bun run deploy:devices` (`bun run --sequential app:deploy:android-tv app:deploy:tvos app:deploy:ios wren:deploy:ios wren:tv:deploy:android-tv wren:tv:deploy:tvos`). `bun run --sequential` stops at the first failure, so when one deploy fails, fix it and run the ones after it on their own. The devices come first: the Mac package waits until every device has its builds, and it is only ever built.
+**Every Raven app comes first, then every Wren.** Steps 2 to 4 are one command, `bun run --sequential app:deploy:android-tv app:deploy:tvos app:deploy:ios`; Raven for Mac (steps 5 and 6) follows them, built and never installed; steps 7 to 9 are one more, `bun run --sequential wren:deploy:ios wren:tv:deploy:android-tv wren:tv:deploy:tvos`, so Wren is the app left in front on every device. Never use `bun deploy:devices` here: it runs the Wrens straight after the Raven devices, ahead of Raven for Mac. `bun run --sequential` stops at the first failure, so when one deploy fails, fix it and run the ones after it on their own, Raven's before any Wren's.
+
+## The dashboard
+
+Every run of this skill shows its progress at **http://localhost:4791**: a card per app per device with its phase (Prepare, Build, Connect, Install, Launch, Finish), its milestones with times, each iPad and iPhone by name, the last log lines, and a column for this Mac (install, build, the Mac package, Windows as CI only). It lives in `dashboard/` beside this file:
+
+- `run.ts` runs one command, prints what it prints, and writes each line as a timestamped event to `~/Library/Logs/build-all-apps/run.log`. `--step <key>` names the step a command is; a `bun run --sequential` line names its own. `--new-run` moves the last log aside (five are kept), so the board starts empty.
+- `server.ts` tails that log, folds it into the board (`model.ts`) and streams it to the page (`index.html`, `page.ts`, `page.css`) over server-sent events. It reads the fixed log path, so a dashboard started in one session shows a run from any other.
+- `mac_package.sh` is step 6, its `==>` lines the Mac card's milestones.
+
+Start it at the top of every run, before step 0:
+
+```bash
+D=.claude/skills/build-all-apps/dashboard
+lsof -nP -iTCP:4791 -sTCP:LISTEN
+```
+
+If that shows `bun .claude/skills/build-all-apps/dashboard/server.ts` (or `bun server.ts` with the cwd in this folder), reuse it. Anything else on 4791 is stopped only once its command shows it is an older copy of this dashboard; never kill an unknown process. Otherwise start it detached so it outlives the turn, then open it in Zen (never Chrome, never a Playwright browser):
+
+```bash
+nohup bun "$D/server.ts" > ~/Library/Logs/build-all-apps/server.log 2>&1 &
+open -a Zen http://localhost:4791
+```
+
+Then every step runs through `run.ts`, each in the background:
+
+| #     | Through the runner                                                                                     |
+| ----- | ------------------------------------------------------------------------------------------------------ |
+| 0     | `bun $D/run.ts --new-run --step mac:install -- bun install --frozen-lockfile`                          |
+| 1     | `bun $D/run.ts --step mac:build -- bun run build`                                                      |
+| 2-4   | `bun $D/run.ts -- bun run --sequential app:deploy:android-tv app:deploy:tvos app:deploy:ios`           |
+| 5-6   | `bun $D/run.ts --step mac:package -- bash $D/mac_package.sh` (step 5 first, if the handoff is missing) |
+| 7-9   | `bun $D/run.ts -- bun run --sequential wren:deploy:ios wren:tv:deploy:android-tv wren:tv:deploy:tvos`  |
+| rerun | `bun $D/run.ts --step app:deploy:ios -- bun app:deploy:ios` (the deploy's own key)                     |
+
+A rerun of one step shows as its next run on the same card, with the earlier runs folded away and each iPad's and iPhone's latest result kept. `run.ts` exits with the command's code, so a failure stops the chain as before. Read the log the runner prints, or `run.log`, to report steps as they land; the step keys are the `STEP_KEYS` in `dashboard/model.ts`. When the deploy scripts gain a new closing line, add it to the patterns in `model.ts` so its card ends on it.
 
 Before the device steps, export Xcode:
 
@@ -57,13 +94,13 @@ Never stop until every app is built and on every device. A failed step is fixed 
 - **Wren on the iPads and the iPhone** (`apps/wren/wren-app/scripts/deploy_ios.sh`): the same script, run for Wren's folder, Xcode project and bundle (`tv.maester.wren`), so it takes the same variables and ends with the same three lists, naming Wren. It launches last, so Wren is the app left in front on each device.
 - **Old builds go.** Once a deploy has installed an app, it removes the ids that app shipped under before (`apps/raven/app/scripts/retired_apps.sh`: `retired_ids_of` gives each app's by its current id: Raven's `io.github.codebend3r.raven.app`, Wren's `app.netlify.wren` and `app.netlify.wren.tv`), so each device keeps one Raven and one Wren icon. When an app's bundle id or package changes again, add the old one there.
 
-Every device app builds the development variant (`APP_VARIANT=development`, plain http to a LAN server allowed); `APP_VARIANT=production bun run deploy:devices` builds the strict release. Never set `EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN` for a device: that is the fixture build, which looks for a server on the device itself.
+Every device app builds the development variant (`APP_VARIANT=development`, plain http to a LAN server allowed); `APP_VARIANT=production` before each step builds the strict release. Never set `EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN` for a device: that is the fixture build, which looks for a server on the device itself.
 
 ## Signing
 
 Every build this skill makes is signed by the team **VF8PR3CHKX** (Chester Rivas, an Individual membership of the Apple Developer Program, so its Apple ID is the Account Holder).
 
-**Raven for Mac is signed with the Developer ID and notarized.** Step 7 is:
+**Raven for Mac is signed with the Developer ID and notarized.** Step 6 is:
 
 ```bash
 export RAVEN_SIGN_IDENTITY="Developer ID Application: Chester Rivas (VF8PR3CHKX)"
@@ -109,7 +146,7 @@ A Mac cannot build it: the addon, libmpv and Forge's installer are all Windows x
 
 ## Afterwards
 
-Report per device and per app: the branch and commit (`git log --oneline -1`), whether uncommitted changes went with it (`git status --short`), the variant, and whether its deploy printed its closing line (open, installed but not opened, or skipped and why). All five devices are named, with raven and Wren apart on each. For the Mac package, say whether Gatekeeper accepted it as notarized and that it was not installed. Name Windows as not built.
+Leave the dashboard running, so the board stays up after the turn ends. Report per device and per app: the branch and commit (`git log --oneline -1`), whether uncommitted changes went with it (`git status --short`), the variant, and whether its deploy printed its closing line (open, installed but not opened, or skipped and why). All five devices are named, with raven and Wren apart on each. For the Mac package, say whether Gatekeeper accepted it as notarized and that it was not installed. Name Windows as not built.
 
 ## Common mistakes
 
