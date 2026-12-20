@@ -200,13 +200,13 @@ describe('useMediaMutations', () => {
     expect(isStale(KEY_PREFIXES.item(40))).toBe(true)
   })
 
-  it('reads every tab of the library again after a refresh', async () => {
+  it('reads every library again after a refresh, as a title may be held in more than one', async () => {
     spies.refresh.mockImplementation(async () => itemDetails())
     const { result, isStale } = setUp()
     act(() => result.current.refresh.mutate(40))
     await waitFor(() => expect(result.current.refresh.isSuccess).toBe(true))
     expect(TABS.filter(([key]) => !isStale(key))).toEqual([])
-    expect(isStale(queries.inProgressQuery(3).queryKey)).toBe(false)
+    expect(isStale(queries.inProgressQuery(3).queryKey)).toBe(true)
   })
 
   it('drops a deleted video from every cache, then reads every library and home again', async () => {

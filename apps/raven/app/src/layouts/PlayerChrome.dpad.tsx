@@ -14,13 +14,6 @@ import {
 import Video from 'react-native-video'
 
 import { Text } from '@/layouts/Text'
-import {
-  type Flash,
-  type ShownMark,
-  flashOfSkip,
-  flashOfToggle,
-  shownMarkOf,
-} from '@/layouts/centreMark'
 import { useFocusOnMount } from '@/layouts/focus'
 import { FocusBand } from '@/layouts/FocusBand'
 import { CaptionText } from '@/layouts/PlayerCaption'
@@ -60,14 +53,7 @@ import { useSkipLadder } from '@/layouts/useSkipLadder'
 import { TV_GUTTER, TV_SIZES } from '@/theme/tvSizes'
 import { APP_ICONS } from '@/theme/icons'
 import { useDpadChromeStyles } from '@/layouts/PlayerChromeStyles.dpad'
-import {
-  type Focusable,
-  Scrubber,
-  TrackButton,
-  Corner,
-  Centre,
-  Heading,
-} from '@/layouts/PlayerParts.dpad'
+import { type Focusable, Scrubber, TrackButton, Corner, Heading } from '@/layouts/PlayerParts.dpad'
 
 // The navigator actions a back press sends, which clear the controls before they leave.
 export const BACK_ACTIONS = { goBack: 'GO_BACK', pop: 'POP' } as const
@@ -336,24 +322,13 @@ const ControlsCatcher = ({ onPress }: ControlsCatcherProps) => {
   )
 }
 
-type ShownKeyOfProps = ShownMark & { count: number }
-
-// What tells one showing of the middle mark from the next: a flash counts, so the same twice starts afresh.
-const shownKeyOf = ({ mark, isFading, count }: ShownKeyOfProps): string =>
-  isFading ? `${mark}:${count}` : mark
-
 type DpadPlayerProps = PlayerChromeProps
-
-// The last press's flash in the middle, counted so the same one twice starts afresh.
-type CountedFlash = Flash & { count: number }
 
 /**
  * raven's own controls over ExoPlayer, driven by the d-pad. They fade once the video has played
  * untouched for the viewer's linger, and any key brings them back; they stay up while it is
  * paused, opening or ended, while a picker's list is open, and while left or right is held,
- * until the key comes up and the video plays on. The middle of the picture says what each press
- * did: a skip's way and a play flash and fade, the pause stays while the video is paused. Hidden, left and right still skip
- * ten seconds, and the remote's play, rewind and fast forward keys work wherever the focus is.
+ * until the key comes up and the video plays on. Hidden, left and right still skip ten seconds, and the remote's play, rewind and fast forward keys work wherever the focus is.
  * The subtitles stand over the video whether or not the controls are, clear of them while they
  * show: raven's own cues on Apple TV, the player's on Android TV. From the credits on, the up
  * next card stands at the bottom right, hidden controls or not, with the remote on its Play now;
@@ -386,17 +361,8 @@ const DpadPlayer = ({
   const [isPicking, setPicking] = useState(false)
   const [bottomHeight, setBottomHeight] = useState(0)
   const styles = useDpadChromeStyles()
-  // The last press's flash, counted so the same one twice starts afresh.
-  const [flash, setFlash] = useState<CountedFlash | null>(null)
-  const flashOf = (flashed: Flash | null) => {
-    if (flashed !== null) setFlash((was) => ({ ...flashed, count: (was?.count ?? 0) + 1 }))
-  }
   // Every skip, the remote's keys and the plates alike, climbs one ladder: 10, then 20 and 30.
   const skip = useSkipLadder({ transport })
-  const skipBy = (direction: SkipStep['direction']) => {
-    const step = skip(direction)
-    if (step !== null) flashOf(flashOfSkip(step))
-  }
   // Whether the remote is on drawn buttons, as its handler reads it when a key goes down.
   const isOnButtonsNow = useRef(false)
   const held = useHeldSeek({
@@ -471,30 +437,10 @@ const DpadPlayer = ({
       isPaused: transport.isPaused,
     })
     showFrom(way !== null)
-    if (way !== null) skipBy(way)
-    if (!shouldTogglePlay) return
-    flashOf(flashOfToggle(transport.isPaused))
-    transport.onTogglePlay()
+    if (way !== null) skip(way)
+    if (shouldTogglePlay) transport.onTogglePlay()
   })
 
-  // Play and Pause on the plate and a press on the line flash as the remote's keys do.
-  const controlled =
-    held.transport === null
-      ? null
-      : {
-          ...held.transport,
-          onTogglePlay: () => {
-            flashOf(flashOfToggle(held.transport?.isPaused ?? false))
-            held.transport?.onTogglePlay()
-          },
-        }
-  const shown = shownMarkOf({
-    // The pause mark goes with the controls, so a paused picture is clear.
-    isPaused: (transport?.isPaused ?? false) && isVisible,
-    held: held.direction,
-    flash,
-  })
-  const shownKey = shown === null ? null : shownKeyOf({ ...shown, count: flash?.count ?? 0 })
   // How far the subtitles, raven's cues or the player's own, rise to stand clear of the controls.
   const lift = isVisible ? bottomHeight + TV_SIZES.space4 : 0
 
@@ -543,7 +489,7 @@ const DpadPlayer = ({
             onBack={leave}
             onBottomHeight={setBottomHeight}
             onPicking={setPicking}
-            onSkip={skipBy}
+            onSkip={skip}
             quality={quality}
             hasRemote={holder === REMOTE_HOLDERS.controls}
             landing={landing}
@@ -551,13 +497,12 @@ const DpadPlayer = ({
               isScrubbing.current = isOnLine
             }}
             subtitles={subtitles}
-            transport={controlled}
+            transport={held.transport}
             chapters={chapters}
             intro={isIntroPrompting ? null : introOffer}
           />
         </Animated.View>
       )}
-      {shown !== null && shownKey !== null && <Centre key={shownKey} {...shown} />}
       {offer !== null && <UpNextCard lift={lift} offer={offer} />}
       {holder === REMOTE_HOLDERS.intro && introOffer !== null && (
         <IntroCard lift={lift} offer={introOffer} />

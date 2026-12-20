@@ -49,6 +49,7 @@ import { TmdbCredit } from '@/components/TmdbCredit/TmdbCredit'
 import { WATCHED_VALUES } from '@raven/ui/headless'
 import { WatchedToggle } from '@/components/WatchedToggle/WatchedToggle'
 import { HeroToggle } from '@/components/HeroToggle/HeroToggle'
+import { RefreshButton } from '@/components/RefreshButton/RefreshButton'
 import { api } from '@/lib/api'
 import { displaySettingsQuery, librariesQuery, nextEpisodeQuery } from '@/lib/queries'
 import { useWatchWarmUp } from '@/lib/warmUp'
@@ -168,7 +169,8 @@ const ShowView = ({ details }: ShowViewProps) => {
               <Button icon="search" onClick={() => setFixing(true)}>
                 {COMMON_COPY.fixMatch}
               </Button>
-              <HeroToggle itemId={details.id} />
+              <RefreshButton itemId={details.id} />
+              <HeroToggle itemId={details.id} libraryId={libraryId} />
             </AdminOnly>
           }
         >

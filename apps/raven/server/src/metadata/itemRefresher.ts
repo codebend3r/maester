@@ -5,7 +5,7 @@ import {
   type OnApplicationBootstrap,
   type OnModuleDestroy,
 } from '@nestjs/common'
-import { ITEM_TYPES } from '@raven/core'
+import { ITEM_TYPES, isMatchItemType } from '@raven/core'
 import { utcDayOf } from '@/clock'
 import { FolderReader } from '@/metadata/folderReader'
 import { ItemPictures } from '@/metadata/itemPictures'
@@ -92,6 +92,19 @@ export class ItemRefresher implements OnApplicationBootstrap, OnModuleDestroy {
       folders: new FolderReader(this.files),
     })
     this.pictures.warmPoster(itemId)
+    return true
+  }
+
+  /**
+   * A refresh an admin asked for: as `refresh`, and for a movie or show
+   * every poster, backdrop and logo TMDB offers is fetched too, which the
+   * daily sweep leaves to Edit images. False when the item went.
+   */
+  async refreshWithPictures(itemId: number): Promise<boolean> {
+    const isKept = await this.refresh(itemId)
+    const item = this.metadata.get(itemId)
+    if (!isKept || !item || isLocal(item.tmdbId) || !isMatchItemType(item.type)) return isKept
+    this.pictures.warmOptions(await this.tmdb.images({ type: item.type, tmdbId: item.tmdbId }))
     return true
   }
 
