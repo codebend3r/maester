@@ -1,15 +1,13 @@
 name: 🎞️ Arr nightly
 
-# Nightly, and on demand from the Actions tab. It keeps Sonarr, Radarr and Lidarr in a good
+# Started at 3 a.m. Eastern by a launchd job on the user's Mac that runs `gh workflow run`, and
+# on demand from the Actions tab. It has no `schedule:` because GitHub starts scheduled runs hours
+# late and sometimes drops them. It keeps Sonarr, Radarr and Lidarr in a good
 # state: no path that points at a folder that is gone, every downloaded title unmonitored so it
 # is never grabbed again, and Seerr's Requests folders filed into the libraries. The arrs sit on
 # the home network, so it runs on the self-hosted runner labelled `arr`, never on a GitHub one.
 # It spends Anthropic credits on the few titles that fit more than one library, and on the report.
 on:
-  schedule:
-    # 07:43 UTC is 3:43 a.m. in Toronto during daylight time (EDT), 2:43 a.m. in winter. Off the
-    # hour because GitHub delays, and sometimes drops, scheduled runs that start on it.
-    - cron: '43 7 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
