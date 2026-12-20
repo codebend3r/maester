@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Raven and Wren on every device</title>
+    <link rel="stylesheet" href="./page.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="masthead">
+        <h1 class="title">Raven and Wren on every device</h1>
+        <p class="meta">
+          <span id="summary"></span>
+          <span class="live" id="live"
+            ><span class="dot"></span><span id="live-text">Connecting</span></span
+          >
+        </p>
+        <span class="bar"><span class="bar-fill" id="bar"></span></span>
+      </header>
+      <aside class="side">
+        <section class="stats" id="stats" aria-label="Totals"></section>
+        <section class="matrix" id="matrix" aria-label="Apps per device"></section>
+        <section class="mac" id="mac" aria-label="This Mac"></section>
+      </aside>
+      <section class="board" id="board" aria-label="Devices"></section>
+    </main>
+    <script type="module" src="./page.ts"></script>
+  </body>
+</html>

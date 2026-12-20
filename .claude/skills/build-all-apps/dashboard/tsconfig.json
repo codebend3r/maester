@@ -1,0 +1,14 @@
+{
+  // The dashboard's own: Bun reads the @/ alias from it, at run time and when it bundles the page.
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "paths": {
+      "@/*": ["./*"],
+      // Only the two dependency-free files: the package's index reaches its own @/ alias, which here is this folder.
+      "@shared/http/guards": ["../../../../libs/shared/http/src/guards.ts"],
+      "@shared/http/http": ["../../../../libs/shared/http/src/http.ts"]
+    }
+  },
+  "include": ["*.ts"]
+}
