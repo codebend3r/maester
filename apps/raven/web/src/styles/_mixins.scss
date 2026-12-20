@@ -20,3 +20,15 @@
   -webkit-line-clamp: $lines;
   line-clamp: $lines;
 }
+
+/**
+ * A grid of cards, as many columns as fit at `$least` wide or wider. The card size of the
+ * library on screen (`--card-scale`, set by `stores/cardSize.ts`) scales that least width, so
+ * each library's card views grow and shrink together, and no other library's.
+ */
+@mixin card-columns($least) {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(calc($least * var(--card-scale, 1)), 100%), 1fr)
+  );
+}

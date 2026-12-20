@@ -1,0 +1,19 @@
+/*
+ * Each rating source's own colour, as `--source-colour`, for whatever wears the class and
+ * everything inside it: a score ring's arc, the ratings panel's bar, the dot beside Rated by.
+ */
+.tmdb {
+  --source-colour: var(--color-score-tmdb);
+}
+
+.imdb {
+  --source-colour: var(--color-score-imdb);
+}
+
+.letterboxd {
+  --source-colour: var(--color-score-letterboxd);
+}
+
+.metacritic {
+  --source-colour: var(--color-score-metacritic);
+}

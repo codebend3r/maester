@@ -457,6 +457,25 @@ describe('MoviePage', () => {
     expect(await within(section).findAllByText('Films')).toHaveLength(2)
   })
 
+  it('says where the viewer stopped in each version, apart from the others', async () => {
+    open({
+      details: itemDetails({
+        versions: [
+          matchedMovie({ id: 8, duration: 6000, position: 1200, fileName: 'Busboys 2160p.mkv' }),
+          matchedMovie({ id: 7, duration: 6000, position: 3000, fileName: 'Busboys 1080p.mkv' }),
+          matchedMovie({ id: 6, duration: 6000, position: 0, fileName: 'Busboys Remux.mkv' }),
+        ],
+      }),
+    })
+    const versions = await screen.findByRole('heading', { name: 'Versions' })
+    const rows = within(versions.closest('section') ?? document.body).getAllByRole('listitem')
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('1h 20m left'),
+      expect.stringContaining('50m left'),
+      expect.not.stringContaining('left'),
+    ])
+  })
+
   describe('in two libraries', () => {
     const LIBRARIES = [library({ id: 2, name: '4K Films' }), library({ id: 3, name: 'Films' })]
     // Best first, as the server lists them: the 4K library's two, then the other's two.

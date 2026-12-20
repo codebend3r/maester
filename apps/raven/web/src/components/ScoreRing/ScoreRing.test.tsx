@@ -35,3 +35,24 @@ describe('ScoreRing', () => {
     expect(container).toBeEmptyDOMElement()
   })
 })
+
+describe('ScoreRing colours', () => {
+  afterEach(() => act(() => useScoreRings.getState().wear(null)))
+
+  it('wears the colour of the source the listing is rated by', () => {
+    useScoreRings.getState().wear(RATING_SOURCES.metacritic)
+    const { container, rerender } = render(<ScoreRing ratings={RATINGS} />)
+    expect(container.querySelector('[class*="metacritic"]')).not.toBeNull()
+    act(() => useScoreRings.getState().wear(RATING_SOURCES.tmdb))
+    rerender(<ScoreRing ratings={RATINGS} />)
+    expect(container.querySelector('[class*="metacritic"]')).toBeNull()
+    expect(container.querySelector('[class*="tmdb"]')).not.toBeNull()
+  })
+
+  it("keeps that source's colour on a score TMDB stood in for", () => {
+    useScoreRings.getState().wear(RATING_SOURCES.letterboxd)
+    const { container } = render(<ScoreRing ratings={RATINGS} />)
+    expect(container.querySelector('[class*="letterboxd"]')).not.toBeNull()
+    expect(container.querySelector('[class*="tmdb"]')).toBeNull()
+  })
+})

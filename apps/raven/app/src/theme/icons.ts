@@ -48,6 +48,7 @@ export const APP_ICONS = {
   sidebar: 'sidebar',
   skipNext: 'skipNext',
   skipPrevious: 'skipPrevious',
+  sort: 'sort',
   sun: 'sun',
   tiles: 'tiles',
   trash: 'trash',

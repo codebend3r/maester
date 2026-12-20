@@ -1,3 +1,5 @@
+import { CARD_SIZE_COPY } from '@/components/CardSizeButtons/copy'
+import { CARD_SIZE_ORDER, type CardSize } from '@/stores/cardSize'
 import {
   GROUPING_LABELS,
   LIBRARY_VIEWS,
@@ -117,10 +119,34 @@ const groupingGroups = ({ settings, onChange }: MenuProps): ToolbarMenuGroup[] =
   },
 ]
 
-type ViewGroupsProps = MenuProps & { level: ShowLevelChoice | undefined }
+// The card size now, and the pick of another.
+type CardSizeChoice = { size: CardSize; onPick: (size: CardSize) => void }
 
-// The View menu: what a TV library lists, each view the library has, and the grouping in the grouped view.
-export const viewGroups = ({ settings, onChange, level }: ViewGroupsProps): ToolbarMenuGroup[] => [
+// The sizes a card view draws its cards at; the list has no cards to size.
+const cardSizeGroups = ({ size, onPick }: CardSizeChoice): ToolbarMenuGroup[] => [
+  {
+    label: CARD_SIZE_COPY.group,
+    choices: CARD_SIZE_ORDER.map((option) => ({
+      key: option,
+      label: CARD_SIZE_COPY.sizes[option],
+      isChosen: option === size,
+      onPick: () => onPick(option),
+    })),
+  },
+]
+
+type ViewGroupsProps = MenuProps & {
+  level: ShowLevelChoice | undefined
+  cardSize: CardSizeChoice
+}
+
+// The View menu: what a TV library lists, each view the library has, the card size, and the grouping in the grouped view.
+export const viewGroups = ({
+  settings,
+  onChange,
+  level,
+  cardSize,
+}: ViewGroupsProps): ToolbarMenuGroup[] => [
   ...(level ? levelGroups(level) : []),
   {
     label: LIBRARY_TOOLBAR_COPY.view,
@@ -132,5 +158,6 @@ export const viewGroups = ({ settings, onChange, level }: ViewGroupsProps): Tool
       onPick: () => onChange({ view }),
     })),
   },
+  ...(settings.view === LIBRARY_VIEWS.list ? [] : cardSizeGroups(cardSize)),
   ...(settings.view === LIBRARY_VIEWS.grouped ? groupingGroups({ settings, onChange }) : []),
 ]

@@ -6,7 +6,6 @@ export const PLAYABLE_ITEM_VIEW_COPY = {
   neighbours: 'Episodes either side',
   previous: 'Previous',
   next: 'Next',
-  timeLeft: (left: string) => `${left} left`,
   playTitle: (title: string) => `Play ${title}`,
   resumeFrom: (position: string) => `Resume from ${position}`,
   fromStart: 'Play from the beginning',

@@ -719,8 +719,8 @@ describe('movie metadata', () => {
       (chosen.libraryPictures ?? []).find((pictures) => pictures.libraryId === state.library)
         ?.posterVersion ?? null
     expect(shownPoster).not.toBe(ownPoster)
-    // The title's own poster, on a page reached from no library, stays as it was.
-    expect(chosen.posterVersion).toBe(ownPoster)
+    // A page reached from no library wears the choice too, as Binge and Continue watching do.
+    expect(chosen.posterVersion).toBe(shownPoster)
     expect((await list()).find((item) => item.item?.id === id)?.item?.posterVersion ?? null).toBe(
       shownPoster,
     )

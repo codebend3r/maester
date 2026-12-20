@@ -5,6 +5,7 @@ import { createJSONStorage, devtools, persist } from 'zustand/middleware'
 export const STORE_KEYS = {
   authSession: 'raven-auth-session',
   binge: 'raven-binge',
+  cardSize: 'raven-card-size',
   bingeTip: 'raven-binge-tip-seen',
   browserDownloads: 'raven-browser-downloads',
   downloadAsk: 'raven-download-ask',

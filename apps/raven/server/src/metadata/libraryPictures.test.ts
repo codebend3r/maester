@@ -7,19 +7,19 @@ import { BLANK_ITEM } from '@/metadata/tmdbShapes'
 import { testDatabase } from '@/test/database'
 import { TEST_ACCOUNTS, repositories } from '@/test/repositories'
 
+type LibraryPicturesState = { uhd: number; hd: number; itemId: number; own: string | null }
+
 // One movie, a file of it in each of two libraries, as a 4K and a 1080p library hold the same title.
 describe("a title's pictures in each library holding it", () => {
   const database = testDatabase('raven-library-pictures-')
-  const state = { uhd: 0, hd: 0, itemId: 0 }
+  const state: LibraryPicturesState = { uhd: 0, hd: 0, itemId: 0, own: null }
   const stores = () => repositories(database.get())
   const posterIn = (libraryId: number): string | null =>
     stores()
       .media.list({ libraryId, account: TEST_ACCOUNTS.a })
       .find((media) => media.item?.id === state.itemId)?.item?.posterVersion ?? null
-  const ownPoster = (): string | null =>
-    stores()
-      .images.versions({ ids: [state.itemId], kind: ITEM_IMAGE_KINDS.poster, libraryId: null })
-      .get(state.itemId) ?? null
+  // The title's own poster, the one both libraries show before either chooses.
+  const ownPoster = (): string | null => state.own
 
   beforeAll(async () => {
     await database.open()
@@ -49,6 +49,7 @@ describe("a title's pictures in each library holding it", () => {
       }),
     )
     metadata.link({ mediaIds: files, itemIds: [state.itemId] })
+    state.own = posterIn(state.uhd)
   })
 
   afterAll(database.close)
@@ -128,12 +129,23 @@ describe("a title's pictures in each library holding it", () => {
       libraryId: state.uhd,
       ref: null,
     })
-    expect(posterIn(state.uhd)).toBe(
+    expect(
+      stores().images.image({
+        itemId: state.itemId,
+        kind: ITEM_IMAGE_KINDS.poster,
+        libraryId: state.uhd,
+      }),
+    ).toEqual({ source: STORED_IMAGE_SOURCES.tmdb, ref: '/own.jpg' })
+    expect(posterIn(state.hd)).toBe(chosenHd)
+  })
+
+  it('shows a library’s choice where no library is named, as on Binge', () => {
+    const named = () =>
       stores()
         .metadata.summaries({ ids: [state.itemId], libraryId: null })
-        .get(state.itemId)?.posterVersion ?? null,
-    )
-    expect(posterIn(state.hd)).toBe(chosenHd)
+        .get(state.itemId)?.posterVersion ?? null
+    expect(named()).toBe(posterIn(state.hd))
+    expect(named()).not.toBe(posterIn(state.uhd))
   })
 
   it('gives a split card a cover of its own in its library alone, and takes it back', () => {

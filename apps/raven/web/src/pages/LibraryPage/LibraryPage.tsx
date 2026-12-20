@@ -45,6 +45,7 @@ import { useManagePanel } from '@/pages/LibraryPage/useManagePanel'
 import type { SectionFrame, SectionFrameParts } from '@/pages/LibraryPage/sections/sectionParts'
 import { NotFoundPage } from '@/pages/NotFoundPage/NotFoundPage'
 import styles from '@/pages/LibraryPage/LibraryPage.module.scss'
+import { useShownLibraryCardSize } from '@/stores/cardSize'
 
 const LIBRARY_VIEW_KEYS = {
   checking: 'checking',
@@ -258,6 +259,7 @@ const LibraryView = ({ library, param }: LibraryViewProps) => {
 export const LibraryPage = () => {
   const queryClient = useQueryClient()
   const libraryId = useRouteId()
+  useShownLibraryCardSize(libraryId)
   const param = useParams().section
   const library = useQuery({
     ...libraryQuery(libraryId),

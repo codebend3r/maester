@@ -9,9 +9,11 @@ import {
 } from '@raven/core'
 import { type ComponentType, useId } from 'react'
 import { Link } from 'react-router-dom'
-import { Icon, WordFact } from '@raven/ui'
+import { classNames, Icon, WordFact } from '@raven/ui'
 import { SectionHeading } from '@/components/SectionHeading/SectionHeading'
+import { ResumeBar } from '@/components/ResumeBar/ResumeBar'
 import { VERSIONS_COPY } from '@/components/Versions/copy'
+import { timeLeftOf } from '@/lib/underWay'
 import styles from '@/components/Versions/Versions.module.scss'
 
 type FactViewProps = { fact: string }
@@ -36,6 +38,16 @@ const VersionFact = ({ fact }: VersionFactProps) => {
   return <View fact={fact} />
 }
 
+type VersionProgressProps = { version: MediaItem; timeLeft: string }
+
+// Where the viewer stopped in this one file, as a line with what is left.
+const VersionProgress = ({ version, timeLeft }: VersionProgressProps) => (
+  <span className={styles.progress}>
+    <ResumeBar media={version} tone="inline" className={styles.bar} />
+    <span className={styles.left}>{timeLeft}</span>
+  </span>
+)
+
 type VersionsProps = {
   versions: readonly MediaItem[]
   libraries: readonly Library[]
@@ -57,14 +69,19 @@ const VersionList = ({ versions, libraries }: VersionListProps) => {
             version.edition,
             libraryName(version.libraryId),
           ].filter((fact): fact is string => fact != null && fact !== '')
+          const timeLeft = timeLeftOf(version)
           return (
-            <li key={version.id} className={styles.version}>
+            <li
+              key={version.id}
+              className={classNames([styles.version, !!timeLeft && styles.underWay])}
+            >
               <span className={styles.facts}>
                 {facts.map((fact) => (
                   <VersionFact key={fact} fact={fact} />
                 ))}
               </span>
               <span className={styles.file}>{version.fileName}</span>
+              {timeLeft && <VersionProgress version={version} timeLeft={timeLeft} />}
               <Link
                 to={watchPageOf(version.id)}
                 state={{ media: version }}
@@ -83,8 +100,8 @@ const VersionList = ({ versions, libraries }: VersionListProps) => {
 
 /**
  * Every file that is this movie, best first, each on a ruled row: what sets
- * it apart as chips, its file name, and a round button that plays it.
- * Shown only when there is more than one.
+ * it apart as chips, its file name, where the viewer stopped in that file,
+ * and a round button that plays it. Shown only when there is more than one.
  */
 export const Versions = ({ versions, libraries }: VersionsProps) =>
   versions.length >= 2 && <VersionList versions={versions} libraries={libraries} />

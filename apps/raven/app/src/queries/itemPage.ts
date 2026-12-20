@@ -116,13 +116,15 @@ export type ItemShelf = { key: string; title: string; cards: ShelfCard[] }
 
 /**
  * One of a movie's files, with what sets it apart, playing on its own: its picture as chips (its
- * resolution, range and codec), then the rest in words (its size, edition and library).
+ * resolution, range and codec), then the rest in words (its size, edition and library), and
+ * where the viewer stopped in that file; null for one not started.
  */
 export type VersionRow = {
   key: string
   fileName: string
   chips: FactPart[]
   facts: string[]
+  progress: Progress | null
   target: RouteTarget
 }
 
@@ -360,6 +362,7 @@ const versionRowsOf = ({ everyFile, libraryNames }: VersionRowsOfProps): Version
         version.edition,
         isAcrossLibraries ? (libraryNames.get(version.libraryId) ?? null) : null,
       ].filter((fact): fact is string => fact !== null && fact !== ''),
+      progress: spotOf(version),
       target: { kind: ROUTE_TARGETS.play, mediaId: version.id, at: 0 },
     }
   })

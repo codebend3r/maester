@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 /*
  * The table's room is the page's to give, and the side menu narrows it
  * whatever the screen's width, so the columns drop by the room the table
@@ -97,7 +99,7 @@
 // The tiles side by side, as many as fit at 20rem or more.
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+  @include mixins.card-columns(20rem);
   gap: var(--space-2);
 
   /*

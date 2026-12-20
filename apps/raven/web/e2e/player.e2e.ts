@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import { PLAYABLE_ITEM_VIEW_COPY } from '@/components/PlayableItemView/copy'
+import { UNDER_WAY_COPY } from '@/lib/underWay'
 import { WATCHED_VALUES } from '@raven/ui/headless'
 import { COMMON_COPY } from '@/lib/copy'
 import { HOME_COPY } from '@/pages/HomePage/copy'
@@ -25,7 +26,7 @@ test.describe('The player', () => {
     const watched = page.getByRole('button', { name: COMMON_COPY.watched, exact: true })
     await expect(watched).toHaveAttribute('aria-pressed', 'mixed')
     await expect(watched).toHaveText(/^\d+%$/u)
-    const left = page.getByText(new RegExp(`${PLAYABLE_ITEM_VIEW_COPY.timeLeft('')}$`, 'u'))
+    const left = page.getByText(new RegExp(`${UNDER_WAY_COPY.timeLeft('')}$`, 'u'))
     await expect(left).toBeVisible()
 
     await page.goto('/')

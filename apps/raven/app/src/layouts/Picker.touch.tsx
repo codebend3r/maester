@@ -15,6 +15,7 @@ import { LIBRARY_LAYOUTS, type LibraryLayout } from '@/layouts/libraryLayout'
 import { isTabletClass } from '@/layouts/screenSizes'
 import { useScreenClass } from '@/layouts/useScreenClass'
 import { useLibraryLayout } from '@/layouts/useLibraryLayout'
+import { SpreadFold } from '@/layouts/SpreadFold'
 import { SIZES } from '@/theme/appTheme'
 import { type SheetAnchor, showChoice } from '@/layouts/touchSheets'
 
@@ -113,9 +114,6 @@ const Picker = <K extends string>(props: PickerProps<K>) => {
   return <Shown {...props} />
 }
 
-// A fold's tools as themselves, where the window has the room.
-const SpreadFold = ({ children }: ToolFoldProps) => children
-
 type OpenFoldSheetProps = Pick<ToolFoldProps, 'label' | 'choices'> & { anchor: SheetAnchor }
 
 // Opens this device's sheet of a fold's choices, each ticked while it is the one in use.
@@ -133,17 +131,24 @@ export const openFoldSheet = ({ label, choices, anchor }: OpenFoldSheetProps) =>
     anchor,
   })
 
-// A fold's tools as one icon button, which opens every choice they offer in one sheet.
-const IconFold = ({ label, accessibilityLabel, icon, choices }: ToolFoldProps) => {
+/**
+ * A fold's tools as one button, which opens every choice they offer in one sheet: its icon
+ * alone, or with the choice in use beside it where the fold names one. What stands beside the
+ * fold keeps a button of its own after it.
+ */
+const IconFold = ({ label, accessibilityLabel, icon, text, choices, beside }: ToolFoldProps) => {
   const chip = useRef<ComponentRef<typeof View>>(null)
   return (
-    <Chip
-      ref={chip}
-      icon={icon}
-      label={accessibilityLabel}
-      onPress={() => openFoldSheet({ label, choices, anchor: chip })}
-      text={null}
-    />
+    <>
+      <Chip
+        ref={chip}
+        icon={icon}
+        label={accessibilityLabel}
+        onPress={() => openFoldSheet({ label, choices, anchor: chip })}
+        text={text ?? null}
+      />
+      {beside}
+    </>
   )
 }
 

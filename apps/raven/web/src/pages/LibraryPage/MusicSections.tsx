@@ -25,6 +25,7 @@ import { JumpPicker } from '@/components/JumpPicker/JumpPicker'
 import { MusicSortPicker } from '@/components/MusicSortPicker/MusicSortPicker'
 import { ArtistList, ArtistListSkeleton } from '@/components/ArtistList/ArtistList'
 import { PlayButtons } from '@/components/PlayButtons/PlayButtons'
+import { CardSizeButtons } from '@/components/CardSizeButtons/CardSizeButtons'
 import { ToolbarSearch } from '@/components/ToolbarSearch/ToolbarSearch'
 import { useCanManage } from '@/lib/management'
 import { libraryTracks } from '@/lib/music'
@@ -76,7 +77,7 @@ type AlbumsToolsProps = Omit<AlbumsPlayProps, 'seed'> & {
   onOrder: () => void
 }
 
-// Search and the sort, in the page's place for a tab's tools.
+// Search, the sort and the card size, in the page's place for a tab's tools.
 const AlbumsTools = ({ library, search, sort, order, onSort, onOrder }: AlbumsToolsProps) => (
   <div className={styles.musicToolbar}>
     <ToolbarSearch
@@ -93,6 +94,7 @@ const AlbumsTools = ({ library, search, sort, order, onSort, onOrder }: AlbumsTo
       sortClassName={styles.musicSort}
       orderClassName={styles.musicOrder}
     />
+    <CardSizeButtons className={styles.musicSize} />
   </div>
 )
 

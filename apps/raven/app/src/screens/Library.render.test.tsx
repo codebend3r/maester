@@ -309,14 +309,15 @@ describe('Library on a phone or tablet', () => {
   })
 
   describe('on a phone', () => {
-    it('keeps its controls to one row: the section picker, then Sort and View as icons', async () => {
+    it('keeps its controls to one row: the section picker, the sort naming its field, then its order and View as icons', async () => {
       await renderLibrary({ id: FILMS.id })
       await screen.findByRole('button', { name: 'Night Train' })
 
       expect(controlLabels()).toEqual([
         'Shuffle Films',
         'Section: All',
-        'Sort: Title, A to Z',
+        'Sort: Title',
+        'Order: A to Z',
         `View: ${LIBRARY_VIEW_LABELS.grid}`,
       ])
       const picker = screen.getByRole('button', { name: 'Section: All' })
@@ -325,13 +326,16 @@ describe('Library on a phone or tablet', () => {
       expect(StyleSheet.flatten(picker.props.style)?.flex).toBe(1)
       const iconOnly = [
         screen.getByRole('button', { name: 'Shuffle Films' }),
-        screen.getByRole('button', { name: 'Sort: Title, A to Z' }),
+        screen.getByRole('button', { name: 'Order: A to Z' }),
         screen.getByRole('button', { name: `View: ${LIBRARY_VIEW_LABELS.grid}` }),
       ]
       iconOnly.forEach((button) => {
         expect(drawingsIn(button)).toBe(1)
         expect(within(button).queryAllByText(/./)).toEqual([])
       })
+      expect(
+        within(screen.getByRole('button', { name: 'Sort: Title' })).getByText('Title'),
+      ).toBeTruthy()
       expect(scrollsSideways()).toBe(false)
     })
 
@@ -365,12 +369,12 @@ describe('Library on a phone or tablet', () => {
       expect(screen.getByRole('button', { name: 'Section: Favourites' })).toBeTruthy()
     })
 
-    it("lists the sort's fields and both its directions in one sheet, and reverses from it", async () => {
-      const asked = sheets({ answer: 'Z to A' })
+    it("lists only the sort's fields in its sheet, never the order", async () => {
+      const asked = sheets({ answer: 'Cancel' })
       await renderLibrary({ id: FILMS.id })
       await screen.findByRole('button', { name: 'Night Train' })
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Sort: Title, A to Z' }))
+      await fireEvent.press(screen.getByRole('button', { name: 'Sort: Title' }))
       expect(asked).toEqual([
         {
           title: 'Sort',
@@ -378,13 +382,19 @@ describe('Library on a phone or tablet', () => {
             ...sortFieldsFor(FILMS.settings.kind).map((field) =>
               field === 'title' ? `✓ ${SORT_FIELD_LABELS[field]}` : SORT_FIELD_LABELS[field],
             ),
-            '✓ A to Z',
-            'Z to A',
             'Cancel',
           ],
         },
       ])
-      expect(await screen.findByRole('button', { name: 'Sort: Title, Z to A' })).toBeTruthy()
+    })
+
+    it('turns the order round from a button of its own, beside the sort', async () => {
+      await renderLibrary({ id: FILMS.id })
+      await screen.findByRole('button', { name: 'Night Train' })
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Order: A to Z' }))
+      expect(await screen.findByRole('button', { name: 'Order: Z to A' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Sort: Title' })).toBeTruthy()
       expect(useLibraryViews.getState().choices[`${NAS.id}/${FILMS.id}`]).toEqual({
         sort: MEDIA_SORTS.titleDesc,
       })

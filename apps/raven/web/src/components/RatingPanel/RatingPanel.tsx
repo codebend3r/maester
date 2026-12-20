@@ -10,6 +10,7 @@ import {
 } from '@raven/core'
 import { RATING_PANEL_COPY } from '@/components/RatingPanel/copy'
 import styles from '@/components/RatingPanel/RatingPanel.module.scss'
+import { SOURCE_COLOUR_CLASSES } from '@/components/SourceColour/sourceColour'
 import { COMMON_COPY } from '@/lib/copy'
 
 /**
@@ -23,22 +24,22 @@ import { COMMON_COPY } from '@/lib/copy'
 const SOURCES = {
   [RATING_SOURCES.letterboxd]: {
     ...RATING_PANEL_COPY.sources[RATING_SOURCES.letterboxd],
-    className: styles.letterboxd,
+    className: SOURCE_COLOUR_CLASSES[RATING_SOURCES.letterboxd],
     isNamedOnCards: true,
   },
   [RATING_SOURCES.imdb]: {
     ...RATING_PANEL_COPY.sources[RATING_SOURCES.imdb],
-    className: styles.imdb,
+    className: SOURCE_COLOUR_CLASSES[RATING_SOURCES.imdb],
     isNamedOnCards: true,
   },
   [RATING_SOURCES.metacritic]: {
     ...RATING_PANEL_COPY.sources[RATING_SOURCES.metacritic],
-    className: styles.metacritic,
+    className: SOURCE_COLOUR_CLASSES[RATING_SOURCES.metacritic],
     isNamedOnCards: false,
   },
   [RATING_SOURCES.tmdb]: {
     ...RATING_PANEL_COPY.sources[RATING_SOURCES.tmdb],
-    className: styles.tmdb,
+    className: SOURCE_COLOUR_CLASSES[RATING_SOURCES.tmdb],
     isNamedOnCards: true,
   },
 } as const satisfies Record<

@@ -89,14 +89,17 @@
  * Decorative: the library's newest video over the card's right half, faded
  * in from its left edge so the name stays clear. Its opacity would paint it
  * over the details, and its clicks with it, so it takes none and the details
- * sit above. Size containment keeps the picture's own height out of the
- * card's: the details set it, and the picture stretches to fill it.
+ * sit above. It asks for no height of its own (size containment alone still
+ * leaves a picture its 150px default, which made a card with one taller than
+ * a card without), so the details set the card's and the picture fills it.
  */
 .backdrop {
   contain: size;
   justify-self: end;
   align-self: stretch;
   width: 55%;
+  height: 0;
+  min-height: 100%;
   object-fit: cover;
   object-position: center 25%;
   opacity: 0.32;

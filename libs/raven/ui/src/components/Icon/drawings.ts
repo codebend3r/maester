@@ -207,6 +207,15 @@ export const DRAWINGS = {
     stroke: `${roundRect({ x: 4, y: 4, w: 6.5, h: 6.5, r: 1.5 })}${roundRect({ x: 13.5, y: 4, w: 6.5, h: 6.5, r: 1.5 })}${roundRect({ x: 4, y: 13.5, w: 6.5, h: 6.5, r: 1.5 })}${roundRect({ x: 13.5, y: 13.5, w: 6.5, h: 6.5, r: 1.5 })}`,
     fill: `${roundRect({ x: 4, y: 4, w: 6.5, h: 6.5, r: 1.5 })}${roundRect({ x: 13.5, y: 13.5, w: 6.5, h: 6.5, r: 1.5 })}`,
   },
+  // One card alone, small and large: the two ends of a grid's card size.
+  cardSmaller: {
+    stroke: roundRect({ x: 8.5, y: 7, w: 7, h: 10, r: 1.5 }),
+    fill: roundRect({ x: 8.5, y: 7, w: 7, h: 10, r: 1.5 }),
+  },
+  cardLarger: {
+    stroke: roundRect({ x: 5.5, y: 3.5, w: 13, h: 17, r: 2 }),
+    fill: roundRect({ x: 5.5, y: 3.5, w: 13, h: 17, r: 2 }),
+  },
   covers: {
     stroke: [3.5, 9.75, 16]
       .flatMap((x) => [4, 13].map((y) => roundRect({ x, y, w: 4.5, h: 7, r: 1 })))
@@ -225,6 +234,8 @@ export const DRAWINGS = {
     stroke: `M4 4.5h7M4 15h7${roundRect({ x: 4, y: 7, w: 7, h: 5, r: 1.5 })}${roundRect({ x: 13, y: 7, w: 7, h: 5, r: 1.5 })}${roundRect({ x: 4, y: 17.5, w: 7, h: 3, r: 1 })}${roundRect({ x: 13, y: 17.5, w: 7, h: 3, r: 1 })}`,
     fill: `${roundRect({ x: 4, y: 7, w: 7, h: 5, r: 1.5 })}${roundRect({ x: 13, y: 7, w: 7, h: 5, r: 1.5 })}`,
   },
+  // What a listing is sorted on, with no way said: three lines, each shorter.
+  sort: { stroke: 'M4.5 7h15M7.5 12h9M10.5 17h3' },
   ascending: { stroke: 'M7 19.5v-15M3.5 8L7 4.5 10.5 8M13.5 7h3M13.5 12h5M13.5 17h7' },
   descending: { stroke: 'M7 4.5v15M3.5 16L7 19.5l3.5-3.5M13.5 7h7M13.5 12h5M13.5 17h3' },
   convert: { stroke: 'M4.5 8.5h13M14.5 5.5l3 3-3 3M19.5 15.5h-13M9.5 12.5l-3 3 3 3' },

@@ -3,13 +3,13 @@
 // As the album grid lays its covers out, in columns of at least 10rem.
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr));
+  @include mixins.card-columns(10rem);
   gap: var(--space-4) var(--space-3);
 }
 
 @media (max-width: 48rem) {
   .grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(7.5rem, 100%), 1fr));
+    @include mixins.card-columns(7.5rem);
   }
 }
 

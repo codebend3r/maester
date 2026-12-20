@@ -1,0 +1,28 @@
+/*
+ * The fieldset only holds the well. It never gives up its width, as the element's default lets
+ * it: a row short of room takes it from the search instead.
+ */
+.sizes {
+  display: grid;
+  min-width: max-content;
+  padding: 0;
+  border: 0;
+}
+
+// The pair as one control: a well of the card's colour holding both, as the views' is.
+.well {
+  display: grid;
+  grid-auto-flow: column;
+  padding: calc((var(--field-size) - var(--control-size)) / 2);
+  border-radius: var(--radius-lg);
+  background: var(--color-canopy);
+}
+
+.well .size {
+  border-radius: var(--radius-md);
+  color: var(--color-lichen);
+
+  &:hover:not(:disabled) {
+    color: var(--color-bark);
+  }
+}

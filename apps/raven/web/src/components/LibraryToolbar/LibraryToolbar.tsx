@@ -21,6 +21,8 @@ import {
 } from '@raven/core'
 import { useId } from 'react'
 import { BUTTON_TONES, Button, classNames } from '@raven/ui'
+import { CardSizeButtons } from '@/components/CardSizeButtons/CardSizeButtons'
+import { SOURCE_COLOUR_CLASSES } from '@/components/SourceColour/sourceColour'
 import { SelectButton } from '@/components/SelectButton/SelectButton'
 import {
   type ShowLevelChoice,
@@ -35,6 +37,7 @@ import { LIBRARY_TOOLBAR_COPY } from '@/components/LibraryToolbar/copy'
 import styles from '@/components/LibraryToolbar/LibraryToolbar.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { SHOW_LEVELS, isShowLevel } from '@/lib/showLevels'
+import { shownCardSizeOf, useCardSize } from '@/stores/cardSize'
 
 type DirectionButtonProps = {
   sort: LibrarySettings['sort']
@@ -84,6 +87,8 @@ type ToolbarPickerProps<T extends string> = {
   labels: Readonly<Record<T, string>>
   isOption: (value: string) => value is T
   onPick: (value: T) => void
+  // A dot of the choice's own colour before it; a rating source has one.
+  dotClassName?: string
 }
 
 // One of the toolbar's labelled choices: the sort, a rating sort's source, the grouping or the level.
@@ -95,12 +100,14 @@ const ToolbarPicker = <T extends string>({
   labels,
   isOption,
   onPick,
+  dotClassName,
 }: ToolbarPickerProps<T>) => {
   const id = useId()
   return (
     <div className={classNames([styles.picker, className])}>
       <label htmlFor={id} className={styles.label}>
         {label}
+        {dotClassName && <span className={classNames([styles.dot, dotClassName])} />}
       </label>
       <select
         id={id}
@@ -132,11 +139,12 @@ type LibraryToolbarProps = {
  * is sorted on, whose scores a rating sort goes by, and beside it which way,
  * where that means something, what a
  * TV library lists and the grouping in the grouped view; at the far end
- * Select and the views as one segmented control. Where the row runs out
+ * Select, the pair that makes the cards smaller or larger (in every view
+ * but the list, which has no cards) and the views as one segmented control. Where the row runs out
  * of room the views fold into one View menu, and then the search takes a
  * row of its own. On a phone it is four squares beside the tabs' picker:
  * search, a Sort menu holding the direction too, the View menu holding what
- * a TV library lists and the grouping, and Select. Nothing scrolls sideways.
+ * a TV library lists, the card size and the grouping, and Select. Nothing scrolls sideways.
  * Sort, view and grouping are the library's own settings, already coherent
  * with its type, so the options are its type's: `onChange` gets just the one
  * that changed. Select starts select mode in the scope that is open.
@@ -149,6 +157,8 @@ export const LibraryToolbar = ({
   level,
 }: LibraryToolbarProps) => {
   const sorted = sortParts(settings.sort)
+  const cardSize = useCardSize(shownCardSizeOf)
+  const setCardSize = useCardSize((state) => state.setSize)
   return (
     <search className={styles.toolbar}>
       <div className={styles.row}>
@@ -176,6 +186,7 @@ export const LibraryToolbar = ({
             labels={RATING_SOURCE_LABELS}
             isOption={isRatingSource}
             onPick={(ratingsSource) => onChange({ ratingsSource })}
+            dotClassName={SOURCE_COLOUR_CLASSES[settings.ratingsSource]}
           />
         )}
         <DirectionButton sort={settings.sort} onChange={onChange} />
@@ -207,6 +218,7 @@ export const LibraryToolbar = ({
           label={LIBRARY_TOOLBAR_COPY.sortMenu}
           groups={sortGroups({ settings, onChange })}
         />
+        {settings.view !== LIBRARY_VIEWS.list && <CardSizeButtons className={styles.size} />}
         <fieldset className={styles.views}>
           <legend className="visually-hidden">{LIBRARY_TOOLBAR_COPY.view}</legend>
           {viewsFor(settings.kind).map((view) => (
@@ -226,7 +238,12 @@ export const LibraryToolbar = ({
           className={styles.viewMenu}
           icon={VIEW_ICONS[settings.view]}
           label={LIBRARY_TOOLBAR_COPY.viewMenu}
-          groups={viewGroups({ settings, onChange, level })}
+          groups={viewGroups({
+            settings,
+            onChange,
+            level,
+            cardSize: { size: cardSize, onPick: setCardSize },
+          })}
         />
         <SelectButton className={styles.pick} />
       </div>

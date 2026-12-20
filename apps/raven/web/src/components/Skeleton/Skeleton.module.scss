@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 /*
  * Stand-ins for what is on its way: the canopy's own colour, with a band of
  * its lighter shade sweeping across where motion is welcome. A whole
@@ -119,7 +121,7 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr));
+  @include mixins.card-columns(10rem);
   gap: var(--space-4) var(--space-3);
   justify-self: stretch;
 }
