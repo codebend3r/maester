@@ -30,3 +30,5 @@ fo = "fo"
 ser = "ser"
 # "PNGs", which typos reads as `PN` and `Gs`, in the Wren redesign handoff.
 pn = "pn"
+# The Jazz Singer's "You ain't heard nothin' yet!", a loading quote spelt as spoken.
+nothin = "nothin"

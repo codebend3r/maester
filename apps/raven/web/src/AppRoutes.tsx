@@ -10,7 +10,7 @@ import {
 import { Toaster } from '@raven/ui'
 import { lazyPage } from '@raven/ui/headless'
 import { AuthGate } from '@/components/AuthGate/AuthGate'
-import { RavenLoader } from '@/components/RavenLoader/RavenLoader'
+import { LoadingScreen } from '@/components/LoadingScreen/LoadingScreen'
 import { HomeSkeleton } from '@/pages/HomePage/HomeSkeleton'
 import { PendingPage } from '@/pages/PendingPage/PendingPage'
 import { SuspensionBanner } from '@/components/SuspensionBanner/SuspensionBanner'
@@ -282,7 +282,7 @@ export const AppRoutes = () => {
   return (
     <>
       {/* While a page's chunk loads, the loader the gate shows while the account is read. */}
-      <Suspense fallback={<RavenLoader isFullscreen shouldShowLabel={false} />}>
+      <Suspense fallback={<LoadingScreen />}>
         <Routes>
           <Route element={<AuthGate />}>
             <Route element={<PlayerLayer />}>

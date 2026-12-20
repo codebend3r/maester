@@ -9,12 +9,10 @@ import { signInPath } from '@/lib/authRoutes'
 import { switchTo, useHomeServer, useIsAway } from '@/lib/servers'
 import { KEY_PREFIXES } from '@raven/ui/headless'
 import { AUTH_GATE_COPY } from '@/components/AuthGate/copy'
-import { RavenLoader } from '@/components/RavenLoader/RavenLoader'
+import { LoadingScreen } from '@/components/LoadingScreen/LoadingScreen'
 import { useDownloadsHostOrNone } from '@/stores/downloadsHost'
 import { useServerReach } from '@/stores/serverReach'
 import styles from '@/components/AuthGate/AuthGate.module.scss'
-
-const Loading = () => <RavenLoader isFullscreen shouldShowLabel={false} />
 
 type RetryProps = { title: string; message: string }
 
@@ -163,7 +161,7 @@ const PendingRedirect = () => <Navigate replace to={AUTH_ROUTES.pending} />
 const GATE_SCREENS = {
   [GATE_VIEWS.page]: Page,
   [GATE_VIEWS.offline]: OfflineRedirect,
-  [GATE_VIEWS.loading]: Loading,
+  [GATE_VIEWS.loading]: LoadingScreen,
   [GATE_VIEWS.failed]: FailedRetry,
   [GATE_VIEWS.unavailable]: UnavailableRetry,
   [GATE_VIEWS.noNetwork]: NoNetworkRetry,

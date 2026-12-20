@@ -1,5 +1,60 @@
 .loading {
   display: grid;
-  place-items: center;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-5);
   min-block-size: 100dvh;
+  padding: var(--size-gutter);
+}
+
+.quote {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  max-inline-size: var(--size-design-measure);
+  margin: 0;
+  text-align: center;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: rise 900ms var(--ease-out) 300ms both;
+  }
+}
+
+.line {
+  quotes: '\201C' '\201D';
+  margin: 0;
+  font: var(--type-lyric);
+  text-wrap: balance;
+  color: var(--color-text);
+}
+
+.line::before {
+  content: open-quote;
+  color: var(--color-accent-text);
+}
+
+.line::after {
+  content: close-quote;
+  color: var(--color-accent-text);
+}
+
+.rule {
+  inline-size: var(--space-5);
+  block-size: var(--size-hairline);
+  background: var(--color-text-3);
+}
+
+.credit {
+  font: var(--type-overline);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-overline);
+  text-transform: uppercase;
+  color: var(--color-text-2);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-1));
+  }
 }

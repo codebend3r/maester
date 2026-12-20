@@ -17,8 +17,6 @@ type RavenLoaderProps = {
   shouldShowLabel?: boolean
   // Seconds per cycle.
   speed?: number
-  // Fill the viewport and paint the page background.
-  isFullscreen?: boolean
 }
 
 // The raven mark drawn on in outline, filled in, held, then cleared, for as long as something loads.
@@ -27,13 +25,8 @@ export const RavenLoader = ({
   label = COMMON_COPY.loading,
   shouldShowLabel = true,
   speed = 3.6,
-  isFullscreen = false,
 }: RavenLoaderProps) => (
-  <output
-    aria-live="polite"
-    className={isFullscreen ? styles.fullscreen : styles.root}
-    style={{ gap: Math.round(size * GAP_RATIO) }}
-  >
+  <output aria-live="polite" className={styles.root} style={{ gap: Math.round(size * GAP_RATIO) }}>
     <svg viewBox="0 0 646 705" width={size} aria-hidden="true" className={styles.mark}>
       <path
         d={RAVEN_PATH}
