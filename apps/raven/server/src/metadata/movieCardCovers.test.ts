@@ -22,7 +22,7 @@ import {
   pathFor,
   pathWithQuery,
 } from '@raven/core'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '@/app'
 import { MetadataService } from '@/metadata/metadataService'
 import { ScoreSweep } from '@/metadata/scoreSweep'
@@ -296,6 +296,14 @@ describe('split movie card covers', () => {
     // A refresh reads TMDB and the folders again, and each cut still shows its own cover.
     await refresh()
     expect(await covers()).toEqual(second)
+    // The refresh fetched every picture TMDB offers the movie, the ones no card shows among them.
+    await vi.waitFor(() =>
+      expect(tmdb.state.calls).toEqual(
+        expect.arrayContaining(
+          ['/alt603.jpg', '/scene603.jpg'].map((path) => expect.stringContaining(path)),
+        ),
+      ),
+    )
     await rescan()
     expect(await covers()).toEqual(second)
 

@@ -276,7 +276,7 @@ export class ItemsController {
     })
   }
 
-  // Fetches the item from TMDB again now. One TMDB no longer has is gone after, so 404.
+  // Fetches the item from TMDB again now, every picture TMDB offers it included. One TMDB no longer has is gone after, so 404.
   @AdminOnly()
   @Post(':id/refresh')
   @HttpCode(HTTP_STATUSES.ok)
@@ -286,7 +286,7 @@ export class ItemsController {
   ): Promise<ItemDetails> {
     this.requireItem(id)
     requireTmdb({ tmdb: this.tmdb, toDo: 'fetch details from TMDB' })
-    const kept = await this.refresher.refresh(id).catch(tmdbUnavailable)
+    const kept = await this.refresher.refreshWithPictures(id).catch(tmdbUnavailable)
     if (!kept) throw new NotFoundException('TMDB no longer has this; it will be matched again.')
     return this.details({ id, request })
   }

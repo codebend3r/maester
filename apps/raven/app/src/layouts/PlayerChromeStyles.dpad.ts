@@ -9,9 +9,6 @@ import { pictureStyles } from '@/theme/useTheme'
 // How dark the ground is laid over the picture under the controls.
 const SCRIM_OPACITY = 0.45
 
-// How large the icon in the middle stands.
-export const CENTRE_ICON = TV_SIZES.textXl * 2
-
 // The thumb on the line, and how much it grows while the remote is on it.
 export const THUMB = TV_SIZES.space4
 export const THUMB_FOCUSED = TV_SIZES.space6
@@ -143,22 +140,6 @@ export const useDpadChromeStyles = pictureStyles((colours) =>
       paddingHorizontal: TV_GUTTER,
     },
     noticeSlot: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-    centreSlot: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-    centre: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: TV_SIZES.space2,
-      paddingVertical: TV_SIZES.space4,
-      paddingHorizontal: TV_SIZES.space5,
-      borderRadius: TV_SIZES.radius * 3,
-      backgroundColor: colours.raised,
-    },
-    centreText: {
-      color: colours.text,
-      fontSize: TV_SIZES.textXl,
-      fontWeight: 'bold',
-      fontVariant: ['tabular-nums'],
-    },
     notice: {
       maxWidth: TV_SIZES.measure,
       color: colours.text,

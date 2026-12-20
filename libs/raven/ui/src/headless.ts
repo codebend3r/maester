@@ -92,6 +92,7 @@ export {
   afterAlbumMatch,
   afterFavourites,
   afterItemEdited,
+  afterItemRefreshed,
   afterLibraryDeleted,
   afterLibraryEvent,
   afterHeroLibraries,

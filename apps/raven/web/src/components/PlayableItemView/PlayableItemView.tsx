@@ -39,6 +39,7 @@ import { CastRow } from '@/components/CastRow/CastRow'
 import { DownloadButton } from '@/components/DownloadButton/DownloadButton'
 import { FavouriteButton } from '@/components/FavouriteButton/FavouriteButton'
 import { HeroToggle } from '@/components/HeroToggle/HeroToggle'
+import { RefreshButton } from '@/components/RefreshButton/RefreshButton'
 import {
   type HeaderBackdrop,
   ItemHeader,
@@ -378,7 +379,10 @@ export const PlayableItemView = ({
         manage={
           <AdminOnly>
             {config.editable && editors.buttons}
-            {details.type === ITEM_TYPES.movie && <HeroToggle itemId={details.id} />}
+            {details.type === ITEM_TYPES.movie && <RefreshButton itemId={details.id} />}
+            {details.type === ITEM_TYPES.movie && (
+              <HeroToggle itemId={details.id} libraryId={null} />
+            )}
           </AdminOnly>
         }
       >

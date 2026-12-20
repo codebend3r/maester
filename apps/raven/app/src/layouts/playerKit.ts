@@ -135,7 +135,6 @@ export const PLAYER_COPY = {
   play: 'Play',
   leave: 'Back',
   pause: 'Pause',
-  paused: 'Paused',
   // What the opening mark is called aloud; it is never shown.
   opening: 'Opening the video',
   next: 'Next episode',

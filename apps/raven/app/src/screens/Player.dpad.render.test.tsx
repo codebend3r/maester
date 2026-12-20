@@ -27,7 +27,7 @@ import { SelectedTrackType } from 'react-native-video'
 import { type HeardRequest, pathWithId } from '@raven/native/testing'
 
 import { BACK_ACTIONS } from '@/layouts/PlayerChrome.dpad'
-import { PLAYER_COPY, SKIP_SECONDS } from '@/layouts/playerKit'
+import { PLAYER_COPY } from '@/layouts/playerKit'
 import { APP_ROUTES, PLAY_FROM, APP_ROUTE_PARAMS } from '@/routes'
 import type * as PlatformModule from '@/platform/platform'
 import { Player } from '@/screens/Player'
@@ -652,33 +652,6 @@ describe('Player on Android TV', () => {
     // Nothing holds the corner to a width, so the widest time of day is never cut short.
     expect(StyleSheet.flatten(corner.props.style)?.flexShrink).toBe(0)
     expect(StyleSheet.flatten(corner.props.style)?.maxWidth).toBeUndefined()
-  })
-
-  // What the middle of the picture says now, as it is read out.
-  const centre = (label: string) =>
-    screen
-      .queryAllByLabelText(label)
-      .filter((node) => node.props.accessibilityLiveRegion === 'polite')
-
-  it('says in the middle what each press did: a skip that fades, the pause while paused, then play', async () => {
-    const props = await playing({ id: BUSBOYS_UNSUBTITLED.id })
-    await moveVideoTo({ props, seconds: 100 })
-    await fireEvent(scrubber(), NATIVE_EVENTS.focus)
-    await pressRemote({ key: REMOTE_KEYS.right })
-    expect(centre(PLAYER_COPY.forward(SKIP_SECONDS))).toHaveLength(1)
-    await waitFor(() => expect(centre(PLAYER_COPY.forward(SKIP_SECONDS))).toHaveLength(0), {
-      timeout: 3000,
-    })
-
-    await pressRemote({ key: REMOTE_KEYS.playPause })
-    expect(centre(PLAYER_COPY.paused)).toHaveLength(1)
-    expect(centre(PLAYER_COPY.paused)).toHaveLength(1)
-
-    await pressRemote({ key: REMOTE_KEYS.playPause })
-    expect(centre(PLAYER_COPY.paused)).toHaveLength(0)
-    expect(centre(PLAYER_COPY.play)).toHaveLength(1)
-    await pressRemote({ key: REMOTE_KEYS.rewind })
-    expect(centre(PLAYER_COPY.back(SKIP_SECONDS))).toHaveLength(1)
   })
 
   it("opens under raven's mark and a spinner, with no words on screen, until the video loads", async () => {

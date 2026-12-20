@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { type ApiClient, type MediaItem, type MediaPage, WATCH_TARGET_KINDS } from '@raven/core'
 import { favouriteEdits, watchedEdits, withoutEntry } from '@/query/edits'
-import { afterFavourites, afterWatched } from '@/query/invalidate'
+import { afterFavourites, afterItemRefreshed, afterWatched } from '@/query/invalidate'
 import { useOptimisticMutation } from '@/query/optimistic'
 import { KEY_PREFIXES, wholeListings } from '@/query/keys'
 import { mutationKeys } from '@/query/queryClient'
@@ -25,7 +25,6 @@ export const useServerMediaMutations = ({ api, media }: UseServerMediaMutationsP
   const queries = useMemo(() => ravenQueriesFor(api), [api])
   const lists = wholeListings(KEY_PREFIXES.mediaLists(media.libraryId))
   const pages = { queryKey: KEY_PREFIXES.mediaPages(media.libraryId) }
-  const library = { queryKey: KEY_PREFIXES.library(media.libraryId) }
 
   const favourite = useOptimisticMutation({
     mutationKey: mutationKeys.favourite,
@@ -74,17 +73,9 @@ export const useServerMediaMutations = ({ api, media }: UseServerMediaMutationsP
     },
   })
 
-  // A refresh can change titles, posters, credits and sagas anywhere the item shows.
   const refresh = useMutation({
     mutationFn: (itemId: number) => api.refreshItem(itemId),
-    onSuccess: (details) => {
-      queryClient.setQueryData(queries.itemQuery(details.id).queryKey, details)
-      return Promise.all([
-        queryClient.invalidateQueries(library),
-        queryClient.invalidateQueries({ queryKey: KEY_PREFIXES.items }),
-        queryClient.invalidateQueries({ queryKey: KEY_PREFIXES.home }),
-      ])
-    },
+    onSuccess: (refreshed) => afterItemRefreshed({ queryClient, queries, refreshed }),
   })
 
   return { favourite, watched, remove, refresh }

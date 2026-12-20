@@ -28,7 +28,7 @@ const TOGGLED = 7
 const picksOf = (itemIds: readonly number[]) =>
   itemIds.map((id) =>
     id === TOGGLED
-      ? { kind: HERO_PICK_KINDS.item, id }
+      ? { kind: HERO_PICK_KINDS.item, id, libraryId: null }
       : { kind: HERO_PICK_KINDS.item, id, mediaId: id + 1000 },
   )
 
@@ -39,7 +39,7 @@ describe('HeroToggle', () => {
 
   const open = (curation: HeroCuration) => {
     spies.read.mockImplementation(async () => curation)
-    renderWithProviders({ ui: <HeroToggle itemId={TOGGLED} />, client })
+    renderWithProviders({ ui: <HeroToggle itemId={TOGGLED} libraryId={null} />, client })
   }
 
   /**
@@ -57,7 +57,7 @@ describe('HeroToggle', () => {
 
   it('shows nothing until the curation is read', () => {
     spies.read.mockImplementation(() => held<HeroCuration>().promise)
-    renderWithProviders({ ui: <HeroToggle itemId={TOGGLED} /> })
+    renderWithProviders({ ui: <HeroToggle itemId={TOGGLED} libraryId={null} /> })
     expect(screen.queryByRole('button')).toBeNull()
   })
 

@@ -10,7 +10,7 @@ import {
 } from '@raven/core'
 import type { CardPicture, CardPlace } from '@/metadata/cardImages'
 import { FolderReader } from '@/metadata/folderReader'
-import { ImageCache } from '@/metadata/imageCache'
+import { IMAGE_WIDTHS, ImageCache } from '@/metadata/imageCache'
 import { ItemImagesRepository, STORED_IMAGE_SOURCES } from '@/metadata/itemImagesRepository'
 import {
   episodeStill,
@@ -21,9 +21,17 @@ import {
 } from '@/metadata/localAssets'
 import { type MatchFile, MatchFiles } from '@/metadata/matchFiles'
 import { MetadataRepository, type StoredItem } from '@/metadata/metadataRepository'
+import type { TmdbImages } from '@/metadata/tmdbShapes'
 import { MusicCoverStore } from '@/music/musicCoverStore'
 import { showDirOf, stemOf } from '@/metadata/places'
 import { groupBy } from '@/groupBy'
+
+// The kinds Edit images chooses between, each kept at the width its option is shown at.
+const CHOOSABLE_KINDS = [
+  ITEM_IMAGE_KINDS.poster,
+  ITEM_IMAGE_KINDS.backdrop,
+  ITEM_IMAGE_KINDS.logo,
+] as const
 
 type LocalImages = Partial<Record<ItemImageKind, string>>
 
@@ -242,6 +250,19 @@ export class ItemPictures {
           : this.images.tmdb({ path: image.ref, width })
       void made.catch(() => null)
     })
+  }
+
+  /**
+   * Fetches every poster, backdrop and logo TMDB offers a title into the
+   * cache, at the width Edit images shows each, so its choices open at once.
+   * Not waited on; the ones no title shows go with the next sweep.
+   */
+  warmOptions(images: TmdbImages): void {
+    CHOOSABLE_KINDS.forEach((kind) =>
+      images[kind].forEach(({ path }) => {
+        void this.images.tmdb({ path, width: IMAGE_WIDTHS[kind] }).catch(() => null)
+      }),
+    )
   }
 
   // Removes items and people nothing uses any more, then the pictures only they showed; an album's cover stays while it does.

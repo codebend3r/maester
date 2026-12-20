@@ -1,10 +1,8 @@
 import type { ComponentRef, RefObject } from 'react'
-import { Animated, Pressable, TVFocusGuideView, View } from 'react-native'
+import { Pressable, TVFocusGuideView, View } from 'react-native'
 
-import { Icon } from '@raven/native'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { TitleArt } from '@/layouts/TitleArt'
-import { CENTRE_MARK_LOOKS, type ShownMark } from '@/layouts/centreMark'
 import { chapterMarksOf } from '@/layouts/chapterMarks'
 import { FocusFactChips } from '@/layouts/FactChips'
 import { PickerList, usePickerList } from '@/layouts/Picker.focus'
@@ -20,18 +18,15 @@ import {
 import { PlateButton } from '@/layouts/tvControls'
 import type { IconName } from '@raven/ui/iconDrawings'
 import { useClock } from '@raven/ui/headless'
-import { MARK_TIMINGS, useMarkFade } from '@/layouts/useMarkFade'
 import { TV_SIZES } from '@/theme/tvSizes'
-import { useTheme } from '@/theme/useTheme'
 import {
-  CENTRE_ICON,
   THUMB,
   THUMB_FOCUSED,
   LOGO_HEIGHT,
   useDpadChromeStyles,
 } from '@/layouts/PlayerChromeStyles.dpad'
 
-// The d-pad chrome's parts: the line, a track picker, the corner, the mark in the middle and the title.
+// The d-pad chrome's parts: the line, a track picker, the corner and the title.
 
 export type Focusable = RefObject<ComponentRef<typeof Pressable> | null>
 
@@ -150,36 +145,6 @@ export const Corner = ({ mode, heading, channels }: CornerProps) => {
         </View>
       )}
     </View>
-  )
-}
-
-type CentreProps = ShownMark
-
-/**
- * What just happened, in the middle of the picture: a skip's way and how far it went, a play, or
- * the pause, on the player's glass. A flash stands for a moment and fades, or goes at once when
- * the system asks for less motion; a pause or a hold stays until it ends. Said aloud as it
- * appears.
- */
-export const Centre = ({ mark, seconds, isFading }: CentreProps) => {
-  const styles = useDpadChromeStyles()
-  const colour = useTheme((theme) => theme.overPicture.text)
-  const { opacity, isGone } = useMarkFade({ isFading, timing: MARK_TIMINGS.mark })
-  const look = CENTRE_MARK_LOOKS[mark]
-  return (
-    !isGone && (
-      <View pointerEvents="none" style={styles.centreSlot}>
-        <Animated.View
-          accessibilityLabel={look.label(seconds)}
-          accessibilityLiveRegion="polite"
-          accessible
-          style={[styles.centre, { opacity }]}
-        >
-          <Icon colour={colour} name={look.icon} size={CENTRE_ICON} />
-          {look.text !== null && <Text style={styles.centreText}>{look.text(seconds)}</Text>}
-        </Animated.View>
-      </View>
-    )
   )
 }
 

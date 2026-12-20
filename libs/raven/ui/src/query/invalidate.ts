@@ -260,6 +260,29 @@ export const afterWatching = ({ queryClient, libraryId }: AfterWatchingProps): P
 // What of an item an editor changes: its pictures or its metadata.
 export const EDITED_PARTS = { images: 'images', metadata: 'metadata' } as const
 
+type AfterItemRefreshedProps = {
+  queryClient: QueryClient
+  queries: RavenQueries
+  refreshed: ItemDetails
+}
+
+// An item was fetched from TMDB again: its page takes the answer, and everywhere its title, posters, credits and sagas show reads again.
+export const afterItemRefreshed = ({
+  queryClient,
+  queries,
+  refreshed,
+}: AfterItemRefreshedProps): Promise<unknown> => {
+  queryClient.setQueryData(queries.itemQuery(refreshed.id).queryKey, refreshed)
+  return refetch({
+    queryClient,
+    filters: [
+      { queryKey: KEY_PREFIXES.libraries },
+      { queryKey: KEY_PREFIXES.items },
+      { queryKey: KEY_PREFIXES.home },
+    ],
+  })
+}
+
 type AfterItemEditedProps = {
   queryClient: QueryClient
   queries: RavenQueries
