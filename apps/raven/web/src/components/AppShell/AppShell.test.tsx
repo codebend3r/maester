@@ -441,6 +441,34 @@ describe('AppShell', () => {
     expect(within(nav()).queryByText(`v${ravenVersion}`)).toBeNull()
   })
 
+  it('opens the first four pinned libraries with 1 to 4, but not while typing', async () => {
+    spies.list.mockImplementation(async () =>
+      [1, 2, 3, 4, 5].map((id) => library({ id, name: `Library ${id}` })),
+    )
+    renderShell({ route: '/search' })
+    const pinned = await within(nav()).findByRole('list', { name: 'Pinned' })
+    expect(
+      within(pinned)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('aria-keyshortcuts')),
+    ).toEqual(['1', '2', '3', '4', null])
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Search' }), '3')
+    expect(screen.queryByText('library')).toBeNull()
+    await userEvent.click(document.body)
+    await userEvent.keyboard('3')
+    expect(await screen.findByText('library')).toBeInTheDocument()
+    expect(within(pinned).getByRole('link', { name: /Library 3/ })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    await userEvent.keyboard('5')
+    expect(within(pinned).getByRole('link', { name: /Library 3/ })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  })
+
   it('collapses and expands with B, but not while typing or with a modifier held', async () => {
     spies.list.mockImplementation(async () => [])
     renderShell({ route: '/search' })
@@ -453,26 +481,6 @@ describe('AppShell', () => {
     expect(toggle()).toHaveAttribute('aria-expanded', 'true')
     await userEvent.type(screen.getByRole('textbox', { name: 'Search' }), 'bb')
     expect(toggle()).toHaveAttribute('aria-expanded', 'true')
-  })
-
-  it('tells of the B key on a first visit until the tip is put away', async () => {
-    spies.list.mockImplementation(async () => [])
-    const first = renderShell({ route: '/' })
-    const tip = screen.getByRole('complementary', { name: 'Tip' })
-    expect(tip).toHaveTextContent('Press B to collapse or expand the side menu.')
-    await userEvent.click(within(tip).getByRole('button', { name: 'Got it' }))
-    expect(screen.queryByRole('complementary', { name: 'Tip' })).toBeNull()
-
-    first.unmount()
-    renderShell({ route: '/' })
-    expect(screen.queryByRole('complementary', { name: 'Tip' })).toBeNull()
-  })
-
-  it('puts the tip away once the shortcut has been used', async () => {
-    spies.list.mockImplementation(async () => [])
-    renderShell({ route: '/' })
-    await userEvent.keyboard('b')
-    expect(screen.queryByRole('complementary', { name: 'Tip' })).toBeNull()
   })
 
   it('reads the libraries again when the server says one changed or comes back, and hangs up on leaving', async () => {

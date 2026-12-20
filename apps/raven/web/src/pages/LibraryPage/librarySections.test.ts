@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { libraryCounts } from '@/test/fixtures'
+import { library as libraryOf, libraryCounts } from '@/test/fixtures'
 import {
   FINISHED_LIMIT,
   LIBRARY_SECTIONS,
@@ -7,6 +7,7 @@ import {
   SECTIONS,
   countText,
   isListed,
+  listedCount,
   sectionFrom,
   sectionPath,
   sectionsFor,
@@ -77,8 +78,8 @@ describe('the tabs of a library', () => {
     ])
   })
 
-  it("counts All and Not matched from the library, Playlists from the account's playlists, and the rest from the account's counts once they come", () => {
-    const library = { itemCount: 1204, unmatchedCount: 0 }
+  it("counts All from what it lists, Not matched from the library, Playlists from the account's playlists, and the rest from the account's counts once they come", () => {
+    const library = { itemCount: 1204, unmatchedCount: 0, listed: 1204 }
     const counts = libraryCounts({
       inProgress: 2,
       favourites: 5,
@@ -121,6 +122,17 @@ describe('the tabs of a library', () => {
       null,
       null,
     ])
+  })
+
+  it("counts a TV library's shows once its counts come, and any other library's files", () => {
+    const tv = libraryOf({
+      itemCount: 46_463,
+      settings: { ...libraryOf().settings, kind: 'shows' },
+    })
+    const movies = libraryOf({ itemCount: 812 })
+    expect(listedCount({ library: tv, counts: undefined })).toBeUndefined()
+    expect(listedCount({ library: tv, counts: libraryCounts({ shows: 1203 }) })).toBe(1203)
+    expect(listedCount({ library: movies, counts: libraryCounts({ shows: 1203 }) })).toBe(812)
   })
 
   it('shows the Dolby Vision tab only once the library holds any, and every other tab always', () => {

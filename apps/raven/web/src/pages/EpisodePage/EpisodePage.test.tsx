@@ -66,15 +66,18 @@ describe('EpisodePage', () => {
     expect(screen.getByText('Mr. Milchick')).toBeInTheDocument()
     expect(
       screen.getAllByRole('link', { name: 'Severance' }).map((link) => link.getAttribute('href')),
-    ).toEqual(['/shows/4/seasons/1', '/shows/4'])
+    ).toEqual([
+      `/shows/4/seasons/1?library=${EPISODE_TWO.libraryId}`,
+      `/shows/4?library=${EPISODE_TWO.libraryId}`,
+    ])
   })
 
-  it('links its show and its season from the line over its title', async () => {
+  it('links its show and its season from the line over its title, in its library', async () => {
     open()
     await screen.findByRole('heading', { level: 1, name: 'Half Loop' })
     expect(screen.getByRole('link', { name: 'Season 1' })).toHaveAttribute(
       'href',
-      '/shows/4/seasons/1',
+      `/shows/4/seasons/1?library=${EPISODE_TWO.libraryId}`,
     )
   })
 

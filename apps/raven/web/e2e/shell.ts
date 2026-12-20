@@ -20,16 +20,11 @@ export const openFromBrowse = async ({ page, name }: SideLinkProps) => {
     .click()
 }
 
-/**
- * Unfolds the side menu's Manage button, which starts folded, and answers the menu. On a first
- * visit the tip about the B key rises over the folded button, so it is put away as a viewer would.
- */
+// Unfolds the side menu's Manage button, which starts folded, and answers the menu.
 const unfoldManage = async ({ page }: PageProps): Promise<Locator> => {
   const menu = sideMenu({ page })
   const manage = menu.getByRole('button', { name: APP_SHELL_COPY.manage, exact: true })
   if ((await manage.getAttribute('aria-expanded')) !== 'true') {
-    const gotIt = menu.getByRole('button', { name: APP_SHELL_COPY.gotIt, exact: true })
-    if (await gotIt.isVisible()) await gotIt.click()
     await manage.click()
   }
   return menu

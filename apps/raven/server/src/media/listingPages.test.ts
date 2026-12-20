@@ -342,6 +342,10 @@ describe("a TV library's shows a page at a time", () => {
     expect(pagedIds({ sort })).toEqual(wholeIds({ sort }))
   })
 
+  it('counts the shows a TV library holds, not its files', () => {
+    expect(pages().countShows({ libraryId: state.libraryId, account })).toBe(SHOW_NAMES.length)
+  })
+
   it('counts the shows, searched, and deals one random order across its pages', () => {
     expect(pagedIds({ sort: MEDIA_SORTS.title, search: 'r' })).toEqual(
       wholeIds({ sort: MEDIA_SORTS.title, search: 'r' }),

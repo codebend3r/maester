@@ -4,14 +4,22 @@ import {
   type ItemType,
   ROUTE_STATES,
   type RouteQuery,
+  queryId,
   routeIdOf,
   routeState,
 } from '@raven/core'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
+import { PAGE_PARAMS } from '@/lib/appPaths'
 import { itemQuery } from '@/lib/queries'
 
 // A whole-number route param, or null when the address carries something else.
 export const useRouteId = (param = 'id'): number | null => routeIdOf(useParams()[param])
+
+// The library the address's `?library=` names, the one a title's page was opened from; null for none.
+export const usePageLibrary = (): number | null => {
+  const [params] = useSearchParams()
+  return queryId(params.get(PAGE_PARAMS.library))
+}
 
 // The item `/<type>s/:id` names; another type of item at that id is not there.
 export const useRouteItem = (type: ItemType): RouteQuery<ItemDetails> => {

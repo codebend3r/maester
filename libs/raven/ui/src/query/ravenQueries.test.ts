@@ -393,7 +393,7 @@ const QUERIES = [
     name: 'nextEpisodeQuery',
     key: ['items', 4, 'next'],
     pick: (queries) => queries.nextEpisodeQuery(4),
-    call: (api) => api.nextEpisode(4),
+    call: (api) => api.nextEpisode({ id: 4 }),
   }),
   asking({
     name: 'personQuery',

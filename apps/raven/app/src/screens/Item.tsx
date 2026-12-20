@@ -8,6 +8,7 @@ import {
   episodesOf,
   firstEpisodeIn,
   firstSeasonIn,
+  heldLibrary,
   formatDuration,
   libraryFiles,
   nextEpisodeIn,
@@ -184,7 +185,11 @@ type ShowItemProps = {
  * Binging and Favourite), then its seasons.
  */
 const ShowItem = ({ details, library: libraryId, session, context }: ShowItemProps) => {
-  const next = useQuery(session.queries.nextEpisodeQuery(details.id))
+  // The library the show was opened from, which its Play and its seasons keep to.
+  const held = heldLibrary({ details, named: libraryId })
+  const next = useQuery(
+    session.queries.nextEpisodeInLibraryQuery({ showId: details.id, libraryId: held }),
+  )
   const marks = useItemMarks({ session, details })
   const rating = useItemRating({ session, details })
   const seasons = seasonsOf(details)
@@ -226,7 +231,12 @@ const ShowItem = ({ details, library: libraryId, session, context }: ShowItemPro
       isPlayPending={next.isPending}
       onBack={context.onBack}
       onOpen={context.onOpen}
-      page={showPage({ details, api: session.api, headersFor: context.headersFor })}
+      page={showPage({
+        details,
+        libraryId: held ?? nextFile?.libraryId ?? null,
+        api: session.api,
+        headersFor: context.headersFor,
+      })}
     />
   )
 }
@@ -300,6 +310,11 @@ const SeasonItem = ({ details, library: libraryId, session, context }: SeasonIte
       page={seasonPage({
         season: details,
         show: show.data ?? null,
+        libraryId:
+          heldLibrary({ details, named: libraryId }) ??
+          nextFile?.libraryId ??
+          firstFile?.libraryId ??
+          null,
         api: session.api,
         headersFor: context.headersFor,
       })}

@@ -373,19 +373,13 @@ export const sideLink = ({ page, name }: SideLinkProps) =>
 type ReadySideMenuProps = { page: Page }
 
 /**
- * Makes the side menu's lower links reachable, as a person would. Its first-visit tip rises
- * over them, so that is put away; and Manage, which holds Libraries to Settings, starts folded,
- * so that is opened. Both are remembered, so a later launch on the same profile finds the tip
- * gone and Manage open.
+ * Makes the side menu's lower links reachable, as a person would: Manage, which holds Libraries
+ * to Settings, starts folded, so that is opened. It is remembered, so a later launch on the same
+ * profile finds Manage open.
  */
 const readySideMenu = async ({ page }: ReadySideMenuProps): Promise<void> => {
   const menu = page.getByRole('navigation', { name: 'Main' })
   await expect(menu).toBeVisible()
-  const tip = page.getByRole('complementary', { name: 'Tip' })
-  if ((await tip.count()) > 0) {
-    await tip.getByRole('button', { name: 'Got it' }).click()
-    await expect(tip).toHaveCount(0)
-  }
   const manage = menu.getByRole('button', { name: 'Manage', exact: true })
   if ((await manage.getAttribute('aria-expanded')) !== 'true') await manage.click()
   await expect(manage).toHaveAttribute('aria-expanded', 'true')

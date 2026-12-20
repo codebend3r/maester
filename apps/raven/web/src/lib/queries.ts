@@ -51,6 +51,7 @@ export const {
   itemImagesQuery,
   itemMetadataQuery,
   nextEpisodeQuery,
+  nextEpisodeInLibraryQuery,
   personQuery,
   albumsQuery,
   artistsQuery,

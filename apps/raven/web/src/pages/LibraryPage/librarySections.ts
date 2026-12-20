@@ -5,6 +5,7 @@ import {
   type LibraryKind,
   matchTypeFor,
   listsAlbums,
+  listsShows,
   libraryPath,
   libraryTabPath,
 } from '@raven/core'
@@ -46,10 +47,20 @@ const listsFiles = (kind: LibraryKind): boolean => !listsAlbums(kind)
 
 /**
  * Every count a tab can show: those the library carries, the account's own
- * from its counts, and its playlists, which span every music library.
+ * from its counts, its playlists, which span every music library, and what
+ * All lists (`listed`): a TV library's shows, any other's files.
  */
 export type Tallies = Pick<Library, 'itemCount' | 'unmatchedCount'> &
-  LibraryCounts & { playlists: number }
+  LibraryCounts & { playlists: number; listed: number }
+
+type ListedCountProps = { library: Library; counts: LibraryCounts | undefined }
+
+/**
+ * How many entries All lists: a TV library's shows once its counts come (or
+ * none until then, since its files are no measure of them), any other's files.
+ */
+export const listedCount = ({ library, counts }: ListedCountProps): number | undefined =>
+  listsShows(library.settings.kind) ? counts?.shows : library.itemCount
 
 // How many finished videos Recently finished lists; the History page has the rest.
 export const FINISHED_LIMIT = 48
@@ -67,7 +78,7 @@ export const SECTIONS = {
     label: LIBRARY_COPY.sectionLabels.all,
     icon: 'grid',
     isFor: listsFiles,
-    tally: 'itemCount',
+    tally: 'listed',
     most: null,
     onlyWhenAny: false,
   },

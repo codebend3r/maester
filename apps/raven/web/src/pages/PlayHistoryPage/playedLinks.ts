@@ -70,7 +70,10 @@ export const playedLinks = ({ entry, music }: PlayedLinksProps): PlayedLinks => 
       const itemId = played.itemId
       const page = itemPageOf({ entry, page: itemId === null ? null : episodePath(itemId) })
       const code = episodeCode(played)
-      const show = played.showId === null ? null : showPath(played.showId)
+      const show =
+        played.showId === null
+          ? null
+          : inLibrary({ page: showPath(played.showId), libraryId: entry.libraryId })
       return {
         title: { key: PART_KEYS.title, text: played.title, to: page },
         from: [

@@ -85,6 +85,7 @@ const showFor = ({ id, title }: ShowForProps): ShowEntry => ({
   latestAired: null,
   seasons: 1,
   totalEpisodes: 8,
+  libraryId: null,
   watchedEpisodes: 0,
   endedYear: null,
   addedAt: '2026-10-16T00:00:00.000Z',

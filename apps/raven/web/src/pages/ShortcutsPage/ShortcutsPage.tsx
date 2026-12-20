@@ -3,6 +3,7 @@ import { useId } from 'react'
 import { HOME } from '@/components/BackButton/BackButton'
 import { useAppHost } from '@/stores/appHost'
 import { SIDE_MENU_KEY } from '@/stores/sideMenu'
+import { PINNED_KEYS } from '@/components/AppShell/usePinnedShortcuts'
 import { SHORTCUTS_COPY } from '@/pages/ShortcutsPage/copy'
 import styles from '@/pages/ShortcutsPage/ShortcutsPage.module.scss'
 import { MENU_PAGE_SPACINGS, MenuPage } from '@/components/MenuPage/MenuPage'
@@ -13,6 +14,7 @@ const FRAME_ROWS: readonly ShortcutRow[] = [
     keys: [SIDE_MENU_KEY.toUpperCase()],
     action: SHORTCUTS_COPY.sideMenu,
   },
+  ...PINNED_KEYS.map((key, index) => ({ keys: [key], action: SHORTCUTS_COPY.pinned(index + 1) })),
 ]
 
 type ShortcutListProps = { title: string; rows: readonly ShortcutRow[] }

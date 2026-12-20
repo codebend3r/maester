@@ -354,6 +354,8 @@ export type ItemDetails = Infer<typeof isItemDetails>
 // A show in a TV shows library's listing.
 export const isShowEntry = object({
   show: isItemSummary,
+  // The library listing it, whose show page its card opens; null from an older server.
+  libraryId: defaulted({ guard: nullable(isNumber), fallback: null }),
   // Distinct episodes on disk.
   episodes: isNumber,
   // Of `episodes`, those watched.

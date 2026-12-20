@@ -17,7 +17,7 @@
  * at its top and the dock at its foot, with only the links between scrolling
  * when more libraries are pinned than there is room for. Its top padding is
  * main's --page-top, so the logo sits level with the theme button. It is a
- * stacking context over the page (for the tip), still under a card's open
+ * stacking context over the page (for its tooltips), still under a card's open
  * menu, which comes later.
  */
 .side {
@@ -198,9 +198,7 @@
   border-top: 1px solid var(--color-line-faint);
 }
 
-// The toggle holds the tip, so the tip points at it rather than the links.
 .toggle {
-  position: relative;
   grid-area: toggle;
   display: grid;
 }
@@ -341,52 +339,6 @@
 @media (max-width: 64rem) {
   .shell {
     @include icons-only;
-  }
-}
-
-// The first visit's tip about the B key, pointing down at the toggle.
-.tip {
-  position: absolute;
-  bottom: calc(100% + var(--space-1));
-  left: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-2);
-  width: max-content;
-  max-width: min(30rem, calc(100vw - 2 * var(--space-3)));
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  background: var(--color-canopy);
-  box-shadow: var(--shadow-menu);
-  font-size: var(--font-size-sm);
-
-  // Centred over the toggle, which is 2.5rem wide.
-  &::before {
-    content: '';
-    position: absolute;
-    bottom: calc(-1 * var(--space-0) - 1px);
-    left: calc(1.25rem - var(--space-0));
-    width: var(--space-1);
-    height: var(--space-1);
-    border-right: 1px solid var(--color-line);
-    border-bottom: 1px solid var(--color-line);
-    background: var(--color-canopy);
-    rotate: 45deg;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .tip {
-    animation: tip-in 160ms ease-out;
-  }
-}
-
-@keyframes tip-in {
-  from {
-    opacity: 0;
-    translate: 0 var(--space-0);
   }
 }
 
@@ -533,12 +485,5 @@
     .search {
       display: none;
     }
-  }
-}
-
-// A phone or tablet has no B key to tell of.
-@media (max-width: 48rem), (hover: none) {
-  .tip {
-    display: none;
   }
 }

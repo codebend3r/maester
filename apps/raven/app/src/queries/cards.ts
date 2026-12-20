@@ -36,7 +36,7 @@ import {
 
 import { LIBRARY_GRID_COPY } from '@/queries/copy'
 import type { EpisodeWords } from '@/queries/episodeMark'
-import { ROUTE_TARGETS, type RouteTarget, itemTarget } from '@/routes'
+import { ROUTE_TARGETS, type RouteTarget, itemTargetIn } from '@/routes'
 
 // How a card is drawn: a poster stood upright, or a wide frame.
 export const CARD_SHAPES = { poster: 'poster', wide: 'wide', square: 'square' } as const
@@ -342,7 +342,7 @@ export const showCard = ({ entry, api, headersFor, order = null }: ShowCardProps
   progress: 0,
   subject: { kind: CARD_SUBJECTS.item, itemId: entry.show.id },
   check: watchedCheckOf(isAllWatched({ watched: entry.watchedEpisodes, total: entry.episodes })),
-  target: itemTarget(entry.show.id),
+  target: itemTargetIn({ itemId: entry.show.id, libraryId: entry.libraryId }),
 })
 
 type ShowPanelCardProps = Pictures & { entry: ShowEntry; order: NonNullable<Order> }

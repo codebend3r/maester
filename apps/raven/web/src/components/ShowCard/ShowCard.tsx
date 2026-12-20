@@ -11,7 +11,7 @@ import {
   showYears,
   watchedStateOf,
   watchPageOf,
-  showPath,
+  showEntryPath,
 } from '@raven/core'
 import { Icon } from '@raven/ui'
 import { ScoreFact } from '@/components/RatingPanel/RatingPanel'
@@ -115,7 +115,7 @@ export const ShowCard = ({
     <li className={styles.card} data-entry={showEntryKey(show)} {...card.select.rootProps}>
       <div className={styles.poster}>
         <CardLink
-          to={showPath(show.id)}
+          to={showEntryPath(entry)}
           className={styles.picture}
           tabIndex={-1}
           aria-hidden="true"
@@ -142,7 +142,7 @@ export const ShowCard = ({
       </div>
       <div className={styles.words}>
         <CardLink
-          to={showPath(show.id)}
+          to={showEntryPath(entry)}
           className={styles.title}
           tabIndex={card.select.linkTabIndex}
         >
@@ -189,7 +189,7 @@ const WideShowCard = ({ entry, sort, note = null }: WideShowCardProps) => {
   return (
     <li className={styles.wide} data-entry={showEntryKey(show)} {...card.select.rootProps}>
       <CardLink
-        to={showPath(show.id)}
+        to={showEntryPath(entry)}
         className={styles.widePicture}
         tabIndex={-1}
         aria-hidden="true"
@@ -207,7 +207,7 @@ const WideShowCard = ({ entry, sort, note = null }: WideShowCardProps) => {
       <SelectCheckbox select={card.select} className={styles.wideSelect} />
       <div className={styles.body}>
         <CardLink
-          to={showPath(show.id)}
+          to={showEntryPath(entry)}
           className={styles.wideTitle}
           tabIndex={card.select.linkTabIndex}
         >

@@ -168,6 +168,40 @@ describe('ShowPage', () => {
     links.forEach((link) => expect(link).toHaveAttribute('href', '/libraries/9'))
   })
 
+  it('stays in the library it was opened from, though another holds the next episode', async () => {
+    const pictures = (libraryId: number) => ({
+      libraryId,
+      posterVersion: null,
+      backdropVersion: null,
+      logoVersion: null,
+    })
+    spies.item.mockImplementation(async () => ({
+      ...SEVERANCE,
+      libraryPictures: [pictures(EPISODE_TWO.libraryId), pictures(9)],
+    }))
+    spies.next.mockImplementation(async () => EPISODE_TWO)
+    renderWithProviders({
+      ui: (
+        <Routes>
+          <Route path="shows/:id" element={<ShowPage />} />
+        </Routes>
+      ),
+      route: '/shows/4?library=9',
+      libraries: [
+        library({ id: EPISODE_TWO.libraryId, name: '4K TV' }),
+        library({ id: 9, name: 'TV Shows' }),
+      ],
+    })
+    const links = await screen.findAllByRole('link', { name: 'TV Shows' })
+    links.forEach((link) => expect(link).toHaveAttribute('href', '/libraries/9'))
+    expect(screen.queryByRole('link', { name: '4K TV' })).toBeNull()
+    expect(await screen.findByRole('link', { name: /Season 1/ })).toHaveAttribute(
+      'href',
+      '/shows/4/seasons/1?library=9',
+    )
+    expect(spies.next).toHaveBeenCalledWith({ id: 4, libraryId: 9 })
+  })
+
   it('leaves Edit images, Edit metadata and Fix match out while the admin lock is on', async () => {
     open({ adminLock: { state: 'on', available: true } })
     expect(await screen.findByRole('link', { name: 'Play S01E02' })).toBeInTheDocument()
@@ -239,7 +273,7 @@ describe('ShowPage', () => {
   it('lists the seasons on disk with their episode counts', async () => {
     open()
     const season = await screen.findByRole('link', { name: /Season 1/ })
-    expect(season).toHaveAttribute('href', '/shows/4/seasons/1')
+    expect(season).toHaveAttribute('href', `/shows/4/seasons/1?library=${EPISODE_TWO.libraryId}`)
     expect(await screen.findByText('2 episodes')).toBeInTheDocument()
     expect(spies.item.mock.calls.map(([id]) => id)).toEqual([4])
   })
@@ -330,7 +364,7 @@ describe('ShowPage', () => {
     ).toEqual(['3', '1 of 3', 'Unknown'])
     expect(within(row).getByRole('link', { name: /Season 1/ })).toHaveAttribute(
       'href',
-      '/shows/4/seasons/1',
+      `/shows/4/seasons/1?library=${EPISODE_TWO.libraryId}`,
     )
     expect(useSeasonView.getState().view).toBe(SEASON_VIEWS.table)
   })

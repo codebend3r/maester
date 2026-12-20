@@ -5,6 +5,8 @@ import {
   cardDestination,
   cardLink,
   episodeBackPath,
+  heldLibrary,
+  inLibraryIfNamed,
   inLibrary,
   itemPath,
   libraryFiles,
@@ -46,14 +48,35 @@ describe('titleHomePath', () => {
   })
 })
 
+describe('a page kept to the library it was opened from', () => {
+  it('names the library only when one is named', () => {
+    expect(inLibraryIfNamed({ page: '/shows/5', libraryId: 3 })).toBe('/shows/5?library=3')
+    expect(inLibraryIfNamed({ page: '/shows/5', libraryId: null })).toBe('/shows/5')
+  })
+
+  it('keeps a named library only when it holds the title', () => {
+    const details = {
+      libraryPictures: [3, 7].map((libraryId) => ({
+        libraryId,
+        posterVersion: null,
+        backdropVersion: null,
+        logoVersion: null,
+      })),
+    }
+    expect(heldLibrary({ details, named: 7 })).toBe(7)
+    expect(heldLibrary({ details, named: 9 })).toBeNull()
+    expect(heldLibrary({ details, named: null })).toBeNull()
+  })
+})
+
 describe('episodeBackPath', () => {
-  it('leads to the season, else the show, else the library', () => {
+  it('leads to the season, else the show, in its library, else the library', () => {
     const show = { id: 5, title: 'Severance' }
     expect(episodeBackPath({ item: itemSummary({ show, season: 1 }), libraryId: 3 })).toBe(
-      '/shows/5/seasons/1',
+      '/shows/5/seasons/1?library=3',
     )
     expect(episodeBackPath({ item: itemSummary({ show, season: null }), libraryId: 3 })).toBe(
-      '/shows/5',
+      '/shows/5?library=3',
     )
     expect(episodeBackPath({ item: itemSummary({ show: null }), libraryId: 3 })).toBe(
       '/libraries/3',

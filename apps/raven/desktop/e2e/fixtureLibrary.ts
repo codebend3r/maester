@@ -298,6 +298,7 @@ export const catalogOf = ({ media, inProgress = [] }: CatalogOfProps): FixtureCa
   const shows: ShowEntry[] = [
     {
       show: summary({ ...FIXTURE_SHOW, type: ITEM_TYPES.show, year: null }),
+      libraryId: FIXTURE_ITEMS.showLibrary,
       episodes: episodes.length,
       latestAired: null,
       seasons: 1,

@@ -102,6 +102,12 @@ export const ravenQueriesFor = (api: ApiClient) => {
     limit: number
   }
   type RavenQueriesForNextInSessionQueryProps = { id: number; session: ViewingSession }
+  type RavenQueriesForNextEpisodeInLibraryQueryProps = {
+    showId: number
+    // The library the show's page was opened from; null for the next episode in any library.
+    libraryId: number | null
+  }
+
   type RavenQueriesForItemImagesQueryProps = {
     id: number
     libraryId: number
@@ -489,7 +495,21 @@ export const ravenQueriesFor = (api: ApiClient) => {
     nextEpisodeQuery: (showId: number) =>
       queryOptions({
         queryKey: [...KEY_PREFIXES.item(showId), R.next],
-        queryFn: () => api.nextEpisode(showId),
+        queryFn: () => api.nextEpisode({ id: showId }),
+      }),
+
+    /**
+     * A show's next episode among one library's files, so a show opened from
+     * that library plays its own; with none named, the same query as
+     * `nextEpisodeQuery`.
+     */
+    nextEpisodeInLibraryQuery: ({
+      showId,
+      libraryId,
+    }: RavenQueriesForNextEpisodeInLibraryQueryProps) =>
+      queryOptions({
+        queryKey: [...KEY_PREFIXES.item(showId), R.next, ...(libraryId == null ? [] : [libraryId])],
+        queryFn: () => api.nextEpisode({ id: showId, libraryId }),
       }),
 
     /**

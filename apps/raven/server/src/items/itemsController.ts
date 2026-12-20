@@ -42,7 +42,7 @@ import { ItemPictureFiles, pictureWidth } from '@/items/itemPictureFiles'
 import { sendImage } from '@/items/sendImage'
 import { LibrariesRepository } from '@/libraries/librariesRepository'
 import { PrivateBy } from '@/lock/lockGuard'
-import { LockService } from '@/lock/lockService'
+import { LockService, type Viewer } from '@/lock/lockService'
 import { favouriteAnswered } from '@/media/favouriteOutcomes'
 import { MediaRepository } from '@/media/mediaRepository'
 import { TitleFavourites } from '@/media/titleFavourites'
@@ -68,6 +68,9 @@ import type { AccountKey } from '@/media/viewingAccountKeys'
 import { HTTP_STATUSES } from '@shared/server'
 
 type ItemsControllerDetailsProps = { id: number; request: FastifyRequest }
+
+// A title asked for by one caller, and the library its page was opened from, when it names one.
+type ItemsControllerViewerInProps = ItemsControllerDetailsProps & { library: number | undefined }
 
 type ItemsControllerRequireHolderProps = { id: number; libraryId: number | undefined }
 
@@ -128,6 +131,20 @@ export class ItemsController {
       card == null ? this.metadata.mediaUnder(id).includes(file) : card.libraryId === libraryId
     if (!isHeld) throw new BadRequestException('Name a file of this title in that library.')
     return card
+  }
+
+  /**
+   * What the caller may see, kept to `library` when it names one holding the
+   * title: a show opened from one library plays that library's files only,
+   * never another's that holds it too.
+   */
+  private viewerIn({ id, request, library }: ItemsControllerViewerInProps): Viewer {
+    const viewer = this.lock.viewer({ request })
+    if (library == null || !this.metadata.librariesHolding(id).includes(library)) return viewer
+    return {
+      ...viewer,
+      seesLibrary: (libraryId) => libraryId === library && viewer.seesLibrary(libraryId),
+    }
   }
 
   // The item's page, with only the files, children and AI note this caller may see.
@@ -237,16 +254,18 @@ export class ItemsController {
 
   /**
    * A show's first episode not yet watched in the libraries this caller may
-   * see, for its Play button; null once every one is.
+   * see, or in `?library=` alone, for its Play button; null once every one is.
    */
   @Get(':id/next')
   next(
     @Param(ROUTE_PARAMS.id, ParseIntPipe) id: number,
+    @Query(ITEM_QUERY_PARAMS.library, new ParseIntPipe({ optional: true }))
+    library: number | undefined,
     @Req() request: FastifyRequest,
     @ViewingAccount() account: AccountKey,
   ): MediaItem | null {
     this.requireItem(id)
-    const viewer = this.lock.viewer({ request })
+    const viewer = this.viewerIn({ id, request, library })
     const libraryIds = this.libraries.ids().filter((libraryId) => viewer.seesLibrary(libraryId))
     return this.media.nextEpisode({
       showId: id,

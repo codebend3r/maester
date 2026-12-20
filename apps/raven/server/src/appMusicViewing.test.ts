@@ -235,6 +235,15 @@ describe('playlists, favourites, lyrics and chapters', () => {
     await api().deletePlaylist(playlist.id)
   })
 
+  it('keeps a liked song on its track and out of the video favourites', async () => {
+    const id = await trackId({ title: TITLES.tagged })
+    await api().setFavourite({ id, favourite: true })
+    const liked = await api().listLibraryFavourites(state.music)
+    expect(liked.map(({ media }) => media.id)).toEqual([id])
+    expect(await api().listFavourites()).toEqual([])
+    await api().setFavourite({ id, favourite: false })
+  })
+
   it('marks albums and artists favourites, lists them, and says so on their pages', async () => {
     const [album] = await api().listAlbums({ libraryId: state.music })
     const [artist] = album?.artists ?? []

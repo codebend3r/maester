@@ -6,8 +6,6 @@ export const SIDE_MENU_KEY = 'b'
 
 type SideMenu = {
   collapsed: boolean
-  // Whether the tip about the B shortcut has done its job.
-  tipSeen: boolean
   /**
    * Whether the group under Manage (Libraries, Streams and the rest) is
    * showing. It replaced `isManageFolded`, whose old default of open every
@@ -15,14 +13,12 @@ type SideMenu = {
    */
   isManageOpen: boolean
   toggle: () => void
-  dismissTip: () => void
   toggleManage: () => void
 }
 
 /**
  * Whether the side menu is down to its icons, and whether its Manage group
- * is showing, kept across visits. Using the toggle, by key or by click,
- * counts as having seen the tip about it.
+ * is showing, kept across visits.
  */
 export const useSideMenu = create<SideMenu>()(
   keptInStorage({
@@ -30,12 +26,10 @@ export const useSideMenu = create<SideMenu>()(
     name: 'raven/sideMenu',
     state: (set) => ({
       collapsed: false,
-      tipSeen: false,
       isManageOpen: false,
-      toggle: () => set((current) => ({ collapsed: !current.collapsed, tipSeen: true })),
-      dismissTip: () => set({ tipSeen: true }),
+      toggle: () => set((current) => ({ collapsed: !current.collapsed })),
       toggleManage: () => set((current) => ({ isManageOpen: !current.isManageOpen })),
     }),
-    keep: ({ collapsed, tipSeen, isManageOpen }) => ({ collapsed, tipSeen, isManageOpen }),
+    keep: ({ collapsed, isManageOpen }) => ({ collapsed, isManageOpen }),
   }),
 )

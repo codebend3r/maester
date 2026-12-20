@@ -154,7 +154,7 @@ const viewingOf = async ({ api }: ViewingOfProps) => {
       api.searchHome(SEARCH),
       api.getItem(tv.show),
       api.getItem(tv.season),
-      api.nextEpisode(tv.show),
+      api.nextEpisode({ id: tv.show }),
       api.listShows({ libraryId: tv.library }),
       api.shuffleEpisodes(tv.show),
     ])

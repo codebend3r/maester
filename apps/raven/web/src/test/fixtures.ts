@@ -225,6 +225,7 @@ export const showEntry = (overrides: Partial<ShowEntry> = {}): ShowEntry => ({
   episodes: 9,
   seasons: 1,
   totalEpisodes: 9,
+  libraryId: null,
   watchedEpisodes: 0,
   endedYear: null,
   latestAired: null,

@@ -50,7 +50,7 @@ import {
   watchedCheckOf,
 } from '@/queries/cards'
 import { ITEM_PAGE_COPY } from '@/queries/copy'
-import { ROUTE_TARGETS, type RouteTarget, itemTarget } from '@/routes'
+import { ROUTE_TARGETS, type RouteTarget, itemTargetIn } from '@/routes'
 
 // How far through something the viewer is, and what that is in words.
 type Progress = { fraction: number; label: string }
@@ -66,9 +66,11 @@ type TitleArtOf = { picture: Picture; place: ArtPlace }
 // The page the title art or the name over an episode or a season leads back to: its show.
 type HeroHome = { target: RouteTarget; name: string }
 
-// An episode's or a season's way back to its show; null for one that names no show.
-const heroHomeOf = (show: ItemDetails['show']): HeroHome | null =>
-  show === null ? null : { target: itemTarget(show.id), name: show.title }
+type HeroHomeOfProps = { show: ItemDetails['show']; libraryId: number | null }
+
+// An episode's or a season's way back to its show, in the library its page is in; null for one that names no show.
+const heroHomeOf = ({ show, libraryId }: HeroHomeOfProps): HeroHome | null =>
+  show === null ? null : { target: itemTargetIn({ itemId: show.id, libraryId }), name: show.title }
 
 // What heads an item's page: its pictures, its names and its facts.
 export type ItemHero = {
@@ -315,7 +317,7 @@ const episodeHero = ({
         .join(' · '),
     ),
     logo,
-    home: heroHomeOf(details.show),
+    home: heroHomeOf({ show: details.show, libraryId: primary.libraryId }),
     title: details.title,
     byline: null,
     rating: null,
@@ -411,10 +413,13 @@ export const playablePage = ({
   })
 }
 
-type ShowPageProps = DetailsProps
+type ShowPageProps = DetailsProps & {
+  // The library the show's page is in, whose season pages its cards open; null for none.
+  libraryId: number | null
+}
 
 // A show's page: its title art in its name's place, poster and backdrop, creator, years and network, then its seasons.
-export const showPage = ({ details, ...pictures }: ShowPageProps): ItemPage => {
+export const showPage = ({ details, libraryId, ...pictures }: ShowPageProps): ItemPage => {
   const seasons = seasonsOf(details).map((season): ShelfCard => ({
     key: seasonEntryKey(season),
     title: season.title,
@@ -429,7 +434,7 @@ export const showPage = ({ details, ...pictures }: ShowPageProps): ItemPage => {
     check: watchedCheckOf(
       isAllWatched({ watched: season.watchedCount, total: season.episodeCount }),
     ),
-    target: itemTarget(season.id),
+    target: itemTargetIn({ itemId: season.id, libraryId }),
   }))
   return pageOf({
     hero: {
@@ -459,21 +464,26 @@ export const showPage = ({ details, ...pictures }: ShowPageProps): ItemPage => {
   })
 }
 
-type SeasonPageProps = Pictures & { season: ItemDetails; show: ItemDetails | null }
+type SeasonPageProps = Pictures & {
+  season: ItemDetails
+  show: ItemDetails | null
+  // The library the season's page is in, which its episodes and its way back keep to; null for none.
+  libraryId: number | null
+}
 
 /**
  * A season's page: its poster under its show's backdrop, which waits for `show` to be read,
  * how much of it is watched, then its episodes on disk in order, each opening its page in the
- * library of the file it plays.
+ * season's library, else the library of the file it plays.
  */
-export const seasonPage = ({ season, show, ...pictures }: SeasonPageProps): ItemPage => {
+export const seasonPage = ({ season, show, libraryId, ...pictures }: SeasonPageProps): ItemPage => {
   const episodes = episodesOf(season)
   const { watched, total } = episodesWatched(episodes)
   return pageOf({
     hero: {
       eyebrow: season.show?.title ?? null,
       logo: logoOf({ details: show, place: ART_PLACES.over, ...pictures }),
-      home: heroHomeOf(season.show),
+      home: heroHomeOf({ show: season.show, libraryId }),
       title: season.title,
       byline: null,
       rating: show?.contentRating ?? null,
@@ -517,7 +527,7 @@ export const seasonPage = ({ season, show, ...pictures }: SeasonPageProps): Item
         target: {
           kind: ROUTE_TARGETS.item,
           itemId: episode.id,
-          libraryId: episode.primary?.libraryId ?? null,
+          libraryId: libraryId ?? episode.primary?.libraryId ?? null,
           fileId: null,
         },
         check: watchedCheckOf(episode.watched),

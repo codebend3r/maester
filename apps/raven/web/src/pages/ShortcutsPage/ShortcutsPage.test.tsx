@@ -19,6 +19,8 @@ describe('ShortcutsPage', () => {
 
     const frame = screen.getByRole('region', { name: 'Around raven' })
     expect(within(frame).getByText('B')).toBeInTheDocument()
+    expect(within(frame).getByText('Open pinned library 1 in the side menu')).toBeInTheDocument()
+    expect(within(frame).getByText('Open pinned library 4 in the side menu')).toBeInTheDocument()
   })
 
   it('lists video info inside Raven, whose player has it', () => {

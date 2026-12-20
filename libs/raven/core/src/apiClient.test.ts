@@ -617,7 +617,7 @@ describe('the metadata calls', () => {
 
   it('asks for the next episode of a show, which may be none', async () => {
     const { client, calls } = clientReturning(respond({ body: null }))
-    await expect(client.nextEpisode(4)).resolves.toBeNull()
+    await expect(client.nextEpisode({ id: 4 })).resolves.toBeNull()
     expect(calls[0]?.url).toBe('http://nas:8484/api/items/4/next')
   })
 

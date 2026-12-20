@@ -11,6 +11,7 @@ import { FollowServer } from '@/components/AppShell/FollowServer'
 import { NavTip } from '@/components/AppShell/NavTip'
 import { TabBar } from '@/components/AppShell/TabBar'
 import { useIsMediumScreen } from '@/components/AppShell/useIsMediumScreen'
+import { pinnedKeyOf, usePinnedShortcuts } from '@/components/AppShell/usePinnedShortcuts'
 import { LibraryIcon } from '@/components/LibraryIcon/LibraryIcon'
 import { ServerSwitcher } from '@/components/ServerSwitcher/ServerSwitcher'
 import { Logo } from '@/components/Logo/Logo'
@@ -43,6 +44,8 @@ type NavItemProps = {
   detail?: string
   // Heard before the link opens its page, as a pin on another server switches to it.
   onClick?: () => void
+  // The key that opens it from anywhere in the frame, as the first pinned libraries have.
+  keyShortcut?: string
 }
 
 /**
@@ -60,6 +63,7 @@ const NavItem = ({
   note,
   detail,
   onClick,
+  keyShortcut,
 }: NavItemProps) => {
   const isCurrent = useIsCurrent(patterns)
   const suffix = note ? APP_SHELL_COPY.noteSuffix(note) : ''
@@ -71,6 +75,7 @@ const NavItem = ({
           to={to}
           className={styles.navLink}
           aria-current={isCurrent ? 'page' : undefined}
+          aria-keyshortcuts={keyShortcut}
           onClick={onClick}
           {...handlers}
         >
@@ -99,13 +104,15 @@ const NavItem = ({
 type PinnedNavItemProps = {
   pinned: PinnedLibrary
   isIconsOnly: boolean
+  // The key that opens it, for the first four; undefined past them.
+  keyShortcut: string | undefined
 }
 
 /**
  * A pinned library's row: its type's icon, a lock on a locked one, and its server's name under
  * it while the account keeps several and has not turned that off. One on another server switches to it as it opens.
  */
-const PinnedNavItem = ({ pinned, isIconsOnly }: PinnedNavItemProps) => {
+const PinnedNavItem = ({ pinned, isIconsOnly, keyShortcut }: PinnedNavItemProps) => {
   const { library, serverNote } = pinned
   return (
     <NavItem
@@ -117,6 +124,7 @@ const PinnedNavItem = ({ pinned, isIconsOnly }: PinnedNavItemProps) => {
       note={library.settings.locked ? APP_SHELL_COPY.locked : undefined}
       detail={serverNote}
       onClick={() => followPin(pinned)}
+      keyShortcut={keyShortcut}
     />
   )
 }
@@ -274,18 +282,6 @@ const ManageGroup = ({ isIconsOnly, children }: ManageGroupProps) => {
 // What B does on a medium screen, where the menu keeps to its icons.
 const ignore = () => undefined
 
-type ShortcutTipProps = { onDismiss: () => void }
-
-// Rises above the toggle until it is first used or put away.
-const ShortcutTip = ({ onDismiss }: ShortcutTipProps) => (
-  <aside className={styles.tip} aria-label={APP_SHELL_COPY.tip}>
-    <p>
-      {APP_SHELL_COPY.tipPress} <kbd>{APP_SHELL_COPY.tipKey}</kbd> {APP_SHELL_COPY.tipAction}
-    </p>
-    <Button onClick={onDismiss}>{APP_SHELL_COPY.gotIt}</Button>
-  </aside>
-)
-
 // How wide the side menu is: open, or down to its icons.
 const MENU_WIDTHS = {
   open: 'open',
@@ -307,7 +303,7 @@ const PINNED_MARKS = {
 /**
  * The frame around every browsing page. Beside the page, the side menu
  * holds still as the page scrolls: the logo, Home, then under a Pinned
- * heading the account's pinned libraries
+ * heading the account's pinned libraries (the first four opened by 1 to 4 too)
  * on every server it keeps, each with its type's icon
  * (with a lock on it for a locked one, whatever its type) and, while the
  * account keeps more than one server, that server's name in very small type,
@@ -338,7 +334,7 @@ export const AppShell = () => {
   usePageTitle()
   const navId = useId()
   const { pathname, key } = useLocation()
-  const { collapsed, tipSeen, toggle, dismissTip } = useSideMenu()
+  const { collapsed, toggle } = useSideMenu()
   const isMediumScreen = useIsMediumScreen()
   const isIconsOnly = collapsed || isMediumScreen
   const hasDownloads = useDownloadsHostOrNone() !== null
@@ -353,6 +349,7 @@ export const AppShell = () => {
   const places = appPlacesFor({ isOffline, isPinnedOpen })
 
   useKeyShortcut({ key: SIDE_MENU_KEY, onPress: isMediumScreen ? ignore : toggle })
+  usePinnedShortcuts(pinned)
   useScrollReset()
 
   return (
@@ -368,9 +365,13 @@ export const AppShell = () => {
             <>
               <PinnedMark />
               <ul className={styles.pinned} aria-label={APP_SHELL_COPY.pinned}>
-                {pinned.map((entry) => (
+                {pinned.map((entry, index) => (
                   <li key={entry.key} className={styles.pinnedItem}>
-                    <PinnedNavItem pinned={entry} isIconsOnly={isIconsOnly} />
+                    <PinnedNavItem
+                      pinned={entry}
+                      isIconsOnly={isIconsOnly}
+                      keyShortcut={pinnedKeyOf({ index })}
+                    />
                   </li>
                 ))}
               </ul>
@@ -407,7 +408,6 @@ export const AppShell = () => {
                   }
                   onClick={toggle}
                 />
-                {!tipSeen && <ShortcutTip onDismiss={dismissTip} />}
               </div>
               {!collapsed && (
                 <p className={styles.version}>{APP_SHELL_COPY.version(ravenVersion)}</p>
