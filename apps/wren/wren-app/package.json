@@ -101,7 +101,7 @@
     ],
     "testTimeout": 30000,
     "transformIgnorePatterns": [
-      "/node_modules/(?!(\\.bun|react-native|@react-native|@react-native-community|expo|@expo|react-navigation|@react-navigation|standard-navigation))",
+      "/node_modules/(?!(\\.bun|react-native|@react-native|@react-native-community|expo|@expo|react-navigation|@react-navigation|standard-navigation|uqr))",
       "/node_modules/react-native-reanimated/plugin/",
       "/node_modules/@react-native/babel-preset/"
     ]

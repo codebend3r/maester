@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { DEVICE_CLAIM_STATUSES, type DeviceClaim } from '@raven/core'
 
-import { DEVICE_LINK_STATES, type DeviceLink, watchDeviceSignIn } from '@/account/deviceLink'
+import { DEVICE_LINK_STATES, type DeviceLink, watchDeviceSignIn } from '@/lib/deviceLink'
 
 const SESSION = {
   accessToken: 'access',

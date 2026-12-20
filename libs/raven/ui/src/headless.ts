@@ -257,3 +257,16 @@ export { classNames } from '@/lib/classNames'
 export type { QueryEmpty, QueryRead } from '@/components/QueryView/QueryView'
 export { useSoundMeter } from '@/stores/soundMeter'
 export type { SoundLevels } from '@/stores/soundMeter'
+export {
+  DEVICE_LINK_STATES,
+  DEVICE_SCAN_COPY,
+  type DeviceLink,
+  LINK_SITES,
+  type LinkSite,
+  type OpenedDeviceSignIn,
+  type ScanPanelProps,
+  openDeviceSignInFor,
+  watchDeviceSignIn,
+} from '@/lib/deviceLink'
+export { useDeviceLink } from '@/lib/useDeviceLink'
+export { QR_COLOURS, type QrDrawing, qrDrawingOf } from '@/lib/qrDrawing'

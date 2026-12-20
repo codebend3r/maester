@@ -1,4 +1,4 @@
-import { classNames } from '@raven/ui/headless'
+import { type ScanPanelProps, classNames } from '@raven/ui/headless'
 import { SIGN_IN_COPY } from '@raven/wren'
 import type { ComponentType, ReactNode } from 'react'
 import { WrenLockup, WrenMark } from '@/components/WrenLockup/WrenLockup'
@@ -6,11 +6,14 @@ import { useServerName } from '@/lib/serverName'
 import { FORM_FACTORS, type FormFactor } from '@/theme/formFactor'
 import { COLORS, SIZES } from '@/theme/tokens'
 import { StatusChip } from '@/ui/StatusChip/StatusChip'
+import { ScanPanel } from '@/screens/SignIn/ScanPanel'
 import styles from '@/screens/SignIn/SignInFrame.module.scss'
 
 type SignInFrameProps = {
   // Whether the last try could not reach raven, which the server's chip then says.
   isServerDown: boolean
+  // The code a phone scans to sign Wren for Mac in; null in a browser, or where none was started.
+  scan: ScanPanelProps | null
   children: ReactNode
 }
 
@@ -51,9 +54,10 @@ function PhoneFrame({ isServerDown, children }: SignInFrameProps) {
 
 /**
  * T01: the brand's Night half, with the lockup, the large mark and the tagline, beside the
- * themed form, which grows no wider than 400.
+ * themed form, which grows no wider than 400. In Wren for Mac the code a phone scans stands in
+ * the mark's place, as on a tablet.
  */
-function WideFrame({ isServerDown, children }: SignInFrameProps) {
+function WideFrame({ isServerDown, scan, children }: SignInFrameProps) {
   const name = useServerName()
   return (
     <main className={styles.split}>
@@ -62,7 +66,8 @@ function WideFrame({ isServerDown, children }: SignInFrameProps) {
           <WrenLockup ink={COLORS.bark} size={SIZES.signInLockup} />
         </span>
         <span className={styles.hero}>
-          <WrenMark ink={COLORS.bark} size={SIZES.signInHeroMark} />
+          {scan === null && <WrenMark ink={COLORS.bark} size={SIZES.signInHeroMark} />}
+          {scan !== null && <ScanPanel link={scan.link} onRenew={scan.onRenew} />}
         </span>
         <p className={styles.tagline}>{SIGN_IN_COPY.tagline}</p>
       </section>

@@ -35,6 +35,8 @@ const config: ForgeConfig = {
     // Sign in a TV reads the TV's QR code with the camera, which macOS asks about by this.
     extendInfo: macInfoFor({ appName: APP_NAME }),
     icon: APP_ICON,
+    // The OnlyLoadAppFromAsar fuse makes Electron quit at launch when the app is a folder, not an asar.
+    asar: true,
     // Bun's node_modules is symlinks into a shared store; main is bundled, so the asar holds dist and package.json alone.
     prune: false,
     ignore: (file) => !isPackagedPath(file),

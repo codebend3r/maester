@@ -107,6 +107,8 @@
 
   --tracking-section: -0.015em;
   --tracking-overline: 0.06em;
+  // A code to scan's letters, spaced as the tablet spaces them.
+  --tracking-code: 0.25rem;
 
   // A segment inside its track: the track's radius less its inset.
   --radius-segment: 9px;
@@ -235,6 +237,8 @@
   --size-sign-in-mark: 4.75rem;
   --size-sign-in-hero-mark: 18.75rem;
   --size-sign-in-lockup: 2.75rem;
+  // The code a phone scans to sign Wren for Mac in, as the tablet's.
+  --size-sign-in-qr: 17.5rem;
   --size-sign-in-form: 25rem;
   --size-sign-in-inset: 3.5rem;
 

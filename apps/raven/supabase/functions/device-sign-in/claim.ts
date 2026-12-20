@@ -112,12 +112,31 @@ const readBody = async ({ request }: ReadBodyProps): Promise<unknown> => {
   }
 }
 
+/**
+ * What lets a page in a browser ask, as Wren for Mac's and Raven's sign-in screens do: any origin,
+ * since the secret in the body is the only thing that gets an answer and no cookie is ever read.
+ */
+export const CORS_HEADERS = {
+  [HEADERS.accessControlAllowOrigin]: '*',
+  [HEADERS.accessControlAllowMethods]: `${HTTP_METHODS.post}, ${HTTP_METHODS.options}`,
+  [HEADERS.accessControlAllowHeaders]: [
+    HEADERS.apiKey,
+    HEADERS.authorization,
+    HEADERS.contentType,
+  ].join(', '),
+  [HEADERS.accessControlMaxAge]: '86400',
+} as const
+
+// An answer with no body, which a browser may still read.
+const bare = (status: number) => new Response(null, { status, headers: CORS_HEADERS })
+
 type AnswerProps = { status: number; body: ClaimAnswer }
 
 const answer = ({ status, body }: AnswerProps) =>
   new Response(JSON.stringify(body), {
     status,
     headers: {
+      ...CORS_HEADERS,
       [HEADERS.contentType]: CONTENT_TYPES.json,
       // A session is never kept by anything between the function and the TV.
       [HEADERS.cacheControl]: CACHE_POLICIES.noStore,
@@ -162,16 +181,17 @@ const sessionFor = async ({
 type HandleClaimProps = { request: Request; project: Project; fetch: FetchLike }
 
 /**
- * A TV asking whether the code it shows has been approved, with the secret only it holds. The
+ * A device asking whether the code it shows has been approved, with the secret only it holds. The
  * database answers and spends the sign-in in one call (`claim_device_sign_in`); once approved,
  * the TV is handed a session of the approver's. Nothing here is logged: the body is a secret on
  * the way in and a session on the way out.
  */
 export const handleClaim = async ({ request, project, fetch }: HandleClaimProps) => {
-  if (request.method !== HTTP_METHODS.post)
-    return new Response(null, { status: HTTP_STATUSES.methodNotAllowed })
+  // A browser's preflight, before it sends the JSON body and the key.
+  if (request.method === HTTP_METHODS.options) return bare(HTTP_STATUSES.noContent)
+  if (request.method !== HTTP_METHODS.post) return bare(HTTP_STATUSES.methodNotAllowed)
   const body = await readBody({ request })
-  if (!hasDeviceCode(body)) return new Response(null, { status: HTTP_STATUSES.badRequest })
+  if (!hasDeviceCode(body)) return bare(HTTP_STATUSES.badRequest)
   const rows = await askProject({
     project,
     fetch,
@@ -179,7 +199,7 @@ export const handleClaim = async ({ request, project, fetch }: HandleClaimProps)
     body: { device_code: body.deviceCode },
   })
   const claim = Array.isArray(rows) ? rows.find(isClaim) : undefined
-  if (claim === undefined) return new Response(null, { status: HTTP_STATUSES.badGateway })
+  if (claim === undefined) return bare(HTTP_STATUSES.badGateway)
   if (claim.status !== CLAIM_STATUSES.approved) {
     return answer({ status: HTTP_STATUSES.ok, body: { status: claim.status } })
   }
@@ -187,6 +207,6 @@ export const handleClaim = async ({ request, project, fetch }: HandleClaimProps)
     return answer({ status: HTTP_STATUSES.ok, body: { status: CLAIM_STATUSES.gone } })
   const session = await sessionFor({ project, fetch, email: claim.email })
   // The sign-in is spent either way, so a TV that hears this starts a new one.
-  if (session === null) return new Response(null, { status: HTTP_STATUSES.badGateway })
+  if (session === null) return bare(HTTP_STATUSES.badGateway)
   return answer({ status: HTTP_STATUSES.ok, body: { status: CLAIM_STATUSES.approved, session } })
 }

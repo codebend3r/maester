@@ -487,7 +487,6 @@
         "expo-secure-store": "58.0.2",
         "react-native-sse": "1.2.1",
         "react-native-svg": "15.16.1",
-        "uqr": "0.1.3",
       },
       "devDependencies": {
         "@jest/globals": "30.5.2",
@@ -538,6 +537,7 @@
         "@supabase/ssr": "0.12.7",
         "@supabase/supabase-js": "2.119.0",
         "jsqr": "1.4.0",
+        "uqr": "0.1.3",
       },
       "devDependencies": {
         "@codebend3r/gale": "0.4.1",

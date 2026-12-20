@@ -43,6 +43,9 @@ export const SIGN_IN_COPY = {
   tabletName: 'Wren on your tablet',
   // What a tablet's code to scan asks of the listener; a TV's words are the shared scan copy's.
   tabletScanNote: "Point your phone's camera at the code, then approve this tablet. No typing.",
+  // The same for Wren for Mac's code to scan.
+  macName: 'Wren on your Mac',
+  macScanNote: "Point your phone's camera at the code, then approve this Mac. No typing.",
 } as const
 
 type DeviceAskProps = { device: string; email: string }

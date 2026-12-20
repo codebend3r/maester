@@ -22,6 +22,8 @@ export type AppHost = {
   shouldOpenLinksElsewhere: boolean
   // A play link for the title on screen starts a new player, where it says to start.
   shouldReplayPlayLinks: boolean
+  // Sign-in shows a code a signed-in phone scans to sign this computer in, as a TV's does.
+  canSignInByCode: boolean
 }
 
 export const APP_HOST_OF = {
@@ -32,6 +34,7 @@ export const APP_HOST_OF = {
     shouldDrawDragStrip: true,
     shouldOpenLinksElsewhere: true,
     shouldReplayPlayLinks: true,
+    canSignInByCode: true,
   },
   [APP_HOSTS.browser]: {
     kind: APP_HOSTS.browser,
@@ -40,6 +43,7 @@ export const APP_HOST_OF = {
     shouldDrawDragStrip: false,
     shouldOpenLinksElsewhere: false,
     shouldReplayPlayLinks: false,
+    canSignInByCode: false,
   },
 } as const satisfies Record<AppHostKind, AppHost>
 

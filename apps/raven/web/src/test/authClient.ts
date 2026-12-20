@@ -75,6 +75,7 @@ export const fakeAuthClient = ({ session = null, calls = {} }: FakeAuthClientPro
   const listeners = new Set<Listener>()
   const client: AuthClient = {
     signInWithPassword: unused,
+    setSession: unused,
     signUp: unused,
     signOut: unused,
     resend: unused,
