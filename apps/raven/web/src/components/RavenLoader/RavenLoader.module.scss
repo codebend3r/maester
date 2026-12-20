@@ -1,14 +1,8 @@
-.root,
-.fullscreen {
+.root {
   display: grid;
   justify-items: center;
   align-content: center;
   color: var(--color-bark);
-}
-
-.fullscreen {
-  min-block-size: 100dvh;
-  background: var(--color-night);
 }
 
 .mark {
