@@ -5,6 +5,7 @@ export const AUTH_EVENTS = { passwordRecovery: 'PASSWORD_RECOVERY' } as const
 export type AuthClient = Pick<
   SupabaseAuth,
   | 'signInWithPassword'
+  | 'setSession'
   | 'signUp'
   | 'signOut'
   | 'resend'

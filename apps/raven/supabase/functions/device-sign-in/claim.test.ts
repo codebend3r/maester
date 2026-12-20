@@ -1,5 +1,5 @@
 import { deepEqual, equal } from 'node:assert/strict'
-import { CLAIM_STATUSES, LINK_TYPE, PROJECT_PATHS, handleClaim } from '@/claim'
+import { CLAIM_STATUSES, CORS_HEADERS, LINK_TYPE, PROJECT_PATHS, handleClaim } from '@/claim'
 import { CACHE_POLICIES, HEADERS, HTTP_METHODS, HTTP_STATUSES } from '@/http'
 
 const PROJECT = { url: 'https://project.test', serviceKey: 'service-key' }
@@ -60,6 +60,20 @@ Deno.test('refuses anything but a POST', async () => {
   deepEqual(calls, [])
 })
 
+Deno.test("answers a browser's preflight with what it may send, and asks nothing", async () => {
+  const { status, calls, response } = await run({
+    request: claimRequest({ method: HTTP_METHODS.options, body: null }),
+    answers: {},
+  })
+  equal(status, HTTP_STATUSES.noContent)
+  deepEqual(calls, [])
+  equal(response.headers.get(HEADERS.accessControlAllowOrigin), '*')
+  equal(
+    response.headers.get(HEADERS.accessControlAllowHeaders),
+    CORS_HEADERS[HEADERS.accessControlAllowHeaders],
+  )
+})
+
 Deno.test('refuses a body with no well-formed device code', async () => {
   const { status, calls } = await run({
     request: claimRequest({ body: JSON.stringify({ deviceCode: 'short' }) }),
@@ -110,6 +124,8 @@ Deno.test("hands an approved TV a session of the approver's, never stored", asyn
     },
   })
   equal(response.headers.get(HEADERS.cacheControl), CACHE_POLICIES.noStore)
+  // A browser's page may read it, as Wren for Mac's sign-in does.
+  equal(response.headers.get(HEADERS.accessControlAllowOrigin), '*')
   deepEqual(calls.slice(1), [
     {
       path: PROJECT_PATHS.generateLink,

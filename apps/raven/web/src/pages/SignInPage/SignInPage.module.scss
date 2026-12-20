@@ -10,3 +10,19 @@
   gap: var(--space-2);
   font-size: var(--font-size-sm);
 }
+
+// The form, and in Raven for Mac the code to scan beside it; one above the other on a narrow window.
+.ways {
+  display: grid;
+  grid-auto-columns: minmax(0, 25rem);
+  grid-auto-flow: column;
+  gap: var(--space-7);
+  place-items: center;
+  justify-content: center;
+  inline-size: 100%;
+
+  @media (max-width: 48rem) {
+    grid-auto-flow: row;
+    gap: var(--space-6);
+  }
+}

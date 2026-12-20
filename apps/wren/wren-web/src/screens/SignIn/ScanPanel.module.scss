@@ -1,0 +1,39 @@
+// As wide as the tagline under it, the tablet's `taglineWidth`.
+$scan-width: 26.25rem;
+
+// Drawn on the brand's Night half, so its words wear the brand's bark in every theme.
+.panel {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+  max-inline-size: $scan-width;
+  color: var(--color-bark);
+  text-align: center;
+}
+
+.words {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.title {
+  font: var(--type-section);
+  letter-spacing: var(--tracking-section);
+}
+
+.note {
+  font: var(--type-body);
+}
+
+.qr {
+  display: grid;
+  overflow: hidden;
+  block-size: var(--size-sign-in-qr);
+  inline-size: var(--size-sign-in-qr);
+  border-radius: var(--radius-item);
+}
+
+.code {
+  font: var(--type-card-title);
+  letter-spacing: var(--tracking-code);
+}

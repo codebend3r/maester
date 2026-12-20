@@ -1,14 +1,16 @@
-import type { AuthError } from '@supabase/supabase-js'
+import type { AuthError, Session } from '@supabase/supabase-js'
 import {
   AUTH_CONFIG_STATES,
   AUTH_ERROR_CODES,
   AUTH_ROUTES,
   RESET_NOTICES,
   type ResetOutcome,
+  type DeviceSession,
   SIGN_IN_ERRORS,
   type SignInError,
   resetOutcomeOf,
 } from '@raven/core'
+import type { AuthClient } from '@/lib/authClient'
 import { queries } from '@/lib/queries'
 import { queryClient } from '@/lib/queryClient'
 import { useAuthSession } from '@/stores/authSession'
@@ -42,14 +44,20 @@ const authAccess = async () => {
   return client === null ? null : { client, webUrl: config.webUrl }
 }
 
-type SignInProps = { email: string; password: string }
+// What Supabase answers a call that signs in: the session, or why it would not.
+type SignInAnswer = { data: { session: Session | null }; error: AuthError | null }
 
-// Signs the raven account in with its email and password; null once in, else why it failed.
-export const signIn = async ({ email, password }: SignInProps): Promise<SignInError | null> => {
+/**
+ * Signs in by `call` on the auth client, then takes its session as the one signed in, the cookie
+ * written as Supabase writes it. Null once in, else why it failed; it never rejects.
+ */
+const signInBy = async (
+  call: (client: AuthClient) => Promise<SignInAnswer>,
+): Promise<SignInError | null> => {
   try {
     const access = await authAccess()
     if (access === null) return UNREACHABLE
-    const { data, error } = await access.client.signInWithPassword({ email, password })
+    const { data, error } = await call(access.client)
     if (error !== null) return await failureOf(error)
     useAuthSession.getState().take(data.session)
     return null
@@ -57,6 +65,22 @@ export const signIn = async ({ email, password }: SignInProps): Promise<SignInEr
     return UNREACHABLE
   }
 }
+
+type SignInProps = { email: string; password: string }
+
+// Signs the Raven account in with its email and password.
+export const signIn = (credentials: SignInProps): Promise<SignInError | null> =>
+  signInBy((client) => client.signInWithPassword(credentials))
+
+type SignInWithDeviceSessionProps = { session: DeviceSession }
+
+// Signs in with the session a phone handed Wren for Mac by approving its code.
+export const signInWithDeviceSession = ({
+  session,
+}: SignInWithDeviceSessionProps): Promise<SignInError | null> =>
+  signInBy((client) =>
+    client.setSession({ access_token: session.accessToken, refresh_token: session.refreshToken }),
+  )
 
 type RequestPasswordResetProps = { email: string }
 

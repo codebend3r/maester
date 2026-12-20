@@ -1,0 +1,39 @@
+// The QR code's side: big enough for a phone across a desk to read.
+$qr-size: 13.75rem;
+
+.scan {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+  text-align: center;
+}
+
+.scanWords {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.scanTitle {
+  font-size: var(--font-size-lg);
+  line-height: var(--line-heading);
+}
+
+.scanNote {
+  color: var(--color-birch);
+  font-size: var(--font-size-sm);
+}
+
+.qr {
+  display: grid;
+  overflow: hidden;
+  block-size: $qr-size;
+  inline-size: $qr-size;
+  border-radius: var(--radius-lg);
+}
+
+.code {
+  color: var(--color-bark);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  letter-spacing: var(--tracking-wide);
+}

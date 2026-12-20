@@ -2,13 +2,24 @@ import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { AuthApiError } from '@supabase/supabase-js'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { AUTH_CONFIG_STATES, ApiError, MEMBER_STATUSES, AUTH_ROUTES } from '@raven/core'
+import {
+  AUTH_CONFIG_STATES,
+  ApiError,
+  DEVICE_CLAIM_STATUSES,
+  DEVICE_SIGN_IN_FUNCTION_PATH,
+  DEVICE_SIGN_IN_RPCS,
+  MEMBER_STATUSES,
+  AUTH_ROUTES,
+} from '@raven/core'
+import { DEVICE_SCAN_COPY } from '@raven/ui/headless'
 import { AppRoutes } from '@/AppRoutes'
 import { api, homeApi } from '@/lib/api'
 import { type AuthClient } from '@/lib/authClient'
 import { AUTH_ERRORS } from '@/lib/authErrors'
 import { AUTH_QUERY } from '@/lib/authRoutes'
+import { SIGN_IN_COPY } from '@/pages/SignInPage/copy'
 import { SignInPage } from '@/pages/SignInPage/SignInPage'
+import { APP_HOST_OF, APP_HOSTS, useAppHostStore } from '@/stores/appHost'
 import { AUTH_SESSION_STATUSES } from '@raven/ui/auth'
 import { fakeAccount, fakeSession } from '@/test/authClient'
 import { type AuthPageOptions, renderAuthPage, where } from '@/test/authPage'
@@ -359,5 +370,79 @@ describe('SignInPage', () => {
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull()
     expect(screen.getByRole('main')).toContainElement(screen.getByRole('heading', { level: 1 }))
     expect(email()).toBeInTheDocument()
+  })
+
+  describe('Raven for Mac', () => {
+    const network = spyOn(globalThis, 'fetch')
+
+    afterEach(() => {
+      network.mockReset()
+      useAppHostStore.setState({ host: APP_HOST_OF[APP_HOSTS.browser] })
+    })
+
+    const APPROVED = {
+      accessToken: 'phone-access',
+      refreshToken: 'phone-refresh',
+      expiresIn: 3600,
+      userId: fakeSession().user.id,
+      email: 'jordan@example.com',
+    }
+
+    type ProjectProps = { claim: () => Response }
+
+    // The Supabase project's two answers: a code started, and what the claim says of it.
+    const answerProject = ({ claim }: ProjectProps) =>
+      network.mockImplementation(
+        Object.assign(
+          async (input: RequestInfo | URL) => {
+            const url = String(input)
+            if (url.includes(DEVICE_SIGN_IN_RPCS.start)) {
+              return Response.json([
+                { device_code: 'secret', user_code: 'BCDFGHJK', expires_in: 600, poll_interval: 0 },
+              ])
+            }
+            if (url.includes(DEVICE_SIGN_IN_FUNCTION_PATH)) return claim()
+            throw new Error(`The test did not expect ${url}`)
+          },
+          { preconnect: () => undefined },
+        ),
+      )
+
+    it('shows a code a phone scans beside the form, and goes on once a phone approves it', async () => {
+      useAppHostStore.setState({ host: APP_HOST_OF[APP_HOSTS.desktop] })
+      const answers = { asked: 0 }
+      answerProject({
+        claim: () => {
+          answers.asked += 1
+          return answers.asked < 2
+            ? Response.json({ status: DEVICE_CLAIM_STATUSES.pending })
+            : Response.json({ status: DEVICE_CLAIM_STATUSES.approved, session: APPROVED })
+        },
+      })
+      const setSession = mock(async () => {
+        const session = fakeSession()
+        return { data: { user: session.user, session }, error: null }
+      })
+      renderSignIn({ route: returnTo('/movies'), calls: { setSession } })
+
+      expect(await screen.findByRole('img', { name: DEVICE_SCAN_COPY.qrLabel })).toBeInTheDocument()
+      expect(screen.getByText(SIGN_IN_COPY.macScanNote)).toBeInTheDocument()
+      expect(screen.getByText('BCDF-GHJK')).toBeInTheDocument()
+      expect(email()).toBeInTheDocument()
+
+      await waitFor(() => expect(where()).toBe('/movies'))
+      expect(setSession).toHaveBeenCalledWith({
+        access_token: APPROVED.accessToken,
+        refresh_token: APPROVED.refreshToken,
+      })
+    })
+
+    it('shows no code in a browser, and asks the project nothing', () => {
+      renderSignIn()
+
+      expect(email()).toBeInTheDocument()
+      expect(screen.queryByRole('img', { name: DEVICE_SCAN_COPY.qrLabel })).toBeNull()
+      expect(network).not.toHaveBeenCalled()
+    })
   })
 })

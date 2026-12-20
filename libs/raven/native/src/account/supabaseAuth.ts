@@ -3,6 +3,7 @@ import {
   AUTH_CONFIG_STATES,
   AUTH_HEADERS,
   AUTH_PATHS,
+  type AuthConfig,
   type Infer,
   RECOVER_PATH,
   RESET_NOTICES,
@@ -78,38 +79,35 @@ export type AuthOutcome =
   | { kind: typeof AUTH_OUTCOMES.refused; message: string; code: string | null }
   | { kind: typeof AUTH_OUTCOMES.unreachable }
 
-// Whose web app a TV's code opens, so the phone that scans it sees the app being signed in to.
-export const LINK_SITES = { raven: 'raven', wren: 'wren' } as const
-export type LinkSite = (typeof LINK_SITES)[keyof typeof LINK_SITES]
+export { LINK_SITES, type LinkSite } from '@raven/ui/headless'
 
-export type SupabaseConfig = {
+type SupabaseConfig = {
   supabaseUrl: string
   publishableKey: string
-  // Each app's web address; Wren's is Raven's where the server names none.
-  webUrls: Record<LinkSite, string>
 }
 
-type ReadSupabaseConfigProps = {
+type ReadAuthConfigProps = {
   origin: string
 }
 
-// The raven server's public sign-in settings (the same ones the web reads), or null when it has none.
-export const readSupabaseConfig = async ({
+// The Raven server's public sign-in settings, the same ones the web reads; null for an answer that is none.
+export const readAuthConfig = async ({
   origin,
-}: ReadSupabaseConfigProps): Promise<SupabaseConfig | null> => {
+}: ReadAuthConfigProps): Promise<AuthConfig | null> => {
   const response = await fetch(`${origin}${AUTH_PATHS.config}`, {
     headers: { [HEADERS.accept]: CONTENT_TYPES.json },
   })
   const body: unknown = await response.json()
-  if (!isAuthConfig(body) || body.state !== AUTH_CONFIG_STATES.ready) return null
-  return {
-    supabaseUrl: body.supabaseUrl,
-    publishableKey: body.publishableKey,
-    webUrls: {
-      [LINK_SITES.raven]: body.webUrl,
-      [LINK_SITES.wren]: body.wrenWebUrl ?? body.webUrl,
-    },
-  }
+  return isAuthConfig(body) ? body : null
+}
+
+// The server's Supabase project, or null when its accounts are not ready.
+const readSupabaseConfig = async ({
+  origin,
+}: ReadAuthConfigProps): Promise<SupabaseConfig | null> => {
+  const config = await readAuthConfig({ origin })
+  if (config === null || config.state !== AUTH_CONFIG_STATES.ready) return null
+  return { supabaseUrl: config.supabaseUrl, publishableKey: config.publishableKey }
 }
 
 type RequestTokenProps = {

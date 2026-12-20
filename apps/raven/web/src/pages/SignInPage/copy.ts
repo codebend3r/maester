@@ -11,4 +11,7 @@ export const SIGN_IN_COPY = {
   signingIn: 'Signing in…',
   newToRaven: 'New to Raven?',
   createAccount: 'Create an account',
+  // What the phone approving Raven for Mac's code to scan is told is asking.
+  macName: 'Raven on Mac',
+  macScanNote: "Point your phone's camera at the code, then approve this Mac. No typing.",
 } as const

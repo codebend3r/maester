@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { AuthApiError, type AuthError, AuthRetryableFetchError } from '@supabase/supabase-js'
+import {
+  DEVICE_CLAIM_STATUSES,
+  DEVICE_SIGN_IN_FUNCTION_PATH,
+  DEVICE_SIGN_IN_RPCS,
+} from '@raven/core'
+import { DEVICE_SCAN_COPY } from '@raven/ui/headless'
 import { SIGN_IN_COPY, STATUS_COPY, WREN_LOCKUP_COPY } from '@raven/wren'
 import { QueryClient } from '@tanstack/react-query'
 import { cleanup, screen, waitFor } from '@testing-library/react'
@@ -12,10 +18,13 @@ import { WREN_ROUTES } from '@/routes'
 import { SignIn } from '@/screens/SignIn/SignIn'
 import { useAuthSession } from '@/stores/authSession'
 import { fakeAuthClient, fakeSession, readyConfig } from '@/test/authClient'
+import { servedByDesktop } from '@/test/desktopHost'
 import { renderWithProviders, signedOut } from '@/test/render'
 import { FORM_FACTORS, type FormFactor } from '@/theme/formFactor'
 
 type SignInResult = Awaited<ReturnType<AuthClient['signInWithPassword']>>
+
+type SetSessionResult = Awaited<ReturnType<AuthClient['setSession']>>
 
 const signedInResult = (): SignInResult => {
   const session = fakeSession()
@@ -36,6 +45,8 @@ type RenderSignInProps = {
   signInWithPassword?: AuthClient['signInWithPassword']
   // What Supabase answers a request for the reset email with.
   resetPasswordForEmail?: AuthClient['resetPasswordForEmail']
+  // What Supabase answers the session a phone approved with.
+  setSession?: AuthClient['setSession']
   formFactor?: FormFactor
 }
 
@@ -43,12 +54,17 @@ type RenderSignInProps = {
 const renderSignIn = ({
   signInWithPassword = async () => signedInResult(),
   resetPasswordForEmail = async (): Promise<ResetResult> => ({ data: {}, error: null }),
+  setSession = async (): Promise<SetSessionResult> => {
+    const session = fakeSession()
+    return { data: { user: session.user, session }, error: null }
+  },
   formFactor = FORM_FACTORS.phone,
 }: RenderSignInProps = {}) => {
   const calls = mock(signInWithPassword)
   const resets = mock(resetPasswordForEmail)
+  const sessions = mock(setSession)
   const { client: auth } = fakeAuthClient({
-    calls: { signInWithPassword: calls, resetPasswordForEmail: resets },
+    calls: { signInWithPassword: calls, resetPasswordForEmail: resets, setSession: sessions },
   })
   // The sign-in reads the server's config from the page's own cache, as the api does.
   signedOut({ client: queryClient, auth })
@@ -64,7 +80,7 @@ const renderSignIn = ({
     authConfig: null,
     client: new QueryClient(),
   })
-  return { calls, resets }
+  return { calls, resets, sessions }
 }
 
 const email = () => screen.getByLabelText(SIGN_IN_COPY.email)
@@ -294,6 +310,101 @@ describe('SignIn', () => {
 
       expect(await screen.findByRole('alert')).toHaveTextContent(SIGN_IN_COPY.wrongAccount)
       expect(screen.queryByRole('status')).toBeNull()
+    })
+  })
+
+  describe('Wren for Mac', () => {
+    const untag = { run: () => {} }
+    const network = spyOn(globalThis, 'fetch')
+
+    afterEach(() => {
+      untag.run()
+      network.mockReset()
+    })
+
+    const APPROVED = {
+      accessToken: 'phone-access',
+      refreshToken: 'phone-refresh',
+      expiresIn: 3600,
+      userId: fakeSession().user.id,
+      email: 'listener@example.com',
+    }
+
+    type ProjectProps = { claim: () => Response }
+
+    // The Supabase project's two answers: a code started, and what the claim says of it.
+    const answerProject = ({ claim }: ProjectProps) =>
+      network.mockImplementation(
+        Object.assign(
+          async (input: RequestInfo | URL) => {
+            const url = String(input)
+            if (url.includes(DEVICE_SIGN_IN_RPCS.start)) {
+              return Response.json([
+                { device_code: 'secret', user_code: 'BCDFGHJK', expires_in: 600, poll_interval: 0 },
+              ])
+            }
+            if (url.includes(DEVICE_SIGN_IN_FUNCTION_PATH)) return claim()
+            throw new Error(`The test did not expect ${url}`)
+          },
+          { preconnect: () => undefined },
+        ),
+      )
+
+    it("shows a code a phone scans in the mark's place, and signs in once a phone approves it", async () => {
+      untag.run = servedByDesktop()
+      getAuthConfig.mockResolvedValue(readyConfig)
+      const answers = { asked: 0 }
+      answerProject({
+        claim: () => {
+          answers.asked += 1
+          return answers.asked < 2
+            ? Response.json({ status: DEVICE_CLAIM_STATUSES.pending })
+            : Response.json({ status: DEVICE_CLAIM_STATUSES.approved, session: APPROVED })
+        },
+      })
+      const { sessions } = renderSignIn({ formFactor: FORM_FACTORS.tablet })
+
+      expect(await screen.findByRole('img', { name: DEVICE_SCAN_COPY.qrLabel })).toBeInTheDocument()
+      expect(screen.getByText(SIGN_IN_COPY.macScanNote)).toBeInTheDocument()
+      expect(screen.getByText('BCDF-GHJK')).toBeInTheDocument()
+
+      expect(await screen.findByText(HOME_MARK)).toBeInTheDocument()
+      expect(sessions).toHaveBeenCalledWith({
+        access_token: APPROVED.accessToken,
+        refresh_token: APPROVED.refreshToken,
+      })
+    })
+
+    it('offers a new code once the last one was spent without signing in', async () => {
+      untag.run = servedByDesktop()
+      getAuthConfig.mockResolvedValue(readyConfig)
+      // The first watch's three codes are spent; the new one waits.
+      const answers = { asked: 0 }
+      answerProject({
+        claim: () => {
+          answers.asked += 1
+          return Response.json({
+            status: answers.asked <= 3 ? DEVICE_CLAIM_STATUSES.gone : DEVICE_CLAIM_STATUSES.pending,
+          })
+        },
+      })
+      const user = userEvent.setup()
+      renderSignIn({ formFactor: FORM_FACTORS.tablet })
+
+      const renew = await screen.findByRole('button', { name: DEVICE_SCAN_COPY.renew })
+      expect(screen.getByText(DEVICE_SCAN_COPY.expired)).toBeInTheDocument()
+      await user.click(renew)
+
+      expect(await screen.findByText('BCDF-GHJK')).toBeInTheDocument()
+    })
+
+    it('shows no code in a browser, and asks the project nothing', async () => {
+      getAuthConfig.mockResolvedValue(readyConfig)
+      renderSignIn({ formFactor: FORM_FACTORS.tablet })
+
+      expect(screen.getByRole('img', { name: WREN_LOCKUP_COPY.name })).toBeInTheDocument()
+      expect(screen.queryByRole('img', { name: DEVICE_SCAN_COPY.qrLabel })).toBeNull()
+      expect(network).not.toHaveBeenCalled()
     })
   })
 })
