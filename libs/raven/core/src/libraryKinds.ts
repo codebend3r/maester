@@ -229,6 +229,11 @@ export const MATCHED_KINDS: readonly LibraryKind[] = isLibraryKind.values.filter
   (kind) => matchTypeFor(kind) != null,
 )
 
+// The types of library whose files are audio.
+export const AUDIO_KINDS: readonly LibraryKind[] = isLibraryKind.values.filter(
+  (kind) => KIND_RULES[kind].media === MEDIA_TYPES.audio,
+)
+
 // What a library of `kind` lists on its page.
 export const listingFor = (kind: LibraryKind): LibraryListing => KIND_RULES[kind].listing
 

@@ -25,7 +25,7 @@ import {
   videoTarget,
 } from '@/queries/cards'
 import { HOME_HERO_COPY } from '@/queries/copy'
-import { ROUTE_TARGETS, type RouteTarget, itemTarget } from '@/routes'
+import { ROUTE_TARGETS, type RouteTarget, itemTargetIn } from '@/routes'
 
 // A slide's picture: a film's or show's poster, or an album's square cover.
 export type HeroShape = typeof CARD_SHAPES.poster | typeof CARD_SHAPES.square
@@ -116,7 +116,7 @@ const fromShow = ({ entry, line, library, ...pictures }: FromShowProps): HeroSli
       ].filter(isFact),
       line,
       play: next === null ? null : playOf(next),
-      details: itemTarget(show.id),
+      details: itemTargetIn({ itemId: show.id, libraryId: entry.libraryId }),
       subject: { kind: CARD_SUBJECTS.item, itemId: show.id },
     },
   ]

@@ -151,6 +151,12 @@ export const ROUTE_QUERIES = {
         ? {}
         : { [DEVICE_DOWNLOAD_VARIANT_PARAM]: variant },
   }),
+  nextEpisode: queryEncoder({
+    // The library a show's page was opened from, whose files alone its Play picks from; every library's without one.
+    guard: object({ libraryId: optional(nullable(isNumber)) }),
+    encode: ({ libraryId }): Record<string, string> =>
+      libraryId == null ? {} : { [ITEM_QUERY_PARAMS.library]: String(libraryId) },
+  }),
   itemImages: queryEncoder({
     // The library whose cards' pictures are being chosen, and a file on the split card whose poster is.
     guard: object({ libraryId: isNumber, file: optional(isNumber) }),

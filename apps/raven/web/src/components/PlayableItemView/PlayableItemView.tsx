@@ -101,7 +101,7 @@ type PlayableConfig = {
   // The library linked above the title, where the way back does not already name it.
   library: (back: BackFallback) => BackFallback | undefined
   // The small line over the title: an episode's show and number.
-  eyebrow: (details: ItemDetails) => ReactNode[]
+  eyebrow: (props: EyebrowProps) => ReactNode[]
   // Who made it, under the title: a movie's director and writer.
   credits: (details: ItemDetails) => HeaderCredit[]
   facts: (facts: Facts) => string[]
@@ -119,22 +119,30 @@ type PlayableConfig = {
   castTitle: string | undefined
 }
 
+// A title's details, and the library its page shows it as, whose show and season pages its links stay in.
+type EyebrowProps = { details: ItemDetails; libraryId: number }
+
 /**
  * An episode's line over its title, "Lucky · S01 · E01": its show and its
  * season, each a link to that page, then its number. A part the episode does
  * not know is left out.
  */
-const episodeEyebrow = ({ show, season, episode }: ItemDetails): ReactNode[] =>
-  [
+const episodeEyebrow = ({ details, libraryId }: EyebrowProps): ReactNode[] => {
+  const { show, season, episode } = details
+  return [
     show && (
-      <Link key="show" to={showPath(show.id)} className={styles.eyebrowLink}>
+      <Link
+        key="show"
+        to={inLibrary({ page: showPath(show.id), libraryId })}
+        className={styles.eyebrowLink}
+      >
         {show.title}
       </Link>
     ),
     show && season != null && (
       <Link
         key="season"
-        to={seasonPath({ showId: show.id, season })}
+        to={inLibrary({ page: seasonPath({ showId: show.id, season }), libraryId })}
         className={styles.eyebrowLink}
         aria-label={PLAYABLE_ITEM_VIEW_COPY.season(season)}
       >
@@ -144,6 +152,7 @@ const episodeEyebrow = ({ show, season, episode }: ItemDetails): ReactNode[] =>
     !show && season != null && seasonTag(season),
     episode != null && episodeNumberTag(episode),
   ].filter((part) => !!part)
+}
 
 type AboutProps = {
   details: ItemDetails
@@ -217,7 +226,7 @@ const PLAYABLE = {
       label: details.show?.title ?? COMMON_COPY.library,
     }),
     library: () => undefined,
-    eyebrow: (details) => episodeEyebrow(details),
+    eyebrow: episodeEyebrow,
     credits: () => [],
     facts: episodeFacts,
     tagline: () => null,
@@ -329,7 +338,7 @@ export const PlayableItemView = ({
         back={back}
         library={config.library(back)}
         titleId={titleId}
-        eyebrow={config.eyebrow(details)}
+        eyebrow={config.eyebrow({ details, libraryId: primary.libraryId })}
         title={details.title}
         byline={null}
         credits={config.credits(details)}

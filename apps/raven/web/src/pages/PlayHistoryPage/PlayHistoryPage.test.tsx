@@ -118,7 +118,7 @@ describe('PlayHistoryPage', () => {
     expect(hrefOf('Heat')).toEqual(['/movies/5?library=1&file=1'])
     expect(hrefOf('Half Loop')).toEqual(['/episodes/11?library=1&file=2'])
     expect(hrefOf('S01E02')).toEqual(['/episodes/11?library=1&file=2'])
-    expect(hrefOf('Severance')).toEqual(['/shows/10'])
+    expect(hrefOf('Severance')).toEqual(['/shows/10?library=1'])
     expect(hrefOf('Song 1')).toEqual(['/albums/7'])
     expect(hrefOf('Radiohead')).toEqual(['/artists/3'])
     expect(hrefOf('OK Computer')).toEqual(['/albums/7'])

@@ -5,7 +5,7 @@ import {
   cardTitle,
   mediaEntryKey,
   showEntryKey,
-  showPath,
+  showEntryPath,
 } from '@raven/core'
 import type { ComponentProps, ReactNode, Ref } from 'react'
 import { CardLink } from '@/components/CardLink/CardLink'
@@ -134,7 +134,7 @@ export const ShowCovers = ({ shows }: ShowCoversProps) => {
             key={entry.show.id}
             entry={showEntryKey(entry.show)}
             title={entry.show.title}
-            link={{ to: showPath(entry.show.id), prefetchItem: entry.show.id }}
+            link={{ to: showEntryPath(entry), prefetchItem: entry.show.id }}
           >
             <ItemPoster item={entry.show} sizes={POSTER_SIZES.cover} />
             <ScoreRing ratings={entry.show.ratings} />

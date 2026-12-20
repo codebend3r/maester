@@ -1,4 +1,12 @@
-import { KINDS, LIBRARY_KINDS, type Library } from '@raven/core'
+import { useQuery } from '@tanstack/react-query'
+import {
+  KINDS,
+  LIBRARY_KINDS,
+  LIBRARY_LISTINGS,
+  type Library,
+  type LibraryListing,
+  listingFor,
+} from '@raven/core'
 import { Button } from '@raven/ui'
 import { BackButton } from '@/components/BackButton/BackButton'
 import { LibraryIcon } from '@/components/LibraryIcon/LibraryIcon'
@@ -8,10 +16,19 @@ import { LIBRARY_COPY } from '@/pages/LibraryPage/copy'
 import styles from '@/pages/LibraryPage/LibraryPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { APP_PATHS } from '@/lib/appPaths'
+import { libraryCountsQuery } from '@/lib/queries'
+import { listedCount } from '@/pages/LibraryPage/librarySections'
 import type { useManagePanel } from '@/pages/LibraryPage/useManagePanel'
 import type { Ref } from 'react'
 
 const count = new Intl.NumberFormat()
+
+// What the header counts, by what the library lists: an album library's tracks, a TV library's shows, any other's videos.
+const LISTED_WORDS = {
+  [LIBRARY_LISTINGS.albums]: COMMON_COPY.tracks,
+  [LIBRARY_LISTINGS.shows]: COMMON_COPY.shows,
+  [LIBRARY_LISTINGS.media]: COMMON_COPY.videos,
+} as const satisfies Record<LibraryListing, (n: number) => string>
 
 type LibraryHeaderProps = {
   titleId: string
@@ -36,7 +53,9 @@ export const LibraryHeader = ({
   const { settings } = library
   const unmatched = library.unmatchedCount
   const isMusic = settings.kind === LIBRARY_KINDS.music
-  const files = isMusic ? COMMON_COPY.tracks : COMMON_COPY.videos
+  const counts = useQuery(libraryCountsQuery(library.id))
+  const words = LISTED_WORDS[listingFor(settings.kind)]
+  const listed = listedCount({ library, counts: counts.data })
 
   return (
     <header className={styles.header}>
@@ -61,8 +80,12 @@ export const LibraryHeader = ({
       <div className={styles.stats}>
         <p className={styles.count}>
           {KINDS[settings.kind].label}
-          {COMMON_COPY.separator}
-          {files(library.itemCount)}
+          {listed != null && (
+            <>
+              {COMMON_COPY.separator}
+              {words(listed)}
+            </>
+          )}
           {unmatched > 0 && LIBRARY_COPY.notMatchedCount(count.format(unmatched))}
         </p>
         <div className={styles.status}>

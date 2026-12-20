@@ -42,6 +42,12 @@ type ListingOf = Pick<MediaListParams, 'search' | 'sort'> & {
 // A page of a listing: its search, sort and deal, and where in it the page starts and how many it holds.
 type PageOf = ListingOf & Pick<ListingPageParams, 'seed' | 'offset' | 'limit'>
 
+// A library to count the shows of, for one account.
+type CountShowsOf = Pick<ListingOf, 'libraryId' | 'account'>
+
+// What a show count reads of a listing: its library, its search and whose viewing.
+type ShowCountOf = CountShowsOf & Pick<ListingOf, 'search'>
+
 // A listing's index: what its search and sort hold, and the library's source its scores are read from.
 type IndexOf = ListingOf & { source: RatingSource }
 
@@ -248,7 +254,7 @@ export class ListingPages {
   }
 
   // How many shows a library's searched listing holds, counted without reading them.
-  private showCount({ libraryId, search, account }: ListingOf): number {
+  private showCount({ libraryId, search, account }: ShowCountOf): number {
     const words = wordsSearchOf(search)
     return (
       this.db
@@ -261,6 +267,11 @@ export class ListingPages {
         )
         .get({ account, ...words.params }, libraryId, null, null)?.count ?? 0
     )
+  }
+
+  // How many shows a TV library holds, as its All tab lists them unsearched.
+  countShows({ libraryId, account }: CountShowsOf): number {
+    return this.showCount({ libraryId, search: '', account })
   }
 
   // A page of a library's shows, with how many the whole listing holds.

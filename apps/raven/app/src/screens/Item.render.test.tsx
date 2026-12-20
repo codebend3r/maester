@@ -217,7 +217,7 @@ describe('Item on a phone or tablet', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Season 2' }))
     expect(mockPush).toHaveBeenCalledWith({
       pathname: APP_ROUTES.item,
-      params: { [APP_ROUTE_PARAMS.id]: '7' },
+      params: { [APP_ROUTE_PARAMS.id]: '7', [APP_ROUTE_PARAMS.library]: String(SERIES.id) },
     })
   })
 
@@ -379,13 +379,16 @@ describe('Item on a phone or tablet', () => {
     expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy()
   })
 
-  it("goes back to the show from the show's name over an episode, and from a season's", async () => {
+  it("goes back to the show in the episode's library from the show's name over an episode, and from a season's", async () => {
     await renderItem({ [APP_ROUTE_PARAMS.id]: String(GOOD_NEWS_ABOUT_HELL.id) })
 
     await fireEvent.press(await screen.findByRole('link', { name: 'Back to Severance' }))
     expect(mockPush).toHaveBeenCalledWith({
       pathname: APP_ROUTES.item,
-      params: { [APP_ROUTE_PARAMS.id]: String(SEVERANCE.id) },
+      params: {
+        [APP_ROUTE_PARAMS.id]: String(SEVERANCE.id),
+        [APP_ROUTE_PARAMS.library]: String(SERIES.id),
+      },
     })
   })
 

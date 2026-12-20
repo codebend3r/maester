@@ -10,7 +10,7 @@ import {
   sortTitle,
   watchedStateOf,
   watchPageOf,
-  showPath,
+  showEntryPath,
 } from '@raven/core'
 import { type SortColumn, TABLE_SORT_DIRECTIONS } from '@/lib/tableSort'
 import { CardLink } from '@/components/CardLink/CardLink'
@@ -65,7 +65,7 @@ type SmallPosterProps = { entry: ShowEntry; inRow?: boolean }
  */
 const SmallPoster = ({ entry, inRow = false }: SmallPosterProps) => (
   <CardLink
-    to={showPath(entry.show.id)}
+    to={showEntryPath(entry)}
     className={inRow ? `${styles.frame} ${styles.rowFrame}` : styles.frame}
     tabIndex={-1}
     aria-hidden="true"
@@ -106,7 +106,7 @@ const ShowRow = ({ entry }: ShowRowProps) => {
           <SelectCheckbox select={select} />
           <SmallPoster entry={entry} inRow />
           <CardLink
-            to={showPath(entry.show.id)}
+            to={showEntryPath(entry)}
             className={styles.title}
             tabIndex={select.linkTabIndex}
           >
@@ -247,11 +247,7 @@ const ShowTile = ({ entry, sort }: ShowTileProps) => {
       <SelectCheckbox select={select} className={styles.select} />
       <SmallPoster entry={entry} />
       <div className={styles.body}>
-        <CardLink
-          to={showPath(entry.show.id)}
-          className={styles.title}
-          tabIndex={select.linkTabIndex}
-        >
+        <CardLink to={showEntryPath(entry)} className={styles.title} tabIndex={select.linkTabIndex}>
           {entry.show.title}
         </CardLink>
         {sorted && <span className={styles.sorted}>{sorted}</span>}

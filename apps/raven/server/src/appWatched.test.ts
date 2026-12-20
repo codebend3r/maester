@@ -246,12 +246,12 @@ describe('marking videos watched', () => {
     expect(
       episodes.map((child) => (child.type === ITEM_TYPES.episode ? child.watched : null)),
     ).toEqual([true, true])
-    expect(await api().nextEpisode(item('Andor'))).toBeNull()
+    expect(await api().nextEpisode({ id: item('Andor') })).toBeNull()
     await setWatched({
       watched: false,
       targets: [{ kind: 'item', id: item('Andor season'), libraryId: null }],
     })
-    expect((await api().nextEpisode(item('Andor')))?.id).toBe(id('Andor S01E01.mp4'))
+    expect((await api().nextEpisode({ id: item('Andor') }))?.id).toBe(id('Andor S01E01.mp4'))
   })
 
   it('skips the targets in a locked library without saying so', async () => {
@@ -290,8 +290,19 @@ describe('marking videos watched', () => {
   it('finds a show’s next episode among the libraries the browser may see only', async () => {
     const pin = await unlock()
     const unlocked = cookies(state.admin, pin)
-    expect((await api().nextEpisode(item('Mixed')))?.id).toBe(id('Mixed S01E02.mp4'))
-    expect((await api(unlocked).nextEpisode(item('Mixed')))?.id).toBe(id('Mixed S01E01.mp4'))
+    expect((await api().nextEpisode({ id: item('Mixed') }))?.id).toBe(id('Mixed S01E02.mp4'))
+    expect((await api(unlocked).nextEpisode({ id: item('Mixed') }))?.id).toBe(
+      id('Mixed S01E01.mp4'),
+    )
+  })
+
+  it('finds a show’s next episode in the one library named, and in every library for one that lacks the show', async () => {
+    const unlocked = cookies(state.admin, await unlock())
+    const nextIn = async (libraryId: number) =>
+      (await api(unlocked).nextEpisode({ id: item('Mixed'), libraryId }))?.id
+    expect(await nextIn(state.open)).toBe(id('Mixed S01E02.mp4'))
+    expect(await nextIn(state.private)).toBe(id('Mixed S01E01.mp4'))
+    expect(await nextIn(987_654)).toBe(id('Mixed S01E01.mp4'))
   })
 
   it('shuffles the episodes among the libraries the browser may see only', async () => {

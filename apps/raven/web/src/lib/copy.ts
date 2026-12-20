@@ -55,6 +55,7 @@ export const COMMON_COPY = {
   episodes: (n: number) => plural({ n, one: 'episode', many: 'episodes' }),
   videos: (n: number) => plural({ n, one: 'video', many: 'videos' }),
   tracks: (n: number) => plural({ n, one: 'track', many: 'tracks' }),
+  shows: (n: number) => plural({ n, one: 'show', many: 'shows' }),
 } as const
 
 export const MUSIC_COPY = {

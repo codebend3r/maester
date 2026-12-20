@@ -13,7 +13,7 @@ import { useActiveServer } from '@/stores/activeServer'
 import { useReduceMotion } from '@/stores/reduceMotion'
 import { CHIP_COLOURS } from '@/theme/appTheme'
 import { ITEM_MARKS, ITEM_TEST_IDS, MARK_TEST_IDS } from '@/layouts/itemKit'
-import { NAS } from '@/test/homeServer'
+import { NAS, SERIES } from '@/test/homeServer'
 import {
   BUSBOYS,
   BUSBOYS_FILE,
@@ -167,7 +167,10 @@ describe('Item on a TV', () => {
     await fireEvent.press(season)
     expect(mockPush).toHaveBeenCalledWith({
       pathname: APP_ROUTES.item,
-      params: { [APP_ROUTE_PARAMS.id]: String(SEVERANCE_ONE.id) },
+      params: {
+        [APP_ROUTE_PARAMS.id]: String(SEVERANCE_ONE.id),
+        [APP_ROUTE_PARAMS.library]: String(SERIES.id),
+      },
     })
   })
 

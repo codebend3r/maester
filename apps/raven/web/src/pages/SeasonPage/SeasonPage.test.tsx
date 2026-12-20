@@ -46,7 +46,7 @@ describe('SeasonPage', () => {
     expect(rows).toHaveLength(2)
     expect(
       within(rows[0] ?? list).getByRole('link', { name: 'Good News About Hell' }),
-    ).toHaveAttribute('href', '/episodes/6')
+    ).toHaveAttribute('href', `/episodes/6?library=${EPISODE_TWO.libraryId}`)
     expect(await within(rows[0] ?? list).findByText(/18 Feb 2022|Feb 18, 2022/)).toBeInTheDocument()
     expect(within(rows[0] ?? list).getByText('57m')).toBeInTheDocument()
     expect(within(rows[1] ?? list).getByRole('link', { name: 'Play Half Loop' })).toHaveAttribute(

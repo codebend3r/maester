@@ -888,7 +888,9 @@ describe('LibraryPage for TV shows', () => {
     list: spyOn(api, 'listMedia'),
     health: spyOn(api, 'getMetadataHealth'),
     match: spyOn(api, 'matchLibrary'),
-    counts: spyOn(api, 'getLibraryCounts').mockImplementation(async () => libraryCounts()),
+    counts: spyOn(api, 'getLibraryCounts').mockImplementation(async () =>
+      libraryCounts({ shows: 3 }),
+    ),
   }
   const listings = spyOnListings()
 
@@ -950,7 +952,7 @@ describe('LibraryPage for TV shows', () => {
     expect(document.querySelector('details')).toBeNull()
     expect(screen.queryByText('Matched')).toBeNull()
     expect(screen.queryByRole('button', { name: /^Unknown Show/ })).toBeNull()
-    expect(screen.getByText('TV shows · 12 videos · 1 not matched')).toBeInTheDocument()
+    expect(await screen.findByText('TV shows · 3 shows · 1 not matched')).toBeInTheDocument()
     expect(spies.list).not.toHaveBeenCalled()
     expect(spies.shows).not.toHaveBeenCalled()
     expect(listings.mediaIndex).not.toHaveBeenCalled()
@@ -973,7 +975,7 @@ describe('LibraryPage for TV shows', () => {
       'href',
       '/shows/4',
     )
-    expect(screen.getByText('Anime shows · 12 videos · 1 not matched')).toBeInTheDocument()
+    expect(await screen.findByText('Anime shows · 3 shows · 1 not matched')).toBeInTheDocument()
     expect(spies.list).not.toHaveBeenCalled()
     expect(spies.shows).not.toHaveBeenCalled()
     expect(listings.mediaIndex).not.toHaveBeenCalled()
@@ -991,7 +993,7 @@ describe('LibraryPage for TV shows', () => {
   it('reads the count of files not matched again once the matching pass settles', async () => {
     pollFast()
     serve()
-    await screen.findByText('TV shows · 12 videos · 1 not matched')
+    await screen.findByText('TV shows · 3 shows · 1 not matched')
     // Match again sends the file back to pending, and the pass leaves it unmatched again.
     spies.match.mockImplementation(async () =>
       library({
@@ -1007,9 +1009,9 @@ describe('LibraryPage for TV shows', () => {
     const button = screen.getByRole('button', { name: 'Match again TV' })
     await waitFor(() => expect(button).toBeEnabled())
     await userEvent.click(button)
-    expect(await screen.findByText('TV shows · 12 videos')).toBeInTheDocument()
+    expect(await screen.findByText('TV shows · 3 shows')).toBeInTheDocument()
     // The listing polls while a file is pending; once none is, the library is read again.
-    expect(await screen.findByText('TV shows · 12 videos · 1 not matched')).toBeInTheDocument()
+    expect(await screen.findByText('TV shows · 3 shows · 1 not matched')).toBeInTheDocument()
   })
 
   it('lays the shows out as a list when asked, each row playable', async () => {

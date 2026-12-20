@@ -15,7 +15,7 @@ import {
   inSourceOrder,
   pickScore,
   requestKeyOf,
-  showPath,
+  showEntryPath,
   withLibraries,
 } from '@raven/core'
 import { Icon, PictureChips } from '@raven/ui'
@@ -102,7 +102,7 @@ type ShowSuggestionProps = { entry: ShowEntry; library: Library }
 
 const showSuggestion = ({ entry, library }: ShowSuggestionProps): Suggestion => ({
   key: `show:${entry.show.id}`,
-  to: showPath(entry.show.id),
+  to: showEntryPath(entry),
   title: entry.show.title,
   facts: [entry.show.year == null ? null : String(entry.show.year), library.name],
   poster: <ItemPoster item={entry.show} sizes={POSTER_SIZES.list} />,

@@ -3,6 +3,7 @@ import {
   type ItemDetails,
   type SeasonSummary,
   formatRuntime,
+  inLibraryIfNamed,
   seasonPosterIn,
   itemPath,
   seasonEntryKey,
@@ -60,10 +61,15 @@ const seasonPosterOf = ({ season }: SeasonPosterOfProps): ViewOf<SeasonPosterPro
 const seasonRuntime = (season: SeasonSummary): string | null =>
   formatRuntime((season.runtime ?? 0) * 60)
 
-type SeasonLinkOfProps = { season: SeasonSummary; show: ItemDetails }
+type SeasonLinkOfProps = {
+  season: SeasonSummary
+  show: ItemDetails
+  // The library the show's page is in, which the season's page stays in; null for none.
+  libraryId: number | null
+}
 
-const seasonLinkOf = ({ season, show }: SeasonLinkOfProps): string =>
-  itemPath(season) ?? showPath(show.id)
+const seasonLinkOf = ({ season, show, libraryId }: SeasonLinkOfProps): string =>
+  inLibraryIfNamed({ page: itemPath(season) ?? showPath(show.id), libraryId })
 
 type SeasonProps = SeasonLinkOfProps & {
   // Opens Edit images for the season, from an edit mark over its poster; left out where the viewer cannot manage.
@@ -71,7 +77,7 @@ type SeasonProps = SeasonLinkOfProps & {
 }
 
 // One season in the grid: its poster, name, episodes on disk and whole runtime.
-const SeasonCard = ({ season, show, onEdit }: SeasonProps) => {
+const SeasonCard = ({ season, show, libraryId, onEdit }: SeasonProps) => {
   const select = useSelectable({ key: seasonEntryKey(season), title: season.title })
   const facts = [COMMON_COPY.episodes(season.episodeCount), seasonRuntime(season)].filter(
     (fact) => fact != null,
@@ -80,7 +86,7 @@ const SeasonCard = ({ season, show, onEdit }: SeasonProps) => {
     <li className={styles.card} data-entry={seasonEntryKey(season)} {...select.rootProps}>
       <SelectCheckbox select={select} className={styles.select} />
       <Link
-        to={seasonLinkOf({ season, show })}
+        to={seasonLinkOf({ season, show, libraryId })}
         className={styles.cardLink}
         tabIndex={select.linkTabIndex}
       >
@@ -107,14 +113,14 @@ const SeasonCard = ({ season, show, onEdit }: SeasonProps) => {
 }
 
 // One season in the table: its name, then its episodes, how many are watched and its runtime.
-const SeasonRow = ({ season, show }: SeasonProps) => {
+const SeasonRow = ({ season, show, libraryId }: SeasonProps) => {
   const select = useSelectable({ key: seasonEntryKey(season), title: season.title })
   return (
     <tr className={styles.row} data-entry={seasonEntryKey(season)} {...select.rootProps}>
       <th scope="row" className={styles.nameCell}>
         <SelectCheckbox select={select} />
         <Link
-          to={seasonLinkOf({ season, show })}
+          to={seasonLinkOf({ season, show, libraryId })}
           className={styles.rowLink}
           tabIndex={select.linkTabIndex}
         >
@@ -139,19 +145,21 @@ const SeasonRow = ({ season, show }: SeasonProps) => {
 type SeasonsViewProps = {
   seasons: readonly SeasonSummary[]
   show: ItemDetails
+  libraryId: number | null
   labelledBy: string
   // Opens Edit images for a season; null where the viewer cannot manage.
   onEdit: ((season: SeasonSummary) => void) | null
 }
 
 // The seasons as posters, as many to a line as fit, wrapping onto the next.
-const SeasonsGrid = ({ seasons, show, labelledBy, onEdit }: SeasonsViewProps) => (
+const SeasonsGrid = ({ seasons, show, libraryId, labelledBy, onEdit }: SeasonsViewProps) => (
   <ul className={styles.grid} aria-labelledby={labelledBy}>
     {seasons.map((season) => (
       <SeasonCard
         key={season.id}
         season={season}
         show={show}
+        libraryId={libraryId}
         onEdit={onEdit ? () => onEdit(season) : undefined}
       />
     ))}
@@ -159,7 +167,7 @@ const SeasonsGrid = ({ seasons, show, labelledBy, onEdit }: SeasonsViewProps) =>
 )
 
 // The seasons as a table, one row each, for comparing their numbers.
-const SeasonsTable = ({ seasons, show, labelledBy }: SeasonsViewProps) => (
+const SeasonsTable = ({ seasons, show, libraryId, labelledBy }: SeasonsViewProps) => (
   <div className={styles.tableWrap}>
     <table className={styles.table} aria-labelledby={labelledBy}>
       <thead>
@@ -178,7 +186,7 @@ const SeasonsTable = ({ seasons, show, labelledBy }: SeasonsViewProps) => (
       </thead>
       <tbody>
         {seasons.map((season) => (
-          <SeasonRow key={season.id} season={season} show={show} />
+          <SeasonRow key={season.id} season={season} show={show} libraryId={libraryId} />
         ))}
       </tbody>
     </table>
@@ -221,7 +229,7 @@ const SeasonViewToggle = () => {
 type ShowSeasonsProps = {
   seasons: readonly SeasonSummary[]
   show: ItemDetails
-  // The library the show's page shows it as, whose season posters it shows; null for none.
+  // The library the show's page shows it as, whose season posters it shows and whose season pages it opens; null for none.
   libraryId: number | null
 }
 
@@ -247,6 +255,7 @@ export const ShowSeasons = ({ seasons, show, libraryId }: ShowSeasonsProps) => {
       <View
         seasons={shown}
         show={show}
+        libraryId={libraryId}
         labelledBy={headingId}
         onEdit={canManage ? setEditing : null}
       />

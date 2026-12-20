@@ -18,14 +18,13 @@ describe('useSideMenu', () => {
     window.localStorage.setItem(
       STORE_KEYS.sideMenu,
       JSON.stringify({
-        state: { collapsed: true, tipSeen: true, isManageFolded: false },
+        state: { collapsed: true, isManageFolded: false },
         version: 0,
       }),
     )
     await useSideMenu.persist.rehydrate()
     expect(useSideMenu.getState().isManageOpen).toBe(false)
     expect(useSideMenu.getState().collapsed).toBe(true)
-    expect(useSideMenu.getState().tipSeen).toBe(true)
   })
 
   it('remembers Manage once it is opened', async () => {

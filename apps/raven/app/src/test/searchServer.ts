@@ -49,6 +49,7 @@ const DUNE_RESULTS: HomeSearch = [
         latestAired: null,
         seasons: 1,
         totalEpisodes: 6,
+        libraryId: null,
         watchedEpisodes: 0,
         endedYear: null,
         addedAt: '2026-10-16T00:00:00.000Z',

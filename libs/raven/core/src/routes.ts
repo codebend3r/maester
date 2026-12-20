@@ -632,12 +632,13 @@ export const CALL_ROUTES = {
     body: isUserRatingChange,
     query: null,
   },
+  // A show's next episode, among one library's files when one is named.
   nextEpisode: {
     method: get,
     path: '/api/items/:id/next',
     reply: nullable(isMediaItem),
     body: null,
-    query: null,
+    query: ROUTE_QUERIES.nextEpisode,
   },
   shuffleEpisodes: {
     method: get,

@@ -1,11 +1,9 @@
-import { ITEM_TYPES, libraryFiles, queryId } from '@raven/core'
-import { useSearchParams } from 'react-router-dom'
+import { ITEM_TYPES, libraryFiles } from '@raven/core'
 import { ItemHeaderSkeleton, PICTURE_SHAPES } from '@/components/ItemHeader/ItemHeader'
 import { PlayableItemView } from '@/components/PlayableItemView/PlayableItemView'
 import { RouteView } from '@/components/RouteState/RouteState'
-import { pickRoute, useRouteItem } from '@/lib/routeQuery'
+import { pickRoute, usePageLibrary, useRouteItem } from '@/lib/routeQuery'
 import { EPISODE_COPY } from '@/pages/EpisodePage/copy'
-import { PAGE_PARAMS } from '@/lib/appPaths'
 
 /**
  * `/episodes/:id`: an episode's still, show and number, air date, summary,
@@ -15,8 +13,7 @@ import { PAGE_PARAMS } from '@/lib/appPaths'
  * there.
  */
 export const EpisodePage = () => {
-  const [params] = useSearchParams()
-  const library = queryId(params.get(PAGE_PARAMS.library))
+  const library = usePageLibrary()
   const page = pickRoute({
     page: useRouteItem(ITEM_TYPES.episode),
     pick: (details) => {

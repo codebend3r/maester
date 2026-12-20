@@ -6,6 +6,7 @@ import {
   createdBy,
   episodeCode,
   firstSeasonIn,
+  heldLibrary,
   picturesIn,
   seasonEntryKey,
   seasonsOf,
@@ -51,9 +52,9 @@ import { WatchedToggle } from '@/components/WatchedToggle/WatchedToggle'
 import { HeroToggle } from '@/components/HeroToggle/HeroToggle'
 import { RefreshButton } from '@/components/RefreshButton/RefreshButton'
 import { api } from '@/lib/api'
-import { displaySettingsQuery, librariesQuery, nextEpisodeQuery } from '@/lib/queries'
+import { displaySettingsQuery, librariesQuery, nextEpisodeInLibraryQuery } from '@/lib/queries'
 import { useWatchWarmUp } from '@/lib/warmUp'
-import { useRouteItem } from '@/lib/routeQuery'
+import { usePageLibrary, useRouteItem } from '@/lib/routeQuery'
 import { UserRatingButton } from '@/components/UserRating/UserRatingButton'
 import { USER_RATING_COPY } from '@/components/UserRating/copy'
 import { BINGE_COPY } from '@/lib/binge'
@@ -73,14 +74,20 @@ const ShowView = ({ details }: ShowViewProps) => {
   const ids = { title: useId() }
   const navigate = useNavigate()
   const [fixing, setFixing] = useState(false)
-  const next = useQuery(nextEpisodeQuery(details.id))
+  // The library the show was opened from, which its page, Play and seasons keep to.
+  const named = heldLibrary({ details, named: usePageLibrary() })
+  const next = useQuery(nextEpisodeInLibraryQuery({ showId: details.id, libraryId: named }))
   useWatchWarmUp(next.data?.id ?? null)
   const favourite = useItemFavourite({ item: details })
   const canManage = useCanManage()
   // A logo until Settings says to spell titles out, as a fresh install does.
   const showsLogo = (useQuery(displaySettingsQuery).data?.titles ?? null) !== TITLE_DISPLAYS.text
-  // The next episode's library, else the first that holds the show, as a show watched to its end has no next episode.
+  /**
+   * The library it was opened from, else the next episode's, else the first
+   * that holds the show, as a show watched to its end has no next episode.
+   */
   const libraryId =
+    named ??
     next.data?.libraryId ??
     details.versions[0]?.libraryId ??
     details.libraryPictures?.[0]?.libraryId ??

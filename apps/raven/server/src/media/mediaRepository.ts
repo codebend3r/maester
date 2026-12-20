@@ -4,6 +4,7 @@ import {
   ITEM_TYPES,
   type ItemSummary,
   LIBRARY_BACKDROP_TYPES,
+  AUDIO_KINDS,
   type LibraryBackdrop,
   MATCH_STATES,
   MEDIA_SORTS,
@@ -151,6 +152,9 @@ type MediaRepositoryListInProgressProps = {
   libraryId?: number | null
   account: AccountKey
 }
+
+// The kinds of library whose files are audio, as an SQL list, kept out of the favourite videos.
+const AUDIO_KIND_LIST = AUDIO_KINDS.map((kind) => `'${kind}'`).join(', ')
 
 type MediaRepositoryListFavouritesProps = {
   libraryId?: number | null
@@ -391,6 +395,7 @@ export class MediaRepository {
       return [
         {
           show,
+          libraryId,
           episodes: row.episodes,
           seasons: row.seasons,
           totalEpisodes: row.total_episodes,
@@ -675,7 +680,10 @@ export class MediaRepository {
   /**
    * Every favourite of `account` across every library, or in `libraryId`
    * alone, most recently marked first. A library in `hidden` keeps its
-   * favourites out until the caller enters its PIN.
+   * favourites out until the caller enters its PIN. A liked song or book
+   * shares the table, but only its own library's list holds it (the track's
+   * heart reads that list): the list across libraries is videos, whose cards
+   * open the video player.
    */
   listFavourites({
     libraryId = null,
@@ -686,7 +694,8 @@ export class MediaRepository {
       this.db
         .prepare<{ libraryId: number | null; account: AccountKey; hidden: string }, MediaRow>(
           `${SELECT_MEDIA} WHERE ${FAVOURITE}
-              AND (@libraryId IS NULL OR m.library_id = @libraryId)
+              AND (m.library_id = @libraryId
+                OR (@libraryId IS NULL AND l.kind NOT IN (${AUDIO_KIND_LIST})))
             ORDER BY f.added_at DESC, m.id DESC`,
         )
         .all({ libraryId, account, hidden: JSON.stringify(hidden) }),

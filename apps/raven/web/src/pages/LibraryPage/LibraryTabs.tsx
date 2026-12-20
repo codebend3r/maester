@@ -11,6 +11,7 @@ import {
   countText,
   hasSection,
   isListed,
+  listedCount,
   sectionPath,
   sectionsFor,
 } from '@/pages/LibraryPage/librarySections'
@@ -44,6 +45,7 @@ export const LibraryTabs = ({ library, current }: LibraryTabsProps) => {
     itemCount: library.itemCount,
     unmatchedCount: library.unmatchedCount,
     ...counts.data,
+    listed: listedCount({ library, counts: counts.data }),
     ...(playlists.data && { playlists: playlists.data.length }),
   }
   const navigate = useNavigate()

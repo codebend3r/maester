@@ -251,11 +251,12 @@ describe('playablePage', () => {
 
 describe('showPage', () => {
   it('lists the seasons as posters, each opening its page', () => {
-    const page = showPage({ details: SEVERANCE, ...pictures })
+    const page = showPage({ details: SEVERANCE, libraryId: null, ...pictures })
     expect(page.hero.eyebrow).toBe('Show')
     expect(page.hero.logo).toBeNull()
     expect(
-      showPage({ details: { ...SEVERANCE, logoVersion: 'l4' }, ...pictures }).hero.logo,
+      showPage({ details: { ...SEVERANCE, logoVersion: 'l4' }, libraryId: null, ...pictures }).hero
+        .logo,
     ).toEqual({ picture: at('/api/pictures/items/4/logo/l4'), place: ART_PLACES.title })
     expect(page.shelves).toEqual([
       {
@@ -279,11 +280,26 @@ describe('showPage', () => {
     ])
     expect(page.episodes).toEqual([])
   })
+
+  it('keeps its seasons in the library the show was opened from', () => {
+    const [season] = showPage({ details: SEVERANCE, libraryId: 9, ...pictures }).shelves[0]!.cards
+    expect(season?.target).toEqual({
+      kind: ROUTE_TARGETS.item,
+      itemId: 5,
+      libraryId: 9,
+      fileId: null,
+    })
+  })
 })
 
 describe('seasonPage', () => {
   it('lists the episodes in order, each opening its page in its library', () => {
-    const page = seasonPage({ season: SEVERANCE_ONE, show: SEVERANCE, ...pictures })
+    const page = seasonPage({
+      season: SEVERANCE_ONE,
+      show: SEVERANCE,
+      libraryId: null,
+      ...pictures,
+    })
     expect(page.hero).toMatchObject({
       eyebrow: 'Severance',
       title: 'Season 1',
@@ -313,14 +329,30 @@ describe('seasonPage', () => {
         : child,
     )
     const season = { ...SEVERANCE_ONE, children }
-    const [first] = seasonPage({ season, show: SEVERANCE, ...pictures }).episodes
+    const [first] = seasonPage({ season, show: SEVERANCE, libraryId: null, ...pictures }).episodes
     expect(first?.chips).toEqual([
       { kind: FACT_PART_KINDS.range, text: PICTURE_RANGES.dolbyVisionOnly },
     ])
     expect(first?.line).not.toContain(PICTURE_RANGES.dolbyVisionOnly)
   })
 
+  it('keeps its episodes and its way back in the library it was opened from', () => {
+    const page = seasonPage({ season: SEVERANCE_ONE, show: SEVERANCE, libraryId: 9, ...pictures })
+    expect(page.episodes.map(({ target }) => target)).toEqual([
+      { kind: ROUTE_TARGETS.item, itemId: 6, libraryId: 9, fileId: null },
+      { kind: ROUTE_TARGETS.item, itemId: 8, libraryId: 9, fileId: null },
+    ])
+    expect(page.hero.home?.target).toEqual({
+      kind: ROUTE_TARGETS.item,
+      itemId: 4,
+      libraryId: 9,
+      fileId: null,
+    })
+  })
+
   it('waits for the show for its backdrop', () => {
-    expect(seasonPage({ season: SEVERANCE_ONE, show: null, ...pictures }).hero.backdrop).toBeNull()
+    expect(
+      seasonPage({ season: SEVERANCE_ONE, show: null, libraryId: null, ...pictures }).hero.backdrop,
+    ).toBeNull()
   })
 })

@@ -1,6 +1,8 @@
 import {
   ITEM_TYPES,
+  type ItemDetails,
   type ItemSummary,
+  type ShowEntry,
   type MediaItem,
   SESSION_KINDS,
   type ViewingSession,
@@ -85,15 +87,35 @@ type InLibraryProps = {
 }
 
 /**
- * `page`, a movie's or an episode's, as library `libraryId` shows it: only
- * that library's files, so two libraries holding the same movie never mix
- * on its page. `file` names the one Play starts.
+ * `page`, a title's, as library `libraryId` shows it: a movie's or an
+ * episode's with only that library's files, so two libraries holding the
+ * same movie never mix on its page, and a show's or a season's leading back
+ * to that library, never to another that holds it too. `file` names the one
+ * Play starts.
  */
 export const inLibrary = ({ page, libraryId, file = null }: InLibraryProps): AppPath =>
   `${page}?${toQueryString({
     library: String(libraryId),
     ...(file == null ? {} : { file: String(file) }),
   })}`
+
+type InLibraryIfNamedProps = { page: AppPath; libraryId: number | null }
+
+// `page` in library `libraryId`, or as every library shows it when none is named.
+export const inLibraryIfNamed = ({ page, libraryId }: InLibraryIfNamedProps): AppPath =>
+  libraryId == null ? page : inLibrary({ page, libraryId })
+
+type ListedShow = Pick<ShowEntry, 'show' | 'libraryId'>
+
+// A listed show's page, in the library listing it, so its page leads back there and plays from there.
+export const showEntryPath = (entry: ListedShow): AppPath =>
+  inLibraryIfNamed({ page: showPath(entry.show.id), libraryId: entry.libraryId })
+
+type HeldLibraryProps = { details: Pick<ItemDetails, 'libraryPictures'>; named: number | null }
+
+// The library `?library=` names when it holds the title, else null: a stale or foreign one counts as unnamed.
+export const heldLibrary = ({ details, named }: HeldLibraryProps): number | null =>
+  details.libraryPictures.some((entry) => entry.libraryId === named) ? named : null
 
 // A whole-number id an address's query carries, or null for anything else.
 export const queryId = (value: string | null): number | null => {
@@ -160,12 +182,14 @@ type EpisodeBackPathProps = {
   libraryId: number
 }
 
-// Where an episode's page leads back to: its season, else its show, else its library.
+// Where an episode's page leads back to: its season, else its show, else its library, all as that library shows them.
 export const episodeBackPath = ({ item, libraryId }: EpisodeBackPathProps): AppPath => {
   if (!item.show) return libraryPath(libraryId)
-  return item.season == null
-    ? showPath(item.show.id)
-    : seasonPath({ showId: item.show.id, season: item.season })
+  const page =
+    item.season == null
+      ? showPath(item.show.id)
+      : seasonPath({ showId: item.show.id, season: item.season })
+  return inLibrary({ page, libraryId })
 }
 
 /**

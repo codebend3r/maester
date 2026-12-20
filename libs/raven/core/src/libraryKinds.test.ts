@@ -3,6 +3,7 @@ import { TIER_SETS } from '@/candidateTiers'
 import { library } from '@/test/fixtures'
 import { LIBRARY_KINDS, type LibrarySettings, isLibraryKind } from '@/contract'
 import {
+  AUDIO_KINDS,
   coherentSettings,
   DEFAULT_LIBRARY_SETTINGS,
   defaultLibrarySettings,
@@ -152,6 +153,10 @@ describe('withLibraryKind', () => {
 })
 
 describe('the rules for each type of library', () => {
+  it('holds music and audiobooks as the audio libraries', () => {
+    expect(AUDIO_KINDS).toEqual([LIBRARY_KINDS.music, LIBRARY_KINDS.audiobooks])
+  })
+
   it('matches movies and shows libraries, anime, family, documentaries and sporting events included, to movies and shows', () => {
     expect(MATCHED_KINDS).toEqual([
       'movies',

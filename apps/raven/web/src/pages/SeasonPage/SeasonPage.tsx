@@ -25,6 +25,8 @@ import {
   ITEM_IMAGE_KINDS,
   WATCHED_STATES,
   episodePath,
+  heldLibrary,
+  inLibraryIfNamed,
   showPath,
   ITEM_TYPES,
   picturesIn,
@@ -63,7 +65,7 @@ import { WATCHED_VALUES } from '@raven/ui/headless'
 import { WatchedToggle } from '@/components/WatchedToggle/WatchedToggle'
 import { api } from '@/lib/api'
 import { itemQuery } from '@/lib/queries'
-import { useRouteId } from '@/lib/routeQuery'
+import { usePageLibrary, useRouteId } from '@/lib/routeQuery'
 import { UserRatingButton } from '@/components/UserRating/UserRatingButton'
 import { USER_RATING_COPY } from '@/components/UserRating/copy'
 import { useItemFavourite } from '@/lib/useItemFavourite'
@@ -107,14 +109,19 @@ const stillOf = ({ episode }: StillOfProps): ViewOf<StillProps> => {
   return { key: STILL_KEYS.number, props: { number: episode.episode ?? '' } }
 }
 
-type EpisodeRowProps = { episode: EpisodeSummary }
+type EpisodeRowProps = {
+  episode: EpisodeSummary
+  // The library the season's page is in, which the episode's page stays in; null for none.
+  libraryId: number | null
+}
 
 /**
  * One episode on disk, on a row that lights under the pointer: its still
  * with the check or where playback stopped, its number and title, air date
  * and length, three lines of summary, then Watched and Play.
  */
-const EpisodeRow = ({ episode }: EpisodeRowProps) => {
+const EpisodeRow = ({ episode, libraryId }: EpisodeRowProps) => {
+  const page = inLibraryIfNamed({ page: episodePath(episode.id), libraryId })
   const select = useSelectable({ key: episodeEntryKey(episode), title: episode.title })
   const toggle = useWatchedToggle({
     state: episode.watched ? WATCHED_STATES.watched : WATCHED_STATES.unwatched,
@@ -126,7 +133,7 @@ const EpisodeRow = ({ episode }: EpisodeRowProps) => {
   return (
     <li className={styles.episode} data-entry={episodeEntryKey(episode)} {...select.rootProps}>
       <SelectCheckbox select={select} className={styles.select} />
-      <Link to={episodePath(episode.id)} className={styles.still} tabIndex={-1} aria-hidden="true">
+      <Link to={page} className={styles.still} tabIndex={-1} aria-hidden="true">
         <KeyedView<StillProps> views={STILLS} view={stillOf({ episode })} />
         <span className={styles.overlay}>
           <WatchedMark decorative watched={episode.watched} className={styles.watched} />
@@ -138,11 +145,7 @@ const EpisodeRow = ({ episode }: EpisodeRowProps) => {
           {episode.episode != null && (
             <span className={styles.code}>{SEASON_COPY.episodeNumber(episode.episode)}</span>
           )}
-          <Link
-            to={episodePath(episode.id)}
-            className={styles.title}
-            tabIndex={select.linkTabIndex}
-          >
+          <Link to={page} className={styles.title} tabIndex={select.linkTabIndex}>
             {episode.title}
           </Link>
         </p>
@@ -189,9 +192,17 @@ const SeasonView = ({ show, season }: SeasonViewProps) => {
   const nextCode = next ? episodeCode(next) : null
   const canManage = useCanManage()
   const [isEditingImages, setEditingImages] = useState(false)
-  // The library the season's files play from, whose poster choice the page shows and Edit images starts on.
+  /**
+   * The library the season was opened from, else the one its files play
+   * from: the page's poster choice, where Edit images starts and the library
+   * its links stay in.
+   */
   const libraryId =
-    nextFile?.libraryId ?? firstFile?.libraryId ?? season.libraryPictures?.[0]?.libraryId ?? null
+    heldLibrary({ details: season, named: usePageLibrary() }) ??
+    nextFile?.libraryId ??
+    firstFile?.libraryId ??
+    season.libraryPictures?.[0]?.libraryId ??
+    null
   const pictures = picturesIn({ details: season, libraryId })
   const editImages = () => setEditingImages(true)
   const hasFiles = episodes.some((episode) => episode.primary != null)
@@ -212,7 +223,7 @@ const SeasonView = ({ show, season }: SeasonViewProps) => {
     >
       <article className={styles.page} aria-labelledby={ids.title}>
         <ItemHeader
-          back={{ to: showPath(show.id), label: show.title }}
+          back={{ to: inLibraryIfNamed({ page: showPath(show.id), libraryId }), label: show.title }}
           titleId={ids.title}
           eyebrow={[show.title]}
           title={season.title}
@@ -294,7 +305,7 @@ const SeasonView = ({ show, season }: SeasonViewProps) => {
           </SectionHeading>
           <ol className={styles.list}>
             {episodes.map((episode) => (
-              <EpisodeRow key={episode.id} episode={episode} />
+              <EpisodeRow key={episode.id} episode={episode} libraryId={libraryId} />
             ))}
           </ol>
         </section>

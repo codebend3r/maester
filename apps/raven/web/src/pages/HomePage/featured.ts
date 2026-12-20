@@ -17,7 +17,7 @@ import {
   showYears,
   watchLink,
   ITEM_IMAGE_KINDS,
-  showPath,
+  showEntryPath,
   albumPath,
 } from '@raven/core'
 import { api } from '@/lib/api'
@@ -137,7 +137,7 @@ const fromShow = ({ entry, line, library }: FromShowProps): Featured[] => {
       picture: [],
       line,
       play: next ? watchLink({ media: next }) : null,
-      details: showPath(show.id),
+      details: showEntryPath(entry),
     },
   ]
 }

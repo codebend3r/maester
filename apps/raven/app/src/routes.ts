@@ -150,6 +150,16 @@ export const itemTarget = (itemId: number): RouteTarget => ({
   fileId: null,
 })
 
+type ItemTargetInProps = { itemId: number; libraryId: number | null }
+
+// An item's page as library `libraryId` shows it, so its way back and its Play stay in that library; any library for null.
+export const itemTargetIn = ({ itemId, libraryId }: ItemTargetInProps): RouteTarget => ({
+  kind: ROUTE_TARGETS.item,
+  itemId,
+  libraryId,
+  fileId: null,
+})
+
 type ParamOfProps = { name: string; value: number | string | null }
 
 // A param's value, left out when there is none.

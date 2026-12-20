@@ -16,6 +16,7 @@ import {
   isRecord,
   listingPageQuery,
   listsAlbums,
+  listsShows,
   matchTypeFor,
   mediaListQuery,
 } from '@raven/core'
@@ -183,6 +184,9 @@ export class LibraryListingsController {
       duplicates: isMovies ? this.splits.count(libraryId) : 0,
       finished: this.viewing.finishedCount({ libraryId, account }),
       dolbyVision: this.dolbyVision.count(libraryId),
+      ...(listsShows(library.settings.kind) && {
+        shows: this.pages.countShows({ libraryId, account }),
+      }),
       ...(listsAlbums(library.settings.kind) && {
         albums: this.music.countAlbums(libraryId),
         artists: this.music.countArtists(libraryId),
