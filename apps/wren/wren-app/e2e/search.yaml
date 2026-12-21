@@ -1,0 +1,43 @@
+appId: tv.maester.wren
+name: Search finds a song by a word of its title and plays it, and says so when nothing matches
+---
+- runFlow: steps/signIn.yaml
+# Both the phone's tab bar and the tablet's sidebar name the page Search, iOS adding to the name.
+- tapOn: Search.*
+- tapOn: Search your music
+- inputText: Dawn
+# Typing pauses, then the search runs. A phone's top result is the song, with a button to play it;
+# a tablet's wider page has only the song's row, which plays it.
+- extendedWaitUntil:
+    visible: Dawn Song
+    timeout: 30000
+# The keyboard covers the bar and the tab bar, and a song lasts twenty seconds, so the keyboard
+# goes before the song plays and the music is paused as soon as the bar shows it.
+- hideKeyboard
+- runFlow:
+    when:
+      visible: Play Dawn Song
+    commands:
+      - tapOn: Play Dawn Song
+- runFlow:
+    when:
+      notVisible: Play Dawn Song
+    commands:
+      - tapOn: Dawn Song
+- tapOn:
+    text: Pause
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: 'Now Playing: Dawn Song.*'
+    timeout: 30000
+# A search nothing matches says so, and Clear search goes back to Browse.
+- tapOn: Search your music
+- eraseText: 20
+- inputText: zzzz
+- extendedWaitUntil:
+    visible: No matches for.*
+    timeout: 30000
+- tapOn: Clear search
+- extendedWaitUntil:
+    visible: Browse
+    timeout: 30000

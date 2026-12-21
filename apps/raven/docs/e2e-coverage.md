@@ -2,7 +2,7 @@
 
 Which features each Raven app's end to end suite exercises, so the gaps show at a glance. A row is a feature some suite tests, or one the apps have that no suite tests yet; a column is an app. It covers Raven's video apps only: Wren, Raven's music app, has a table of its own, [Wren's end to end coverage](../../wren/docs/e2e-coverage.md), and Sparrow has none. It lists what the suites run, not what unit tests cover.
 
-Read on 2026-12-18 from the suites themselves. A new end to end test, or a new app, changes this table: update it in the same change.
+Read on 2026-12-20 from the suites themselves. A new end to end test, or a new app, changes this table: update it in the same change.
 
 | Mark | Meaning |
 | :-: | --- |
@@ -34,7 +34,7 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 | **Signing in** | | | | | | | | | |
 | Sign in with an email and a password (note 1) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ⚠️ 18 |
 | Sign out | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 18 |
-| Stay signed in across a relaunch | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
+| Stay signed in across a relaunch | ❌ | ✅ | ✅ | ⚠️ 27 | ⚠️ 27 | ⚠️ 27 | ❌ | ❌ | ⚠️ 18 |
 | Open straight onto the server with no account | ✅ | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | A TV shows its sign-in code and QR code, and signs in once the code is approved (note 1) | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ✅ | ⚠️ 18 |
 | An iPad's sign-in shows a code to scan beside the form | ➖ | ➖ | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |
@@ -54,6 +54,10 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 | A library sorts by its own fields | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 23 | ⚠️ 18 |
 | A library reopens on the sort it was left in | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
 | A library lists a title in progress under In progress | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ⚠️ 18 |
+| A library's toolbar makes its cards smaller or larger, and the library keeps its size | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| A title with more than one file lists each under Versions with its own progress | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| A show opened from one library keeps that library through its seasons, its episodes, Back and Play | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| The keys 1 to 4 open the side menu's first four pinned libraries | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
 | Libraries page lists every library, and each opens | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 18 |
 | A film's page opens with Play | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Show to season to episode | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -65,8 +69,8 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 | A film or episode under way wears its bar on the picture, its percentage in the Watched cell and the time left beside its buttons | ⚠️ 30 | ⚠️ 30 | ⚠️ 30 | ⚠️ 27 | ⚠️ 27 | ⚠️ 27 | ⚠️ 30 | ⚠️ 30 | ⚠️ 27 |
 | A watched film or episode wears the check on its picture, and its Watched cell says Yes | ⚠️ 30 | ⚠️ 30 | ⚠️ 30 | ⚠️ 27 | ⚠️ 27 | ⚠️ 27 | ❌ | ❌ | ⚠️ 30 |
 | At a tablet's portrait width a title's picture sits beside its title | ✅ | ❌ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
-| Search every library | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ⚠️ 18 |
-| Search that finds nothing says so | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ⚠️ 18 |
+| Search every library | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 27 | ⚠️ 18 |
+| Search that finds nothing says so | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 27 | ⚠️ 18 |
 | Search one library from its own box | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |
 | Coming soon: held titles and requesting one | ✅ | ❌ | ❌ | ⚠️ 21 | ⚠️ 21 | ⚠️ 21 | ⚠️ 21 | ❌ | ❌ |
 | Settings tabs, and a preference kept across a reload or relaunch | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 23 | ⚠️ 18 |
@@ -153,7 +157,7 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 24. The specs added on 2026-12-06 (`account`, `library`, `musicPages`, `settings`, `viewing`, and the changes to `controls` and `web`) have run on macOS only. The Windows lane picks them all, but its job runs on main, so their marks in the Windows column stand on the macOS run until that job has passed with them.
 25. `downloadAway.yaml` presses Download, puts the app away with the Home key at once, holds it there twenty seconds and brings it back without a relaunch, then waits for Downloaded and finds no Retry. Nothing reads the download's progress before Home or after it, so the flow proves the film is whole after a trip away, not that it moved on while the app was away: the fixture's film is small, and on the Android phone, which fetches the original with no copy to wait on, it may be whole before Home is pressed.
 26. Raven on Vega OS's title pages have the Favourite and Binging cells in their status panel, and nowhere to see what they did: it has no Favourites page, no Binge card on Home and no menu. Its test presses Favourite on the film's page, on and off, and reads the server and what the cell then says (written on 2026-12-15 and not yet run, note 27); nothing presses Binging, since the test opens no show's page.
-27. The test was written on 2026-12-15 and has not run anywhere yet: not on a simulator, an emulator, the Vega Virtual Device or in CI. Its mark stands on the code alone until its lane has passed with it. That covers the additions to the desktop's `viewing.e2e.ts`, the device app's `item.yaml`, `resume.yaml`, `favourite.dpad.yaml`, `homeBinge.dpad.yaml` and `steps/clearSpot.dpad.yaml`, the Apple TV's `RemoteFlowTests.swift` and Raven on Vega OS's `playback.test.ts`; the web's additions ran and passed locally. The flows that already found a mark by its words now find its cell by id (`item-mark-watched`, `item-mark-favourite`) and are unrun in that form too.
+27. The test was written on 2026-12-15 and has not run anywhere yet: not on a simulator, an emulator, the Vega Virtual Device or in CI. Its mark stands on the code alone until its lane has passed with it. That covers the new `staysSignedIn.yaml`, the Apple TV's new `testSearchFindsAShowAndNothingSaysSo`, the additions to the desktop's `viewing.e2e.ts`, the device app's `item.yaml`, `resume.yaml`, `favourite.dpad.yaml`, `homeBinge.dpad.yaml` and `steps/clearSpot.dpad.yaml`, the Apple TV's `RemoteFlowTests.swift` and Raven on Vega OS's `playback.test.ts`; the web's additions ran and passed locally. The flows that already found a mark by its words now find its cell by id (`item-mark-watched`, `item-mark-favourite`) and are unrun in that form too.
 28. No suite reads every word. The web reads No and Yes on a film, None on a show, Binging's Off and On and the ring's number, never Some or All. Raven on the desktop reads No and Yes alone. The touch flows read the rating's label, No and Yes on a film and Off and On on a show, never None, Some or All. Android TV reads the rating's label, Binging's On and Off and a film's percentage, never No, Yes, None, Some or All. The Apple TV reads the rating's label alone. Raven on Vega OS reads what the film's rating, Watched and Favourite cells say, and opens no show. All but the web's are unrun (note 27).
 29. Raven on Vega OS checks that the film's page shows each score the server gives the film, however many that is. No fixture gives a title two, three or four scores, so the panel's other shapes are never seen, and the test is unrun (note 27).
 30. The words are read and the picture is not. The web and Raven on the desktop read the percentage and the time left of a film under way and Yes on a watched one, never the bar or the check, which are hidden from a screen reader and have no handle. Android TV reads the time left and the percentage, the Apple TV the time left alone, and neither the bar. Raven on Vega OS reads Yes and never the check. All but the web's are unrun (note 27).
@@ -163,6 +167,7 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 
 ## The widest gaps
 
+- **What the 2026-12-19 and 2026-12-20 changes added has no test.** Card sizes, the Versions rows' own progress, a show staying in the library it was opened from and the pinned libraries' keys 1 to 4 are asserted by unit tests only. The fixture holds one library of each kind and one file a title, so the last two cannot be seen end to end until it holds a second Series library (a 4K copy of Lantern Bay) and a film with two files.
 - **Playback warm-up is tested end to end nowhere.** Every Raven readies the video a title's Play opens, and every player with an up next readies the next one from the credits, through the server's `?prepare=` and `?prepared=` masters; no suite checks that a page made a prepared session, that Play claimed it rather than minting one, or that the credits readied the next episode. A break would only slow the start, so nothing else would catch it.
 - **Edit images is checked from the viewer's side only.** The device app's flows see that a non-owner is offered no Edit images; no suite signs the owner in, opens the screen and sees a new picture land, on the web, Raven on the desktop or any device, and the Apple TV checks neither half.
 - **Raven on Vega OS is four screens, and CI runs none of its tests.** It has no sign-in, so no account, no QR code, no library page, no search of its libraries and no settings; its player has no subtitles, audio pick or next. What it has is tested on a Mac with the Vega SDK alone, and its playback only through the server's saved spot. Requests has no test, and its title page's panels have one that is not yet run.
@@ -170,8 +175,8 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 - **A title's three states are read by their words, the picture mostly not.** Under way, every app reads the time left and all but the Apple TV the percentage; watched, the web, the desktop, the touch flows and Raven on Vega OS read Yes and neither TV does. The bar and the check on the picture are seen by the touch flows and, for the bar, Raven on Vega OS alone. An episode's page is checked in none of the three states.
 - **The scores panel is asserted on Raven on Vega OS alone,** against whatever the fixture's film has, and no fixture gives a title two, three or four scores.
 - **Signing a TV in by its QR code is tested on each side, never across.** Both TVs show a code and sign in once the stand-in approves it; the web, Raven on the desktop and the phones approve a code the stand-in made up. No run has a real TV's code approved by a real phone or page, and only the Android phone reads a QR code with a camera.
-- **No suite stays signed in but Raven on the desktop's.** The web, every phone and tablet and both TVs sign in, and none relaunches to see the account still there. Sign-up, password reset and the pending page are tested nowhere, and neither TV types an email and a password.
-- **Apple TV's player is untested in CI past starting a film.** Pause, the skips and resuming need a real Apple TV; subtitles, audio, next and search have no test at all, though Android TV, which shares the chrome, has them.
+- **Only Raven on the desktop and the phones' `staysSignedIn.yaml` (not yet run) stay signed in.** The web and both TVs sign in, and none relaunches to see the account still there. Sign-up, password reset and the pending page are tested nowhere, and neither TV types an email and a password.
+- **Apple TV's player is untested in CI past starting a film.** Pause, the skips and resuming need a real Apple TV; subtitles, audio and next have no test at all, though Android TV, which shares the chrome, has them. Search has a test now, not yet run.
 - **Resuming is only offered, not done, on the web and Android TV.** Both check the Resume button and its spot. Only Raven on the desktop and the touch flows press it and read where the video starts.
 - **Previous, skip intro, autoplay at the end, quality and a remembered track pick are web and desktop only.** Every device app has all five.
 - **A phone's downloads are thin.** One film downloads, plays with the server up, comes back whole from a trip away from the app, is still there after a relaunch, and is deleted. A season, an album, a pause, a position saved offline and playing with no network are untested on the iPhone, the iPad and the Android phone, and the trip away never shows the download moving while the app is put away.

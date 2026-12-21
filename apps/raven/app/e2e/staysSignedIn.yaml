@@ -1,0 +1,47 @@
+appId: tv.maester.raven
+name: A signed-in phone stays signed in after the app is put away and opened again
+tags:
+  - touch
+# The sign-in is `approveTvCode.yaml`'s: the fixture offers its stand-in account, the link opens
+# sign-in, and the account is typed. However the flow ends, the fixture is accountless again for
+# the flows after it, each of which opens the app with its state and keychain cleared.
+env:
+  FIXTURE: ${FIXTURE || 'http://127.0.0.1:8490'}
+  EMAIL: friend@maester.test
+  PASSWORD: fixture-password
+onFlowComplete:
+  - evalScript: "${http.post(FIXTURE + '/e2e/accounts/reset', { body: '' })}"
+  - launchApp
+  - setOrientation: PORTRAIT
+---
+- runFlow: steps/signInAccount.touch.yaml
+# Put the app away and open it again with its state and keychain kept: the session is read back
+# from the keychain, so Home opens with no sign-in asked.
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: 'Films|FEATURED IN .*|Featured in .*|Details for .*'
+    timeout: 60000
+- assertNotVisible: Sign in to continue
+- runFlow:
+    file: steps/openMorePage.touch.yaml
+    env:
+      PAGE: Settings
+- extendedWaitUntil:
+    visible: Prefer direct play
+    timeout: 30000
+- runFlow:
+    file: steps/settingsTab.touch.yaml
+    env:
+      TAB: Account
+- scrollUntilVisible:
+    element: Sign out
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- assertVisible: Signed in as friend@maester\.test\.
+# Sign out leaves the device as the flow found it, with no account.
+- tapOn: Sign out
+- extendedWaitUntil:
+    notVisible: Signed in as .*
+    timeout: 30000
