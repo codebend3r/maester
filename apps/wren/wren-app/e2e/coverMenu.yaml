@@ -28,14 +28,19 @@ name: Holding a cover opens what the music is, and goes to its artist or its alb
 - extendedWaitUntil:
     visible: Shuffle
     timeout: 30000
-# Now Playing's cover holds the playing song's menu.
+# Now Playing's cover holds the current song's menu. The fixture's songs last twenty seconds, and a
+# slow emulator takes longer than the whole album to get here, so the music is paused at once: the
+# current song stays, whichever it is, and any song of the album will do.
 - tapOn:
     text: Play
     waitToSettleTimeoutMs: 500
 - tapOn:
-    text: 'Now Playing: First Light.*'
+    text: Pause
     waitToSettleTimeoutMs: 500
-- longPressOn: Cover of First Light
+- tapOn:
+    text: 'Now Playing: .*'
+    waitToSettleTimeoutMs: 500
+- longPressOn: 'Cover of .*'
 - extendedWaitUntil:
     visible: Album, Morning Chorus
     timeout: 10000

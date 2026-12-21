@@ -51,6 +51,10 @@ final class RemoteFlowTests: RemoteTestCase {
     static let goToShow = "Go to Lantern Bay"
     /// The side menu's rows, top to bottom, with no library pinned.
     static let search = "Search"
+    static let searchField = "Search every library"
+    static let seeAllInSeries = "See all in Series"
+    static let seeAllInFilms = "See all in Films"
+    static let nothingMatches = "Nothing in any library matches \"nowhere\"."
     static let libraries = "Libraries"
     static let settings = "Settings"
     static let menuRows: Set<String> = [
@@ -359,6 +363,38 @@ final class RemoteFlowTests: RemoteTestCase {
       "The card under Continue watching is \(title)'s"
     )
     clearTheSpotOfTheFocusedCard()
+  }
+
+  /// Search, the side menu's first row, opens on its field: a word of a show's title shelves the
+  /// show under the library holding it and nowhere else, and a word nothing matches says so.
+  func testSearchFindsAShowAndNothingSaysSo() throws {
+    launchHome()
+    moveToMenuRow(Copy.search)
+    press(.select)
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0 == Copy.searchField },
+      "Select on Search opens the search with the remote on its field"
+    )
+
+    // Select on the field raises the TV's keyboard, which takes the keys as they are typed; the
+    // search runs once the typing pauses.
+    press(.select)
+    XCTAssertTrue(
+      app.keyboards.firstMatch.waitForExistence(timeout: 15), "Select on the field raises the keyboard")
+    app.typeText("lantern")
+    XCTAssertTrue(shows(Copy.seeAllInSeries), "The search shelves the show under the library holding it")
+    XCTAssertFalse(
+      element(matching: "label == %@", Copy.seeAllInFilms).exists,
+      "No other library is shelved for the word"
+    )
+    attachScreenshot(named: "search-found")
+
+    // The field is emptied a key at a time, as it was typed.
+    app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7))
+    app.typeText("nowhere")
+    XCTAssertTrue(shows(Copy.nothingMatches), "A word nothing matches says so")
+    XCTAssertFalse(
+      element(matching: "label == %@", Copy.seeAllInSeries).exists, "Nothing is shelved")
   }
 
   /// Settings, in the side menu, opens on Playback, and the focus landing on a tab chooses it,
