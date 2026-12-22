@@ -31,6 +31,7 @@ import { BackButton } from '@/components/BackButton/BackButton'
 import { CoverVisualizer } from '@/components/CoverVisualizer/CoverVisualizer'
 import { useTrackMenu } from '@/components/MusicMenu/useMusicMenu'
 import { Tabs } from '@/components/Tabs/Tabs'
+import { SongMenu } from '@/components/SongMenu/SongMenu'
 import { TrackHeart } from '@/components/TrackHeart/TrackHeart'
 import { Transport } from '@/components/Transport/Transport'
 import { VolumeControl } from '@/components/VolumeControl/VolumeControl'
@@ -237,7 +238,7 @@ type PlayingProps = { track: Track }
 
 /**
  * The page while `track` plays. The player: the cover with the chosen equalizer over its lower
- * half, the track with its heart and Add to playlist beside its name, the format and quality it
+ * half, the track with its heart, Add to playlist and its menu beside its name, the format and quality it
  * plays in, the scrubber with the time left, previous, play or pause and next alone in their row,
  * then the volume. Beside it on a wide window, under it on a narrow one, a pane of two tabs: Up
  * next (the queue, under its shuffle, repeat and Clear) and the lyrics, or an audiobook's
@@ -313,6 +314,7 @@ const Playing = ({ track }: PlayingProps) => {
             aria-label={COMMON_COPY.addToPlaylist}
             onClick={() => setAdding(true)}
           />
+          {!isAudiobook && <SongMenu track={track} hasPlaylist={false} />}
         </div>
         {quality !== null && <AudioQualityLine quality={quality} className={styles.quality} />}
         <div className={styles.scrubber}>

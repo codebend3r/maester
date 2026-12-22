@@ -1,10 +1,11 @@
-import { formatDuration } from '@raven/core'
+import { PLAY_REPEATS, type PlayRepeat, formatDuration } from '@raven/core'
 import { type ComponentPropsWithRef, type ReactNode, type RefObject, useId, useState } from 'react'
 import { Icon, type IconName, volumeIconOf } from '@raven/ui'
 import { CountdownRing } from '@/player/CountdownRing'
 import styles from '@/player/Controls.module.scss'
 import { CONTROLS_COPY } from '@/player/copy'
 import { MENU_SECTIONS, MENU_TITLES, type MenuSection } from '@/player/menus'
+import { PLAY_REPEAT_ICONS, PLAY_REPEAT_NAMES } from '@/lib/playRepeat'
 import { Scrubber } from '@/player/Scrubber'
 import { FIXED_VOLUME_NOTE } from '@/player/fixedVolume'
 import { classNames } from '@raven/ui/headless'
@@ -51,14 +52,22 @@ type PillProps = ComponentPropsWithRef<'button'> & {
   icon: IconName
   // The tip's words.
   tip: ReactNode
+  // Lit: what it names is on.
+  isOn?: boolean
 }
 
 /**
  * A round glass button for the right of the bar. It wears only its icon at
  * every width, and its words show in a tip above it on hover or focus.
  */
-const Pill = ({ label, icon, tip, ...button }: PillProps) => (
-  <button {...button} type="button" className={styles.pill} aria-label={label}>
+const Pill = ({ label, icon, tip, isOn = false, children, ...button }: PillProps) => (
+  <button
+    {...button}
+    type="button"
+    className={classNames([styles.pill, isOn && styles.on])}
+    aria-label={label}
+  >
+    {children}
     <Icon name={icon} size={20} />
     <span className={styles.tip} aria-hidden="true">
       {tip}
@@ -99,6 +108,41 @@ const MenuPill = ({ section, value, isOpen, buttonRef, onToggle }: MenuPillProps
       aria-expanded={isOpen}
       onClick={() => onToggle(section)}
     />
+  )
+}
+
+type RepeatPillProps = {
+  repeat: PlayRepeat
+  countdown: number | null
+  onRepeat: () => void
+}
+
+/**
+ * Whether the video plays again when it ends: each press steps off, once, always. Lit while it
+ * is on, with a ring round it that fills over the video's last seconds.
+ */
+const RepeatPill = ({ repeat, countdown, onRepeat }: RepeatPillProps) => {
+  const name = PLAY_REPEAT_NAMES[repeat]
+  return (
+    <Pill
+      label={CONTROLS_COPY.repeatLabel(name)}
+      icon={PLAY_REPEAT_ICONS[repeat]}
+      tip={
+        <>
+          {CONTROLS_COPY.repeat}
+          <span className={styles.dot}>{CONTROLS_COPY.separator}</span>
+          {name}
+        </>
+      }
+      isOn={repeat !== PLAY_REPEATS.off}
+      onClick={onRepeat}
+    >
+      {countdown != null && (
+        <span className={styles.repeatRing}>
+          <CountdownRing countdown={countdown} />
+        </span>
+      )}
+    </Pill>
   )
 }
 
@@ -181,6 +225,10 @@ export type ControlsProps = {
   upNext: string | null
   // How far the countdown to what is up next has run, 0 to 1; null while none runs.
   countdown: number | null
+  // Whether the video plays again when it ends.
+  repeat: PlayRepeat
+  // How far the last seconds before it plays again have run, 0 to 1; null while none run.
+  repeatCountdown: number | null
   // The up next card, above the timeline at the right, while it shows.
   card?: ReactNode
   /**
@@ -198,6 +246,8 @@ export type ControlsProps = {
   onVolume: (volume: number) => void
   onToggleMute: () => void
   onToggleMenu: (section: MenuSection) => void
+  // Steps Repeat: off, once, always.
+  onRepeat: () => void
   onToggleFullscreen: () => void
 }
 
@@ -206,7 +256,7 @@ export type ControlsProps = {
  * the time played beside the timeline, then the
  * transport (the video before this one or back to the start, back 10 seconds, play,
  * forward 10 seconds, next) and the video's length or end time on the left, and volume and glass
- * icon pills for subtitles, audio, quality, the queue and full screen on the right.
+ * icon pills for subtitles, audio, quality, the queue, repeat and full screen on the right.
  */
 export const Controls = ({
   isShown,
@@ -227,6 +277,8 @@ export const Controls = ({
   hasQueue,
   upNext,
   countdown,
+  repeat,
+  repeatCountdown,
   card,
   endsAt,
   onRestart,
@@ -238,6 +290,7 @@ export const Controls = ({
   onVolume,
   onToggleMute,
   onToggleMenu,
+  onRepeat,
   onToggleFullscreen,
 }: ControlsProps) => {
   const fixedNote = useId()
@@ -337,6 +390,7 @@ export const Controls = ({
             onToggle={onToggleMenu}
           />
         ))}
+        <RepeatPill repeat={repeat} countdown={repeatCountdown} onRepeat={onRepeat} />
         <Pill
           label={CONTROLS_COPY.fullScreenShortcut(fullscreenLabel)}
           icon={isFullscreen ? 'fullscreenExit' : 'fullscreen'}

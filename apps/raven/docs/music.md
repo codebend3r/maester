@@ -11,3 +11,7 @@ Run **Full scan** after upgrading to re-read tags and discover local artwork. Fu
 Release dates retain their actual precision: a full date when tags or MusicBrainz provide one, otherwise a month, year or no date. An edition's release date is distinct from its original-release year. Already-matched albums with incomplete dates are enriched in the background, at MusicBrainz's rate limit; unavailable metadata is not invented.
 
 The album grid shows a count and sorts by title, album artist, year, release date, date added, date played, plays or a stable random order. Unknown dates stay last in either direction. Listening-based sorts use only the signed-in account's history. The address retains sort choices, and **Play** queues all matching tracks in the displayed album order, including libraries larger than one track page. Critic and personal rating sorts are not provided.
+
+## Repeat
+
+On the web and in the Raven app for Mac and Windows, a song's ⋮ menu has **Repeat this song**, and an album's page has **Repeat this album** under Play. Each is Off, Once or Always: Once plays it one more time and turns itself off. A song can be marked before it plays, and its row and the mini player show the mark. A song's repeat comes before its album's, Next leaves a repeating song, and an album goes round before anything queued after it. The marks last while the queue holds the songs: playing something else, or clearing the queue, drops them. The Repeat button in Now Playing's Up next is still the whole queue's.

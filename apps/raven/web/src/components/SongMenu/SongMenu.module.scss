@@ -1,0 +1,85 @@
+// The menu hangs from the button's right edge.
+.menu {
+  position: relative;
+  display: grid;
+}
+
+.popover {
+  position: absolute;
+  inset: calc(100% + var(--space-0)) 0 auto auto;
+  z-index: 40;
+  display: grid;
+  gap: var(--space-0);
+  width: min(18rem, calc(100vw - 2 * var(--space-3)));
+  margin: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-canopy);
+  box-shadow: var(--shadow-popover);
+  // The row that plays is tinted; its menu is not.
+  color: var(--color-bark);
+
+  // In the lower half of the window it opens over the button, clear of the mini player.
+  &[data-above='true'] {
+    inset-block: auto calc(100% + var(--space-0));
+  }
+}
+
+.sheetBody {
+  display: grid;
+  gap: var(--space-0);
+}
+
+// The modal's frame, docked at the foot, under the thumb, rather than in the middle.
+.sheet {
+  inset-block: auto var(--space-3);
+  margin-block-end: 0;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--field-size);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-bark);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-hover);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: calc(var(--border-thick) * -1);
+  }
+}
+
+// How it repeats, set off from what the menu does at once.
+.repeat {
+  display: grid;
+  padding: var(--space-2) var(--space-1) var(--space-0);
+  border-top: 1px solid var(--color-line);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] {
+    animation: song-sheet-in 140ms var(--ease-out);
+  }
+}
+
+@keyframes song-sheet-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-3);
+  }
+}

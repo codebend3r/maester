@@ -137,6 +137,7 @@ runs:
         device-type: ${{ env.APP_DEVICE_TYPE }}
         app: ${{ env.APP_PROJECT }}/${{ env.APP_BUNDLE }}
         skip-keyboard-intro: ${{ inputs.platform == 'ios' }}
+        settle: ${{ inputs.platform == 'ios' }}
 
     - name: 🗄️ Wait for the fixture server
       if: fromJSON(inputs.pass).passed != true

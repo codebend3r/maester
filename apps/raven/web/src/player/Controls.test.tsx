@@ -1,3 +1,4 @@
+import { PLAY_REPEATS } from '@raven/core'
 import { describe, expect, it, mock } from 'bun:test'
 import { createRef } from 'react'
 import { render, screen } from '@testing-library/react'
@@ -20,6 +21,8 @@ const props = (overrides: Partial<ControlsProps> = {}): ControlsProps => ({
   hasQueue: false,
   upNext: 'Busboys 2 (2027)',
   countdown: null,
+  repeat: PLAY_REPEATS.off,
+  repeatCountdown: null,
   endsAt: 'Ends at 2:20 AM',
   onRestart: () => {},
   onPrevious: () => {},
@@ -30,6 +33,7 @@ const props = (overrides: Partial<ControlsProps> = {}): ControlsProps => ({
   onVolume: () => {},
   onToggleMute: () => {},
   onToggleMenu: () => {},
+  onRepeat: () => {},
   onToggleFullscreen: () => {},
   ...overrides,
 })
@@ -66,6 +70,23 @@ describe('Controls', () => {
     rerender(<Controls {...props({ hasQueue: true, onToggleMenu })} />)
     await userEvent.click(screen.getByRole('button', { name: 'Queue' }))
     expect(onToggleMenu).toHaveBeenCalledWith('queue')
+  })
+
+  it('steps Repeat from its pill, which says how it is set', async () => {
+    const onRepeat = mock(() => {})
+    const { container, rerender } = render(<Controls {...props({ onRepeat })} />)
+    const pill = screen.getByRole('button', { name: 'Repeat: Off (r)' })
+    expect(pill).toHaveTextContent('Repeat · Off')
+    await userEvent.click(pill)
+    expect(onRepeat).toHaveBeenCalledTimes(1)
+    rerender(<Controls {...props({ repeat: PLAY_REPEATS.once, repeatCountdown: 0.25 })} />)
+    const lit = screen.getByRole('button', { name: 'Repeat: Once (r)' })
+    expect(lit.querySelector('[data-icon]')).toHaveAttribute('data-icon', 'repeatOne')
+    // The ring fills round Repeat, and round nothing else.
+    expect(container.querySelectorAll('[data-countdown]')).toHaveLength(1)
+    expect(lit.querySelector('[data-countdown]')).toHaveAttribute('data-countdown', '0.25')
+    rerender(<Controls {...props({ repeat: PLAY_REPEATS.always })} />)
+    expect(screen.getByRole('button', { name: 'Repeat: Always (r)' })).toBeInTheDocument()
   })
 
   it('goes back to the start and on to what is up next', async () => {

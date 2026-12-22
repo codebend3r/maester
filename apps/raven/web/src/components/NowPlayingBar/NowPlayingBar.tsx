@@ -8,6 +8,7 @@ import { Equalizer } from '@/components/Equalizer/Equalizer'
 import { AlbumCover } from '@/components/AlbumCover/AlbumCover'
 import { useTrackMenu } from '@/components/MusicMenu/useMusicMenu'
 import { NOW_PLAYING_BAR_COPY } from '@/components/NowPlayingBar/copy'
+import { RepeatMark } from '@/components/RepeatMark/RepeatMark'
 import { TrackHeart } from '@/components/TrackHeart/TrackHeart'
 import { Transport } from '@/components/Transport/Transport'
 import { VolumeControl } from '@/components/VolumeControl/VolumeControl'
@@ -52,7 +53,10 @@ const PlayingStrip = ({ track }: PlayingStripProps) => {
         </Link>
         {menu}
         <Link to={links.nowPlaying} className={styles.words}>
-          <span className={styles.title}>{track.title}</span>
+          <span className={styles.heading}>
+            <span className={styles.title}>{track.title}</span>
+            <RepeatMark trackId={track.id} />
+          </span>
           <span className={styles.artists}>{error === null ? artistNames(track) : error}</span>
           <span className={styles.time}>
             {formatDuration(position)} / {formatDuration(duration ?? track.duration)}

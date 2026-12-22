@@ -8,6 +8,7 @@ import {
   object,
   PLAYER_ACTIONS,
   type PlayerAction,
+  PLAY_REPEATS,
 } from '@raven/core'
 import type { PlayerServices, ProgressSink } from '@raven/ui/headless'
 import type { DesktopClient } from '@/desktop/client'
@@ -47,6 +48,12 @@ export const playerActionFor = (action: MenuPlayerAction): PlayerAction | null =
       return { type: PLAYER_ACTIONS.skip, direction: -1 }
     case MENU_PLAYER_ACTIONS.skipForward:
       return { type: PLAYER_ACTIONS.skip, direction: 1 }
+    case MENU_PLAYER_ACTIONS.repeatOff:
+      return { type: PLAYER_ACTIONS.setRepeat, repeat: PLAY_REPEATS.off }
+    case MENU_PLAYER_ACTIONS.repeatOnce:
+      return { type: PLAYER_ACTIONS.setRepeat, repeat: PLAY_REPEATS.once }
+    case MENU_PLAYER_ACTIONS.repeatAlways:
+      return { type: PLAYER_ACTIONS.setRepeat, repeat: PLAY_REPEATS.always }
     case MENU_PLAYER_ACTIONS.showShortcuts:
       return { type: PLAYER_ACTIONS.showShortcuts }
     case MENU_PLAYER_ACTIONS.stats:
@@ -66,8 +73,8 @@ type WindowPartsForProps = {
 }
 
 /**
- * What Raven adds to any player's services: the Playback menu's actions, and the window's
- * traffic lights, which show and hide with the controls.
+ * What Raven adds to any player's services: the Playback menu's actions, the window's traffic
+ * lights, which show and hide with the controls, and the menu's tick beside the video's repeat.
  */
 export const windowPartsFor = ({
   client,
@@ -86,6 +93,7 @@ export const windowPartsFor = ({
       useWindowChrome.getState().setShown(isShown)
       handled(client.request({ type: DESKTOP_REQUESTS.windowButtons, isVisible: isShown }))
     },
+    repeat: (repeat) => handled(client.request({ type: DESKTOP_REQUESTS.repeatShown, repeat })),
   },
 })
 

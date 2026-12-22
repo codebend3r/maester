@@ -6,8 +6,10 @@ import {
   MENU_PLAYER_ACTIONS,
   type MenuPlayerAction,
   PAGE_PATHS,
+  PLAY_REPEATS,
+  type PlayRepeat,
 } from '@raven/core'
-import type { MenuItemConstructorOptions } from 'electron'
+import type { MenuItem, MenuItemConstructorOptions } from 'electron'
 
 type MenuActions = {
   send: (event: DesktopEvent) => void
@@ -34,8 +36,40 @@ const PLAYBACK = [
   { label: 'Skip Back', action: MENU_PLAYER_ACTIONS.skipBack },
   { label: 'Skip Forward', action: MENU_PLAYER_ACTIONS.skipForward },
   { label: 'Next', action: MENU_PLAYER_ACTIONS.next },
-  { label: 'Video Info', action: MENU_PLAYER_ACTIONS.stats },
 ] as const satisfies readonly { label: string; action: MenuPlayerAction }[]
+
+const REPEATS = [
+  { repeat: PLAY_REPEATS.off, label: 'Off', action: MENU_PLAYER_ACTIONS.repeatOff },
+  { repeat: PLAY_REPEATS.once, label: 'Once', action: MENU_PLAYER_ACTIONS.repeatOnce },
+  { repeat: PLAY_REPEATS.always, label: 'Always', action: MENU_PLAYER_ACTIONS.repeatAlways },
+] as const satisfies readonly {
+  repeat: PlayRepeat
+  label: string
+  action: MenuPlayerAction
+}[]
+
+const repeatItemId = (repeat: PlayRepeat): string => `repeat-${repeat}`
+
+// What of Electron's `Menu` and its items the tick needs.
+type RepeatItem = Pick<MenuItem, 'checked' | 'enabled'>
+type RepeatMenu = { getMenuItemById: (id: string) => RepeatItem | null }
+
+type ShowRepeatProps = {
+  menu: RepeatMenu | null
+  // What the playing video does when it ends; null while no video is up.
+  repeat: PlayRepeat | null
+}
+
+// Ticks the playing video's repeat in the Playback menu; with no video up it says Off and is greyed.
+export const showRepeat = ({ menu, repeat }: ShowRepeatProps): void => {
+  const ticked = repeat ?? PLAY_REPEATS.off
+  REPEATS.forEach((entry) => {
+    const item = menu?.getMenuItemById(repeatItemId(entry.repeat)) ?? null
+    if (item === null) return
+    item.enabled = repeat !== null
+    item.checked = entry.repeat === ticked
+  })
+}
 
 type MenuTemplateProps = {
   appName: string
@@ -134,7 +168,24 @@ export const menuTemplate = ({
     { label: 'Edit', role: 'editMenu' },
     {
       label: 'Playback',
-      submenu: PLAYBACK.map(({ label, action }) => ({ label, click: player(action) })),
+      submenu: [
+        ...PLAYBACK.map(({ label, action }) => ({ label, click: player(action) })),
+        SEPARATOR,
+        {
+          label: 'Repeat',
+          // Greyed until a player says what its video does (`showRepeat`).
+          submenu: REPEATS.map(({ repeat, label, action }) => ({
+            label,
+            id: repeatItemId(repeat),
+            type: 'radio' as const,
+            checked: repeat === PLAY_REPEATS.off,
+            enabled: false,
+            click: player(action),
+          })),
+        },
+        SEPARATOR,
+        { label: 'Video Info', click: player(MENU_PLAYER_ACTIONS.stats) },
+      ],
     },
     {
       label: 'View',

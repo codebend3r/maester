@@ -7,6 +7,7 @@ import { isDownloadTarget, PLAY_LINK_MAX_NEXT } from '@/playLink'
 import { isOutputSettings, isPlayerSource } from '@/player'
 import { fromQueryString, toQueryString } from '@/query'
 import { isServerOrigin } from '@/serverOrigin'
+import { isPlayRepeat } from '@/playRepeat'
 import {
   type Infer,
   isBoolean,
@@ -148,6 +149,9 @@ export const MENU_PLAYER_ACTIONS = {
   skipBack: 'skipBack',
   skipForward: 'skipForward',
   next: 'next',
+  repeatOff: 'repeatOff',
+  repeatOnce: 'repeatOnce',
+  repeatAlways: 'repeatAlways',
   showShortcuts: 'showShortcuts',
   stats: 'stats',
 } as const
@@ -203,6 +207,7 @@ export const DESKTOP_REQUESTS = {
   savePosition: 'savePosition',
   saveTracks: 'saveTracks',
   windowButtons: 'windowButtons',
+  repeatShown: 'repeatShown',
   windowControl: 'windowControl',
   startWindowResize: 'startWindowResize',
   moveWindowResize: 'moveWindowResize',
@@ -263,6 +268,8 @@ export const isDesktopRequest = tagged({
       subtitle: nullable(isString),
     },
     [DESKTOP_REQUESTS.windowButtons]: { isVisible: isBoolean },
+    // What the playing video does when it ends, for the menu to tick; null once no video is up.
+    [DESKTOP_REQUESTS.repeatShown]: { repeat: nullable(isPlayRepeat) },
     [DESKTOP_REQUESTS.windowControl]: { action: oneOf(Object.values(WINDOW_ACTIONS)) },
     // A drag on a resize handle: where it began, in screen coordinates, then where it is now.
     [DESKTOP_REQUESTS.startWindowResize]: {
@@ -414,6 +421,7 @@ export const DESKTOP_REPLIES_FOR = {
   [R.savePosition]: [A.done],
   [R.saveTracks]: [A.done],
   [R.windowButtons]: [A.done],
+  [R.repeatShown]: [A.done],
   [R.windowControl]: [A.done],
   [R.startWindowResize]: [A.done],
   [R.moveWindowResize]: [A.done],

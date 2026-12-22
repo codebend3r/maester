@@ -164,7 +164,7 @@ export {
   useTrackBitrate,
   useTrackRate,
 } from '@/query/useAudiobook'
-export type { UpNextMoment } from '@/lib/upNextCountdown'
+export { type UpNextMoment, lastSecondsRun } from '@/lib/upNextCountdown'
 export { useUpNextCountdown } from '@/lib/useUpNextCountdown'
 export { usePlaybackPolicy } from '@/query/usePlaybackPolicy'
 export { useCaptionStyle } from '@/query/useCaptionStyle'

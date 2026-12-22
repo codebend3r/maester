@@ -245,6 +245,40 @@ describe('the native engine', () => {
     expect(await screen.findByText('Next page')).toBeInTheDocument()
   })
 
+  it('loads the video again to repeat it, since mpv closes a file as it ends', async () => {
+    const fake = fakePlayer()
+    renderNative({ player: fake.player })
+    await settled()
+    await fake.emit({ type: 'tracks', tracks: TRACKS })
+    await fake.emit({ type: 'duration', duration: 120 })
+    await fake.emit({ type: 'paused', paused: false })
+    await userEvent.click(screen.getByRole('button', { name: 'Repeat: Off (r)' }))
+    await fake.emit({ type: 'time', time: 119.8 })
+    fake.sent.length = 0
+    await fake.emit({ type: 'ended' })
+    expect(fake.sent).toEqual([
+      { type: 'load', source: SOURCE, start: 0, audio: null, subtitle: null },
+    ])
+    expect(screen.getByRole('slider', { name: /seek/i })).toHaveAttribute('aria-valuenow', '0')
+    expect(screen.queryByText('Next page')).toBeNull()
+    // Once is spent, so the next end moves on.
+    await fake.emit({ type: 'time', time: 119.9 })
+    await fake.emit({ type: 'ended' })
+    expect(await screen.findByText('Next page')).toBeInTheDocument()
+  })
+
+  it('says why when the video cannot be loaded again', async () => {
+    const fake = fakePlayer({ shouldDeferLoad: true })
+    renderNative({ player: fake.player })
+    fake.answerLoad()
+    await settled()
+    await userEvent.click(screen.getByRole('button', { name: 'Repeat: Off (r)' }))
+    await fake.emit({ type: 'ended' })
+    fake.refuseLoad({ message: 'The server went away.' })
+    await settled()
+    expect(screen.getByText('The server went away.')).toBeInTheDocument()
+  })
+
   it('folds events into the controls', async () => {
     const fake = fakePlayer()
     renderNative({ player: fake.player })

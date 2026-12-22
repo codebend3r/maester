@@ -1,6 +1,6 @@
 import { MARKER_KINDS, MARKER_SOURCES, type Marker } from '@raven/core'
 import { describe, expect, it } from 'bun:test'
-import { upNextAt } from '@/lib/upNextCountdown'
+import { upNextAt, lastSecondsRun } from '@/lib/upNextCountdown'
 
 type CreditsAtProps = Pick<Marker, 'start' | 'end'>
 
@@ -69,5 +69,14 @@ describe('upNextAt', () => {
     const none = creditsAt({ start: 60, end: 99 })
     expect(upNextAt({ ...PLAYING, credits: scene, time: 0 }).hasSceneAfter).toBe(true)
     expect(upNextAt({ ...PLAYING, credits: none, time: 0 }).hasSceneAfter).toBe(false)
+  })
+})
+
+describe('lastSecondsRun', () => {
+  it("fills over the video's last seconds, and is null before them or with no length", () => {
+    expect(lastSecondsRun({ time: 89, duration: 100, seconds: 10 })).toBeNull()
+    expect(lastSecondsRun({ time: 95, duration: 100, seconds: 10 })).toBe(0.5)
+    expect(lastSecondsRun({ time: 100, duration: 100, seconds: 10 })).toBe(1)
+    expect(lastSecondsRun({ time: 95, duration: null, seconds: 10 })).toBeNull()
   })
 })

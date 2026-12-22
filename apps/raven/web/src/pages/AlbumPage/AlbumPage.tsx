@@ -6,6 +6,7 @@ import {
   QUEUE_SOURCE_KINDS,
   RADIO_SEED_KINDS,
   type Track,
+  albumRepeatOf,
   routeState,
 } from '@raven/core'
 import { BUTTON_TONES, Button, classNames } from '@raven/ui'
@@ -24,7 +25,9 @@ import { DownloadButton } from '@/components/DownloadButton/DownloadButton'
 import { FavouriteButton } from '@/components/FavouriteButton/FavouriteButton'
 import { RouteView } from '@/components/RouteState/RouteState'
 import { Bone } from '@/components/Skeleton/Skeleton'
-import { START_RADIO_LOOKS, StartRadio } from '@/components/StartRadio/StartRadio'
+import { RepeatChoice } from '@/components/RepeatChoice/RepeatChoice'
+import { SongMenu } from '@/components/SongMenu/SongMenu'
+import { StartRadio } from '@/components/StartRadio/StartRadio'
 import { RowHeart } from '@/components/TrackHeart/TrackHeart'
 import { TrackList, type TrailProps } from '@/components/TrackList/TrackList'
 import { albumFacts, discFacts } from '@/lib/music'
@@ -40,27 +43,13 @@ import { handled } from '@/lib/handled'
 
 type AlbumTrackControlsProps = TrailProps
 
-// A track row's own controls: its heart, Start radio from it, and Add to playlist, which asks which one.
-const AlbumTrackControls = ({ track }: AlbumTrackControlsProps) => {
-  const [isAdding, setAdding] = useState(false)
-  return (
-    <>
-      <RowHeart track={track} />
-      <StartRadio
-        seed={{ kind: RADIO_SEED_KINDS.track, id: track.id }}
-        title={track.title}
-        look={START_RADIO_LOOKS.icon}
-      />
-      <Button
-        tone={BUTTON_TONES.ghost}
-        icon="list"
-        aria-label={ALBUM_COPY.addTrackToPlaylist(track.title)}
-        onClick={() => setAdding(true)}
-      />
-      {isAdding && <AddToPlaylistDialog tracks={[track]} onClose={() => setAdding(false)} />}
-    </>
-  )
-}
+// A track row's own controls: its heart, and its menu.
+const AlbumTrackControls = ({ track }: AlbumTrackControlsProps) => (
+  <>
+    <RowHeart track={track} />
+    <SongMenu track={track} />
+  </>
+)
 
 /**
  * How the discs share the room beside the panel, by how many there are: one
@@ -140,7 +129,7 @@ type AlbumViewProps = { details: AlbumDetails }
 
 /**
  * The page once its album is known: a panel of the cover, title, artists and
- * facts over the actions (play it now, then queue it or keep it, and a
+ * facts over the actions (play it now, whether it repeats, then queue it or keep it, and a
  * manager's Fix match and Choose cover at the end), and beside it the tracks by disc.
  */
 const AlbumView = ({ details }: AlbumViewProps) => {
@@ -152,6 +141,8 @@ const AlbumView = ({ details }: AlbumViewProps) => {
   const playTracks = useAudioQueue((store) => store.playTracks)
   const playNext = useAudioQueue((store) => store.playNext)
   const addToQueue = useAudioQueue((store) => store.addToQueue)
+  const repeat = useAudioQueue((store) => albumRepeatOf({ marks: store.marks, id: album.id }))
+  const setAlbumRepeat = useAudioQueue((store) => store.setAlbumRepeat)
   const [isFixing, setFixing] = useState(false)
   const [isChoosingCover, setChoosingCover] = useState(false)
   const [isAdding, setAdding] = useState(false)
@@ -221,6 +212,17 @@ const AlbumView = ({ details }: AlbumViewProps) => {
                 {COMMON_COPY.shuffle}
               </Button>
             </div>
+            <RepeatChoice
+              label={ALBUM_COPY.repeat}
+              repeat={repeat}
+              onPick={(picked) =>
+                setAlbumRepeat({
+                  id: album.id,
+                  trackIds: tracks.map((track) => track.id),
+                  repeat: picked,
+                })
+              }
+            />
             <div className={styles.more}>
               <Button
                 icon="skipNext"

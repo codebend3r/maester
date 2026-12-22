@@ -6,6 +6,7 @@ import {
   DEFAULT_CAPTION_STYLE,
   PLAYER_ACTIONS,
   type PlayerAction,
+  type PlayRepeat,
 } from '@raven/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
@@ -74,6 +75,7 @@ const actionsFor = (): EngineActions => ({
   play: mock(() => {}),
   pause: mock(() => {}),
   seek: mock(() => {}),
+  restart: mock(() => {}),
   setVolume: mock(() => {}),
   setRate: mock(() => {}),
   setAudio: mock(() => {}),
@@ -237,8 +239,7 @@ describe('PlayerChrome with a fake engine handle', () => {
     fireEvent.keyDown(window, { key: '+' })
     expect(actions.setCaptionStyle).toHaveBeenLastCalledWith({ size: CAPTION_SIZES.large })
     await userEvent.click(screen.getByRole('button', { name: 'Start over' }))
-    expect(actions.seek).toHaveBeenLastCalledWith(0)
-    expect(actions.play).toHaveBeenCalledTimes(2)
+    expect(actions.restart).toHaveBeenCalledTimes(1)
     expect(engine.focusSurface).toHaveBeenCalledTimes(1)
   })
 })
@@ -553,7 +554,7 @@ describe('PlayerChrome seams for a native host', () => {
 
   it('tells the host when the controls show and hide', () => {
     const shown = mock((_isShown: boolean) => {})
-    const services: PlayerServices = { ...servicesFor(), chrome: { shown } }
+    const services: PlayerServices = { ...servicesFor(), chrome: { shown, repeat: () => {} } }
     const { container, unmount } = render(chrome({ services, actions: actionsFor() }), {
       wrapper,
     })
@@ -567,6 +568,17 @@ describe('PlayerChrome seams for a native host', () => {
     shown.mockClear()
     unmount()
     expect(shown.mock.calls).toEqual([[true]])
+  })
+
+  it('tells the host what the video does when it ends, and null once the player goes', () => {
+    const repeat = mock((_repeat: PlayRepeat | null) => {})
+    const services: PlayerServices = { ...servicesFor(), chrome: { shown: () => {}, repeat } }
+    const { unmount } = render(chrome({ services, actions: actionsFor() }), { wrapper })
+    expect(repeat.mock.calls).toEqual([['off']])
+    fireEvent.keyDown(window, { key: 'r' })
+    expect(repeat).toHaveBeenLastCalledWith('once')
+    unmount()
+    expect(repeat).toHaveBeenLastCalledWith(null)
   })
 
   it('toggles video info only for an engine that has it', () => {

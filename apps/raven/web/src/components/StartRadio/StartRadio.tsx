@@ -1,33 +1,12 @@
-import { QUEUE_SOURCE_KINDS, type RadioSeed } from '@raven/core'
-import { BUTTON_TONES, Button, useToasts } from '@raven/ui'
-import { useAudioQueue } from '@raven/ui/headless'
-import { useMutation } from '@tanstack/react-query'
+import type { RadioSeed } from '@raven/core'
+import { BUTTON_TONES, Button } from '@raven/ui'
 import { START_RADIO_COPY } from '@/components/StartRadio/copy'
-import { api } from '@/lib/api'
+import { useStartRadio } from '@/components/StartRadio/useStartRadio'
 
 // How the button shows: named in words, or its icon alone, named for what it starts from.
 export const START_RADIO_LOOKS = { words: 'words', icon: 'icon' } as const
 
 type StartRadioLook = (typeof START_RADIO_LOOKS)[keyof typeof START_RADIO_LOOKS]
-
-type UseStartRadioProps = { seed: RadioSeed }
-
-// Asks the server for a radio around `seed` and plays it, saying so when it cannot.
-const useStartRadio = ({ seed }: UseStartRadioProps) => {
-  const playTracks = useAudioQueue((store) => store.playTracks)
-  const showToast = useToasts((state) => state.show)
-  return useMutation({
-    mutationFn: () => api.getRadio({ seed }),
-    onSuccess: (tracks) => {
-      if (tracks.length === 0) return showToast(START_RADIO_COPY.nothingToPlay)
-      playTracks({
-        tracks,
-        source: { kind: QUEUE_SOURCE_KINDS.radio, id: seed.id, seed: seed.kind },
-      })
-    },
-    onError: (error) => showToast(START_RADIO_COPY.failed(error.message)),
-  })
-}
 
 type StartRadioProps = {
   seed: RadioSeed

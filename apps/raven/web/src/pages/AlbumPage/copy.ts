@@ -3,7 +3,7 @@ export const ALBUM_COPY = {
   eyebrow: 'Album',
   playNext: 'Play next',
   addToQueue: 'Add to queue',
-  addTrackToPlaylist: (title: string) => `Add ${title} to a playlist`,
+  repeat: 'Repeat this album',
   match: 'Match',
   disc: (disc: number) => `Disc ${disc}`,
   discTracks: (disc: number) => `Disc ${disc} tracks`,

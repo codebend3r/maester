@@ -58,6 +58,9 @@ describe('playerActionFor', () => {
     [MENU_PLAYER_ACTIONS.skipForward, { type: PLAYER_ACTIONS.skip, direction: 1 }],
     [MENU_PLAYER_ACTIONS.showShortcuts, { type: PLAYER_ACTIONS.showShortcuts }],
     [MENU_PLAYER_ACTIONS.next, null],
+    [MENU_PLAYER_ACTIONS.repeatOff, { type: PLAYER_ACTIONS.setRepeat, repeat: 'off' }],
+    [MENU_PLAYER_ACTIONS.repeatOnce, { type: PLAYER_ACTIONS.setRepeat, repeat: 'once' }],
+    [MENU_PLAYER_ACTIONS.repeatAlways, { type: PLAYER_ACTIONS.setRepeat, repeat: 'always' }],
     [MENU_PLAYER_ACTIONS.stats, { type: PLAYER_ACTIONS.toggleStats }],
   ]
   it.each(table)('maps %s', (action, expected) => {
@@ -142,6 +145,17 @@ describe('fileServicesFor', () => {
       { type: DESKTOP_REQUESTS.windowButtons, isVisible: false },
     ])
     expect(useWindowChrome.getState().isShown).toBe(false)
+  })
+
+  it('tells the menu what the video does when it ends', async () => {
+    const { client, services } = setup()
+    services.chrome?.repeat('always')
+    services.chrome?.repeat(null)
+    await settled(0)
+    expect(sentOfType({ client, type: DESKTOP_REQUESTS.repeatShown })).toEqual([
+      { type: DESKTOP_REQUESTS.repeatShown, repeat: 'always' },
+      { type: DESKTOP_REQUESTS.repeatShown, repeat: null },
+    ])
   })
 
   it('says why a video cannot play per engine', () => {

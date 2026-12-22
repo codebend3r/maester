@@ -131,12 +131,17 @@ export const useHtmlEngine = ({
   // A local file's subtitles are the ones its host kept beside it, read whole.
   const kept = useFileCues({ file, track: textTrack })
   const subtitles = file ? kept : served
+  const play = () => {
+    videoRef.current?.play()?.catch(() => undefined)
+  }
   const actions: EngineHandle['actions'] = {
-    play: () => {
-      videoRef.current?.play()?.catch(() => undefined)
-    },
+    play,
     pause: () => videoRef.current?.pause(),
     seek: playback.seek,
+    restart: () => {
+      playback.seek(0)
+      play()
+    },
     setVolume: (level) => {
       const element = videoRef.current
       if (!element) return

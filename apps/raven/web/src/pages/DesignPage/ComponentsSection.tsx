@@ -2,8 +2,11 @@ import {
   DEFAULT_LIBRARY_SETTINGS,
   type LibrarySettings,
   ITEM_TYPES,
+  PLAY_REPEATS,
+  type PlayRepeat,
   VISUALIZER_COPY,
   VISUALIZER_ORDER,
+  nextPlayRepeat,
 } from '@raven/core'
 import { useRef, useState } from 'react'
 import { BUTTON_TONES, Button, ButtonLink, EQUALIZER_SIZES } from '@raven/ui'
@@ -80,6 +83,7 @@ const ToolbarDemo = () => {
 const ControlsDemo = () => {
   const settingsButton = useRef<HTMLButtonElement>(null)
   const [paused, setPaused] = useState(true)
+  const [repeat, setRepeat] = useState<PlayRepeat>(PLAY_REPEATS.off)
   return (
     <div className={styles.stage}>
       <span className={styles.picture} aria-hidden="true" />
@@ -106,6 +110,8 @@ const ControlsDemo = () => {
           hasQueue={false}
           upNext={COPY.upNext}
           countdown={null}
+          repeat={repeat}
+          repeatCountdown={null}
           endsAt={COPY.endsAt}
           onRestart={noop}
           onPrevious={noop}
@@ -116,6 +122,7 @@ const ControlsDemo = () => {
           onVolume={noop}
           onToggleMute={noop}
           onToggleMenu={noop}
+          onRepeat={() => setRepeat(nextPlayRepeat)}
           onToggleFullscreen={noop}
         />
       </div>

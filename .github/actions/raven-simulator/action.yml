@@ -25,6 +25,12 @@ inputs:
       the search flow
     required: false
     default: 'false'
+  settle:
+    description: >-
+      Wait, up to five minutes, for the new simulator's first-boot work to end, since it stalled
+      the simulator under the first flow
+    required: false
+    default: 'false'
 
 runs:
   using: composite
@@ -38,6 +44,7 @@ runs:
         DEVICE_TYPE: ${{ inputs.device-type }}
         APP: ${{ inputs.app }}
         SKIP_KEYBOARD_INTRO: ${{ inputs.skip-keyboard-intro }}
+        SETTLE: ${{ inputs.settle }}
       run: |
         set -euo pipefail
         sdk="$(xcrun --sdk "$SDK" --show-sdk-version)"
@@ -49,3 +56,6 @@ runs:
           xcrun simctl spawn "$device" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
         fi
         xcrun simctl install "$device" "$APP"
+        if [ "$SETTLE" = true ]; then
+          bash "$GITHUB_WORKSPACE/scripts/settle_simulator.sh" "$device"
+        fi
