@@ -131,6 +131,28 @@ async def test_a_locked_database_is_asked_again_and_any_other_failure_raises(mon
         await arr.commands()
 
 
+@respx.mock
+async def test_a_read_the_arr_was_too_busy_to_answer_is_asked_again_but_a_write_is_not(monkeypatch):
+    async def no_wait(seconds):
+        return None
+
+    monkeypatch.setattr("sparrow.clients.arr.asyncio.sleep", no_wait)
+    arr = RadarrClient("test", "http://arr.test", "key", dropped_retries=2)
+    read = respx.get("http://arr.test/api/v3/health").mock(
+        side_effect=[httpx.ReadTimeout(""), httpx.ReadError(""), httpx.Response(200, json=[])]
+    )
+    assert await arr.health() == []
+    assert read.call_count == 3
+    stuck = respx.get("http://arr.test/api/v3/command").mock(side_effect=httpx.ReadTimeout(""))
+    with pytest.raises(ClientError, match="ReadTimeout"):
+        await arr.commands()
+    assert stuck.call_count == 3
+    write = respx.put("http://arr.test/api/v3/movie/editor").mock(side_effect=httpx.ReadTimeout(""))
+    with pytest.raises(ClientError, match="ReadTimeout"):
+        await arr.unmonitor([1])
+    assert write.call_count == 1
+
+
 # Repairs.
 
 

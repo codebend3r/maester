@@ -24,8 +24,10 @@ from sparrow.nightly.report import InstanceReport, needs_attention, write_summar
 from sparrow.nightly.untrack import untrack_downloaded
 from sparrow.registry import instances_from_env
 
-# How often an arr is asked again while its database is locked, and how long one answer may take.
+# How often an arr is asked again while its database is locked, how often when a read gets no
+# answer, and how long one answer may take.
 LOCKED_RETRIES = 6
+DROPPED_RETRIES = 2
 REQUEST_TIMEOUT = 120.0
 MISSING_ROOT = "Missing root folder: "
 MODEL_VAR = "ARR_MODEL"
@@ -55,6 +57,7 @@ def nightlies(env: Mapping[str, str]) -> list[Nightly]:
                 i.url,
                 i.api_key,
                 locked_retries=LOCKED_RETRIES,
+                dropped_retries=DROPPED_RETRIES,
                 timeout=REQUEST_TIMEOUT,
             ),
             env.get(f"{i.service.upper()}_{i.host.upper()}_REQUESTS") or None,

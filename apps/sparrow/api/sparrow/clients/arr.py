@@ -192,6 +192,8 @@ LIBRARY_TIMEOUT = 120.0
 # What an arr answers (500) when it is asked while it writes: worth asking again.
 LOCKED_MARKER = "database is locked"
 LOCKED_BACKOFF_SECONDS = 2.0
+# How long to leave an arr too busy to answer (a library refresh) before asking again.
+DROPPED_BACKOFF_SECONDS = 15.0
 
 
 class ArrLibrary(Protocol):
@@ -223,6 +225,15 @@ class Arr(ArrLibrary, Protocol):
     async def remove_from_queue(self, queue_id: int, *, blocklist: bool = True) -> None: ...
 
 
+def _is_locked(exc: ClientError) -> bool:
+    return exc.status == HTTPStatus.INTERNAL_SERVER_ERROR and LOCKED_MARKER in exc.detail
+
+
+def _is_dropped_read(exc: ClientError) -> bool:
+    """A GET that timed out or lost its connection. A write may have landed, so never one."""
+    return exc.method == "GET" and isinstance(exc.__cause__, httpx.TransportError)
+
+
 def _moved(record: dict[str, Any], path: str) -> dict[str, Any]:
     """A title's record with a new path, under the root folder that holds it."""
     return record | {"path": path, "rootFolderPath": path.rstrip("/").rsplit("/", 1)[0]}
@@ -234,7 +245,14 @@ class ArrClient(HttpClient):
     service: ClassVar[ArrService]
 
     def __init__(
-        self, host: str, base_url: str, api_key: str, *, locked_retries: int = 0, **kwargs: Any
+        self,
+        host: str,
+        base_url: str,
+        api_key: str,
+        *,
+        locked_retries: int = 0,
+        dropped_retries: int = 0,
+        **kwargs: Any,
     ):
         super().__init__(base_url, headers={"X-Api-Key": api_key}, **kwargs)
         self.host = host
@@ -242,23 +260,27 @@ class ArrClient(HttpClient):
         self.health_path = self.api_path("system/status")  # checks the API key too
         # How often to ask again, a little later each time, while its database is locked.
         self.locked_retries = locked_retries
+        # How often to ask again when a read gets no answer at all.
+        self.dropped_retries = dropped_retries
 
     def api_path(self, route: str) -> str:
         return f"{self.shape.api}/{route}"
 
     async def request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
-        attempt = 0
+        locked = dropped = 0
         while True:
             try:
                 return await super().request(method, path, **kwargs)
             except ClientError as exc:
-                locked = (
-                    exc.status == HTTPStatus.INTERNAL_SERVER_ERROR and LOCKED_MARKER in exc.detail
-                )
-                if not locked or attempt >= self.locked_retries:
+                if _is_locked(exc) and locked < self.locked_retries:
+                    locked += 1
+                    wait = LOCKED_BACKOFF_SECONDS * locked
+                elif _is_dropped_read(exc) and dropped < self.dropped_retries:
+                    dropped += 1
+                    wait = DROPPED_BACKOFF_SECONDS * dropped
+                else:
                     raise
-                attempt += 1
-                await asyncio.sleep(LOCKED_BACKOFF_SECONDS * attempt)
+            await asyncio.sleep(wait)
 
     async def health(self) -> list[Health]:
         return await self.get_as(list[Health], self.api_path("health"))

@@ -100,7 +100,9 @@ class HttpClient:
         try:
             response = await self.client.request(method, path, **kwargs)
         except httpx.HTTPError as exc:
-            raise ClientError(self.service, method, path, None, str(exc)) from exc
+            # httpx's timeouts and dropped connections often carry no text: name them instead.
+            detail = str(exc) or type(exc).__name__
+            raise ClientError(self.service, method, path, None, detail) from exc
         if response.is_error:
             raise ClientError(self.service, method, path, response.status_code, response.text[:300])
         return response
