@@ -90,14 +90,14 @@ describe('the tab bar of an iPhone', () => {
     useAppPrefs.setState(DEFAULT_APP_PREFS)
   })
 
-  it('holds Home, Libraries, Favourites, Continue watching and More, Home lit on Home', async () => {
+  it('holds Home, Binge, Favourites, Libraries and More, Home lit on Home', async () => {
     await renderTabs()
     expect(screen.getByLabelText(TOUCH_TABS_COPY.bar)).toBeTruthy()
     expect(screen.getAllByRole('tab').map((tab) => tab.props.accessibilityLabel)).toEqual([
       'Home',
-      'Libraries',
+      'Binge',
       'Favourites',
-      'Continue watching',
+      'Libraries',
       'More',
     ])
     expect(screen.getByRole('tab', { name: 'Home' }).props.accessibilityState).toMatchObject({
@@ -118,9 +118,9 @@ describe('the tab bar of an iPhone', () => {
     expect(screen.getByRole('tab', { name: 'Favourites' }).props.accessibilityState).toMatchObject({
       selected: true,
     })
-    await fireEvent.press(screen.getByRole('tab', { name: 'Continue watching' }))
+    await fireEvent.press(screen.getByRole('tab', { name: 'Binge' }))
     expect(mockReplace).toHaveBeenCalledWith({
-      pathname: APP_ROUTES.continueWatching,
+      pathname: APP_ROUTES.binge,
       params: {},
     })
   })
@@ -163,14 +163,14 @@ describe('the More sheet', () => {
     expect(screen.queryByRole('header', { name: TOUCH_TABS_COPY.more })).toBeNull()
   })
 
-  it('holds Search, Binge, Coming soon, Downloads, Settings and the pinned libraries under their heading, More lit and expanded', async () => {
+  it('holds Search, Continue watching, Requests, Downloads, Settings and the pinned libraries under their heading, More lit and expanded', async () => {
     await openMore()
     expect(await screen.findByRole('link', { name: 'Films' })).toBeTruthy()
     expect(screen.getByRole('header', { name: TOUCH_TABS_COPY.more })).toBeTruthy()
     expect(screen.getByRole('header', { name: 'Pinned' })).toBeTruthy()
     expect(screen.getAllByRole('link').map((link) => link.props.accessibilityLabel)).toEqual([
       'Search',
-      'Binge',
+      'Continue watching',
       'Requests',
       'Downloads',
       'Settings',

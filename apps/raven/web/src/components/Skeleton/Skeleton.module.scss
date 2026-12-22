@@ -1,4 +1,4 @@
-@use '../../styles/mixins';
+@use '@/styles/mixins';
 
 /*
  * Stand-ins for what is on its way: the canopy's own colour, with a band of
@@ -58,8 +58,12 @@
   height: var(--font-size-hero);
 }
 
-.heading {
+.title {
   height: var(--font-size-xl);
+}
+
+.heading {
+  height: var(--font-size-lg);
 }
 
 .text {

@@ -1,4 +1,4 @@
-@use '../../styles/mixins';
+@use '@/styles/mixins';
 
 // The side menu beside the page; on a phone the page alone, over a tab bar.
 .shell {
@@ -85,7 +85,7 @@
   border-radius: var(--radius-md);
   color: var(--color-lichen);
   font-size: var(--font-size-sm);
-  font-weight: 500;
+  font-weight: 400;
   text-decoration: none;
 
   &:hover {

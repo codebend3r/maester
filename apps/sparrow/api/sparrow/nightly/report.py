@@ -8,10 +8,12 @@ from pathlib import Path
 
 from sparrow.nightly.claude import AskClaude
 from sparrow.nightly.paths import InvalidPath
+from sparrow.nightly.raven import RescanReport
 
 SUMMARY_SYSTEM = (
-    "You write the nightly report for a home media server (Sonarr, Radarr, Lidarr). Given each "
-    "instance's results as JSON, write short markdown: one line per instance of what changed, "
+    "You write the nightly report for a home media server (Sonarr, Radarr, Lidarr, and "
+    "Raven, the player). Given each instance's results as JSON, and Raven's full rescan of its "
+    "libraries, write short markdown: one line per instance of what changed and one for Raven, "
     'then a "Needs a human" list of anything unresolved (invalid paths with no fix, held moves, '
     "skipped titles, failures, health errors). Say plainly when everything is fine. No preamble."
 )
@@ -30,13 +32,24 @@ class InstanceReport:
     failure: str | None = None
 
 
-def needs_attention(reports: list[InstanceReport]) -> bool:
-    """A person is needed: a failed instance, a held move, or a path no folder can fix.
+def needs_attention(reports: list[InstanceReport], rescan: RescanReport) -> bool:
+    """A person is needed: a failed instance, a held move, a path no folder can fix, or a
+    rescan Raven did not start.
     Health errors and skipped titles are reported but do not fail the run."""
-    return any(r.failure or r.held or any(p.unresolved for p in r.invalid_paths) for r in reports)
+    return bool(rescan.failure) or any(
+        r.failure or r.held or any(p.unresolved for p in r.invalid_paths) for r in reports
+    )
 
 
-def plain_summary(reports: list[InstanceReport], *, dry_run: bool) -> str:
+def _rescan_line(rescan: RescanReport) -> str:
+    if rescan.failure:
+        return f"- Rescan not started: {rescan.failure}"
+    if rescan.libraries is None:
+        return "- Would fully rescan every library"
+    return f"- Started a full rescan of {rescan.libraries} libraries"
+
+
+def plain_summary(reports: list[InstanceReport], rescan: RescanReport, *, dry_run: bool) -> str:
     lines = ["## Arr nightly (dry run)" if dry_run else "## Arr nightly"]
     for r in reports:
         lines.append(f"### {r.label}")
@@ -48,11 +61,13 @@ def plain_summary(reports: list[InstanceReport], *, dry_run: bool) -> str:
         lines += [f"- Path {p.title} ({p.path}): {p.described()}" for p in r.invalid_paths]
         lines += [f"- Skipped {entry}" for entry in r.skipped]
         lines += [f"- Health: {entry}" for entry in r.health_errors]
+    lines += ["### Raven", _rescan_line(rescan)]
     return "\n".join(lines)
 
 
 async def write_summary(
     reports: list[InstanceReport],
+    rescan: RescanReport,
     *,
     dry_run: bool,
     ask: AskClaude | None,
@@ -62,12 +77,18 @@ async def write_summary(
     or when the call fails. It is added to the job summary when there is one."""
     written = ""
     if ask is not None:
-        prompt = json.dumps({"isDryRun": dry_run, "reports": [asdict(r) for r in reports]})
+        prompt = json.dumps(
+            {
+                "isDryRun": dry_run,
+                "reports": [asdict(r) for r in reports],
+                "ravenRescan": asdict(rescan),
+            }
+        )
         try:
             written = await ask(SUMMARY_SYSTEM, prompt, SUMMARY_TOKENS)
         except Exception:  # the plain report stands in
             written = ""
-    summary = written or plain_summary(reports, dry_run=dry_run)
+    summary = written or plain_summary(reports, rescan, dry_run=dry_run)
     if summary_file:
         with Path(summary_file).open("a", encoding="utf-8") as out:
             out.write(f"{summary}\n")

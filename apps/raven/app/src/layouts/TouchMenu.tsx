@@ -14,7 +14,12 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ServerRows } from '@/layouts/ServerRows.touch'
-import { PINNED_HEADING, SETTINGS_ENTRY, menuRowLabelOf } from '@/layouts/shelfKit'
+import {
+  PINNED_HEADING,
+  SERVER_NAME_OPACITY,
+  SETTINGS_ENTRY,
+  menuRowLabelOf,
+} from '@/layouts/shelfKit'
 import { SCRIM_OPACITY, SWIPE_START, slide } from '@/layouts/slide'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { useMenuGo } from '@/layouts/useMenuGo'
@@ -330,8 +335,8 @@ const useStyles = themedStyles((colours) =>
       borderRadius: SIZES.radius,
     },
     words: { flexShrink: 1 },
-    entryLabel: { color: colours.text, fontSize: SIZES.textLg, fontWeight: '600' },
-    note: { color: colours.muted, fontSize: SIZES.textXs },
+    entryLabel: { color: colours.text, fontSize: SIZES.text },
+    note: { color: colours.muted, fontSize: SIZES.text2xs, opacity: SERVER_NAME_OPACITY },
     pressed: { opacity: OPACITIES.pressed },
   }),
 )

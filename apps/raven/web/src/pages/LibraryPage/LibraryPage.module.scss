@@ -1,4 +1,4 @@
-@use '../../styles/mixins';
+@use '@/styles/mixins';
 
 // A button as its icon alone: the word shrinks to nothing, still in the name a screen reader hears.
 @mixin icon-alone {
@@ -135,12 +135,27 @@
   }
 }
 
+/*
+ * It holds still as the cards scroll, its top level with the side menu's logo, and scrolls inside
+ * itself on a screen too short for all of it.
+ */
 .rail {
+  position: sticky;
+  top: var(--side-top);
   grid-area: rail;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   min-width: 0;
+  max-height: calc(100dvh - var(--side-top) - var(--space-4) - var(--player-room, 0px));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+
+  // Drawn inside what has the focus, since the rail's own scrolling cuts what reaches past it.
+  :focus-visible {
+    outline-offset: -2px;
+  }
 }
 
 // The name over each of the rail's two lists.
@@ -210,7 +225,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   color: var(--color-birch);
-  font-weight: 500;
+  font-weight: 400;
   text-decoration: none;
 
   &:hover {
@@ -223,11 +238,7 @@
 
     background: var(--color-moss);
     color: var(--color-bark);
-    font-weight: 600;
-  }
-
-  &:focus-visible {
-    outline-offset: -2px;
+    font-weight: 500;
   }
 }
 
@@ -279,7 +290,10 @@
   }
 
   .rail {
+    position: static;
+    max-height: none;
     padding-bottom: var(--space-4);
+    overflow: visible;
   }
 
   .tabsNav .railLabel {
@@ -330,13 +344,6 @@
   // The box a tab's search is placed in, at the end of the top row.
   .page {
     position: relative;
-  }
-
-  // The phone app's size for a library's name.
-  .title {
-    font-size: var(--font-size-xl);
-    line-height: var(--line-tight);
-    letter-spacing: normal;
   }
 
   .header {
@@ -587,6 +594,19 @@
 
 .musicSize {
   grid-area: size;
+}
+
+// Beside the rail the direction is its arrow alone, as a video library's is, its words still read aloud.
+@media (max-width: 120rem) {
+  .musicToolbar {
+    grid-template-columns: minmax(6rem, 22rem) auto auto auto;
+  }
+
+  .musicToolbar .musicOrder {
+    @include icon-alone;
+
+    min-width: var(--control-size);
+  }
 }
 
 /*

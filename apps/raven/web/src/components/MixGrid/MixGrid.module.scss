@@ -1,4 +1,4 @@
-@use '../../styles/mixins';
+@use '@/styles/mixins';
 
 // As the album grid lays its covers out, in columns of at least 10rem.
 .grid {
@@ -43,7 +43,7 @@
 
 .name {
   @include mixins.one-line;
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--line-tight);
 
   a {

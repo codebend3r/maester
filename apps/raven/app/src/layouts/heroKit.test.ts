@@ -1,54 +1,25 @@
 import { describe, expect, it } from 'bun:test'
 
 import {
-  FAN_PLACES,
   TITLE_SIZES,
-  fanOffsetOf,
-  fanPlaceOf,
-  isInFan,
-  isInWash,
+  isBackdropDrawn,
   loopPagesOf,
+  nextTurn,
   slideOfPage,
-  stepTurn,
   titleSizeOf,
 } from '@/layouts/heroKit'
 
-describe('the fan', () => {
-  it('puts the one up in front, the next to the right and the last to the left', () => {
-    const places = [0, 1, 2, 3, 4].map((index) =>
-      fanPlaceOf({ offset: fanOffsetOf({ index, at: 1, count: 5 }), count: 5 }),
-    )
-    expect(places).toEqual([
-      FAN_PLACES.previous,
-      FAN_PLACES.front,
-      FAN_PLACES.next,
-      FAN_PLACES.away,
-      FAN_PLACES.away,
-    ])
-  })
-
-  it('draws the ones in view and the one the next turn brings in', () => {
-    expect([0, 1, 2, 3, 4].map((offset) => isInFan({ offset, count: 5 }))).toEqual([
-      true,
-      true,
-      true,
-      false,
-      true,
-    ])
+describe('nextTurn', () => {
+  it('goes round past the last and remembers where it came from', () => {
+    expect(nextTurn({ at: 1, count: 5 })).toEqual({ at: 2, from: 1 })
+    expect(nextTurn({ at: 4, count: 5 })).toEqual({ at: 0, from: 4 })
   })
 })
 
-describe('stepTurn', () => {
-  it('goes round the ends either way and remembers where it came from', () => {
-    expect(stepTurn({ turn: { at: 4, from: null }, by: 1, count: 5 })).toEqual({ at: 0, from: 4 })
-    expect(stepTurn({ turn: { at: 0, from: null }, by: -1, count: 5 })).toEqual({ at: 4, from: 0 })
-  })
-})
-
-describe('isInWash', () => {
+describe('isBackdropDrawn', () => {
   it('draws the backdrop up, the one fading out and the next', () => {
     const turn = { at: 2, from: 1 }
-    expect([0, 1, 2, 3, 4].map((index) => isInWash({ index, turn, count: 5 }))).toEqual([
+    expect([0, 1, 2, 3, 4].map((index) => isBackdropDrawn({ index, turn, count: 5 }))).toEqual([
       false,
       true,
       true,

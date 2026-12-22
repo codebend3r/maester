@@ -64,6 +64,7 @@ export {
   useDeviceApprovalRequest,
 } from '@/query/useDeviceApprovalRequest'
 export { useDateFormat, useDateFormatSetting } from '@/query/useDateFormat'
+export { usePinServersSetting } from '@/query/usePinServers'
 export { useHostPlayer, useHostServices, usePlayerServices } from '@/stores/playerServices'
 export { playerQueriesFor } from '@/lib/playerQueries'
 export { SUBTITLE_STATUSES, type SubtitleStatus, useTrackCues } from '@/lib/useTrackCues'

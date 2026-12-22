@@ -1,3 +1,5 @@
+@use '@/styles/mixins';
+
 .shell {
   /*
    * How far the logo and the bar sit under the top: Raven's window
@@ -61,7 +63,7 @@
   gap: var(--space-0);
   min-height: 0;
   padding: var(--space-1);
-  overflow-y: auto;
+  overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
@@ -252,12 +254,12 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--control-size);
+  min-height: var(--control-size-compact);
   padding: var(--space-0) var(--space-2);
   border-radius: var(--radius-md);
-  color: var(--color-lichen);
+  color: var(--color-bark);
   font-size: var(--font-size-sm);
-  font-weight: 500;
+  font-weight: 400;
   text-decoration: none;
 
   &:hover {
@@ -294,11 +296,10 @@
   display: grid;
 }
 
-.detail {
-  color: var(--color-lichen);
-  font-size: var(--font-size-2xs);
-  font-weight: 400;
+.server {
   line-height: var(--line-tight);
+
+  @include mixins.pinned-server;
 }
 
 /*

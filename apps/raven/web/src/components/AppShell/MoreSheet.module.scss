@@ -1,3 +1,5 @@
+@use '@/styles/mixins';
+
 /*
  * Over the page down to the tab bar's top, so the bar stays in view beneath
  * the sheet. The scrim fills the room over the sheet; the dialog clips the
@@ -107,7 +109,7 @@
   background: var(--color-canopy-hi);
   color: var(--color-bark);
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: 400;
   line-height: var(--line-tight);
   text-align: center;
   text-decoration: none;
@@ -142,7 +144,11 @@
   overflow-wrap: anywhere;
 }
 
-// A pinned library's server, under its name.
+.server {
+  @include mixins.pinned-server;
+}
+
+// Why a server cannot be picked.
 .detail {
   color: var(--color-lichen);
   font-size: var(--font-size-2xs);

@@ -173,28 +173,13 @@
 }
 
 /*
- * A row too short for a button a view folds them into the View menu, and
- * the direction is its arrow alone, its words still read aloud.
+ * A row too short for every word drops the ones its controls can go without:
+ * the direction is its arrow alone, Select its tick, and a rating sort's
+ * source its dot and its name, all still read aloud whole. A button a view
+ * folds into the View menu, with what a TV library lists and the grouping.
  */
-@container (max-width: 64rem) {
-  .views {
-    display: none;
-  }
-
-  .viewMenu {
-    display: grid;
-  }
-
-  .row .direction {
-    @include icon-alone;
-
-    min-width: var(--control-size);
-  }
-
-  /*
-   * The card size keeps its two buttons here, so the row makes their room: Select is its tick
-   * alone, and a rating sort's source is its dot and its name, "Rated by" still read aloud.
-   */
+@container (max-width: 120rem) {
+  .row .direction,
   .row .pick {
     @include icon-alone;
 
@@ -205,29 +190,39 @@
     gap: 0;
     font-size: 0;
   }
-}
 
-/*
- * Shorter still, the search takes a row of its own above the rest, and the
- * grouping is picked in the View menu, which lists it too.
- */
-@container (max-width: 48rem) {
-  .row {
-    grid-template-columns: auto auto auto auto minmax(0, 1fr) auto auto auto;
-    grid-template-areas:
-      'search search search search search search search search'
-      'sort source direction level . pick size views';
-  }
-
+  .views,
+  .level,
   .group {
     display: none;
   }
+
+  .viewMenu {
+    display: grid;
+  }
 }
 
-// The shortest row beside the rail leaves what a TV library lists to the View menu as well.
+// Shorter still, the search takes a row of its own above the rest.
+@container (max-width: 48rem) {
+  .row {
+    grid-template-columns: auto auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      'search search search search search search search'
+      'sort source direction . pick size views';
+  }
+}
+
+// The shortest row beside the rail folds the sort, its source and its direction into the Sort menu.
 @container (max-width: 40rem) {
-  .level {
+  .sort,
+  .source,
+  .row .direction {
     display: none;
+  }
+
+  .sortMenu {
+    grid-area: sort;
+    display: grid;
   }
 }
 

@@ -6,12 +6,15 @@ tags:
 - runFlow: signIn.yaml
 # On a TV the series' shelf sits below the screen, under the hero, the films and the music (and
 # Continue watching, when anything is), since Home shows every library while none is pinned, so
-# the remote moves down to it: from the hero's Play through each shelf's See all and card to the
-# series' card. Phones and tablets have a Home flow of their own, home.touch.yaml, since a thumb
+# the remote moves down to it: from the hero's Play through its bar of titles and each shelf's
+# title row and card to the series' card, which only the focus tells from the hero's own title of
+# that name. Phones and tablets have a Home flow of their own, home.touch.yaml, since a thumb
 # scrolls where the remote steps.
 - repeat:
     while:
-      notVisible: Lantern Bay
+      notVisible:
+        text: Lantern Bay
+        focused: true
     times: 8
     commands:
       - pressKey: Remote Dpad Down

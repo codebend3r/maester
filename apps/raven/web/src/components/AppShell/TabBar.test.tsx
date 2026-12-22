@@ -79,20 +79,20 @@ describe('TabBar', () => {
     cleanup()
   })
 
-  it('has five slots: Home, Libraries, Favourites, Binge and More, without music', () => {
+  it('has five slots: Home, Binge, Favourites, Libraries and More', () => {
     renderBar()
     expect(slots()).toEqual([
       ['Home', '/'],
-      ['Libraries', '/libraries'],
-      ['Favourites', '/favourites'],
       ['Binge', '/binge'],
+      ['Favourites', '/favourites'],
+      ['Libraries', '/libraries'],
       ['More', null],
     ])
     expect([...tabs().children].map(iconOf)).toEqual([
       'home',
-      'libraries',
-      'heart',
       'popcorn',
+      'heart',
+      'libraries',
       'more',
     ])
     expect(more()).toHaveAttribute('aria-expanded', 'false')
@@ -102,13 +102,13 @@ describe('TabBar', () => {
     )
   })
 
-  it('gives Music the fourth slot once a music library exists', () => {
+  it('keeps the same five slots once a music library exists', () => {
     renderBar({ hasMusic: true })
     expect(slots()).toEqual([
       ['Home', '/'],
-      ['Libraries', '/libraries'],
+      ['Binge', '/binge'],
       ['Favourites', '/favourites'],
-      ['Music', '/music'],
+      ['Libraries', '/libraries'],
       ['More', null],
     ])
   })
@@ -121,7 +121,7 @@ describe('TabBar', () => {
     )
   })
 
-  it('opens a sheet of the rest, with Binge first when Music took its slot, then Requests, and Manage for an admin', async () => {
+  it('opens a sheet of the rest, with Music first once a music library exists, then Requests, and Manage for an admin', async () => {
     renderBar({ hasMusic: true })
     await userEvent.click(more())
     expect(more()).toHaveAttribute('aria-expanded', 'true')
@@ -129,7 +129,7 @@ describe('TabBar', () => {
     const [main, manage] = within(sheet()).getAllByRole('list')
     expect(main && linksOf(main)).toEqual([
       ['Search', '/'],
-      ['Binge', '/binge'],
+      ['Music', '/music'],
       ['Requests', '/coming-soon'],
       ['Play history', '/history'],
       ['Notifications', '/notifications'],
@@ -145,7 +145,7 @@ describe('TabBar', () => {
     ])
     expect(within(sheet()).getAllByRole('link').map(iconOf)).toEqual([
       'search',
-      'popcorn',
+      'music',
       'calendar',
       'history',
       'bell',
@@ -216,7 +216,7 @@ describe('TabBar', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('leaves Binge out of the sheet while it has its own slot', async () => {
+  it('leaves Music out of the sheet without a music library', async () => {
     renderBar()
     await userEvent.click(more())
     expect(linksOf(sheet())).toEqual([

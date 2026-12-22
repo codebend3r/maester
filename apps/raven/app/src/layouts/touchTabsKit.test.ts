@@ -10,9 +10,7 @@ describe('activeTabOf', () => {
     expect(activeTabOf({ pathname: APP_ROUTES.favourites, isMoreOpen: false })).toBe(
       TOUCH_TABS.favourites,
     )
-    expect(activeTabOf({ pathname: APP_ROUTES.continueWatching, isMoreOpen: false })).toBe(
-      TOUCH_TABS.continueWatching,
-    )
+    expect(activeTabOf({ pathname: APP_ROUTES.binge, isMoreOpen: false })).toBe(TOUCH_TABS.binge)
   })
 
   it('lights Libraries on every library and on any one of them', () => {
@@ -27,6 +25,12 @@ describe('activeTabOf', () => {
     expect(activeTabOf({ pathname: APP_ROUTES.search, isMoreOpen: false })).toBe(TOUCH_TABS.more)
     expect(activeTabOf({ pathname: APP_ROUTES.settings, isMoreOpen: false })).toBe(TOUCH_TABS.more)
     expect(activeTabOf({ pathname: APP_ROUTES.downloads, isMoreOpen: false })).toBe(TOUCH_TABS.more)
+    expect(activeTabOf({ pathname: APP_ROUTES.comingSoon, isMoreOpen: false })).toBe(
+      TOUCH_TABS.more,
+    )
+    expect(activeTabOf({ pathname: APP_ROUTES.continueWatching, isMoreOpen: false })).toBe(
+      TOUCH_TABS.more,
+    )
   })
 
   it('lights nothing on a page no tab opens', () => {

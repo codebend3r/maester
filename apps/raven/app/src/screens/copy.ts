@@ -284,6 +284,9 @@ export const SERVERS_COPY = {
   address: 'Server address',
   addressHint: 'Its address, as https://raven.example.com:8443.',
   signInToAdd: 'Sign in to keep more servers on your account.',
+  showPinServers: 'Show the server on pinned libraries',
+  showPinServersHint:
+    'While you keep more than one server, each pinned library names its server under it in the menu.',
   failed: (message: string) => `That did not work: ${message}`,
   problems: {
     address:

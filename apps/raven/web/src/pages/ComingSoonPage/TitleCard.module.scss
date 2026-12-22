@@ -1,4 +1,4 @@
-@use '../../styles/mixins';
+@use '@/styles/mixins';
 
 // The poster and its name, which are one link, over its facts.
 .card {
@@ -90,7 +90,7 @@
   @include mixins.clamp-lines(2);
   min-block-size: calc(2em * var(--line-caption));
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--line-caption);
   overflow-wrap: anywhere;
 }

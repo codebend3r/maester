@@ -1,4 +1,5 @@
 import { dirname, join, relative, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { compile } from 'sass'
 import ts from 'typescript'
 
@@ -190,13 +191,19 @@ const checkProject = (project: string) => {
   })
   const keyProblems = read.flatMap((result) => result.problems)
 
+  // Sass resolves no alias of its own; it finds the partial at the address this answers.
+  const findFileUrl = (specifier: string): URL | null => {
+    const path = resolveStylesheet({ specifier, from: configPath, options, configDir })
+    return path === undefined ? null : pathToFileURL(path)
+  }
+
   const modules = [...new Bun.Glob('**/*.module.scss').scanSync({ cwd: project, absolute: true })]
     .filter((path) => !path.includes('/node_modules/') && !path.includes('/dist/'))
     .toSorted()
 
   const compiled = modules.map((stylesheet) => ({
     stylesheet,
-    defined: new Set(classNamesOf(compile(stylesheet).css)),
+    defined: new Set(classNamesOf(compile(stylesheet, { importers: [{ findFileUrl }] }).css)),
   }))
 
   const moduleProblems = compiled.flatMap(({ stylesheet, defined }): Problem[] => {

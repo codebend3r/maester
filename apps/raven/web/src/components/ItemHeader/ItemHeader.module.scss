@@ -732,42 +732,22 @@
 }
 
 /*
- * A wide action (`data-wide`, as Binge is) has a label
- * that neither wraps nor shrinks, so a row of four actions holding one needs
- * about 40rem on one line. Narrower than that, the row breaks into cells, and
- * the wide action takes a row of its own, as no cell holds it.
+ * An action with words neither wraps nor shrinks, so how many of them a row
+ * holds decides how much room it takes on one line: a show's four (Play, Play
+ * all, Shuffle, Select) and its download about 36rem, a season's five just
+ * under 48rem. With less than that the row breaks into cells, since the page
+ * cuts off what runs past its edge. `:where()` keeps these no stronger than
+ * the phone's own rows below.
  */
 @container (max-width: 40rem) {
-  .group:has(> [data-wide]) {
+  .group:where(:not(.manage):has(> :nth-child(4 of :not([data-icon-only])))) {
     @include cells;
-
-    > [data-wide] {
-      grid-column: 1 / -1;
-    }
   }
 }
 
-/*
- * A fifth action takes a row holding a wide action to about 47rem, and a
- * season's seven (Play, the heart, two Shuffles, Download, Watched, Select)
- * to just under 64rem, so such a row breaks up to 64rem too: into even cells
- * at least as wide as the wide action, which then needs no row of its own. A
- * cell also takes at least a quarter of the row, so no fourth fits beside
- * three: five actions never read four and one left alone. Seven drop that
- * floor, so where four cells fit they read four and three, not three, three
- * and one.
- * A range, not `max-width`: this selector outranks the 40rem block's, so it
- * starts above 40rem to leave the narrower widths to that block.
- */
-@container (40rem < width <= 64rem) {
-  .group:has(> [data-wide]):has(> :nth-child(5)) {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(auto-fill, minmax(max(15rem, 25%), 1fr));
-    justify-content: stretch;
-  }
-
-  .group:has(> [data-wide]):has(> :nth-child(7)) {
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+@container (max-width: 48rem) {
+  .group:where(:not(.manage):has(> :nth-child(5 of :not([data-icon-only])))) {
+    @include cells;
   }
 }
 
@@ -842,6 +822,12 @@
     font-size: var(--font-size-sm);
   }
 
+  // One name to a line: two side by side run past a narrow phone's edge.
+  .creditPeople {
+    grid-auto-flow: row;
+    gap: var(--space-0);
+  }
+
   // No container measures the panels here, so the screen's width stacks them, each across the page.
   .panels {
     grid-auto-flow: row;
@@ -856,8 +842,7 @@
     padding-top: 0;
   }
 
-  .group,
-  .group:has(> [data-wide]) {
+  .group {
     grid-auto-flow: row dense;
     gap: var(--space-1);
     grid-template-columns: repeat(auto-fill, minmax(var(--control-size), 1fr));
@@ -870,10 +855,6 @@
 
     > :is([data-icon-only], :has(> [data-icon-only]:only-child), [data-phone-icon-only]) {
       grid-column: auto;
-    }
-
-    > [data-wide] {
-      grid-column: 1 / -1;
     }
   }
 

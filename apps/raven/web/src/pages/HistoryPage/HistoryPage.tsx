@@ -54,7 +54,7 @@ const HistoryDaySection = ({ id, label, entries }: HistoryDaySectionProps) => {
 const HistorySkeleton = () => (
   <>
     <Bone shape="button" />
-    <Bone shape="hero" width="half" />
+    <Bone shape="title" width="half" />
     <Bone shape="text" width="most" />
     <Bone shape="button" />
     <MediaTilesSkeleton />

@@ -35,7 +35,7 @@ const useStyles = themedStyles((colours) =>
     },
     thumbPicture: { width: SIZES.fieldHeight, height: SIZES.fieldHeight },
     lines: { flex: 1 },
-    barTitle: { color: colours.text, fontSize: SIZES.textSm, fontWeight: '600' },
+    barTitle: { color: colours.text, fontSize: SIZES.textSm },
     barLine: { color: colours.muted, fontSize: SIZES.textXs },
     barButton: {
       paddingHorizontal: SIZES.space2,

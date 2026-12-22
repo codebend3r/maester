@@ -220,7 +220,7 @@ const useStyles = themedStyles((colours) =>
     speed: { color: colours.accent, fontSize: SIZES.text, fontWeight: '600' },
     muted: { color: colours.muted, fontSize: SIZES.textSm, lineHeight: SIZES.textSm * LINE_RATIO },
     libraryHeading: { flexDirection: 'row', alignItems: 'center', gap: SIZES.space2 },
-    libraryName: { flex: 1, color: colours.text, fontSize: SIZES.text, fontWeight: '600' },
+    libraryName: { flex: 1, color: colours.text, fontSize: SIZES.text },
     deleteAll: {
       alignSelf: 'flex-start',
       minHeight: SIZES.fieldHeight,

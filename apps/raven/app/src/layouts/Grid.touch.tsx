@@ -491,7 +491,7 @@ const useStyles = themedStyles((colours) =>
     rowCard: { flexDirection: 'row', alignItems: 'center', paddingVertical: SIZES.space2 },
     words: { flex: 1 },
     // A row's gap and type sizes are its look's, set where the row is drawn.
-    rowTitle: { color: colours.text, fontWeight: '600' },
+    rowTitle: { color: colours.text },
     rowLine: { color: colours.muted },
     stripSlot: { position: 'absolute', width: STRIP_WIDTH, justifyContent: 'center' },
     strip: { alignItems: 'center' },

@@ -93,7 +93,7 @@ const MixView = ({ details }: MixViewProps) => {
 const MixSkeleton = () => (
   <>
     <Bone shape="button" />
-    <Bone shape="hero" width="half" />
+    <Bone shape="title" width="half" />
     <Bone shape="text" width="short" />
     <Bone shape="text" width="most" />
   </>

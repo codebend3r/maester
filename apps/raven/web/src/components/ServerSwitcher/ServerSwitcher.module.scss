@@ -1,4 +1,4 @@
-@use '../../styles/mixins';
+@use '@/styles/mixins';
 
 // The menu rises from the trigger, over the links above it.
 .switcher {
@@ -61,7 +61,7 @@
   @include mixins.one-line;
   color: var(--color-bark);
   font-size: var(--font-size-sm);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .menu {
@@ -94,7 +94,7 @@
   background: transparent;
   color: var(--color-bark);
   font-size: var(--font-size-sm);
-  font-weight: 500;
+  font-weight: 400;
   text-align: left;
   cursor: pointer;
 

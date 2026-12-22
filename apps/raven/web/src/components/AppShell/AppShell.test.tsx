@@ -126,14 +126,13 @@ describe('AppShell', () => {
     spies.meleys.mockRestore()
   })
 
-  it('offers the music mode in the menu and the tabs once a music library exists', async () => {
+  it('offers the music mode in the menu, and leaves the tabs their pages, once a music library exists', async () => {
     spies.list.mockImplementation(async () => [musicLibrary()])
     renderShell({ route: '/' })
-    await within(tabs()).findByRole('link', { name: 'Music' })
-    const music = within(await browse()).getByRole('link', { name: 'Music' })
+    const music = await within(await browse()).findByRole('link', { name: 'Music' })
     expect(music).toHaveAttribute('href', '/music')
     expect(iconOf(music)).toBe('music')
-    expect(within(tabs()).getByRole('link', { name: 'Music' })).toHaveAttribute('href', '/music')
+    expect(within(tabs()).queryByRole('link', { name: 'Music' })).toBeNull()
   })
 
   it('has no music mode without a music library', async () => {
@@ -638,17 +637,17 @@ describe('AppShell', () => {
     expect(useSideMenu.getState().collapsed).toBe(false)
   })
 
-  it('gives a phone Home, Libraries, Favourites, Binge and More in a tab bar', () => {
+  it('gives a phone Home, Binge, Favourites, Libraries and More in a tab bar', () => {
     spies.list.mockImplementation(async () => [])
     renderShell({ route: '/favourites' })
     const links = within(tabs()).getAllByRole('link')
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Home', '/'],
-      ['Libraries', '/libraries'],
-      ['Favourites', '/favourites'],
       ['Binge', '/binge'],
+      ['Favourites', '/favourites'],
+      ['Libraries', '/libraries'],
     ])
-    expect(links.map(iconOf)).toEqual(['home', 'libraries', 'heart', 'popcorn'])
+    expect(links.map(iconOf)).toEqual(['home', 'popcorn', 'heart', 'libraries'])
     expect(within(tabs()).getByRole('button', { name: 'More' })).toHaveAttribute(
       'aria-expanded',
       'false',

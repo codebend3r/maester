@@ -30,6 +30,7 @@ const slidesOf = (album: AlbumSummary) =>
   heroSlidesOf({
     hero: [{ libraryId: FILMS.id, type: HERO_TYPES.albums, album, line: 'Charli XCX' }],
     libraries: [FILMS],
+    arts: new Map(),
     api: homeApi(),
     headersFor: () => ({}),
   })

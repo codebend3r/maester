@@ -1,4 +1,5 @@
 import {
+  type ApiClient,
   BINGE_STATUS_KINDS,
   type BingeSeen,
   type BingeStatus,
@@ -34,6 +35,7 @@ export const BINGE_COPY = {
   separator: ' · ',
   listSeparator: ', ',
   play: 'Play',
+  notStarted: 'Not started',
   // What a row says of a show not started, the web's words; a card has room only for the code.
   start: ({ season, episode }: StartProps) => `Start season ${season} episode ${episode}`,
   // How much of a show is watched, as the web's Binge row words it.
@@ -51,6 +53,8 @@ export const BINGE_COPY = {
 export type BingeCard = ShelfCard & {
   // The year and the length, `2022 · 54m`; null with neither.
   meta: string | null
+  // The code of the episode it is on, `S01E02`; null with none, or for one with no number.
+  episodeCode: string | null
   // The episode it is on, `S01E02 · Half Loop`; null with none.
   episodeLine: string | null
   // The two leading stars, `A, B`, which a layout puts after `BINGE_COPY.starring`; null with no cast.
@@ -86,11 +90,27 @@ const statusWordsOf = (status: BingeStatus | null): string | null => {
   }
 }
 
+type PanelStatusOfProps = Pick<BingeCard, 'status' | 'progress'>
+
+// What a TV's panel says of the episode: what is left of it, or that it is not started; null with no episode.
+export const panelStatusOf = ({ status, progress }: PanelStatusOfProps): string | null => {
+  if (status === null) return null
+  return progress > 0 ? status : BINGE_COPY.notStarted
+}
+
 // A row's words for the episode, the web's: "23m left" once started, else "Start season 1 episode 2".
 const rowStatusOf = (status: BingeStatus | null): string | null =>
   status !== null && status.kind === BINGE_STATUS_KINDS.start
     ? BINGE_COPY.start({ season: status.season, episode: status.episode })
     : statusWordsOf(status)
+
+const codeOf = (next: MediaItem | null): string | null => {
+  const season = next?.item?.season ?? null
+  const episode = next?.item?.episode ?? null
+  return season === null || episode === null ? null : episodeCode({ season, episode })
+}
+
+type ArtOfProps = Pick<Parameters<ApiClient['itemImageUrl']>[0], 'kind' | 'version'>
 
 type BingeCardOfProps = Pictures & {
   show: ItemDetails
@@ -117,14 +137,9 @@ export const bingeCardOf = ({
     libraryId: null,
     fileId: null,
   }
-  const backdrop = pictureAt({
-    uri: api.itemImageUrl({
-      id: show.id,
-      kind: ITEM_IMAGE_KINDS.backdrop,
-      version: show.backdropVersion,
-    }),
-    headersFor,
-  })
+  const artOf = ({ kind, version }: ArtOfProps): Picture | null =>
+    pictureAt({ uri: api.itemImageUrl({ id: show.id, kind, version }), headersFor })
+  const backdrop = artOf({ kind: ITEM_IMAGE_KINDS.backdrop, version: show.backdropVersion })
   const thumbnail = next === null ? null : pictureAt({ uri: api.thumbnailUrl(next), headersFor })
   const facts = bingeCardFacts({ details: show, next, episode })
   return {
@@ -134,14 +149,7 @@ export const bingeCardOf = ({
     shape: CARD_SHAPES.wide,
     picture: backdrop ?? thumbnail,
     progress: next === null ? 0 : progressOf(next),
-    logo: pictureAt({
-      uri: api.itemImageUrl({
-        id: show.id,
-        kind: ITEM_IMAGE_KINDS.logo,
-        version: show.logoVersion,
-      }),
-      headersFor,
-    }),
+    logo: artOf({ kind: ITEM_IMAGE_KINDS.logo, version: show.logoVersion }),
     chips: next === null ? [] : pictureParts(next),
     resume: null,
     subject: { kind: CARD_SUBJECTS.item, itemId: show.id },
@@ -149,19 +157,13 @@ export const bingeCardOf = ({
     check: null,
     target: next === null ? page : { kind: ROUTE_TARGETS.play, mediaId: next.id, at: 0 },
     meta: joinedOrNull({ parts: [facts.year, facts.runtime], separator: BINGE_COPY.separator }),
+    episodeCode: codeOf(next),
     episodeLine: facts.episodeLine,
     stars: facts.stars.length === 0 ? null : facts.stars.join(BINGE_COPY.listSeparator),
     synopsis: facts.synopsis,
     status: statusWordsOf(facts.status),
     page,
-    poster: pictureAt({
-      uri: api.itemImageUrl({
-        id: show.id,
-        kind: ITEM_IMAGE_KINDS.poster,
-        version: show.posterVersion,
-      }),
-      headersFor,
-    }),
+    poster: artOf({ kind: ITEM_IMAGE_KINDS.poster, version: show.posterVersion }),
     rowStatus: rowStatusOf(facts.status),
     playLabel: next === null ? null : `${BINGE_COPY.play} ${mediaLabel(next)}`,
     seen: facts.seen,

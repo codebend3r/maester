@@ -8,6 +8,7 @@ import {
   type Library,
   type MediaItem,
   type ShowEntry,
+  artItemIdOf,
   cardTitle,
   formatRuntime,
   plural,
@@ -25,6 +26,7 @@ import {
   videoTarget,
 } from '@/queries/cards'
 import { HOME_HERO_COPY } from '@/queries/copy'
+import type { ShowArts } from '@/queries/showArt'
 import { ROUTE_TARGETS, type RouteTarget, itemTargetIn } from '@/routes'
 
 // A slide's picture: a film's or show's poster, or an album's square cover.
@@ -41,6 +43,8 @@ export type HeroSlide = {
   facts: string[]
   // Its summary, else its tagline; null when it has neither.
   line: string | null
+  // Its title art; null where it has none, it is not read yet, or this device's hero draws none.
+  logo: Picture | null
   poster: Picture
   backdrop: Picture
   // What Play starts; null when a show has nothing left to watch.
@@ -52,7 +56,7 @@ export type HeroSlide = {
 
 type ArtworkOfProps = Pictures & { item: ItemSummary }
 
-// The poster for the fan and the backdrop for the wash; null for an item missing either.
+// The poster and the backdrop the hero draws; null for an item missing either.
 const artworkOf = ({ item, api, headersFor }: ArtworkOfProps) => {
   const poster = pictureAt({
     uri: imageOf({ api, item, kind: ITEM_IMAGE_KINDS.poster }),
@@ -73,9 +77,11 @@ const playOf = (media: MediaItem): RouteTarget => ({
   at: 0,
 })
 
-type FromMediaProps = Pictures & { media: MediaItem; line: string | null; library: Library }
+type Sourced = Pictures & { line: string | null; library: Library; arts: ShowArts }
 
-const fromMedia = ({ media, line, library, ...pictures }: FromMediaProps): HeroSlide[] => {
+type FromMediaProps = Sourced & { media: MediaItem }
+
+const fromMedia = ({ media, line, library, arts, ...pictures }: FromMediaProps): HeroSlide[] => {
   const { item } = media
   if (item === null) return []
   const artwork = artworkOf({ item, ...pictures })
@@ -86,6 +92,7 @@ const fromMedia = ({ media, line, library, ...pictures }: FromMediaProps): HeroS
       key: `media:${media.id}`,
       shape: CARD_SHAPES.poster,
       ...artwork,
+      logo: arts.get(artItemIdOf(item))?.logo ?? null,
       eyebrow: HOME_HERO_COPY.featuredIn(library.name),
       title,
       facts: [date, formatRuntime(media.duration)].filter(isFact),
@@ -97,9 +104,9 @@ const fromMedia = ({ media, line, library, ...pictures }: FromMediaProps): HeroS
   ]
 }
 
-type FromShowProps = Pictures & { entry: ShowEntry; line: string | null; library: Library }
+type FromShowProps = Sourced & { entry: ShowEntry }
 
-const fromShow = ({ entry, line, library, ...pictures }: FromShowProps): HeroSlide[] => {
+const fromShow = ({ entry, line, library, arts, ...pictures }: FromShowProps): HeroSlide[] => {
   const { show, next } = entry
   const artwork = artworkOf({ item: show, ...pictures })
   if (artwork === null) return []
@@ -108,6 +115,7 @@ const fromShow = ({ entry, line, library, ...pictures }: FromShowProps): HeroSli
       key: `show:${show.id}`,
       shape: CARD_SHAPES.poster,
       ...artwork,
+      logo: arts.get(show.id)?.logo ?? null,
       eyebrow: HOME_HERO_COPY.featuredIn(library.name),
       title: show.title,
       facts: [
@@ -122,9 +130,9 @@ const fromShow = ({ entry, line, library, ...pictures }: FromShowProps): HeroSli
   ]
 }
 
-type FromAlbumProps = Pictures & { album: AlbumSummary; line: string | null; library: Library }
+type FromAlbumProps = Omit<Sourced, 'arts'> & { album: AlbumSummary }
 
-// An album: its cover stands in the fan and washes the hero, and its line is its artists.
+// An album: its cover stands in for both pictures, and its line is its artists.
 const fromAlbum = ({ album, line, library, api, headersFor }: FromAlbumProps): HeroSlide[] => {
   const cover = pictureAt({
     uri: api.albumCoverUrl({ albumId: album.id, coverVersion: album.coverVersion }),
@@ -135,6 +143,7 @@ const fromAlbum = ({ album, line, library, api, headersFor }: FromAlbumProps): H
     {
       key: `album:${album.id}`,
       shape: CARD_SHAPES.square,
+      logo: null,
       poster: cover,
       backdrop: cover,
       eyebrow: HOME_HERO_COPY.featuredIn(library.name),
@@ -152,16 +161,20 @@ const fromAlbum = ({ album, line, library, api, headersFor }: FromAlbumProps): H
   ]
 }
 
-type SlideFromProps = Pictures & { entry: HeroEntry; libraries: readonly Library[] }
+type SlideFromProps = Pictures & {
+  entry: HeroEntry
+  libraries: readonly Library[]
+  arts: ShowArts
+}
 
-const slideFrom = ({ entry, libraries, ...pictures }: SlideFromProps): HeroSlide[] => {
+const slideFrom = ({ entry, libraries, arts, ...pictures }: SlideFromProps): HeroSlide[] => {
   const library = libraries.find(({ id }) => id === entry.libraryId)
   if (library === undefined) return []
   switch (entry.type) {
     case HERO_TYPES.shows:
-      return fromShow({ entry: entry.entry, line: entry.line, library, ...pictures })
+      return fromShow({ entry: entry.entry, line: entry.line, library, arts, ...pictures })
     case HERO_TYPES.media:
-      return fromMedia({ media: entry.media, line: entry.line, library, ...pictures })
+      return fromMedia({ media: entry.media, line: entry.line, library, arts, ...pictures })
     case HERO_TYPES.albums:
       return fromAlbum({ album: entry.album, line: entry.line, library, ...pictures })
     default: {
@@ -171,11 +184,39 @@ const slideFrom = ({ entry, libraries, ...pictures }: SlideFromProps): HeroSlide
   }
 }
 
-type HeroSlidesOfProps = Pictures & { hero: Hero; libraries: readonly Library[] }
+// The film or show whose page names a title's art; none for an album or an unmatched video.
+const artIdsIn = (entry: HeroEntry): number[] => {
+  switch (entry.type) {
+    case HERO_TYPES.shows:
+      return [entry.entry.show.id]
+    case HERO_TYPES.media:
+      return entry.media.item === null ? [] : [artItemIdOf(entry.media.item)]
+    case HERO_TYPES.albums:
+      return []
+    default: {
+      const unknown: never = entry
+      return unknown
+    }
+  }
+}
+
+// The films and shows the hero features, whose title art a TV's hero wears.
+export const heroArtIdsOf = (hero: Hero): number[] => hero.flatMap(artIdsIn)
+
+type HeroSlidesOfProps = Pictures & {
+  hero: Hero
+  libraries: readonly Library[]
+  arts: ShowArts
+}
 
 /**
  * What Home's hero takes turns with, in the server's order, as the web's `featuredOf`: a title
  * whose library is not listed, or that lacks a poster or a backdrop, is left out.
  */
-export const heroSlidesOf = ({ hero, libraries, ...pictures }: HeroSlidesOfProps): HeroSlide[] =>
-  hero.flatMap((entry) => slideFrom({ entry, libraries, ...pictures }))
+export const heroSlidesOf = ({
+  hero,
+  libraries,
+  arts,
+  ...pictures
+}: HeroSlidesOfProps): HeroSlide[] =>
+  hero.flatMap((entry) => slideFrom({ entry, libraries, arts, ...pictures }))

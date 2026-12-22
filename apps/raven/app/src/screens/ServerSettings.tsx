@@ -10,10 +10,18 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
 import { useAccountSession } from '@/account/session'
-import { Field, SettingsButton, SettingsFact, SettingsLine, SettingsSection } from '@/layouts'
+import {
+  Field,
+  SettingsButton,
+  SettingsFact,
+  SettingsLine,
+  SettingsSection,
+  SettingsToggle,
+} from '@/layouts'
 import { useGoHome } from '@/layouts/useGoHome'
 import { deviceKind } from '@/platform/devicePlatform'
 import { DEVICE_KIND_TRAITS } from '@/platform/platform'
+import { usePinServersSetting } from '@/queries/accountPreferences'
 import { SERVERS_COPY } from '@/screens/copy'
 import { accountServers, useActiveServer } from '@/stores/activeServer'
 
@@ -169,6 +177,25 @@ const AddServer = () => {
 }
 
 /**
+ * Whether the menus' pinned libraries name their server while the account keeps several: the
+ * account's choice, the web's too, so it follows it to every app.
+ */
+const PinServersChoice = () => {
+  const { isShown, change, error } = usePinServersSetting()
+  return (
+    <>
+      <SettingsToggle
+        hint={SERVERS_COPY.showPinServersHint}
+        isOn={isShown}
+        label={SERVERS_COPY.showPinServers}
+        onToggle={(isOn) => change(isOn)}
+      />
+      {error !== null && <SettingsLine isAlert text={SERVERS_COPY.failed(error.message)} />}
+    </>
+  )
+}
+
+/**
  * Where the media comes from: home (the server this app was built for) first, then the account's
  * others, the one in use marked, each to switch to; every one can be renamed but on a TV, the
  * account's own removed, and a new one added by its address. The list and the names are the account's, so a
@@ -185,6 +212,7 @@ export const ServerSettings = () => {
       {servers.map((server) => (
         <ServerRow key={server.id} canChange={isSignedIn} server={server} />
       ))}
+      {isSignedIn && <PinServersChoice />}
       {isSignedIn && <AddServer />}
       {!isSignedIn && <SettingsLine text={SERVERS_COPY.signInToAdd} />}
     </SettingsSection>

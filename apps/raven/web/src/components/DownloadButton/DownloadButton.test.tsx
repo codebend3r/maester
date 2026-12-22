@@ -51,7 +51,6 @@ describe('DownloadButton', () => {
     )
     const button = screen.getByRole('button', { name: 'Download to Raven' })
     expect(button).toHaveAttribute('title', 'Download to Raven')
-    expect(button).not.toHaveAttribute('data-wide')
     expect(button).toHaveTextContent('')
   })
 

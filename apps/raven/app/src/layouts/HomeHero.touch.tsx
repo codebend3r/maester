@@ -170,7 +170,7 @@ const HomeHero = ({ slides, onOpen }: HomeHeroProps) => {
   )
 }
 
-export const touchHero: HeroKit = { HomeHero }
+export const touchHero: HeroKit = { HomeHero, hasTitleArt: false }
 
 const useStyles = pictureStyles((colours) =>
   StyleSheet.create({

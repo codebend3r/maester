@@ -1,8 +1,6 @@
 /**
  * The blocks more than one module writes the same way. A module reads them with
- * `@use '../../styles/mixins';`, by its own relative path, since the dead CSS check compiles a
- * module with sass alone, which resolves no `@/` alias, and each compiles to the declarations
- * it stands for.
+ * `@use '@/styles/mixins';`, and each compiles to the declarations it stands for.
  */
 
 // One line of text, cut short with an ellipsis where it runs out of room.
@@ -31,4 +29,16 @@
     auto-fill,
     minmax(min(calc($least * var(--card-scale, 1)), 100%), 1fr)
   );
+}
+
+// A pinned library's server under its name, quieter than it in size and colour, as far as every theme still reads.
+@mixin pinned-server {
+  color: color-mix(in srgb, var(--color-lichen) 90%, var(--color-canopy));
+  font-size: var(--font-size-2xs);
+  font-weight: 400;
+
+  // On the open page's own ground it keeps the full colour, to stay readable.
+  [aria-current='page'] & {
+    color: var(--color-lichen);
+  }
 }

@@ -41,7 +41,7 @@ const SheetTile = ({ to, state, icon, label, detail, isCurrent, onChoose }: Shee
       <span className={styles.label}>
         {label}
         {!!detail && (
-          <span className={styles.detail}>
+          <span className={styles.server}>
             <span className="visually-hidden">{APP_SHELL_COPY.on}</span>
             {detail}
           </span>

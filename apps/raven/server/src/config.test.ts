@@ -172,6 +172,14 @@ describe('readServerConfig', () => {
     expect(secretOf(` ${'s'.repeat(32)} `)).toEqual(new TextEncoder().encode('s'.repeat(32)))
   })
 
+  it('takes the nightly scan key only when it is long enough to be no guess', () => {
+    const keyOf = (value?: string) =>
+      readServerConfig(value === undefined ? {} : { [RAVEN_ENV.scanApiKey]: value }).scanApiKey
+    expect(keyOf()).toBeNull()
+    expect(keyOf('short')).toBeNull()
+    expect(keyOf(` ${'k'.repeat(32)} `)).toBe('k'.repeat(32))
+  })
+
   it('trusts no proxy unless RAVEN_TRUSTED_PROXIES names its addresses and ranges', () => {
     const proxiesOf = (value?: string) =>
       readServerConfig(value === undefined ? {} : { [REMOTE_ACCESS_ENV.trustedProxies]: value })
