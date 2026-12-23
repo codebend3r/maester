@@ -19,7 +19,8 @@ import {
   type FinishedMp4ArgsProps,
   progressSeconds,
 } from '@/ffmpeg/deviceDownloadArgs'
-import { FFMPEG_SIGNALS, FfmpegService, PROCESS_EVENTS } from '@/ffmpeg/ffmpegService'
+import { FfmpegService } from '@/ffmpeg/ffmpegService'
+import { FFMPEG_SIGNALS, PROCESS_EVENTS } from '@/ffmpeg/toolProcesses'
 import { sdrDownloadArgs, sdrPictureOf } from '@/ffmpeg/sdrDownloadArgs'
 import { MediaIndex } from '@/media/mediaIndex'
 import { type OutputCache, createOutputCache } from '@/media/outputCache'

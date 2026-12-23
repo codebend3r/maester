@@ -12,7 +12,8 @@ import {
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { DatabaseService } from '@/db/database'
 import { ServerEvents } from '@/events/serverEvents'
-import { FfmpegService, FfmpegTimeoutError } from '@/ffmpeg/ffmpegService'
+import { FfmpegInterruptedError } from '@/ffmpeg/ffmpegErrors'
+import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import { type LibraryRecord, LibrariesRepository } from '@/libraries/librariesRepository'
 import { MediaArtifacts } from '@/media/mediaArtifacts'
 import { MediaIndex, type ProbeTarget } from '@/media/mediaIndex'
@@ -791,7 +792,7 @@ export class ScannerService {
     }
   }
 
-  // Probes each file a few at a time. A timeout leaves the file unprobed, so the next scan tries it again.
+  // Probes each file a few at a time. An interrupted run leaves its file unprobed, for the next scan.
   private async probe({
     libraryId,
     media,
@@ -807,7 +808,7 @@ export class ScannerService {
         try {
           await this.probeOne({ libraryId, media, id, path })
         } catch (error) {
-          if (!(error instanceof FfmpegTimeoutError)) {
+          if (!(error instanceof FfmpegInterruptedError)) {
             this.index.saveProbeError({ id, error: messageOf(error) })
           }
           this.logger.warn(`Could not probe ${path}: ${messageOf(error)}`)

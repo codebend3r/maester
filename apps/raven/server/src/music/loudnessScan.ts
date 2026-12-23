@@ -6,7 +6,8 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
-import { FfmpegService, FfmpegTimeoutError } from '@/ffmpeg/ffmpegService'
+import { FfmpegInterruptedError } from '@/ffmpeg/ffmpegErrors'
+import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import { givePlaybackWay } from '@/ffmpeg/playbackYield'
 import { ebur128Args, parseEbur128, trackGainOf } from '@/music/loudness'
 import { type LoudTrack, LoudnessJobs } from '@/music/loudnessJobs'
@@ -82,7 +83,8 @@ export class LoudnessScan implements OnApplicationBootstrap, OnModuleDestroy {
   /**
    * One track: measured, or failed for good when ffmpeg cannot read it or
    * prints no summary. A run out of time is left waiting, as the share is
-   * the likelier cause, and tried again by the next kick.
+   * the likelier cause, and so is one the server stopped under; the next
+   * kick tries it again.
    */
   private async scanTrack({ mediaId, path, duration }: LoudnessScanScanTrackProps): Promise<void> {
     await givePlaybackWay({ ffmpeg: this.ffmpeg, isStopping: () => this.isStopping })
@@ -104,7 +106,7 @@ export class LoudnessScan implements OnApplicationBootstrap, OnModuleDestroy {
       this.jobs.measured({ mediaId, measured: trackGainOf(measured) })
     } catch (error) {
       this.logger.warn(`Loudness scan failed for ${path}: ${messageOf(error)}`)
-      if (!(error instanceof FfmpegTimeoutError)) this.jobs.failed(mediaId)
+      if (!(error instanceof FfmpegInterruptedError)) this.jobs.failed(mediaId)
     }
   }
 }
