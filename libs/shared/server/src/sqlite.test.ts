@@ -67,6 +67,21 @@ describe('openSqlite', () => {
     db.close()
   })
 
+  it('keeps the page cache it is given, and 16 MiB when given none', () => {
+    const plain = openSqlite({ dataDir: state.dir, file: 'plain.db', migrations: [FIRST] })
+    const roomy = openSqlite({
+      dataDir: state.dir,
+      file: 'roomy.db',
+      migrations: [FIRST],
+      cacheMiB: 128,
+    })
+    // SQLite takes a size in KiB as a negative number, and one in pages as a positive one.
+    expect(plain.pragma('cache_size', { simple: true })).toBe(-16 * 1024)
+    expect(roomy.pragma('cache_size', { simple: true })).toBe(-128 * 1024)
+    plain.close()
+    roomy.close()
+  })
+
   it('runs only the migrations a database has not run yet', () => {
     const before = openSqlite({ dataDir: state.dir, file: 'test.db', migrations: [FIRST] })
     before.prepare("INSERT INTO notes (body) VALUES ('kept')").run()

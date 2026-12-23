@@ -5,6 +5,7 @@ import { LibrariesRepository } from '@/libraries/librariesRepository'
 import { MediaIndex } from '@/media/mediaIndex'
 import { MovieSplits } from '@/media/movieSplits'
 import { ViewingRepository } from '@/media/viewingRepository'
+import { MatchFiles } from '@/metadata/matchFiles'
 import { BLANK_ITEM, type FetchedSaga } from '@/metadata/tmdbShapes'
 import { testDatabase } from '@/test/database'
 import { planLikeProduction, tracedDatabase } from '@/test/queryPlans'
@@ -65,6 +66,22 @@ const VIEWING_READS = {
   'its watched episodes': ({ database, itemIds }) =>
     repositories(database).media.watchedEpisodes({ ids: itemIds, account }),
 } as const satisfies Record<string, Read>
+
+/**
+ * The reads that walk every file of a library. A file's row carries its tracks, chapters and
+ * keyframes, so one that reads the rows reads a hundred megabytes for a large library, off a hard
+ * disk, with every request waiting.
+ */
+const WHOLE_LIBRARY_READS = {
+  'the scan’s index of its files': ({ database, libraryId }) =>
+    new MediaIndex(database).forLibrary(libraryId),
+  'where its files sit': ({ database, libraryId }) =>
+    new MatchFiles(database, repositories(database).metadata).layoutRows(libraryId),
+  'its shows': VIEWING_READS['its shows'],
+} as const satisfies Record<string, Read>
+
+// A step that walks a library's files, by `media`'s own name or its alias in the listings.
+const LIBRARY_WALK = /^SEARCH (media|m) .*\(library_id=\?/
 
 // A step over a spot, a favourite or a play, by its alias in the listings or its table.
 const VIEWING_STEP = /^[A-Z-]+ (p|f|pl|plays|playback_progress|favourites)\b/
@@ -234,6 +251,32 @@ describe.each([
       expect.stringMatching(/^SEARCH pl USING COVERING INDEX plays_account \(account_id=\?\)/),
     )
     expect(details.filter(readsEveryTitle)).toEqual([])
+  })
+
+  it.each(Object.entries(WHOLE_LIBRARY_READS))(
+    'reads %s from an index alone, never from the files’ own rows',
+    (_name, read) => {
+      const walks = stepsOf(read)
+        .map((step) => step.detail)
+        .filter((detail) => LIBRARY_WALK.test(detail))
+
+      expect(walks).not.toEqual([])
+      expect(walks.filter((detail) => !detail.includes('USING COVERING INDEX'))).toEqual([])
+    },
+  )
+
+  it('lists the titles’ and people’s stored pictures from indexes alone, sorting none', () => {
+    const details = stepsOf(({ database: traced }) => repositories(traced).metadata.clearUp()).map(
+      (step) => step.detail,
+    )
+
+    expect(details).toContainEqual(
+      expect.stringMatching(/^SEARCH item_images USING COVERING INDEX item_images_source_ref/),
+    )
+    expect(details).toContainEqual(
+      expect.stringMatching(/^(SCAN|SEARCH) people USING COVERING INDEX people_photo/),
+    )
+    expect(details.filter((detail) => detail.startsWith('UNION USING TEMP B-TREE'))).toEqual([])
   })
 
   it.each(Object.entries(READS))(

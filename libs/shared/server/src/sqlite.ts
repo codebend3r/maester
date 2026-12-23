@@ -76,18 +76,32 @@ type OpenSqliteProps = {
   dataDir: string
   file: string
   migrations: readonly string[]
+  // How much of the database to keep in memory.
+  cacheMiB?: number
 }
+
+// About what better-sqlite3 builds SQLite to keep.
+const DEFAULT_CACHE_MIB = 16
+
+const KIB_PER_MIB = 1024
 
 /**
  * Opens `file` in `dataDir`, making the folder when it is missing, migrates
  * it and refreshes the planner's statistics. WAL lets reads go on while
  * something writes, and foreign keys are on, so `ON DELETE CASCADE` holds.
  */
-export const openSqlite = ({ dataDir, file, migrations }: OpenSqliteProps): Sqlite.Database => {
+export const openSqlite = ({
+  dataDir,
+  file,
+  migrations,
+  cacheMiB = DEFAULT_CACHE_MIB,
+}: OpenSqliteProps): Sqlite.Database => {
   mkdirSync(dataDir, { recursive: true })
   const db = new Sqlite(join(dataDir, file))
   db.pragma('journal_mode = WAL')
   db.pragma('foreign_keys = ON')
+  // SQLite reads a negative size as KiB, and a positive one as pages.
+  db.pragma(`cache_size = -${cacheMiB * KIB_PER_MIB}`)
   migrate({ db, migrations })
   refreshStatistics({ db })
   return db

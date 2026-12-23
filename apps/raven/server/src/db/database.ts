@@ -38,6 +38,12 @@ export const adoptLegacyDatabase = ({ dataDir }: AdoptLegacyDatabaseProps): void
   )
 }
 
+/**
+ * How much of the database the connection keeps in memory. SQLite's own 16 MB held a fraction of
+ * what a library's listings and scans read, so each went back to the disk for it.
+ */
+const CACHE_MIB = 128
+
 // The one SQLite connection: libraries and their settings, media metadata, playback progress, favourites and plays.
 @Injectable()
 export class DatabaseService implements OnModuleDestroy {
@@ -46,7 +52,12 @@ export class DatabaseService implements OnModuleDestroy {
   constructor(@Inject(SERVER_CONFIG) config: ServerConfig) {
     adoptLegacyDatabase({ dataDir: config.dataDir })
     // WAL lets the API read while a scan writes, which is most of the time.
-    this.db = openSqlite({ dataDir: config.dataDir, file: DATABASE_FILE, migrations: MIGRATIONS })
+    this.db = openSqlite({
+      dataDir: config.dataDir,
+      file: DATABASE_FILE,
+      migrations: MIGRATIONS,
+      cacheMiB: CACHE_MIB,
+    })
     registerSearchFold({ db: this.db })
   }
 

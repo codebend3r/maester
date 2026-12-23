@@ -208,6 +208,10 @@ describe('upgrading cached anime release dates', () => {
     db.exec('DROP TABLE card_images')
     db.exec('ALTER TABLE albums DROP COLUMN cover_pick')
     db.exec('DROP TABLE cover_art_sizes')
+    db.exec('DROP INDEX media_library_files')
+    db.exec('DROP INDEX media_library_dates')
+    db.exec('DROP INDEX item_images_source_ref')
+    db.exec('DROP INDEX people_photo')
     db.pragma('user_version = 50')
     tmdb.state.down = true
     await server.restart()

@@ -818,13 +818,14 @@ export class MetadataRepository {
       this.images.cards.sweep()
       this.people.sweep()
     })()
+    // The set drops the repeats, so SQLite need not sort every picture to.
     const tmdbPaths = new Set(
       this.db
         .prepare<[string, string, string], { ref: string }>(
           `SELECT ref FROM item_images WHERE source IN (?, ?)
-           UNION SELECT ref FROM library_item_images
-           UNION SELECT ref FROM card_images WHERE source = ?
-           UNION SELECT photo AS ref FROM people WHERE photo IS NOT NULL`,
+           UNION ALL SELECT ref FROM library_item_images
+           UNION ALL SELECT ref FROM card_images WHERE source = ?
+           UNION ALL SELECT photo AS ref FROM people WHERE photo IS NOT NULL`,
         )
         .all(STORED_IMAGE_SOURCES.tmdb, STORED_IMAGE_SOURCES.chosen, STORED_IMAGE_SOURCES.chosen)
         .map((row) => row.ref),
