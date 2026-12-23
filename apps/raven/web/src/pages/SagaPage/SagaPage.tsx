@@ -20,13 +20,6 @@ import { useParams } from 'react-router-dom'
 import { AdminOnly } from '@/components/AdminOnly/AdminOnly'
 import { BUTTON_TONES, Button, ButtonLink } from '@raven/ui'
 import {
-  KeyedView,
-  LIBRARY_LOCK_STATES,
-  type LibraryLock,
-  type ViewOf,
-  type ViewsOf,
-} from '@raven/ui/headless'
-import {
   HEADER_BACKDROP_TYPES,
   type HeaderBackdrop,
   itemBackdrop,
@@ -35,7 +28,7 @@ import {
   PICTURE_SHAPES,
 } from '@/components/ItemHeader/ItemHeader'
 import { DownloadButton } from '@/components/DownloadButton/DownloadButton'
-import { LockedLibrary } from '@/components/LockedLibrary/LockedLibrary'
+import { LibraryGate } from '@/components/LibraryGate/LibraryGate'
 import { MediaGridSkeleton } from '@/components/MediaGrid/MediaGrid'
 import { RouteView } from '@/components/RouteState/RouteState'
 import { SectionHeading } from '@/components/SectionHeading/SectionHeading'
@@ -44,10 +37,9 @@ import { SelectionBar } from '@/components/SelectionBar/SelectionBar'
 import { SelectionScope, mediaEntryOf, sourceOf } from '@/components/SelectionScope/SelectionScope'
 import { WatchedToggle } from '@/components/WatchedToggle/WatchedToggle'
 import { api } from '@/lib/api'
-import { useLibraryLock } from '@/lib/libraryLock'
-import { libraryQuery, sagasQuery } from '@/lib/queries'
+import { sagasQuery } from '@/lib/queries'
 import { useWatchWarmUp } from '@/lib/warmUp'
-import { pickRoute, useRouteId } from '@/lib/routeQuery'
+import { pickRoute } from '@/lib/routeQuery'
 import { useWatchedToggle } from '@/lib/useWatchedChange'
 import { LIBRARY_SECTIONS, sectionPath } from '@/pages/LibraryPage/librarySections'
 import { SagaBackdropDialog } from '@/pages/SagaPage/SagaBackdropDialog'
@@ -212,46 +204,6 @@ const SagaView = ({ library, sagaId }: SagaViewProps) => {
   )
 }
 
-// Nothing, while the browser checks whether the library is locked to it.
-const CheckingLock = () => null
-
-type SagaLockViewsProps = {
-  [LIBRARY_LOCK_STATES.checking]: Record<never, never>
-  [LIBRARY_LOCK_STATES.shut]: Parameters<typeof LockedLibrary>[0]
-  [LIBRARY_LOCK_STATES.open]: SagaViewProps
-}
-
-const SAGA_LOCK_VIEWS = {
-  [LIBRARY_LOCK_STATES.checking]: CheckingLock,
-  [LIBRARY_LOCK_STATES.shut]: LockedLibrary,
-  [LIBRARY_LOCK_STATES.open]: SagaView,
-} as const satisfies ViewsOf<SagaLockViewsProps>
-
-type SagaLockViewOfProps = SagaViewProps & { lock: LibraryLock }
-
-// The library waiting on its lock, locked, or the saga in it.
-const sagaLockViewOf = ({
-  library,
-  lock,
-  sagaId,
-}: SagaLockViewOfProps): ViewOf<SagaLockViewsProps> => {
-  switch (lock.state) {
-    case LIBRARY_LOCK_STATES.checking:
-      return { key: LIBRARY_LOCK_STATES.checking, props: {} }
-    case LIBRARY_LOCK_STATES.shut:
-      return {
-        key: LIBRARY_LOCK_STATES.shut,
-        props: { available: lock.canUnlock },
-      }
-    case LIBRARY_LOCK_STATES.open:
-      return { key: LIBRARY_LOCK_STATES.open, props: { library, sagaId } }
-    default: {
-      const unknown: never = lock
-      return unknown
-    }
-  }
-}
-
 /**
  * `/libraries/:id/sagas/:sagaId`: one saga, under its movies' backdrops in
  * turn or the one it holds still, with how many of them are watched and
@@ -261,19 +213,10 @@ const sagaLockViewOf = ({
  * waits for the PIN, as the library's page does.
  */
 export const SagaPage = () => {
-  const libraryId = useRouteId()
   const sagaId = useParams().sagaId ?? ''
-  const library = useQuery(libraryQuery(libraryId))
-  const lock = useLibraryLock(library.data)
-  const page = routeState({ id: libraryId, query: library })
   return (
-    <RouteView page={page} noun={SAGA_COPY.noun} shape={<SagaSkeleton />}>
-      {(shown) => (
-        <KeyedView<SagaLockViewsProps>
-          views={SAGA_LOCK_VIEWS}
-          view={sagaLockViewOf({ library: shown, lock, sagaId })}
-        />
-      )}
-    </RouteView>
+    <LibraryGate noun={SAGA_COPY.noun} shape={<SagaSkeleton />}>
+      {(library) => <SagaView library={library} sagaId={sagaId} />}
+    </LibraryGate>
   )
 }

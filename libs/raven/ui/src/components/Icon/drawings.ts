@@ -331,6 +331,12 @@ export const DRAWINGS = {
   film: { stroke: FILM, fill: FILM_FILL },
   filmSpark: { stroke: FILM, fill: FILM_FILL, marks: spark({ cx: 12, cy: 12, r: 3 }) },
   filmHeart: { stroke: FILM, fill: FILM_FILL, marks: smallHeart({ cx: 12, cy: 12 }) },
+  // A clapperboard: its slate, and the striped arm over it, a little open.
+  studio: {
+    stroke:
+      'M4 11h16v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 11L3.3 8.2a1 1 0 0 1 .7-1.2l13.6-3.4a1 1 0 0 1 1.2.7l.7 2.9zM8.2 6l2.6 3.3M13 4.8l2.6 3.3',
+    fill: 'M4 11h16v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z',
+  },
   tv: { stroke: TV, fill: TV_FILL },
   tvSpark: { stroke: TV, fill: TV_FILL, marks: spark({ cx: 12, cy: 14, r: 3.2 }) },
   tvHeart: { stroke: TV, fill: TV_FILL, marks: smallHeart({ cx: 12, cy: 14 }) },

@@ -1,0 +1,63 @@
+/*
+ * A select drawn as a field with its label inside: the label muted, the
+ * choice after it. The box takes the field's edge, hover and focus glow, so
+ * the select inside has none of its own.
+ */
+.picker {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  min-height: var(--field-size);
+  padding-inline-start: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-bark) 12%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--color-canopy);
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--color-bark) 28%, transparent);
+  }
+
+  &:has(:focus-visible) {
+    border-color: var(--color-bark);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-bark) 14%, transparent);
+  }
+}
+
+.label {
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-lichen);
+  cursor: pointer;
+}
+
+// The rating source's own colour, the one its score rings wear.
+.dot {
+  width: var(--space-1);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--source-colour);
+}
+
+.select {
+  align-self: stretch;
+  // Its whole choice always shows: the search gives up its width first.
+  min-width: max-content;
+  min-height: 0;
+  padding-block: 0;
+  padding-inline-start: var(--space-1);
+  border: 0;
+  background-color: transparent;
+
+  &:focus-visible {
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  // The focus glow comes at once, as a field's does.
+  .picker {
+    transition: border-color 150ms ease;
+  }
+}

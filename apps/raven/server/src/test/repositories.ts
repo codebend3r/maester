@@ -10,6 +10,7 @@ import { ReviewsRepository } from '@/metadata/reviewsRepository'
 import { MusicRepository } from '@/music/musicRepository'
 import { ScoresRepository } from '@/metadata/scoresRepository'
 import { PeopleRepository } from '@/people/peopleRepository'
+import { ItemStudios } from '@/studios/itemStudios'
 import { SettingsRepository } from '@/settings/settingsRepository'
 
 // Two accounts a repository test views as: the one a server without accounts keeps, and another.
@@ -32,6 +33,7 @@ export const repositories = (database: DatabaseService) => {
   const images = new ItemImagesRepository(database, pictureVersions)
   const scores = new ScoresRepository(database)
   const people = new PeopleRepository(database, pictureVersions)
+  const studios = new ItemStudios(database)
   const metadata = new MetadataRepository(
     database,
     images,
@@ -39,6 +41,7 @@ export const repositories = (database: DatabaseService) => {
     scores,
     new ReviewsRepository(database, pictureVersions),
     people,
+    studios,
   )
   const sagaBackdrops = new SagaBackdrops(database)
   return {
@@ -46,6 +49,7 @@ export const repositories = (database: DatabaseService) => {
     scores,
     metadata,
     people,
+    studios,
     sagaBackdrops,
     media: new MediaRepository(
       database,

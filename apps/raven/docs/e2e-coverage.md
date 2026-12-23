@@ -2,7 +2,7 @@
 
 Which features each Raven app's end to end suite exercises, so the gaps show at a glance. A row is a feature some suite tests, or one the apps have that no suite tests yet; a column is an app. It covers Raven's video apps only: Wren, Raven's music app, has a table of its own, [Wren's end to end coverage](../../wren/docs/e2e-coverage.md), and Sparrow has none. It lists what the suites run, not what unit tests cover.
 
-Read on 2026-12-20 from the suites themselves. A new end to end test, or a new app, changes this table: update it in the same change.
+Read on 2026-12-22 from the suites themselves. A new end to end test, or a new app, changes this table: update it in the same change.
 
 | Mark | Meaning |
 | :-: | --- |
@@ -72,6 +72,15 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 | Search every library | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 27 | ⚠️ 18 |
 | Search that finds nothing says so | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 27 | ⚠️ 18 |
 | Search one library from its own box | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |
+| Studios, from the menu, has a tile for each studio, and one opens on its titles (note 35) | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 18 |
+| Search the studios, and sort them by name either way | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
+| Step from a studio to the next in its place, and one Back returns to the wall of studios | ✅ | ❌ | ❌ | ⚠️ 34 | ⚠️ 34 | ⚠️ 34 | ✅ | ✅ | ⚠️ 18 |
+| A studio's All studios goes to the wall, and its Close to the page the studios were opened from | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | ⚠️ 18 |
+| A title opened from a studio leads back to it by its name | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | ⚠️ 18 |
+| A title's page leads to its studio, by More from | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
+| A library's Studios tab lists its own studios alone, and opens one | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
+| A studio's Play something plays one of its titles | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | ⚠️ 18 |
+| A title's page shows more of its studio's titles under Also from | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
 | Coming soon: held titles and requesting one | ✅ | ❌ | ❌ | ⚠️ 21 | ⚠️ 21 | ⚠️ 21 | ⚠️ 21 | ❌ | ❌ |
 | Settings tabs, and a preference kept across a reload or relaunch | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 23 | ⚠️ 18 |
 | A locked library asks for the PIN and opens for the owner | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
@@ -150,7 +159,7 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 12. A simulator has no camera, so on the iPhone and the iPad `scanTvCode.yaml` checks only that the camera's view opens once allowed and that the typed code is offered once refused. The Android phone emulator's camera faces a TV's QR code on its virtual scene's wall, so there `approveTvCode.yaml` reads the code, approves it and checks the TV's claim.
 13. The security spec checks the page is granted the camera and refused the microphone; nothing scans a code there. `account.e2e.ts` approves a typed code only.
 17. The Vega Virtual Device decodes no AC-3 and the fixture's film carries it, so Raven on Vega OS plays an episode, High Water. What it plays, where it pauses, how far a skip moves it and where it resumes are all read from the spot the server saved, never from the player's screen, which is only checked to hold no page's words and no failure. The cards on the way to the episode are pressed through Appium, not with the remote's Select.
-18. Raven on Vega OS has only Home, the title pages, Requests and a player that plays, pauses and skips ten seconds, with a placeholder where sign-in will be. The feature is missing as well as its test. With no sign-in, no test of a TV's QR code is possible there yet.
+18. Raven on Vega OS has only Home, the title pages, Requests and a player that plays, pauses and skips ten seconds, with a placeholder where sign-in will be: no Studios among the rest. The feature is missing as well as its test. With no sign-in, no test of a TV's QR code is possible there yet.
 19. The test checks that the title's page, and Home, offer to resume from the spot; nothing presses Resume and reads where the video then starts.
 20. Android TV checks what the subtitle picker says, Off, then English, then Off again; it reads no line off the picture, which ExoPlayer draws there.
 21. The flow lists Coming soon and opens a title's page on its request button, greyed out for a title the downloader already holds. It never requests one: a request cannot be taken back and every lane shares the one fixture.
@@ -166,9 +175,12 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 31. The Apple TV presses the film's heart on and off and reads its value change each time; it never opens Favourites to find the film there. Unrun (note 27).
 32. The web and the touch flows turn Binging on and off on the show's page and read the cell say On and Off; none looks for the show's card on Home or plays from it. The touch flows' are unrun (note 27).
 33. `editImages.yaml` (touch) and `editImages.dpad.yaml` open Kestrel Point's page on the accountless fixture and check that it offers Play and no Edit images: the half a viewer who is not the owner sees. The fixture signs no owner in, so no flow opens the Edit images screen, picks a picture or sees it on the page; only the render tests do. Both flows were added on 2026-12-18 and have not run yet.
+34. `studios.yaml` presses Next studio and sees the next one take the page, then leaves by a title and by All studios. It never goes Back straight after a step, nor swipes from one studio to the next.
+35. The Studios tests were added on 2026-12-22 and none has run in CI yet; the device app's two flows and the Apple TV's test passed on simulators and emulators that day. The fixture has two studios with one title each. The web's accessibility check (`accessibility.axe.ts`, which a pull request runs beside the suite) scans the wall too, never a studio's own page.
 
 ## The widest gaps
 
+- **Studios is walked through everywhere but Raven on the desktop, and its smaller ways only on the web.** The web, the device app and the Apple TV open a studio and step to the next. Only the web searches and sorts the wall, goes from a title to its studio and opens a library's Studios tab. The Apple TV's test does not press Play something. No suite sees the Also from row (each of the fixture's studios has one title, so there is nothing more to show), reopens the wall on the sort it was left in or steps back with Previous studio. Raven on the desktop's fixture server answers no studios and gives its titles none, so its suite needs both before it can open the wall. Raven on Vega OS has no Studios.
 - **What the 2026-12-19 and 2026-12-20 changes added has no test.** Card sizes, the Versions rows' own progress, a show staying in the library it was opened from and the pinned libraries' keys 1 to 4 are asserted by unit tests only. The fixture holds one library of each kind and one file a title, so the last two cannot be seen end to end until it holds a second Series library (a 4K copy of Lantern Bay) and a film with two files.
 - **Playback warm-up is tested end to end nowhere.** Every Raven readies the video a title's Play opens, and every player with an up next readies the next one from the credits, through the server's `?prepare=` and `?prepared=` masters; no suite checks that a page made a prepared session, that Play claimed it rather than minting one, or that the credits readied the next episode. A break would only slow the start, so nothing else would catch it.
 - **Edit images is checked from the viewer's side only.** The device app's flows see that a non-owner is offered no Edit images; no suite signs the owner in, opens the screen and sees a new picture land, on the web, Raven on the desktop or any device, and the Apple TV checks neither half.
@@ -184,5 +196,5 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 - **A phone's downloads are thin.** One film downloads, plays with the server up, comes back whole from a trip away from the app, is still there after a relaunch, and is deleted. A season, an album, a pause, a position saved offline and playing with no network are untested on the iPhone, the iPad and the Android phone, and the trip away never shows the download moving while the app is put away.
 - **A locked library's PIN is tested nowhere,** since every fixture is accountless or has no PIN.
 - **Music stops at one track.** Every app with music but the Apple TV plays one track and pauses it. No suite presses Next, lets the queue roll on, makes a playlist or downloads an album; Wren's suites do, in [its own table](../../wren/docs/e2e-coverage.md). The mini-player's X, which stops the music, is pressed on the web, the phones, the iPad and Android TV, and never inside Raven on the desktop's window or on the Apple TV, which draw the same X.
-- **Raven on the desktop skips a few pages the web tests.** Libraries, a library's In progress, a library's own search box, Coming soon, the hero and Binge are never driven inside its window.
+- **Raven on the desktop skips a few pages the web tests.** Studios, Libraries, a library's In progress, a library's own search box, Coming soon, the hero and Binge are never driven inside its window.
 - **Binge's card on Home is Android TV only.** The web and the touch flows now turn Binging on and off on the show's page, and none finds the card or plays from it; Raven on the desktop, the Apple TV and Raven on Vega OS press nothing.

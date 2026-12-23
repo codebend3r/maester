@@ -18,6 +18,8 @@ import {
   isPersonMatches,
   isRecord,
   isSagaList,
+  isStudioList,
+  isStudioTitles,
   sagaCover,
 } from '@raven/core'
 import { HEADERS, CONTENT_TYPES } from '@shared/server'
@@ -327,6 +329,54 @@ describe('movie metadata', () => {
     expect(await logoOf()).toBeNull()
     await app().get(ItemRefresher).sweep()
     expect(await logoOf()).toBe(version)
+  })
+
+  it("serves the studios of its movies, one's page, its logo from the cache, and the studio on each title", async () => {
+    const get = (url: string) => app().inject({ method: 'GET', url })
+    const [warner, ...others] = shape({ response: await get('/api/studios'), guard: isStudioList })
+    expect(others).toEqual([])
+    expect(warner).toMatchObject({ key: 'warner-bros', name: 'Warner Bros.', shows: 0 })
+    const own = `/api/libraries/${state.library}/studios`
+    expect(shape({ response: await get(own), guard: isStudioList })).toEqual([warner])
+
+    const page = shape({ response: await get('/api/studios/warner-bros'), guard: isStudioTitles })
+    expect(page.movies.map((movie) => movie.item?.title)).toContain('Heat')
+    expect(page.movies).toHaveLength(warner?.movies ?? 0)
+    expect(
+      shape({ response: await get(`${own}/warner-bros`), guard: isStudioTitles }).movies,
+    ).toEqual(page.movies)
+    expect((await get('/api/studios/netflix')).statusCode).toBe(404)
+    expect((await get(`${own}/netflix`)).statusCode).toBe(404)
+
+    const heat = page.movies.find((movie) => movie.item?.title === 'Heat')
+    const details = shape({
+      response: await get(`/api/items/${heat?.item?.id}`),
+      guard: isItemDetails,
+    })
+    expect(details.studios.map((studio) => studio.key)).toEqual(['warner-bros'])
+
+    const logo = await get(`/api/pictures/studios/warner-bros/${warner?.logo?.version}`)
+    expect(logo.statusCode).toBe(200)
+    expect(logo.rawPayload.equals(FAKE_JPEG)).toBe(true)
+    expect((await get('/api/pictures/studios/warner-bros/old')).statusCode).toBe(404)
+    expect((await get('/api/pictures/studios/unknown/old')).statusCode).toBe(404)
+  })
+
+  it('learns every studio of a movie stored before they were kept, once', async () => {
+    const heat = await byFile('Heat.mp4')
+    const { db } = app().get(DatabaseService)
+    db.prepare('DELETE FROM item_studios WHERE item_id = ?').run(heat.item?.id)
+    db.prepare('UPDATE items SET studios_checked = 0 WHERE id = ?').run(heat.item?.id)
+    const learned = () =>
+      app()
+        .inject({ method: 'GET', url: `/api/items/${heat.item?.id}` })
+        .then((response) => shape({ response, guard: isItemDetails }).studios.length)
+    expect(await learned()).toBe(0)
+    await app().get(ItemRefresher).sweep()
+    expect(await learned()).toBe(1)
+    const calls = tmdb.state.calls.length
+    await app().get(ItemRefresher).sweep()
+    expect(tmdb.state.calls).toHaveLength(calls)
   })
 
   it('lists the files no movie was found for', async () => {

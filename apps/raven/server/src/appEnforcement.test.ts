@@ -148,6 +148,7 @@ it('declares every route exactly as the inventory says', () => {
       ROUTES.artistBackgroundPicture,
       ROUTES.albumCover,
       ROUTES.albumCoverOptionPicture,
+      ROUTES.studioPicture,
       ROUTES.lastFmCallback,
       ROUTES.remoteAccessEcho,
       ROUTES.nightlyScan,
@@ -163,6 +164,7 @@ const CAPABILITY_ROUTES: ReadonlySet<Route> = new Set([
   ROUTES.artistBackgroundPicture,
   ROUTES.albumCover,
   ROUTES.albumCoverOptionPicture,
+  ROUTES.studioPicture,
 ])
 
 // The open routes a signed state names the account for: they answer only a live one.

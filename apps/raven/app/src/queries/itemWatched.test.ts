@@ -16,6 +16,7 @@ const detailsFor = (overrides: Partial<ItemDetails>): ItemDetails => ({
   ended: null,
   runtime: null,
   studio: null,
+  studios: [],
   genres: [],
   logoVersion: null,
   favourite: null,

@@ -26,6 +26,7 @@ import { ReviewsRepository } from '@/metadata/reviewsRepository'
 import { LOCAL } from '@/metadata/localItems'
 import { ScoresRepository } from '@/metadata/scoresRepository'
 import { PeopleRepository } from '@/people/peopleRepository'
+import { ItemStudios } from '@/studios/itemStudios'
 import type { FetchedItem, FetchedSaga, MovieExtras } from '@/metadata/tmdbShapes'
 
 type ItemRow = {
@@ -172,6 +173,7 @@ export class MetadataRepository {
     @Inject(ScoresRepository) private readonly scores: ScoresRepository,
     @Inject(ReviewsRepository) private readonly reviewsStore: ReviewsRepository,
     @Inject(PeopleRepository) private readonly people: PeopleRepository,
+    @Inject(ItemStudios) private readonly studios: ItemStudios,
   ) {}
 
   private get db(): Sqlite.Database {
@@ -384,7 +386,7 @@ export class MetadataRepository {
           item.tagline,
           item.contentRating,
           item.runtime,
-          item.studio,
+          item.studios[0] ?? null,
           JSON.stringify(item.genres),
           item.imdbId,
           item.tvdbId,
@@ -402,6 +404,7 @@ export class MetadataRepository {
       })
       this.scores.saveTmdbRating({ itemId: id, rating: item.rating })
       this.reviewsStore.replace({ itemId: id, reviews: item.reviews })
+      this.studios.replace({ itemId: id, names: item.studios })
 
       this.db.prepare('DELETE FROM credits WHERE item_id = ?').run(id)
       const credit = this.db.prepare(
@@ -595,14 +598,14 @@ export class MetadataRepository {
 
   /**
    * An item's page, apart from its files, its children, the AI note, its
-   * favourite mark, the account's rating and each library's pictures, which
-   * the caller adds.
+   * favourite mark, the account's rating, its studios' marks and each
+   * library's pictures, which the caller adds.
    */
   details(
     id: number,
   ): Omit<
     ItemDetails,
-    'versions' | 'children' | 'aiMatch' | 'favourite' | 'userRating' | 'libraryPictures'
+    'versions' | 'children' | 'aiMatch' | 'favourite' | 'userRating' | 'libraryPictures' | 'studios'
   > | null {
     const row = this.db.prepare<[number], ItemRow>('SELECT * FROM shown_items WHERE id = ?').get(id)
     const summary = this.summaries({ ids: [id], libraryId: null }).get(id)

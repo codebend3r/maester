@@ -17,6 +17,8 @@ export const touchCaptionHeightOf = (fontScale: number): number =>
 type TouchCardProps = {
   card: ShelfCard
   width: number
+  // On a ground dark in every theme, a studio's page: its words are the picture's pale ones.
+  isOverPicture?: boolean
   onPress: () => void
 }
 
@@ -33,10 +35,10 @@ export const isCaptionless = (card: Pick<ShelfCard, 'resume'>): boolean => !!car
  * with title art wears it on the picture in the title's place, so the words are left out unless
  * the art fails to load; the card is still named for screen readers. A long press opens its menu.
  */
-const PlainCard = ({ card, width, onPress }: TouchCardProps) => {
+const PlainCard = ({ card, width, isOverPicture, onPress }: TouchCardProps) => {
   const [failedLogo, setFailedLogo] = useState<string | null>(null)
   const { onLongPress, menu } = useTouchCard({ card })
-  const styles = useStyles()
+  const styles = useStyles({ isOverPicture })
   const logo = card.logo ?? null
   const hasLogo = logo !== null && logo.uri !== failedLogo
   return (

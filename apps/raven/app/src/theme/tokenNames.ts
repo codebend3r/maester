@@ -79,6 +79,12 @@ export const REQUESTED_TOKENS = {
   ink: '--color-on-picture',
 } as const
 
+// What a studio's page draws its own colour into, and the colour of a studio with none known, the same in every theme.
+export const STUDIO_TOKENS = {
+  base: '--color-studio-base',
+  tint: '--color-studio-tint',
+} as const
+
 // The suspension banner's fill and words, red in every theme.
 export const SUSPENSION_TOKENS = {
   fill: '--color-suspension',

@@ -37,6 +37,7 @@ import {
 } from '@raven/native/testing'
 
 import { FILMS, NAS, SERIES } from '@/test/homeServer'
+import { BEACON, STUDIOS, studioAnswer } from '@/test/studioServer'
 
 type DetailsForProps = {
   summary: ItemSummary
@@ -55,6 +56,7 @@ const detailsFor = ({ summary, overrides }: DetailsForProps): ItemDetails => ({
   ended: null,
   runtime: null,
   studio: null,
+  studios: [],
   genres: [],
   logoVersion: null,
   favourite: null,
@@ -355,16 +357,23 @@ const isBingeCall = ({ method, path }: IsBingeCallProps): boolean =>
   (method === HTTP_METHODS.get && path === getBinge.path) ||
   (method === HTTP_METHODS.put && path === pathWithId({ path: setBinge.path, id: SEVERANCE.id }))
 
+// Busboys as the server sends it once the studio behind it is known.
+const BUSBOYS_BY_BEACON: ItemDetails = { ...BUSBOYS, studios: [BEACON] }
+
 type AnswerForProps = {
   method: string
   path: string
   body: unknown
+  hasStudio: boolean
 }
 
 // What the server answers `method` at `path` with, sent `body`.
-const answerFor = ({ method, path, body }: AnswerForProps): Answer => {
+const answerFor = ({ method, path, body, hasStudio }: AnswerForProps): Answer => {
   if (method !== HTTP_METHODS.get) return WRITES[path]?.(body) ?? NOT_FOUND
-  const read = READS[path]
+  const byBeacon = path === pathWithId({ path: getItem.path, id: BUSBOYS.id }) && hasStudio
+  const read = byBeacon
+    ? BUSBOYS_BY_BEACON
+    : (READS[path] ?? studioAnswer({ path, lists: { every: STUDIOS, films: [] } }))
   return read === undefined ? NOT_FOUND : { status: STATUSES.ok, body: read }
 }
 
@@ -395,6 +404,8 @@ type ItemApiProps = {
   binge?: BingeList
   // Who `GET /api/me` names as signed in; null answers it as a server that knows no one.
   account?: () => Account | null
+  // Whether the studio behind Busboys is known, Beacon; not unless a test says.
+  hasStudio?: () => boolean
 }
 
 /**
@@ -410,6 +421,7 @@ export const itemApi = ({
   reads = async () => undefined,
   binge = ownBingeList(),
   account = () => null,
+  hasStudio = () => false,
 }: ItemApiProps = {}): ApiClient =>
   createApiClient({
     baseUrl: NAS.origin,
@@ -426,7 +438,7 @@ export const itemApi = ({
         return responseOf(
           isBingeCall({ method, path })
             ? { status: STATUSES.ok, body: { ids: binge.read(), historyIds: [], hasSeenTip: true } }
-            : answerFor({ method, path, body: sent }),
+            : answerFor({ method, path, body: sent, hasStudio: hasStudio() }),
         )
       },
     }),

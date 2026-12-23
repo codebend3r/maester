@@ -9,6 +9,7 @@ import {
   firstEpisodeIn,
   firstSeasonIn,
   heldLibrary,
+  isString,
   formatDuration,
   libraryFiles,
   nextEpisodeIn,
@@ -31,6 +32,7 @@ import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
 import { useItemMarks, useItemRating, useVideoMarks } from '@/queries/useMarks'
 import { usePictures } from '@/queries/usePictures'
 import { useDownloadLibrary } from '@/queries/useDownloadLibrary'
+import { useTitleStudio } from '@/queries/useTitleStudio'
 import { useVideoLinks } from '@/queries/useVideoLinks'
 import { ItemLayout, ItemNotice } from '@/layouts'
 import type { ItemNoticeProps } from '@/layouts/itemKit'
@@ -47,6 +49,7 @@ import {
   playNextActionsOf,
   playOf,
   shuffleOf,
+  studioActionOf,
 } from '@/screens/itemActions'
 import { groupMarksOf, videoMarksOf } from '@/screens/itemMarks'
 import { ITEM_COPY } from '@/screens/copy'
@@ -65,7 +68,7 @@ type PlayableItemProps = {
  * A movie or an episode once the library's files it shows are known: Play, or Resume where it
  * stopped, an episode's Next once the server names one, its marks in the status panel (the
  * rating, Watched and Favourite, each shown before the server answers), and last the links: an
- * episode's up to its show and season, a movie's to its saga.
+ * episode's up to its show and season, a movie's to its saga and its studio.
  */
 const PlayableItem = ({
   kind,
@@ -83,6 +86,13 @@ const PlayableItem = ({
   const tracks = useQuery(queries.tracksQuery(primary.id))
   // The ways up read an episode's show, which the page sits under too, and a movie's sagas.
   const { links, show, isShowPending } = useVideoLinks({ session, media: primary, details })
+  // An episode's studio is its show's, whose page has it.
+  const { studio, alsoFrom } = useTitleStudio({
+    session,
+    details: isEpisode ? null : details,
+    behind: context.behind,
+    headersFor: context.headersFor,
+  })
   // Only an episode has a next; a film asks nothing.
   const next = useQuery({
     ...queries.nextInSessionQuery({ id: primary.id, session: SHOW_SESSION }),
@@ -111,6 +121,7 @@ const PlayableItem = ({
     show,
     isShowPending,
     tracks: tracks.data,
+    alsoFrom,
     api: session.api,
     headersFor: context.headersFor,
   })
@@ -138,7 +149,10 @@ const PlayableItem = ({
       actions={actions}
       rating={rating}
       marks={videoMarksOf({ marks, media: primary })}
-      links={links.map((link) => linkActionOf({ link, context }))}
+      links={[
+        ...studioActionOf({ studio, api: session.api, context }),
+        ...links.map((link) => linkActionOf({ link, context })),
+      ]}
       isPlayPending={false}
       onBack={context.onBack}
       onOpen={context.onOpen}
@@ -182,7 +196,7 @@ type ShowItemProps = {
 /**
  * A show: Play for the episode the server says comes next, once it says, Play all from its first
  * episode and Shuffle, its marks in the status panel (the rating, Watched over every episode,
- * Binging and Favourite), then its seasons.
+ * Binging and Favourite), the way to its studio, then its seasons and more from that studio.
  */
 const ShowItem = ({ details, library: libraryId, session, context }: ShowItemProps) => {
   // The library the show was opened from, which its Play and its seasons keep to.
@@ -192,6 +206,12 @@ const ShowItem = ({ details, library: libraryId, session, context }: ShowItemPro
   )
   const marks = useItemMarks({ session, details })
   const rating = useItemRating({ session, details })
+  const { studio, alsoFrom } = useTitleStudio({
+    session,
+    details,
+    behind: context.behind,
+    headersFor: context.headersFor,
+  })
   const seasons = seasonsOf(details)
   // Read for the first episode a fully watched show starts again from.
   const first = useQuery(session.queries.itemQuery(firstSeasonIn(seasons)?.id ?? null))
@@ -227,13 +247,14 @@ const ShowItem = ({ details, library: libraryId, session, context }: ShowItemPro
       actions={actions}
       rating={rating}
       marks={groupMarksOf({ marks, words: ITEM_COPY.showWatched })}
-      links={[]}
+      links={studioActionOf({ studio, api: session.api, context })}
       isPlayPending={next.isPending}
       onBack={context.onBack}
       onOpen={context.onOpen}
       page={showPage({
         details,
         libraryId: held ?? nextFile?.libraryId ?? null,
+        alsoFrom,
         api: session.api,
         headersFor: context.headersFor,
       })}
@@ -417,6 +438,8 @@ type ServerItemProps = {
   id: number | null
   library: number | null
   file: number | null
+  // The studio whose page the item was opened from; null for anywhere else.
+  behind: string | null
 }
 
 type ReadyItemProps = ItemOfProps
@@ -426,7 +449,7 @@ const ReadyItem = (props: ReadyItemProps) => <ItemOf key={props.details.id} {...
 
 const SERVER_ITEM_VIEWS = routeViewsOf(ReadyItem)
 
-const ServerItem = ({ session, id, library, file }: ServerItemProps) => {
+const ServerItem = ({ session, id, library, file, behind }: ServerItemProps) => {
   const router = useRouter()
   const onBack = useGoBack()
   const item = useQuery(session.queries.itemQuery(id))
@@ -442,7 +465,7 @@ const ServerItem = ({ session, id, library, file }: ServerItemProps) => {
       file,
       session,
       details: data,
-      context: { headersFor: shown.headersFor, onOpen, onBack },
+      context: { headersFor: shown.headersFor, onOpen, onBack, behind },
     }),
   })
   return <KeyedView<RouteViewProps<ReadyItemProps>> view={view} views={SERVER_ITEM_VIEWS} />
@@ -452,17 +475,25 @@ const ServerItem = ({ session, id, library, file }: ServerItemProps) => {
  * `/item/[id]`: a movie, show, season or episode, with its pictures, facts, summary and
  * people, Play or Resume, Favourite and Watched, and the way on to its versions, seasons or
  * episodes. `?library=` and `?file=` keep a movie's or an episode's page to one library's
- * files and one card, as the web's do.
+ * files and one card, as the web's do, and `?studio=` leads it back to the studio it was opened from.
  */
 export const Item = () => {
   const params = useLocalSearchParams()
   const id = routeIdOf(params[APP_ROUTE_PARAMS.id])
   const library = routeIdOf(params[APP_ROUTE_PARAMS.library])
   const file = routeIdOf(params[APP_ROUTE_PARAMS.file])
+  const studio = params[APP_ROUTE_PARAMS.studio]
   const session = useAppQueries()
   return (
     session !== null && (
-      <ServerItem key={session.server.id} file={file} id={id} library={library} session={session} />
+      <ServerItem
+        key={session.server.id}
+        behind={isString(studio) ? studio : null}
+        file={file}
+        id={id}
+        library={library}
+        session={session}
+      />
     )
   )
 }

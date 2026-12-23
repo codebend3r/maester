@@ -14,7 +14,7 @@ name: Move the remote into the side menu and onto the row named ROW
 - repeat:
     while:
       notVisible:
-        text: 'Search|Continue watching|Binge|Requests|Favourites|Libraries|Settings|Theme.*|Keep menu open|Fold menu away'
+        text: 'Search|Studios|Continue watching|Binge|Requests|Favourites|Libraries|Settings|Theme.*|Keep menu open|Fold menu away'
         focused: true
     times: 8
     commands:

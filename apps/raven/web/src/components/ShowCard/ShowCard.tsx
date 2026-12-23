@@ -33,6 +33,7 @@ import {
   slotProps,
 } from '@/lib/listingSlots'
 import { ScoreRing } from '@/components/ScoreRing/ScoreRing'
+import type { FromStudioState } from '@/lib/studioVisit'
 import styles from '@/components/ShowCard/ShowCard.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { useDrawnFirst } from '@/lib/useDrawnFirst'
@@ -93,6 +94,8 @@ type ShowCardProps = {
   sort?: MediaSort
   // How wide the list holding the card shows its poster.
   sizes: PosterSizes
+  // The studio whose page the card is on, which the show's page then leads back to; left out anywhere else.
+  pageState?: FromStudioState
 }
 
 /**
@@ -107,6 +110,7 @@ export const ShowCard = ({
   ratingsSource = RATING_SOURCES.tmdb,
   sort,
   sizes,
+  pageState,
 }: ShowCardProps) => {
   const { show, next } = entry
   const card = useShowCard({ entry, sort })
@@ -116,6 +120,7 @@ export const ShowCard = ({
       <div className={styles.poster}>
         <CardLink
           to={showEntryPath(entry)}
+          state={pageState}
           className={styles.picture}
           tabIndex={-1}
           aria-hidden="true"
@@ -143,6 +148,7 @@ export const ShowCard = ({
       <div className={styles.words}>
         <CardLink
           to={showEntryPath(entry)}
+          state={pageState}
           className={styles.title}
           tabIndex={card.select.linkTabIndex}
         >

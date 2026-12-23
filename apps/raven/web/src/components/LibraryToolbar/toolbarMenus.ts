@@ -9,7 +9,6 @@ import {
   type LibrarySettings,
   type LibraryView,
   type LibraryViewChange,
-  SORT_DIRECTIONS,
   SORT_DIRECTION_LABELS,
   SORT_FIELD_LABELS,
   groupingsFor,
@@ -22,6 +21,7 @@ import {
 import type { IconName } from '@raven/ui'
 import { LIBRARY_TOOLBAR_COPY } from '@/components/LibraryToolbar/copy'
 import type { ToolbarMenuGroup } from '@/components/ToolbarMenu/ToolbarMenu'
+import { orderGroup } from '@/components/ToolbarMenu/orderGroup'
 import { COMMON_COPY } from '@/lib/copy'
 import { RATING_SOURCE_LABELS } from '@raven/ui/headless'
 import { SHOW_LEVELS, type ShowLevel } from '@/lib/showLevels'
@@ -47,18 +47,11 @@ const orderGroups = ({ settings, onChange }: MenuProps): ToolbarMenuGroup[] => {
   const parts = sortParts(settings.sort)
   if (parts.direction === null) return []
   return [
-    {
-      label: LIBRARY_TOOLBAR_COPY.orderGroup,
-      choices: Object.values(SORT_DIRECTIONS).map((direction) => ({
-        key: direction,
-        label: SORT_DIRECTION_LABELS[parts.field][direction],
-        icon: direction,
-        isChosen: direction === parts.direction,
-        onPick: () => {
-          if (direction !== parts.direction) onChange({ sort: reversedSort(settings.sort) })
-        },
-      })),
-    },
+    orderGroup({
+      direction: parts.direction,
+      labels: SORT_DIRECTION_LABELS[parts.field],
+      onReverse: () => onChange({ sort: reversedSort(settings.sort) }),
+    }),
   ]
 }
 

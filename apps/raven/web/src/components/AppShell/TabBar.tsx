@@ -70,6 +70,7 @@ const OnlineTabBar = ({ hasMusic, pinned, servers }: TabBarProps) => {
 
   const moreTabs = [
     ...(hasMusic ? [NAV_PLACES.music] : []),
+    NAV_PLACES.studios,
     NAV_PLACES.comingSoon,
     HISTORY_TAB,
     NAV_PLACES.notifications,
@@ -127,10 +128,10 @@ const TAB_BARS = {
  * A phone's way round, in place of the side menu: five tabs along the foot
  * of the screen. Home, Binge, Favourites, Libraries (which any library's
  * pages mark), then More, which opens a sheet of the rest: Music while a
- * music library exists, Requests, Play history, Notifications, Downloads
- * wherever the page keeps any, Settings, then the pinned libraries, the
- * servers to switch between while there are several, and for whoever may
- * manage, Admin, Streams and Reports. More is marked while its sheet is open
+ * music library exists, Studios, Requests, Play history, Notifications,
+ * Downloads wherever the page keeps any, Settings, then the pinned
+ * libraries, the servers to switch between while there are several, and for
+ * whoever may manage, Admin, Streams and Reports. More is marked while its sheet is open
  * or one of its pages is. The sheet closes on a choice, Escape, a tap on the
  * page or a new page. While the server cannot be reached, the bar keeps only
  * Downloads and Settings, with no More.

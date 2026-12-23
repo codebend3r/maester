@@ -1,0 +1,48 @@
+@use '@/styles/mixins';
+
+// On the studio's own dark colour in every theme, as its tile on the wall is.
+.more {
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-size);
+  padding-inline: var(--space-3) var(--space-2);
+  border-radius: var(--radius-md);
+  font-weight: 500;
+  white-space: nowrap;
+
+  @include mixins.studio-plate;
+}
+
+.logo {
+  width: 4.5rem;
+}
+
+// Watched as it nears the screen; with nothing in it, it takes no row of the page's grid.
+.near {
+  display: grid;
+
+  &:empty {
+    position: absolute;
+  }
+}
+
+.also {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+// One row, scrolled sideways where it is wider than the page, as the cast's is.
+.titles {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 8rem;
+  justify-content: start;
+  gap: var(--space-3);
+  padding: var(--space-0) var(--space-0) var(--space-2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}

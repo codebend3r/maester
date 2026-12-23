@@ -19,6 +19,7 @@ import { type StatusMark, StatusPanel } from '@/components/StatusPanel/StatusPan
 import { type Slide, Slideshow } from '@/components/Slideshow/Slideshow'
 import { type ItemPicture, itemPicture } from '@/lib/itemPicture'
 import { percentOf } from '@/lib/percent'
+import { useStudioBehind } from '@/lib/studioVisit'
 import { ITEM_HEADER_COPY } from '@/components/ItemHeader/copy'
 import styles from '@/components/ItemHeader/ItemHeader.module.scss'
 
@@ -444,106 +445,109 @@ export const ItemHeader = ({
   children,
   status = NO_STATUS,
   manage,
-}: ItemHeaderProps) => (
-  <header
-    className={classNames([
-      styles.hero,
-      !!backdrop && styles.withBackdrop,
-      !!library && styles.ledByLibrary,
-      VARIANTS[variant],
-    ])}
-  >
-    {backdrop && <Backdrop backdrop={backdrop} />}
-    <div className={styles.top}>
-      <BackButton fallback={back} />
-    </div>
-    <div className={LAYOUTS[picture?.shape ?? PICTURE_SHAPES.none]}>
-      {picture && <Picture picture={picture} title={title} />}
-      <div className={styles.details}>
-        {(!!library || eyebrow.length > 0) && (
-          <div className={styles.lead}>
-            {library && (
-              <Link to={library.to} className={styles.library}>
-                <Icon name="back" size={14} />
-                {library.label}
-              </Link>
-            )}
-            {eyebrow.length > 0 && (
-              <p className={styles.eyebrow}>
-                <Dotted parts={eyebrow} />
-              </p>
-            )}
-          </div>
-        )}
-        <div className={styles.body}>
-          <div className={styles.words}>
-            <h1 id={titleId} className={styles.title}>
-              <TitleArt key={logo ?? 'none'} title={title} logo={logo} />
-            </h1>
-            {byline && <p className={styles.byline}>{byline}</p>}
-            {credits.length > 0 && (
-              <dl className={styles.credits}>
-                {credits.map(({ job, people }) => (
-                  <Fragment key={job}>
-                    <dt className={styles.creditJob}>{ITEM_HEADER_COPY.credits[job]}</dt>
-                    <dd className={styles.creditPeople}>
-                      {people.map(({ personId, name }) => (
-                        <Link key={personId} to={personPath(personId)} className={styles.credit}>
-                          {name}
-                        </Link>
-                      ))}
-                    </dd>
-                  </Fragment>
-                ))}
-              </dl>
-            )}
-            {(contentRating != null || facts.length > 0) && (
-              // Words that wrap as text does, so long genres take a second line on a phone.
-              <p className={styles.facts}>
-                {contentRating != null && (
-                  <>
-                    <span className={`${styles.part} ${styles.ratedPart}`}>
-                      <span className={styles.rated}>
-                        <span className="visually-hidden">{ITEM_HEADER_COPY.rated}</span>
-                        {contentRating}
-                      </span>
-                    </span>
-                    <wbr />
-                  </>
-                )}
-                <Dotted
-                  parts={facts.map((fact) => (
-                    <FactText key={fact} fact={fact} />
-                  ))}
-                />
-              </p>
-            )}
-          </div>
-          <div className={styles.more}>
-            <div className={styles.panels}>
-              <RatingPanel ratings={ratings} />
-              <StatusPanel status={status} className={styles.marks} />
+}: ItemHeaderProps) => {
+  const isFromStudio = useStudioBehind() !== null
+  return (
+    <header
+      className={classNames([
+        styles.hero,
+        !!backdrop && styles.withBackdrop,
+        !!library && !isFromStudio && styles.ledByLibrary,
+        VARIANTS[variant],
+      ])}
+    >
+      {backdrop && <Backdrop backdrop={backdrop} />}
+      <div className={styles.top}>
+        <BackButton fallback={back} />
+      </div>
+      <div className={LAYOUTS[picture?.shape ?? PICTURE_SHAPES.none]}>
+        {picture && <Picture picture={picture} title={title} />}
+        <div className={styles.details}>
+          {(!!library || eyebrow.length > 0) && (
+            <div className={styles.lead}>
+              {library && (
+                <Link to={library.to} className={styles.library}>
+                  <Icon name="back" size={14} />
+                  {library.label}
+                </Link>
+              )}
+              {eyebrow.length > 0 && (
+                <p className={styles.eyebrow}>
+                  <Dotted parts={eyebrow} />
+                </p>
+              )}
             </div>
-            {progress && <Progress progress={progress} />}
-            {(!!children || !!manage) && (
-              <div className={styles.actions}>
-                {!!children && <div className={styles.group}>{children}</div>}
-                {!!manage && (
-                  <div
-                    className={`${styles.group} ${styles.manage}`}
-                    data-label={ITEM_HEADER_COPY.admin}
-                  >
-                    {manage}
-                  </div>
-                )}
+          )}
+          <div className={styles.body}>
+            <div className={styles.words}>
+              <h1 id={titleId} className={styles.title}>
+                <TitleArt key={logo ?? 'none'} title={title} logo={logo} />
+              </h1>
+              {byline && <p className={styles.byline}>{byline}</p>}
+              {credits.length > 0 && (
+                <dl className={styles.credits}>
+                  {credits.map(({ job, people }) => (
+                    <Fragment key={job}>
+                      <dt className={styles.creditJob}>{ITEM_HEADER_COPY.credits[job]}</dt>
+                      <dd className={styles.creditPeople}>
+                        {people.map(({ personId, name }) => (
+                          <Link key={personId} to={personPath(personId)} className={styles.credit}>
+                            {name}
+                          </Link>
+                        ))}
+                      </dd>
+                    </Fragment>
+                  ))}
+                </dl>
+              )}
+              {(contentRating != null || facts.length > 0) && (
+                // Words that wrap as text does, so long genres take a second line on a phone.
+                <p className={styles.facts}>
+                  {contentRating != null && (
+                    <>
+                      <span className={`${styles.part} ${styles.ratedPart}`}>
+                        <span className={styles.rated}>
+                          <span className="visually-hidden">{ITEM_HEADER_COPY.rated}</span>
+                          {contentRating}
+                        </span>
+                      </span>
+                      <wbr />
+                    </>
+                  )}
+                  <Dotted
+                    parts={facts.map((fact) => (
+                      <FactText key={fact} fact={fact} />
+                    ))}
+                  />
+                </p>
+              )}
+            </div>
+            <div className={styles.more}>
+              <div className={styles.panels}>
+                <RatingPanel ratings={ratings} />
+                <StatusPanel status={status} className={styles.marks} />
               </div>
-            )}
+              {progress && <Progress progress={progress} />}
+              {(!!children || !!manage) && (
+                <div className={styles.actions}>
+                  {!!children && <div className={styles.group}>{children}</div>}
+                  {!!manage && (
+                    <div
+                      className={`${styles.group} ${styles.manage}`}
+                      data-label={ITEM_HEADER_COPY.admin}
+                    >
+                      {manage}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
-    </div>
-  </header>
-)
+    </header>
+  )
+}
 
 type ItemHeaderSkeletonProps = { picture: PictureShape }
 

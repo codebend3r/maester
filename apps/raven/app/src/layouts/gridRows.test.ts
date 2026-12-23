@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 
 import { CARD_SHAPES, type ShelfCard } from '@/queries/cards'
-import type { GridSection } from '@/queries/libraryGrid'
+import { CARD_FACES, type GridSection } from '@/queries/libraryGrid'
 import { ROUTE_TARGETS } from '@/routes'
 import {
   GRID_ROWS,
@@ -50,7 +50,7 @@ describe('gridColumnsOf', () => {
   const columnsOf = ({ room, least, gap }: ColumnsOfProps) =>
     gridColumnsOf({ room, gap, leastOf: () => least }).columnsOf({
       shape: CARD_SHAPES.poster,
-      hasPanels: false,
+      faces: CARD_FACES.cards,
     })
 
   it('fits as many columns as the least width allows, with the gaps between them', () => {
@@ -70,8 +70,8 @@ describe('gridColumnsOf', () => {
       gap: 16,
       leastOf: ({ shape }) => (shape === CARD_SHAPES.poster ? 128 : 240),
     })
-    const posters = { shape: CARD_SHAPES.poster, hasPanels: false }
-    const frames = { shape: CARD_SHAPES.wide, hasPanels: false }
+    const posters = { shape: CARD_SHAPES.poster, faces: CARD_FACES.cards }
+    const frames = { shape: CARD_SHAPES.wide, faces: CARD_FACES.cards }
     expect(columns(posters)).toBe(2)
     expect(widthOf(posters)).toBe(192)
     expect(columns(frames)).toBe(1)
@@ -82,10 +82,10 @@ describe('gridColumnsOf', () => {
     const { columnsOf: columns } = gridColumnsOf({
       room: 400,
       gap: 16,
-      leastOf: ({ hasPanels }) => (hasPanels ? 280 : 128),
+      leastOf: ({ faces }) => (faces === CARD_FACES.panels ? 280 : 128),
     })
-    expect(columns({ shape: CARD_SHAPES.poster, hasPanels: true })).toBe(1)
-    expect(columns({ shape: CARD_SHAPES.poster, hasPanels: false })).toBe(2)
+    expect(columns({ shape: CARD_SHAPES.poster, faces: CARD_FACES.panels })).toBe(1)
+    expect(columns({ shape: CARD_SHAPES.poster, faces: CARD_FACES.cards })).toBe(2)
   })
 })
 

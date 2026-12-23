@@ -201,6 +201,7 @@ describe('AppShell', () => {
     ).toEqual([
       'Raven',
       'Home',
+      'Studios',
       'Movies',
       'Libraries',
       'Admin',
@@ -719,6 +720,7 @@ describe('AppShell', () => {
     ).toEqual([
       '/',
       '/',
+      '/studios',
       '/libraries',
       '/admin',
       '/curate',
@@ -739,6 +741,7 @@ describe('AppShell', () => {
         .map((link) => link.textContent),
     ).toEqual([
       'Search',
+      'Studios',
       'Requests',
       'Play history',
       'Notifications',

@@ -66,7 +66,10 @@ export const movieBody = (movie: FakeMovie): Record<string, unknown> => ({
     { id: 28, name: 'Action' },
     { id: 878, name: 'Science Fiction' },
   ],
-  production_companies: [{ id: 1, name: 'Studio One' }],
+  production_companies: [
+    { id: 1, name: 'Studio One' },
+    { id: 174, name: 'Warner Bros. Pictures' },
+  ],
   poster_path: movie.poster === undefined ? `/poster${movie.id}.jpg` : movie.poster,
   backdrop_path: `/backdrop${movie.id}.jpg`,
   images: { logos: logosOf(movie.id) },

@@ -341,6 +341,7 @@ describe('Home on a TV', () => {
   })
 
   it.each([
+    { name: 'Studios', route: APP_ROUTES.studios },
     { name: 'Favourites', route: APP_ROUTES.favourites },
     { name: 'Binge', route: APP_ROUTES.binge },
     { name: 'Requests', route: APP_ROUTES.comingSoon },
@@ -568,6 +569,17 @@ describe("Home's hero on a TV", () => {
     expect(askedFor()).toEqual(['Play Night Train'])
     await returnToTestScreen()
     expect(askedFor()).toEqual(['Play Night Train', 'Play Night Train'])
+  })
+
+  it('keeps the bar out of reach until Home has had its opening focus', async () => {
+    await renderHome()
+    const play = await screen.findByRole('button', { name: 'Play Night Train' })
+    const reach = (): unknown[] =>
+      screen.getAllByRole('button', { name: /^Show / }).map((node) => node.props.focusable)
+    expect(reach()).toEqual([false, false])
+
+    await fireEvent(play, NATIVE_EVENTS.focus)
+    expect(reach()).toEqual([true, true])
   })
 
   it('plays the title or opens its page', async () => {

@@ -1,0 +1,34 @@
+/*
+ * One box for every logo, as wide as its place says. A place that wants its logo at an edge sets
+ * `--studio-logo-place`, and `--studio-name-align` for the lines of a name.
+ */
+.box {
+  container-type: inline-size;
+  display: grid;
+  place-items: var(--studio-logo-place, center);
+  aspect-ratio: 5 / 2;
+}
+
+// TMDB keeps each logo in its own colours on a clear ground; here every one is drawn pale.
+.logo {
+  display: block;
+  height: auto;
+  filter: brightness(0) invert(0.9);
+}
+
+.inked {
+  filter: brightness(0);
+}
+
+.name {
+  color: var(--color-on-picture);
+  font-family: var(--font-display);
+  line-height: var(--line-tight);
+  text-align: var(--studio-name-align, center);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.inkedName {
+  color: var(--color-bark);
+}

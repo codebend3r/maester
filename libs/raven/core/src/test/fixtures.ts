@@ -184,6 +184,7 @@ export const itemDetails = (overrides: Partial<ItemDetails> = {}): ItemDetails =
   ended: null,
   runtime: 136,
   studio: 'Warner Bros. Pictures',
+  studios: [],
   genres: ['Action', 'Science Fiction'],
   backdropVersion: 'tlm8UkiQsit',
   logoVersion: null,

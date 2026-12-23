@@ -95,7 +95,8 @@ export class TopCardNote extends Component<TopCardNoteProps> {
 export const useScrollReset = (): void => {
   const { pathname, key } = useLocation()
   const navigationType = useNavigationType()
-  const shown = useRef(pathname)
+  // None until the shell has shown a page: one opened by a link from another shell starts at its top too.
+  const shown = useRef<string | null>(null)
 
   useEffect(() => {
     if (shown.current === pathname) return

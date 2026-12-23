@@ -1,4 +1,4 @@
-import { REQUESTS_COPY } from '@raven/core'
+import { REQUESTS_COPY, STUDIOS_COPY } from '@raven/core'
 import { hasSeveralServers } from '@raven/native/headless'
 import { useRouter } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
@@ -83,6 +83,12 @@ type Place = Pick<OpenerRowProps, 'place' | 'icon' | 'label'> & {
 // The screens the menu opens under its search, in its order.
 const PLACES = [
   {
+    place: MENU_PLACES.studios,
+    icon: APP_ICONS.studio,
+    label: STUDIOS_COPY.title,
+    path: APP_ROUTES.studios,
+  },
+  {
     place: MENU_PLACES.continueWatching,
     icon: APP_ICONS.continue,
     label: CONTINUE_WATCHING,
@@ -118,8 +124,8 @@ type SideMenuProps = Pick<ShelvesProps, 'onSearch' | 'onSettings' | 'onOpenPinne
 
 /**
  * The side menu, as the web's: Raven's mark, the server in use while there are several, the
- * search, Continue watching, Binge, Requests, Favourites and every library, then the pinned
- * libraries of every server under their heading, each with its icon and, while there are several,
+ * search, Studios, Continue watching, Binge, Requests, Favourites and every library, then the
+ * pinned libraries of every server under their heading, each with its icon and, while there are several,
  * its server's name, and at the foot Settings, the theme and the toggle that pins the menu open,
  * kept on this device. The head and the foot stand still, and only the pinned libraries between
  * them scroll. It is folded to the icons of its places and Settings until the remote moves into

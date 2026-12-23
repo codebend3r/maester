@@ -29,7 +29,7 @@ import {
   hasEdgeSwipe,
   isClosedBy,
   isOpenedBy,
-  isPlayerPath,
+  isFullScreenPath,
   menuWidthOf,
 } from '@/layouts/touchMenuKit'
 import { openPinned, usePinnedLibraries } from '@/queries/pinnedLibraries'
@@ -90,8 +90,8 @@ const MenuEntry = ({
 type MenuContentProps = { session: AppQueries }
 
 /**
- * What the menu holds, in the web's side menu's order: the servers while there are several, Home, Continue watching, Binge,
- * Coming soon, Favourites, Downloads (which opens with the server out of reach) and Libraries, the pinned libraries
+ * What the menu holds, in the web's side menu's order: the servers while there are several, Home, Studios, Continue watching,
+ * Binge, Coming soon, Favourites, Downloads (which opens with the server out of reach) and Libraries, the pinned libraries
  * of every server under their heading, each with its server's name while there are several, a rule, then Settings. Choosing an entry shuts the menu and goes there.
  */
 const MenuContent = ({ session: { queries } }: MenuContentProps) => {
@@ -117,6 +117,11 @@ const MenuContent = ({ session: { queries } }: MenuContentProps) => {
         icon={APP_ICONS.home}
         label={TOUCH_NAV_COPY.home}
         onPress={() => go({ pathname: APP_ROUTES.home, params: {} })}
+      />
+      <MenuEntry
+        icon={APP_ICONS.studio}
+        label={TOUCH_NAV_COPY.studios}
+        onPress={() => go({ pathname: APP_ROUTES.studios, params: {} })}
       />
       <MenuEntry
         icon={APP_ICONS.continue}
@@ -284,20 +289,20 @@ type TouchMenuProps = { session: AppQueries }
 /**
  * The side menu of a phone or tablet, mounted once above the routes: out from a menu button in
  * a page's header, or from a swipe in from Home's left edge; the web's side menu's content,
- * Home, Continue watching, Binge, Coming soon, Favourites, Downloads, Libraries, the pinned libraries and, below a rule,
+ * Home, Studios, Continue watching, Binge, Coming soon, Favourites, Downloads, Libraries, the pinned libraries and, below a rule,
  * Settings. It
- * stays off the video player, whose screen is its own, and shuts itself when the player opens.
+ * stays off the video player and a studio's page, which are the whole screen, and shuts itself when either opens.
  */
 export const TouchMenu = ({ session }: TouchMenuProps) => {
   const pathname = usePathname()
   const isOpen = useTouchMenu((menu) => menu.isOpen)
   const close = useTouchMenu((menu) => menu.close)
-  const isOnPlayer = isPlayerPath({ pathname })
+  const isFullScreen = isFullScreenPath({ pathname })
   useEffect(() => {
-    if (isOnPlayer) close()
-  }, [isOnPlayer, close])
+    if (isFullScreen) close()
+  }, [isFullScreen, close])
   return (
-    !isOnPlayer && (
+    !isFullScreen && (
       <>
         {!isOpen && hasEdgeSwipe({ pathname }) && <EdgeSwipe />}
         <Drawer session={session} />

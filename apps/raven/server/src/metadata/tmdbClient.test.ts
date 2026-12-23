@@ -81,7 +81,7 @@ describe('TmdbClient', () => {
       released: '1999-03-31',
       contentRating: 'R',
       runtime: 120,
-      studio: 'Studio One',
+      studios: ['Studio One', 'Warner Bros. Pictures'],
       genres: ['Action', 'Science Fiction'],
       imdbId: 'tt0133093',
       images: { poster: '/poster603.jpg', backdrop: '/backdrop603.jpg', still: null },
@@ -94,6 +94,22 @@ describe('TmdbClient', () => {
       ['Lana Wachowski', 'director', 'Director'],
       ['Lilly Wachowski', 'writer', 'Screenplay'],
     ])
+  })
+
+  it('reads every studio of a movie or show stored before, in one call with nothing appended', async () => {
+    const tmdb = fakeTmdb({
+      movies: [{ id: 603, title: 'The Matrix', released: '1999-03-31' }],
+      shows: [{ id: 1399, title: 'Game of Thrones', first: '2011-04-17', seasons: {} }],
+    })
+    const client = new TmdbClient(config(), tmdb.fetch)
+    expect(await client.studios({ type: ITEM_TYPES.movie, tmdbId: '603' })).toEqual([
+      'Studio One',
+      'Warner Bros. Pictures',
+    ])
+    expect(await client.studios({ type: ITEM_TYPES.show, tmdbId: '1399' })).toEqual(['Network One'])
+    const asked = new URL(tmdb.state.calls.at(-1) ?? '')
+    expect(asked.pathname).toBe('/3/tv/1399')
+    expect(asked.searchParams.has('append_to_response')).toBe(false)
   })
 
   it('reads the collection a movie belongs to as its saga, and none for one in no collection', async () => {
@@ -532,7 +548,7 @@ describe('toShow and toSeason', () => {
       year: 2022,
       ended: '2025-03-21',
       contentRating: 'TV-MA',
-      studio: 'Network One',
+      studios: ['Network One'],
       runtime: 45,
       imdbId: 'tt95396',
     })

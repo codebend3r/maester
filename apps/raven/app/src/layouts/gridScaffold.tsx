@@ -88,7 +88,7 @@ export const gridScaffoldFor = <Context extends ScaffoldContext>({
 
   // A run of cards across the grid.
   const CardsRow = ({ row, grid }: CardsRowProps) => {
-    const layout = cardLayoutOf({ view: grid.view, hasPanels: row.hasPanels })
+    const layout = cardLayoutOf({ view: grid.view, faces: row.faces })
     const style = useCardsStyle(layout)
     const width = grid.widthOf(row)
     return (

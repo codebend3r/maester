@@ -16,6 +16,7 @@ import {
   type PlaybackDiagnostics,
   type Review,
   type ShowEntry,
+  type Studio,
   type UnmatchedFile,
   formatAirDate,
 } from '@raven/core'
@@ -183,6 +184,7 @@ const ownItemDetails = (overrides: Partial<ItemDetails>): Omit<ItemDetails, 'lib
   ended: null,
   runtime: 97,
   studio: 'Night Shift Pictures',
+  studios: [],
   genres: ['Comedy', 'Drama', 'Crime', 'Romance'],
   backdropVersion: 'b1',
   logoVersion: null,
@@ -219,6 +221,17 @@ export const itemDetails = (overrides: Partial<ItemDetails> = {}): ItemDetails =
     ],
   }
 }
+
+// A studio with a logo of its own, one show and one movie unless told.
+export const studio = (overrides: Partial<Studio> = {}): Studio => ({
+  key: 'netflix',
+  name: 'Netflix',
+  tint: '#6b0d12',
+  logo: { version: 'v1', aspect: 3.7 },
+  shows: 1,
+  movies: 1,
+  ...overrides,
+})
 
 export const showEntry = (overrides: Partial<ShowEntry> = {}): ShowEntry => ({
   show: itemSummary({ id: 4, type: 'show', title: 'Severance', year: 2022, posterVersion: 'p1' }),

@@ -5,6 +5,7 @@ import {
   DESKTOP_PATHS,
   type DownloadView,
   REQUESTS_PAGES,
+  STUDIO_PATHS,
   UPCOMING_SHELVES,
 } from '@raven/core'
 import { Toaster } from '@raven/ui'
@@ -100,6 +101,18 @@ const SeasonPage = lazyPage(() =>
 )
 const SagaPage = lazyPage(() =>
   import('@/pages/SagaPage/SagaPage').then((module) => module.SagaPage),
+)
+const StudioShell = lazyPage(() =>
+  import('@/components/StudioShell/StudioShell').then((module) => module.StudioShell),
+)
+const StudiosPage = lazyPage(() =>
+  import('@/pages/StudiosPage/StudiosPage').then((module) => module.StudiosPage),
+)
+const StudioPage = lazyPage(() =>
+  import('@/pages/StudioPage/StudioPage').then((module) => module.StudioPage),
+)
+const LibraryStudioPage = lazyPage(() =>
+  import('@/pages/StudioPage/StudioPage').then((module) => module.LibraryStudioPage),
 )
 const ShowPage = lazyPage(() =>
   import('@/pages/ShowPage/ShowPage').then((module) => module.ShowPage),
@@ -300,6 +313,7 @@ export const AppRoutes = () => {
                 <Route path={APP_PATHS.libraryHistory} element={<HistoryPage />} />
                 <Route path={APP_PATHS.librarySection} element={<LibraryPage />} />
                 <Route path={APP_PATHS.saga} element={<SagaPage />} />
+                <Route path={STUDIO_PATHS.all} element={<StudiosPage />} />
                 <Route path={APP_PATHS.movie} element={<MoviePage />} />
                 <Route path={APP_PATHS.show} element={<ShowPage />} />
                 <Route path={APP_PATHS.season} element={<SeasonPage />} />
@@ -348,6 +362,11 @@ export const AppRoutes = () => {
                 <Route path={APP_PATHS.design} element={<DesignPage />} />
                 {host !== null && <Route path={DOWNLOADS_PATHS.page} element={<DownloadsPage />} />}
                 <Route path={NOT_FOUND_ROUTE} element={<NotFoundPage />} />
+              </Route>
+              {/* A studio takes the whole screen, with none of the menus around it. */}
+              <Route element={<StudioShell />}>
+                <Route path={STUDIO_PATHS.studio} element={<StudioPage />} />
+                <Route path={STUDIO_PATHS.libraryStudio} element={<LibraryStudioPage />} />
               </Route>
               <Route path={MUSIC_PATHS.root} element={<MusicShell />}>
                 <Route index element={<MusicHomePage />} />

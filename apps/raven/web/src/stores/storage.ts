@@ -19,6 +19,7 @@ export const STORE_KEYS = {
   serverReach: 'raven-server-reach',
   shelfOrders: 'raven-shelf-orders',
   sideMenu: 'raven-side-menu',
+  studioSort: 'raven-studio-sort',
   welcome: 'raven-welcome',
 } as const
 

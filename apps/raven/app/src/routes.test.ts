@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 
 import { ITEM_TYPES, SESSION_KINDS, SESSION_PARAMS } from '@raven/core'
 
+import { LIBRARY_PAGES } from '@/libraryPages'
 import {
   APP_ROUTES,
   APP_ROUTE_PARAMS,
@@ -9,6 +10,7 @@ import {
   hrefOf,
   searchHrefOf,
   secondsOf,
+  studiosHrefOf,
 } from '@/routes'
 
 describe('hrefOf', () => {
@@ -100,6 +102,42 @@ describe('hrefOf', () => {
     expect(hrefOf({ kind: ROUTE_TARGETS.library, libraryId: 2, query: 'dune' })).toEqual({
       pathname: APP_ROUTES.library,
       params: { [APP_ROUTE_PARAMS.id]: '2', [APP_ROUTE_PARAMS.query]: 'dune' },
+    })
+  })
+})
+
+describe('hrefOf for studios', () => {
+  it("opens a studio's page, naming the library only when its titles alone are asked for", () => {
+    expect(hrefOf({ kind: ROUTE_TARGETS.studio, studioKey: 'n213', libraryId: null })).toEqual({
+      pathname: APP_ROUTES.studio,
+      params: { [APP_ROUTE_PARAMS.studioKey]: 'n213' },
+    })
+    expect(hrefOf({ kind: ROUTE_TARGETS.studio, studioKey: 'n213', libraryId: 2 })).toEqual({
+      pathname: APP_ROUTES.studio,
+      params: { [APP_ROUTE_PARAMS.studioKey]: 'n213', [APP_ROUTE_PARAMS.library]: '2' },
+    })
+  })
+
+  it("names the studio an item's page was opened from", () => {
+    expect(
+      hrefOf({
+        kind: ROUTE_TARGETS.item,
+        itemId: 40,
+        libraryId: null,
+        fileId: null,
+        studioKey: 'n213',
+      }),
+    ).toEqual({
+      pathname: APP_ROUTES.item,
+      params: { [APP_ROUTE_PARAMS.id]: '40', [APP_ROUTE_PARAMS.studio]: 'n213' },
+    })
+  })
+
+  it("lists every library's studios on their own page, and one library's on its Studios page", () => {
+    expect(studiosHrefOf({ libraryId: null })).toEqual({ pathname: APP_ROUTES.studios, params: {} })
+    expect(studiosHrefOf({ libraryId: 2 })).toEqual({
+      pathname: APP_ROUTES.library,
+      params: { [APP_ROUTE_PARAMS.id]: '2', [APP_ROUTE_PARAMS.page]: LIBRARY_PAGES.studios },
     })
   })
 })

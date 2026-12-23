@@ -136,6 +136,8 @@ const scaledAlbumCover = ({ albumId, coverVersion }: ScaledAlbumCoverProps): Sca
   large: ALBUM_COVER_LARGE_WIDTH,
 })
 
+type StudioLogoUrlProps = { key: string; version: string }
+
 type ArtistBackgroundUrlProps = { artistId: number; key: string }
 
 type AlbumCoverOptionUrlProps = { albumId: number; key: string }
@@ -321,6 +323,15 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
               params: { [PICTURE_PARAMS.id]: personId, [PICTURE_PARAMS.version]: photoVersion },
             }),
           ),
+
+    // A studio's logo, on a clear ground; versioned, so cached for good.
+    studioLogoUrl: ({ key, version }: StudioLogoUrlProps): string =>
+      pictureAt(
+        fillPath({
+          path: PICTURE_PATHS.studio,
+          params: { [PICTURE_PARAMS.key]: key, [PICTURE_PARAMS.version]: version },
+        }),
+      ),
 
     // An artist's Wikimedia Commons photo; null while none has been found.
     artistPhotoUrl: ({ artistId, photoVersion }: ArtistPhotoUrlProps): string | null =>

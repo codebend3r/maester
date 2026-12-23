@@ -188,6 +188,23 @@ type MediaRepositoryCountFavouritesProps = {
 // `hidden` fills the `@hidden` a fragment like `FAVOURITE` reads; one that reads none ignores it.
 type MediaRepositoryCountWhereProps = MediaRepositoryCountFavouritesProps & { where: string }
 
+type MediaRepositoryListMoviesProps = {
+  libraryId: number
+  itemIds: readonly number[]
+  account: AccountKey
+}
+
+type BestFilesSqlProps = { where: string; sort: MediaSort }
+
+// The movies of a library that `where` keeps, one row each, its best file, in `sort` order.
+const bestFilesSql = ({ where, sort }: BestFilesSqlProps): string =>
+  `WITH ranked AS (
+     ${SELECT_COLUMNS},
+            ROW_NUMBER() OVER (PARTITION BY i.id ORDER BY ${BEST_FIRST}) AS version_rank
+     ${FROM_MEDIA}
+      WHERE m.library_id = ? AND i.type = '${ITEM_TYPES.movie}' AND ${where})
+   SELECT * FROM ranked WHERE version_rank = 1 ORDER BY ${ORDER_BY[sort]}`
+
 type MediaRepositorySagaGroupsProps = { libraryId: number; account: AccountKey }
 
 // A saga as its movies make it, before the library's pick of backdrop is put on it.
@@ -741,12 +758,7 @@ export class MediaRepository {
     const movies = this.items(
       this.db
         .prepare<[ByAccount, number], MediaRow>(
-          `WITH ranked AS (
-             ${SELECT_COLUMNS},
-                    ROW_NUMBER() OVER (PARTITION BY i.id ORDER BY ${BEST_FIRST}) AS version_rank
-             ${FROM_MEDIA}
-              WHERE m.library_id = ? AND i.type = '${ITEM_TYPES.movie}' AND t.saga_tmdb_id IS NOT NULL)
-           SELECT * FROM ranked WHERE version_rank = 1 ORDER BY ${ORDER_BY[MEDIA_SORTS.yearOld]}`,
+          bestFilesSql({ where: 't.saga_tmdb_id IS NOT NULL', sort: MEDIA_SORTS.yearOld }),
         )
         .all({ account }, libraryId),
     )
@@ -758,6 +770,21 @@ export class MediaRepository {
       return groups.set(saga.tmdbId, { ...saga, media: [...held, media] })
     }, new Map<string, SagaGroup>())
     return [...grouped.values()].filter((saga) => saga.media.length > 1)
+  }
+
+  // These movies of a library, one entry each, its best file, the newest first.
+  listMovies({ libraryId, itemIds, account }: MediaRepositoryListMoviesProps): MediaItem[] {
+    if (itemIds.length === 0) return []
+    return this.items(
+      this.db
+        .prepare<[ByAccount, number, string], MediaRow>(
+          bestFilesSql({
+            where: 'i.id IN (SELECT value FROM json_each(?))',
+            sort: MEDIA_SORTS.yearNew,
+          }),
+        )
+        .all({ account }, libraryId, JSON.stringify(itemIds)),
+    )
   }
 
   // A library's sagas, by name, each with the backdrop the library picked for it.

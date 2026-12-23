@@ -1,0 +1,136 @@
+appId: tv.maester.raven
+name: On a TV Studios opens a studio on Play something, steps to the next in its place, Back leaves in one, and it plays something
+tags:
+  - dpad
+---
+- runFlow: signIn.yaml
+- runFlow: steps/healHome.dpad.yaml
+- runFlow:
+    file: steps/menuRow.dpad.yaml
+    env:
+      ROW: Studios
+- pressKey: Remote Dpad Center
+# The wall opens on its first tile. The fixture has two, with a
+# title each, so they stand by name: Network One, the show's, then Warner Bros., the film's.
+- extendedWaitUntil:
+    visible:
+      text: Network One, 1 show
+      focused: true
+    timeout: 60000
+- assertVisible: Warner Bros., 1 movie
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Play something
+      focused: true
+    timeout: 30000
+# Right goes past the studio before to the one after, which takes this one's place; the remote
+# stays on the button, now on to the studio after that.
+- repeat:
+    while:
+      notVisible:
+        text: Next studio, Warner Bros.
+        focused: true
+    times: 4
+    commands:
+      - pressKey: Remote Dpad Right
+- assertVisible:
+    text: Next studio, Warner Bros.
+    focused: true
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: Previous studio, Network One
+    timeout: 30000
+# Down reaches the studio's film, under its heading.
+- repeat:
+    while:
+      notVisible:
+        text: Kestrel Point.*
+        focused: true
+    times: 4
+    commands:
+      - pressKey: Remote Dpad Down
+- assertVisible:
+    text: Kestrel Point.*
+    focused: true
+# Under it is the row of studios, each shown in this one's place from its top, the remote back on
+# Play something.
+- pressKey: Remote Dpad Down
+- extendedWaitUntil:
+    visible:
+      text: Network One|Warner Bros.
+      focused: true
+    timeout: 10000
+- repeat:
+    while:
+      notVisible:
+        text: Network One
+        focused: true
+    times: 2
+    commands:
+      - pressKey: Remote Dpad Left
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Play something
+      focused: true
+    timeout: 30000
+- assertVisible: Next studio, Warner Bros.
+# One Back leaves the studio for the wall, however many were stepped through, on the tile it was
+# opened from, and the next lands on the side menu's row.
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: Network One, 1 show
+      focused: true
+    timeout: 30000
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: Studios
+      focused: true
+    timeout: 30000
+# Play something plays one of the studio's titles, the film being all this one has. Last, since it
+# saves a spot, which the film's page then clears.
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Network One, 1 show
+      focused: true
+    timeout: 60000
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: Warner Bros., 1 movie
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Play something
+      focused: true
+    timeout: 30000
+# Paused and skipped ten seconds on, the film has a spot to save.
+- runFlow: steps/playAndPause.dpad.yaml
+- runFlow: steps/toLine.dpad.yaml
+- pressKey: Remote Dpad Right
+- runFlow: steps/leavePlayer.dpad.yaml
+- extendedWaitUntil:
+    visible:
+      text: Play something
+      focused: true
+    timeout: 30000
+- repeat:
+    while:
+      notVisible:
+        text: Kestrel Point.*
+        focused: true
+    times: 4
+    commands:
+      - pressKey: Remote Dpad Down
+- runFlow: steps/clearSpot.dpad.yaml
+- extendedWaitUntil:
+    visible:
+      text: Kestrel Point.*
+      focused: true
+    timeout: 30000

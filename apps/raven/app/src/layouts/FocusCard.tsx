@@ -56,10 +56,10 @@ const captionTitleOf = (card: ShelfCard): CaptionTitle => {
   return card.logo == null ? CAPTION_TITLES.words : CAPTION_TITLES.art
 }
 
-type CaptionTitleProps = { card: ShelfCard; isFocused: boolean }
+type CaptionTitleProps = { card: ShelfCard; isFocused: boolean; isOverPicture: boolean }
 
-const CaptionWords = ({ card, isFocused }: CaptionTitleProps) => {
-  const styles = useStyles()
+const CaptionWords = ({ card, isFocused, isOverPicture }: CaptionTitleProps) => {
+  const styles = useStyles({ isOverPicture })
   return (
     <Text numberOfLines={1} style={[styles.title, isFocused && styles.focusedTitle]}>
       {card.title}
@@ -67,8 +67,8 @@ const CaptionWords = ({ card, isFocused }: CaptionTitleProps) => {
   )
 }
 
-const CaptionEpisode = ({ card, isFocused }: CaptionTitleProps) => {
-  const styles = useStyles()
+const CaptionEpisode = ({ card, isFocused, isOverPicture }: CaptionTitleProps) => {
+  const styles = useStyles({ isOverPicture })
   return (
     <Text
       variant={TEXT_VARIANTS.display}
@@ -100,6 +100,8 @@ type FocusCardProps = {
   jump?: JumpFocus | null
   // Whether the title and its line show under the picture; a grid of posters leaves them out.
   hasCaption?: boolean
+  // On a ground dark in every theme, a studio's page: its words are the picture's pale ones.
+  isOverPicture?: boolean
   onPress: () => void
 }
 
@@ -121,6 +123,7 @@ const FocusCardBody = ({
   isPreferred,
   jump = null,
   hasCaption = true,
+  isOverPicture = false,
   onPress,
 }: FocusCardProps) => {
   const pressable = useRef<ComponentRef<typeof Pressable>>(null)
@@ -129,7 +132,7 @@ const FocusCardBody = ({
   const [scale] = useState(() => new Animated.Value(REST_SCALE))
   const tvCard = useTvCard({ card, place, shelf, view: pressable, onPress })
   const { isFocused } = tvCard
-  const styles = useStyles()
+  const styles = useStyles({ isOverPicture })
   const CaptionTitle = CAPTION_TITLE_VIEWS[captionTitleOf(card)]
   const line = card.episode?.mark ?? card.line
   const chips = card.chips ?? []
@@ -169,7 +172,7 @@ const FocusCardBody = ({
         />
         {hasCaption && (
           <View>
-            <CaptionTitle card={card} isFocused={isFocused} />
+            <CaptionTitle card={card} isFocused={isFocused} isOverPicture={isOverPicture} />
             {line !== null && (
               <Text numberOfLines={1} style={styles.line}>
                 {line}

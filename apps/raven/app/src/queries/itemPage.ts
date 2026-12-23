@@ -152,6 +152,8 @@ export type ItemPage = {
   shelves: ItemShelf[]
   castTitle: string
   cast: PersonCard[]
+  // A few more of its studio's titles, last on the page; null with none, or on a page that is no movie's or show's.
+  alsoFrom: ItemShelf | null
 }
 
 // A page with nothing but its heading, which a page that is no library item's spreads and fills in.
@@ -162,6 +164,7 @@ export const BLANK_ITEM_PAGE: Omit<ItemPage, 'hero'> = {
   shelves: [],
   castTitle: '',
   cast: [],
+  alsoFrom: null,
 }
 
 // The shelves an item's own page names.
@@ -251,6 +254,7 @@ const pageOf = ({ hero, details, ...rest }: PageOfProps) => ({
   shelves: rest.shelves ?? [],
   castTitle: rest.castTitle ?? CAST_TITLES.everyone,
   cast: castOf({ details, ...rest }),
+  alsoFrom: rest.alsoFrom ?? null,
 })
 
 // A playable item, the details as the one library shows them (`shown`) and the file Play starts.
@@ -342,6 +346,8 @@ type PlayablePageProps = Omit<EpisodeHeroProps, 'shown'> & {
   // The libraries' names by id, for rows that come from more than one.
   libraryNames: ReadonlyMap<number, string>
   tracks: MediaTracks | undefined
+  // Its studio's other titles, for a movie; null for none.
+  alsoFrom?: ItemPage['alsoFrom']
 }
 
 type VersionRowsOfProps = Pick<PlayablePageProps, 'everyFile' | 'libraryNames'>
@@ -385,6 +391,7 @@ export const playablePage = ({
   show,
   isShowPending,
   tracks,
+  alsoFrom = null,
   ...pictures
 }: PlayablePageProps): ItemPage => {
   const isEpisode = kind === ITEM_TYPES.episode
@@ -408,6 +415,7 @@ export const playablePage = ({
     details,
     file: allFileFacts({ media: primary, tracks }).map(fileFactRow),
     versions: versionRowsOf({ everyFile, libraryNames }),
+    alsoFrom,
     castTitle: isEpisode ? CAST_TITLES.guests : CAST_TITLES.everyone,
     ...pictures,
   })
@@ -416,10 +424,17 @@ export const playablePage = ({
 type ShowPageProps = DetailsProps & {
   // The library the show's page is in, whose season pages its cards open; null for none.
   libraryId: number | null
+  // Its studio's other titles; null for none.
+  alsoFrom?: ItemPage['alsoFrom']
 }
 
-// A show's page: its title art in its name's place, poster and backdrop, creator, years and network, then its seasons.
-export const showPage = ({ details, libraryId, ...pictures }: ShowPageProps): ItemPage => {
+// A show's page: its title art in its name's place, poster and backdrop, creator, years and network, then its seasons, its cast and its studio's other titles.
+export const showPage = ({
+  details,
+  libraryId,
+  alsoFrom = null,
+  ...pictures
+}: ShowPageProps): ItemPage => {
   const seasons = seasonsOf(details).map((season): ShelfCard => ({
     key: seasonEntryKey(season),
     title: season.title,
@@ -460,6 +475,7 @@ export const showPage = ({ details, libraryId, ...pictures }: ShowPageProps): It
       seasons.length === 0
         ? []
         : [{ key: ITEM_SHELF_KEYS.seasons, title: ITEM_PAGE_COPY.seasons, cards: seasons }],
+    alsoFrom,
     ...pictures,
   })
 }

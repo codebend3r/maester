@@ -49,6 +49,7 @@ export const APP_ICONS = {
   skipNext: 'skipNext',
   skipPrevious: 'skipPrevious',
   sort: 'sort',
+  studio: 'studio',
   sun: 'sun',
   tiles: 'tiles',
   trash: 'trash',

@@ -17,6 +17,10 @@ final class RemoteFlowTests: RemoteTestCase {
     static let films = "Films"
     static let music = "Music"
     static let series = "Series"
+    /// The studios behind the show and the film, whose tiles go on to say what each holds. Each
+    /// has one title, so they stand by name.
+    static let showStudio = "Network One"
+    static let filmStudio = "Warner Bros."
   }
 
   /// The test ids the item page gives what has no words of its own to be found by.
@@ -56,9 +60,13 @@ final class RemoteFlowTests: RemoteTestCase {
     static let seeAllInFilms = "See all in Films"
     static let nothingMatches = "Nothing in any library matches \"nowhere\"."
     static let libraries = "Libraries"
+    static let studios = "Studios"
+    static let playSomething = "Play something"
+    static let nextStudio = "Next studio, "
+    static let previousStudio = "Previous studio, "
     static let settings = "Settings"
     static let menuRows: Set<String> = [
-      search, continueWatching, "Binge", "Requests", "Favourites", libraries, settings,
+      search, studios, continueWatching, "Binge", "Requests", "Favourites", libraries, settings,
       "Keep menu open", "Fold menu away",
     ]
     /// The side menu's theme row says the theme worn: "Theme: Patina".
@@ -297,6 +305,72 @@ final class RemoteFlowTests: RemoteTestCase {
     XCTAssertTrue(
       waitForFocus(timeout: 30) { $0 == Fixture.films },
       "Menu goes back to Libraries, on the movie library's card"
+    )
+  }
+
+  /// Studios, in the side menu, opens on its first tile and a studio on Play something. The next
+  /// studio takes that one's place, so one Menu goes back to the wall, on the tile opened.
+  func testStudiosOpensOneStepsToTheNextAndMenuComesBack() throws {
+    launchHome()
+    moveToMenuRow(Copy.studios)
+    press(.select)
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0.hasPrefix(Fixture.showStudio) },
+      "Studios opens on its first tile"
+    )
+    XCTAssertTrue(shows(startingWith: Fixture.filmStudio), "The film's studio has a tile too")
+    attachScreenshot(named: "studios")
+
+    press(.select)
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0 == Copy.playSomething },
+      "A studio's page opens on Play something"
+    )
+    attachScreenshot(named: "studio")
+    XCTAssertTrue(
+      waitForFocus(pressing: .right, tries: 4) { $0 == Copy.nextStudio + Fixture.filmStudio },
+      "Right reaches the next studio"
+    )
+    press(.select)
+    XCTAssertTrue(
+      shows(Copy.previousStudio + Fixture.showStudio),
+      "The next studio takes the first one's place"
+    )
+    XCTAssertTrue(
+      waitForFocus(pressing: .down, tries: 4) { $0.hasPrefix(Fixture.film) },
+      "Down reaches the studio's film"
+    )
+    attachScreenshot(named: "next-studio")
+
+    // Under the film is the row of studios, each shown in this one's place from its top.
+    XCTAssertTrue(
+      waitForFocus(pressing: .down, tries: 2) {
+        $0 == Fixture.showStudio || $0 == Fixture.filmStudio
+      },
+      "Down reaches the row of studios"
+    )
+    attachScreenshot(named: "studio-row")
+    XCTAssertTrue(
+      waitForFocus(pressing: .left, tries: 2) { $0 == Fixture.showStudio },
+      "Left reaches the first of them"
+    )
+    press(.select)
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0 == Copy.playSomething },
+      "A studio chosen there opens on Play something"
+    )
+    XCTAssertTrue(
+      shows(Copy.nextStudio + Fixture.filmStudio), "It takes the place of the one before")
+
+    press(.menu)
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0.hasPrefix(Fixture.showStudio) },
+      "One Menu goes back to the wall, on the tile that was opened"
+    )
+    press(.menu)
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0 == Copy.studios },
+      "Menu goes back to Home, on the side menu's Studios"
     )
   }
 

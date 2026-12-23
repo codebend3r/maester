@@ -56,6 +56,7 @@ import { EpisodeNeighbours } from '@/components/PlayableItemView/EpisodeNeighbou
 import { FileFacts } from '@/components/PlayableItemView/FileFacts'
 import { SagaLink } from '@/components/SagaLink/SagaLink'
 import { ReviewCards } from '@/components/ReviewCards/ReviewCards'
+import { AlsoFromStudio, MoreFromStudio } from '@/components/StudioLinks/StudioLinks'
 import { Summary } from '@/components/Summary/Summary'
 import { TmdbCredit } from '@/components/TmdbCredit/TmdbCredit'
 import { Versions } from '@/components/Versions/Versions'
@@ -420,6 +421,7 @@ export const PlayableItemView = ({
           target={{ kind: DOWNLOAD_TARGET_KINDS.media, mediaId: primary.id }}
           isDolbyVisionOnly={primary.isDolbyVisionOnly}
         />
+        <MoreFromStudio details={details} />
         <AdminOnly>
           {/* Without its download, favourite and watched, which the page has beside it, all the menu holds needs the admin lock off. */}
           <MediaMenu
@@ -467,6 +469,7 @@ export const PlayableItemView = ({
       <Versions versions={details.versions} libraries={known} />
       <CastRow credits={details.credits} title={config.castTitle} />
       <Reviews reviews={details.reviews} />
+      <AlsoFromStudio details={details} />
       <TmdbCredit />
     </article>
   )

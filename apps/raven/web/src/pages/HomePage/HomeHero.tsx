@@ -1,3 +1,4 @@
+import { STEPS, type Step } from '@raven/core'
 import {
   BUTTON_TONES,
   Button,
@@ -6,10 +7,11 @@ import {
   classNames,
   useAsksForLessMotion,
 } from '@raven/ui'
-import { Fragment, type KeyboardEvent, type TouchEvent, useEffect, useRef, useState } from 'react'
+import { Fragment, type KeyboardEvent, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FEATURED_SHAPES, type Featured, type FeaturedShape } from '@/pages/HomePage/featured'
 import { HOME_COPY } from '@/pages/HomePage/copy'
+import { useSwipe } from '@/lib/useSwipe'
 import styles from '@/pages/HomePage/HomeHero.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { notesPainted } from '@/lib/homePictures'
@@ -104,10 +106,10 @@ const FAN_NOTED = 2
 
 const noteHero = notesPainted(HOME_PICTURE_SECTIONS.hero)
 
-const STEPS: Readonly<Partial<Record<string, number>>> = { ArrowLeft: -1, ArrowRight: 1 }
-
-// How far a finger travels sideways across the hero before it counts as a swipe, in CSS pixels.
-const SWIPE_DISTANCE = 48
+const STEP_KEYS: Readonly<Partial<Record<string, Step>>> = {
+  ArrowLeft: STEPS.previous,
+  ArrowRight: STEPS.next,
+}
 
 type DotsProps = { count: number; at: number }
 
@@ -249,23 +251,15 @@ export const HomeHero = ({ featured }: HomeHeroProps) => {
 
   const current = featured[at]
 
-  const step = (by: number) => setTurn({ index: (at + by + count) % count, from: at })
-  const touchStart = useRef<number | null>(null)
-  const onTouchStart = (event: TouchEvent) => {
-    touchStart.current = event.touches[0]?.clientX ?? null
-  }
+  const step = (by: Step) => setTurn({ index: (at + by + count) % count, from: at })
   // A swipe left brings the next arrival in, a swipe right the one before, as the phone app's does.
-  const onTouchEnd = (event: TouchEvent) => {
-    const from = touchStart.current
-    const to = event.changedTouches[0]?.clientX ?? null
-    touchStart.current = null
-    if (from === null || to === null || count < 2) return
-    const travel = to - from
-    if (Math.abs(travel) < SWIPE_DISTANCE) return
-    step(travel < 0 ? 1 : -1)
-  }
+  const swipe = useSwipe({
+    onSwipe: (by) => {
+      if (count > 1) step(by)
+    },
+  })
   const onKeyDown = (event: KeyboardEvent) => {
-    const by = STEPS[event.key]
+    const by = STEP_KEYS[event.key]
     if (by == null) return
     event.preventDefault()
     step(by)
@@ -277,8 +271,7 @@ export const HomeHero = ({ featured }: HomeHeroProps) => {
       className={styles.hero}
       aria-roledescription={HOME_COPY.carousel}
       aria-label={HOME_COPY.featured}
-      onTouchStart={onTouchStart}
-      onTouchEnd={onTouchEnd}
+      {...swipe}
     >
       <div className={styles.wash} aria-hidden="true">
         {featured
@@ -316,14 +309,14 @@ export const HomeHero = ({ featured }: HomeHeroProps) => {
             tone={BUTTON_TONES.pill}
             icon="back"
             aria-label={HOME_COPY.previous}
-            onClick={() => step(-1)}
+            onClick={() => step(STEPS.previous)}
             onKeyDown={onKeyDown}
           />
           <Button
             tone={BUTTON_TONES.pill}
             icon="next"
             aria-label={HOME_COPY.next}
-            onClick={() => step(1)}
+            onClick={() => step(STEPS.next)}
             onKeyDown={onKeyDown}
           />
           <span className={styles.count} aria-hidden="true">

@@ -43,6 +43,7 @@ const Library = () => {
         <li key={entry} data-entry={entry}>
           <Link to="/movie">{entry}</Link>
           <Link to="/watch">Play {entry}</Link>
+          <Link to="/studio">Studio {entry}</Link>
           <Link to="/library?sort=added">Sort {entry}</Link>
         </li>
       ))}
@@ -70,6 +71,7 @@ const setUp = ({ entries = ['/library'] }: SetUpProps = {}) => {
         ],
       },
       { path: '/watch', element: <p>The player</p> },
+      { element: <Shell />, children: [{ path: '/studio', element: <p>A studio</p> }] },
     ],
     { initialEntries: entries, initialIndex: entries.length - 1 },
   )
@@ -180,6 +182,14 @@ describe('useScrollReset', () => {
     layOut()
     page.scrollTo(450)
     await userEvent.click(screen.getByRole('link', { name: 'media:2' }))
+    expect(window.scrollY).toBe(0)
+  })
+
+  it('opens a page in another shell at its top too', async () => {
+    const { page, layOut } = setUp()
+    layOut()
+    page.scrollTo(450)
+    await userEvent.click(screen.getByRole('link', { name: 'Studio media:2' }))
     expect(window.scrollY).toBe(0)
   })
 })

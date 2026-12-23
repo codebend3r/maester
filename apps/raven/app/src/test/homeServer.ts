@@ -117,6 +117,7 @@ export const SEVERANCE_PAGE: ItemDetails = {
   ended: null,
   runtime: null,
   studio: null,
+  studios: [],
   genres: [],
   logoVersion: null,
   favourite: false,

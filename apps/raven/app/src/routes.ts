@@ -1,9 +1,14 @@
 import {
   DEVICE_LINK_PATH,
+  STUDIO_PARAM,
+  STUDIO_PATHS,
+  type StudioMark,
   type TitleRequestAsk,
   type ViewingSession,
   sessionQueryOf,
 } from '@raven/core'
+
+import { LIBRARY_PAGES, type LibraryPage } from '@/libraryPages'
 
 // The app's route paths, one per file under `app/`.
 export const APP_ROUTES = {
@@ -28,6 +33,9 @@ export const APP_ROUTES = {
   // A person's page, at the path raven web keeps it.
   person: '/people/[id]',
   libraries: '/libraries',
+  // Every studio, and one's own page, at the paths Raven web keeps them.
+  studios: STUDIO_PATHS.all,
+  studio: '/studios/[key]',
   settings: '/settings',
   downloads: '/downloads',
   // Where a phone or a tablet approves the code a TV shows, the path raven web approves it at.
@@ -37,8 +45,9 @@ export const APP_ROUTES = {
 /**
  * The params the routes carry, as `useLocalSearchParams` reads them: the ids their file names
  * hold, an item page's library and file, which ride in its query as the web's `?library=`
- * and `?file=` do, the search a library opens on, as the web's `?q=`, and the spot the player
- * starts at, as the desktop's play link's `?at=`.
+ * and `?file=` do, the search a library opens on, as the web's `?q=`, the page of it, the studio
+ * an item's page was opened from, and the spot the player starts at, as the desktop's play link's
+ * `?at=`.
  */
 export const APP_ROUTE_PARAMS = {
   id: 'id',
@@ -50,6 +59,9 @@ export const APP_ROUTE_PARAMS = {
   from: 'from',
   type: 'type',
   tmdbId: 'tmdbId',
+  studioKey: STUDIO_PARAM,
+  page: 'page',
+  studio: 'studio',
 } as const
 
 // Where `?from=` starts the player: from the very beginning, whatever spot was saved.
@@ -76,6 +88,8 @@ export const APP_SCREENS = {
   comingSoonTitle: 'coming-soon/[type]/[tmdbId]',
   person: 'people/[id]',
   libraries: 'libraries',
+  studios: 'studios/index',
+  studio: 'studios/[key]',
   settings: 'settings',
   downloads: 'downloads',
   link: 'link',
@@ -83,8 +97,8 @@ export const APP_SCREENS = {
 
 /**
  * Where a card or a link takes the viewer: an item's page, its Edit images, the player, a
- * library, an album, an artist, a saga, one of the account's playlists, a title still to come
- * or a person's page.
+ * library, an album, an artist, a saga, one of the account's playlists, a title still to come,
+ * a person's page or a studio's.
  */
 export const ROUTE_TARGETS = {
   item: 'item',
@@ -97,6 +111,7 @@ export const ROUTE_TARGETS = {
   playlist: 'playlist',
   upcoming: 'upcoming',
   person: 'person',
+  studio: 'studio',
 } as const
 
 export type RouteTarget =
@@ -107,6 +122,8 @@ export type RouteTarget =
       libraryId: number | null
       // The file the page's Play starts, for a card a movie was split onto; null otherwise.
       fileId: number | null
+      // The studio whose page the card is on, which the item's page then leads back to; left out anywhere else.
+      studioKey?: StudioMark['key']
     }
   | {
       kind: typeof ROUTE_TARGETS.images
@@ -131,6 +148,8 @@ export type RouteTarget =
       libraryId: number
       // The search the library opens on, as the web's `?q=`; empty for none.
       query: string
+      // The page of the library to open; left out to let the library choose.
+      page?: LibraryPage
     }
   | { kind: typeof ROUTE_TARGETS.album; albumId: number }
   | { kind: typeof ROUTE_TARGETS.artist; artistId: number }
@@ -141,6 +160,8 @@ export type RouteTarget =
   | { kind: typeof ROUTE_TARGETS.upcoming; title: TitleRequestAsk }
   // A person's page and filmography, by raven's id for them.
   | { kind: typeof ROUTE_TARGETS.person; personId: number }
+  // A studio's page, with one library's titles alone when it names one.
+  | { kind: typeof ROUTE_TARGETS.studio; studioKey: StudioMark['key']; libraryId: number | null }
 
 // An item's page, with neither a library nor a file named.
 export const itemTarget = (itemId: number): RouteTarget => ({
@@ -182,6 +203,7 @@ export const hrefOf = (target: RouteTarget): Href => {
           [APP_ROUTE_PARAMS.id]: String(target.itemId),
           ...paramOf({ name: APP_ROUTE_PARAMS.library, value: target.libraryId }),
           ...paramOf({ name: APP_ROUTE_PARAMS.file, value: target.fileId }),
+          ...paramOf({ name: APP_ROUTE_PARAMS.studio, value: target.studioKey ?? null }),
         },
       }
     case ROUTE_TARGETS.images:
@@ -212,6 +234,7 @@ export const hrefOf = (target: RouteTarget): Href => {
         params: {
           [APP_ROUTE_PARAMS.id]: String(target.libraryId),
           ...paramOf({ name: APP_ROUTE_PARAMS.query, value: target.query }),
+          ...paramOf({ name: APP_ROUTE_PARAMS.page, value: target.page ?? null }),
         },
       }
     case ROUTE_TARGETS.album:
@@ -250,6 +273,14 @@ export const hrefOf = (target: RouteTarget): Href => {
         pathname: APP_ROUTES.person,
         params: { [APP_ROUTE_PARAMS.id]: String(target.personId) },
       }
+    case ROUTE_TARGETS.studio:
+      return {
+        pathname: APP_ROUTES.studio,
+        params: {
+          [APP_ROUTE_PARAMS.studioKey]: target.studioKey,
+          ...paramOf({ name: APP_ROUTE_PARAMS.library, value: target.libraryId }),
+        },
+      }
     default: {
       const unknown: never = target
       return unknown
@@ -262,6 +293,19 @@ export const secondsOf = (param: unknown): number => {
   const seconds = typeof param === 'string' ? Number(param) : Number.NaN
   return Number.isFinite(seconds) && seconds > 0 ? seconds : 0
 }
+
+type StudiosHrefOfProps = { libraryId: number | null }
+
+// The wall of studios: a library's own, on its Studios page, or every library's.
+export const studiosHrefOf = ({ libraryId }: StudiosHrefOfProps): Href =>
+  libraryId === null
+    ? { pathname: APP_ROUTES.studios, params: {} }
+    : hrefOf({
+        kind: ROUTE_TARGETS.library,
+        libraryId,
+        query: '',
+        page: LIBRARY_PAGES.studios,
+      })
 
 // The search through every library, opened on `query`: what the viewer typed in a header's field.
 export const searchHrefOf = (query: string): Href => ({

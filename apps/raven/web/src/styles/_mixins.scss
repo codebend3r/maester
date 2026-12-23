@@ -41,6 +41,24 @@
   );
 }
 
+// A link on a studio's own dark colour, the stand-in for one with none, in the words a picture has in every theme.
+@mixin studio-plate {
+  --plate: var(--studio-tint, var(--color-studio-tint));
+
+  background: var(--plate);
+  color: var(--color-on-picture);
+  text-decoration: none;
+
+  &:hover {
+    background: color-mix(in srgb, var(--color-on-picture) 10%, var(--plate));
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
 // A pinned library's server under its name, quieter than it in size and colour, as far as every theme still reads.
 @mixin pinned-server {
   color: color-mix(in srgb, var(--color-lichen) 90%, var(--color-canopy));

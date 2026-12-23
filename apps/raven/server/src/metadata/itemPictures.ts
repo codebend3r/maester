@@ -24,6 +24,7 @@ import { MetadataRepository, type StoredItem } from '@/metadata/metadataReposito
 import type { TmdbImages } from '@/metadata/tmdbShapes'
 import { MusicCoverStore } from '@/music/musicCoverStore'
 import { showDirOf, stemOf } from '@/metadata/places'
+import { STUDIO_LOGO_PATHS } from '@/studios/studioIdentity'
 import { groupBy } from '@/groupBy'
 
 // The kinds Edit images chooses between, each kept at the width its option is shown at.
@@ -265,8 +266,13 @@ export class ItemPictures {
     )
   }
 
-  // Removes items and people nothing uses any more, then the pictures only they showed; an album's cover stays while it does.
+  // Removes items and people nothing uses any more, then the pictures only they showed; an album's cover stays while it does, and a studio's logo always.
   async clearUp(): Promise<void> {
-    await this.images.sweep({ ...this.metadata.clearUp(), ...this.covers.keptCovers() })
+    const { tmdbPaths, itemIds } = this.metadata.clearUp()
+    await this.images.sweep({
+      tmdbPaths: new Set([...tmdbPaths, ...STUDIO_LOGO_PATHS]),
+      itemIds,
+      ...this.covers.keptCovers(),
+    })
   }
 }

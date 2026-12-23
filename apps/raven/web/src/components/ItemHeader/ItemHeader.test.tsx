@@ -7,6 +7,7 @@ import {
   PICTURE_SHAPES,
 } from '@/components/ItemHeader/ItemHeader'
 import styles from '@/components/ItemHeader/ItemHeader.module.scss'
+import { studio } from '@/test/fixtures'
 
 const header = (logo: string | null, isPulledUp = false) => (
   <MemoryRouter>
@@ -103,6 +104,34 @@ describe('ItemHeader', () => {
     const back = screen.getByRole('link', { name: '4k Movies' })
     expect(back).toHaveAttribute('href', '/libraries/4')
     expect(back.closest('header')).toBe(screen.getByRole('banner'))
+  })
+
+  it('leaves the way up to its library, and keeps its Back for the studio it was opened from', () => {
+    const library = { to: '/libraries/4', label: '4k Movies' }
+    const headerFrom = (state: unknown) => {
+      const { unmount } = render(
+        <MemoryRouter initialEntries={[{ pathname: '/movies/1', state }]}>
+          <ItemHeader
+            titleId="title"
+            title="The Matrix"
+            byline={null}
+            contentRating={null}
+            facts={[]}
+            ratings={[]}
+            backdrop={null}
+            back={library}
+            library={library}
+          />
+        </MemoryRouter>,
+      )
+      const isLedByLibrary = screen
+        .getByRole('banner')
+        .classList.contains(styles.ledByLibrary ?? '')
+      unmount()
+      return isLedByLibrary
+    }
+    expect(headerFrom(null)).toBe(true)
+    expect(headerFrom({ fromStudio: studio() })).toBe(false)
   })
 
   it('writes the title out when there is no logo', () => {

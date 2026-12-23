@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Text } from '@/layouts/Text'
 import { TouchMoreSheet } from '@/layouts/TouchMoreSheet'
-import { isPlayerPath } from '@/layouts/touchMenuKit'
+import { isFullScreenPath } from '@/layouts/touchMenuKit'
 import { TOUCH_TABS, TOUCH_TABS_COPY, type TouchTab, activeTabOf } from '@/layouts/touchTabsKit'
 import { useMenuGo } from '@/layouts/useMenuGo'
 import { deviceKind } from '@/platform/devicePlatform'
@@ -18,10 +18,10 @@ import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
-// Whether the tab bar shows: on an iPhone, anywhere but the video player.
+// Whether the tab bar shows: on an iPhone, anywhere but the video player and a studio's page.
 export const useIsTabBarShown = (): boolean => {
   const pathname = usePathname()
-  return DEVICE_KIND_TRAITS[deviceKind()].nav === NAV_KINDS.tabs && !isPlayerPath({ pathname })
+  return DEVICE_KIND_TRAITS[deviceKind()].nav === NAV_KINDS.tabs && !isFullScreenPath({ pathname })
 }
 
 type TabButtonProps = {
@@ -90,9 +90,9 @@ type TouchTabsProps = { session: AppQueries }
 /**
  * An iPhone's way between pages, in place of the iPad's side menu, mounted once above the
  * routes: a bar along the foot of the screen, above the home indicator, of Home, Binge,
- * Favourites, Libraries and More, whose sheet holds Search, Continue watching, Settings and the
- * pinned libraries. The bar sits under the screens and the music strip, so neither is hidden behind
- * it, and stays off the video player, whose screen is its own.
+ * Favourites, Libraries and More, whose sheet holds Search, Continue watching, Studios, Settings and
+ * the pinned libraries. The bar sits under the screens and the music strip, so neither is hidden
+ * behind it, and stays off the video player and a studio's page, which are the whole screen.
  */
 export const TouchTabs = ({ session }: TouchTabsProps) => {
   const pathname = usePathname()
@@ -101,18 +101,18 @@ export const TouchTabs = ({ session }: TouchTabsProps) => {
   const styles = useStyles()
   const [isMoreOpen, setMoreOpen] = useState(false)
   const [barHeight, setBarHeight] = useState(0)
-  const isOnPlayer = isPlayerPath({ pathname })
+  const isFullScreen = isFullScreenPath({ pathname })
   const active = activeTabOf({ pathname, isMoreOpen })
 
-  // The player opens over everything, so a sheet left up goes with the bar.
-  if (isOnPlayer && isMoreOpen) setMoreOpen(false)
+  // Either opens over everything, so a sheet left up goes with the bar.
+  if (isFullScreen && isMoreOpen) setMoreOpen(false)
 
   const closeMore = useCallback(() => setMoreOpen(false), [])
   const onBarLayout = ({ nativeEvent }: LayoutChangeEvent) =>
     setBarHeight(nativeEvent.layout.height)
 
   return (
-    !isOnPlayer && (
+    !isFullScreen && (
       <>
         <TouchMoreSheet
           barHeight={barHeight}

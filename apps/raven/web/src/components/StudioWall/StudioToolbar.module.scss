@@ -1,0 +1,49 @@
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) auto auto;
+  grid-template-areas: 'search sort direction';
+  justify-content: start;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.search {
+  grid-area: search;
+}
+
+.sort {
+  grid-area: sort;
+}
+
+// Which way the order runs, as an outlined pill.
+.toolbar .direction {
+  grid-area: direction;
+  border-color: var(--color-line-strong);
+  border-radius: var(--radius-pill);
+}
+
+.menu {
+  display: none;
+}
+
+// A phone's search is lifted out to the page's top row, so the order's menu stands alone.
+@media (max-width: 40rem) {
+  .toolbar {
+    grid-template-columns: auto;
+    grid-template-areas: 'menu';
+  }
+
+  .search {
+    grid-area: auto;
+  }
+
+  .sort,
+  .toolbar .direction {
+    display: none;
+  }
+
+  .menu {
+    grid-area: menu;
+    display: grid;
+  }
+}

@@ -78,6 +78,13 @@
   --color-on-picture-hairline: color-mix(in srgb, var(--color-on-picture) 12%, transparent);
   --color-picture-scrim: rgb(10 14 13 / 60%);
   --color-picture-glass: rgb(10 14 13 / 72%);
+  /**
+   * A studio's tile wears its own colour, and its page that colour drawn into this near black, so
+   * its logo and its posters read on every one, whatever the theme; the tint stands in for a studio
+   * with no colour known.
+   */
+  --color-studio-base: #0b100f;
+  --color-studio-tint: #2d3634;
   // A requested title's check over its poster: green in every theme, under --color-on-picture at 4.5:1.
   --color-picture-requested: #237a46;
   /**

@@ -13,6 +13,8 @@ import {
   SORT_FIELD_LABELS,
   listingPageQuery,
   sortFieldsFor,
+  STUDIOS_COPY,
+  type Studio,
 } from '@raven/core'
 import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
@@ -22,6 +24,7 @@ import { ActionSheetIOS, FlatList, StyleSheet } from 'react-native'
 
 import type * as DevicePlatform from '@/platform/devicePlatform'
 import { DEVICE_KINDS, type DeviceKind } from '@/platform/platform'
+import { LIBRARY_PAGES } from '@/libraryPages'
 import { APP_ROUTE_PARAMS, APP_ROUTES } from '@/routes'
 import { Library } from '@/screens/Library'
 import { LIBRARY_COPY } from '@/screens/copy'
@@ -41,6 +44,7 @@ import {
   libraryPath,
   pagePath,
 } from '@/test/libraryServer'
+import { FILMS_BEACON, FILMS_STUDIOS, HARBOUR, STUDIOS } from '@/test/studioServer'
 import { heldAnswer } from '@/test/heldAnswer'
 import { keyboardTapsAbove, renderScreen } from '@/test/renderScreen'
 import { linesHeightOf } from '@/layouts/textHeights'
@@ -60,6 +64,7 @@ const drawingsIn = (node: unknown): number =>
       (node.children ?? []).reduce<number>((sum, child) => sum + drawingsIn(child), 0)
 
 const mockPush = jest.fn()
+const mockSetParams = jest.fn()
 const mockFontScale = jest.fn(() => 1)
 // How wide the window stands: a phone, an iPad upright, and an iPad held sideways.
 const WIDTHS = { phone: 390, upright: 834, sideways: 1194 } as const
@@ -77,11 +82,13 @@ const mockServer: {
   sagas: Saga[]
   favourites: PosterEntry[]
   finished: HistoryEntry[]
+  studios: Studio[]
   reads: (path: string) => Promise<void>
 } = {
   requests: [],
   libraries: [],
   sagas: [NIGHT_SAGA],
+  studios: [],
   favourites: [],
   finished: [],
   reads: async () => undefined,
@@ -95,6 +102,7 @@ const mockApi = jest.fn((_server: AppServer) =>
     sagas: () => mockServer.sagas,
     favourites: () => mockServer.favourites,
     finished: () => mockServer.finished,
+    studios: () => ({ every: STUDIOS, films: mockServer.studios }),
     reads: (path) => mockServer.reads(path),
   }),
 )
@@ -102,7 +110,12 @@ const mockApi = jest.fn((_server: AppServer) =>
 const mockDeviceKind = jest.fn<() => DeviceKind>(() => DEVICE_KINDS.iphone)
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({
+    push: mockPush,
+    setParams: mockSetParams,
+    back: jest.fn(),
+    canGoBack: () => true,
+  }),
   useLocalSearchParams: () => mockParams(),
 }))
 jest.mock('@/platform/devicePlatform', () => ({
@@ -258,6 +271,7 @@ describe('Library on a phone or tablet', () => {
     mockServer.requests = []
     mockServer.libraries = []
     mockServer.sagas = [NIGHT_SAGA]
+    mockServer.studios = []
     mockServer.favourites = []
     mockServer.finished = []
     mockServer.reads = async () => undefined
@@ -275,6 +289,63 @@ describe('Library on a phone or tablet', () => {
 
   afterEach(() => {
     jest.useRealTimers()
+  })
+
+  it('has no Studios page while the server lists no studio in the library', async () => {
+    standUpright()
+    await renderLibrary({ id: FILMS.id })
+    await screen.findByRole('button', { name: 'Night Train' })
+    expect(
+      screen.queryByRole('button', { name: LIBRARY_COPY.showPage(STUDIOS_COPY.title) }),
+    ).toBeNull()
+  })
+
+  it("lists the studios of its own titles on a page of their own, and opens one on this library's", async () => {
+    standUpright()
+    mockServer.studios = FILMS_STUDIOS
+    await renderLibrary({ id: FILMS.id })
+    await fireEvent.press(
+      await screen.findByRole('button', { name: LIBRARY_COPY.showPage(STUDIOS_COPY.title) }),
+    )
+
+    // Counted by what this library holds of it, not by every library's titles.
+    const beacon = await screen.findByRole('button', { name: `${FILMS_BEACON.name}, 2 movies` })
+    expect(screen.getByRole('header', { name: FILMS.name })).toBeTruthy()
+    expect(screen.getByText('2 studios')).toBeTruthy()
+    await fireEvent.press(beacon)
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: APP_ROUTES.studio,
+      params: {
+        [APP_ROUTE_PARAMS.studioKey]: FILMS_BEACON.key,
+        [APP_ROUTE_PARAMS.library]: String(FILMS.id),
+      },
+    })
+  })
+
+  it('opens on its studios when the address asks for them, and lets go of that on another page', async () => {
+    standUpright()
+    mockServer.studios = FILMS_STUDIOS
+    mockParams.mockReturnValue({
+      [APP_ROUTE_PARAMS.id]: String(FILMS.id),
+      [APP_ROUTE_PARAMS.page]: LIBRARY_PAGES.studios,
+    })
+    await renderScreen({ ui: <Library /> })
+    expect(await screen.findByRole('button', { name: `${HARBOUR.name}, 2 movies` })).toBeTruthy()
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: LIBRARY_COPY.showPage(LIBRARY_COPY.favourites) }),
+    )
+    expect(mockSetParams).toHaveBeenCalledWith({ [APP_ROUTE_PARAMS.page]: '' })
+  })
+
+  it('opens on all of it when the address asks for studios it has none of', async () => {
+    standUpright()
+    mockParams.mockReturnValue({
+      [APP_ROUTE_PARAMS.id]: String(FILMS.id),
+      [APP_ROUTE_PARAMS.page]: LIBRARY_PAGES.studios,
+    })
+    await renderScreen({ ui: <Library /> })
+    expect(await screen.findByRole('button', { name: 'Night Train' })).toBeTruthy()
   })
 
   it('opens without a device preference on the best rated first', async () => {

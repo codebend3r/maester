@@ -21,6 +21,7 @@ const SHOW: ItemDetails = {
   ended: null,
   runtime: null,
   studio: null,
+  studios: [],
   genres: [],
   logoVersion: 'l2',
   favourite: null,

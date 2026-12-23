@@ -14,6 +14,7 @@ import { FinishedSection } from '@/pages/LibraryPage/sections/FinishedSection'
 import { InProgressSection } from '@/pages/LibraryPage/sections/InProgressSection'
 import { NotMatchedSection } from '@/pages/LibraryPage/sections/NotMatchedSection'
 import { SagasSection } from '@/pages/LibraryPage/sections/SagasSection'
+import { StudiosSection } from '@/pages/LibraryPage/sections/StudiosSection'
 import type { SectionProps } from '@/pages/LibraryPage/sections/sectionParts'
 
 // A music library's playlists, which bring nothing to the page around them.
@@ -29,6 +30,7 @@ const SECTION_VIEWS = {
   [LIBRARY_SECTIONS.inProgress]: InProgressSection,
   [LIBRARY_SECTIONS.favourites]: FavouritesSection,
   [LIBRARY_SECTIONS.sagas]: SagasSection,
+  [LIBRARY_SECTIONS.studios]: StudiosSection,
   [LIBRARY_SECTIONS.notMatched]: NotMatchedSection,
   [LIBRARY_SECTIONS.duplicates]: DuplicatesSection,
   [LIBRARY_SECTIONS.dolbyVision]: DolbyVisionSection,

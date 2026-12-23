@@ -1,10 +1,6 @@
 import { SHOW_LEVELS, type ShowLevel } from '@/lib/showLevels'
 
 export const LIBRARY_TOOLBAR_COPY = {
-  sortInstead: (direction: string) => `Sort ${direction.toLowerCase()} instead`,
-  order: 'Order: ',
-  orderGroup: 'Order',
-  sortMenu: 'Sort and order',
   viewMenu: 'View options',
   search: (name: string) => `Search ${name}`,
   groupBy: 'Group by',

@@ -4,6 +4,7 @@ import {
   APP_CLIENT_CALLS,
   SESSION_KINDS,
   SESSION_PARAMS,
+  STUDIOS_COPY,
   WATCH_TARGET_KINDS,
 } from '@raven/core'
 import type { ApiForProps } from '@raven/native'
@@ -28,10 +29,12 @@ import {
   SEVERANCE_ONE,
   itemApi,
 } from '@/test/itemServer'
+import { BEACON, SLOW_HARBOUR } from '@/test/studioServer'
 import { heldAnswer } from '@/test/heldAnswer'
 import { createScreenClient, renderScreen, untilIdle } from '@/test/renderScreen'
 
 const mockPush = jest.fn()
+const mockBack = jest.fn()
 const mockParams = jest.fn((): Record<string, string> => ({
   [APP_ROUTE_PARAMS.id]: String(BUSBOYS.id),
 }))
@@ -40,11 +43,13 @@ const mockServer: {
   heard: HeardRequest[]
   writes: () => Promise<void>
   reads: (path: string) => Promise<void>
+  hasStudio: boolean
   binge: readonly number[]
 } = {
   heard: [],
   writes: async () => undefined,
   reads: async () => undefined,
+  hasStudio: false,
   binge: [],
 }
 const mockApi = jest.fn((_server: AppServer) =>
@@ -54,6 +59,7 @@ const mockApi = jest.fn((_server: AppServer) =>
     },
     writes: () => mockServer.writes(),
     reads: (path) => mockServer.reads(path),
+    hasStudio: () => mockServer.hasStudio,
     binge: {
       read: () => mockServer.binge,
       write: (ids) => {
@@ -64,7 +70,7 @@ const mockApi = jest.fn((_server: AppServer) =>
 )
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }),
   useLocalSearchParams: () => mockParams(),
 }))
 jest.mock('@raven/native', () => ({
@@ -100,12 +106,54 @@ describe('Item on a phone or tablet', () => {
     mockServer.heard = []
     mockServer.writes = async () => undefined
     mockServer.reads = async () => undefined
+    mockServer.hasStudio = false
     mockServer.binge = []
     useActiveServer.setState({ servers: [NAS], activeId: NAS.id })
   })
 
   // What the page still reads, such as a season's show, lands before the test ends.
   afterEach(() => untilIdle(shown.client))
+
+  it("leads to the studio behind a movie, and shows more of that studio's titles", async () => {
+    mockServer.hasStudio = true
+    await renderItem({ [APP_ROUTE_PARAMS.id]: String(BUSBOYS.id) })
+
+    const more = await screen.findByRole('header', { name: STUDIOS_COPY.alsoFrom(BEACON.name) })
+    // Last on the page, after the cast.
+    expect(screen.getByRole('header', { name: 'Cast & Crew' })).toBeTruthy()
+    expect(screen.getAllByRole('header').at(-1)).toBe(more)
+    expect(
+      screen.getByRole('button', { name: new RegExp(`^${SLOW_HARBOUR.item?.title}`) }),
+    ).toBeTruthy()
+    await fireEvent.press(
+      screen.getByRole('link', { name: STUDIOS_COPY.moreFromStudio(BEACON.name) }),
+    )
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: APP_ROUTES.studio,
+      params: { [APP_ROUTE_PARAMS.studioKey]: BEACON.key },
+    })
+  })
+
+  it("leads back to the studio's page it was opened from", async () => {
+    mockServer.hasStudio = true
+    await renderItem({
+      [APP_ROUTE_PARAMS.id]: String(BUSBOYS.id),
+      [APP_ROUTE_PARAMS.studio]: BEACON.key,
+    })
+    await fireEvent.press(
+      await screen.findByRole('link', { name: STUDIOS_COPY.backToStudio(BEACON.name) }),
+    )
+    expect(mockBack).toHaveBeenCalled()
+    expect(
+      screen.queryByRole('link', { name: STUDIOS_COPY.moreFromStudio(BEACON.name) }),
+    ).toBeNull()
+  })
+
+  it('names no studio for a movie with none known', async () => {
+    await renderItem({ [APP_ROUTE_PARAMS.id]: String(BUSBOYS.id) })
+    await screen.findByRole('header', { name: 'Busboys' })
+    expect(screen.queryByText(STUDIOS_COPY.moreFrom)).toBeNull()
+  })
 
   it('shows a half-watched movie with Resume and the time left', async () => {
     await renderItem({ [APP_ROUTE_PARAMS.id]: String(BUSBOYS.id) })

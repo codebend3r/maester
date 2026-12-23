@@ -1,0 +1,154 @@
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    '. .'
+    'name name'
+    'about switch';
+  align-items: center;
+  gap: var(--space-4) var(--space-5);
+  min-height: min(44rem, 80svh);
+  padding: calc(var(--space-7) + var(--titlebar-inset)) var(--gutter) var(--space-5);
+}
+
+// The art fills the hero behind everything in it.
+.behind {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  display: grid;
+  height: min(44rem, 80svh);
+  // Holds the art in while it settles from a little larger.
+  overflow: hidden;
+}
+
+.name {
+  grid-area: name;
+}
+
+.logo {
+  --studio-logo-place: end start;
+  --studio-name-align: start;
+
+  width: min(26rem, 78vw);
+}
+
+.about {
+  grid-area: about;
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+// The one action the page is for, in the logo's own pale colour rather than the leaf, which would fight a studio's.
+.about .play {
+  min-height: var(--control-size-tall);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-bark);
+  color: var(--color-studio-base);
+  font-weight: 600;
+
+  &:hover {
+    background: var(--color-lichen);
+  }
+}
+
+.counts {
+  font-size: var(--font-size-md);
+}
+
+.switch {
+  grid-area: switch;
+  display: grid;
+  grid-auto-flow: column;
+  gap: var(--space-2);
+}
+
+.step {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-size-tall);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-picture-glass);
+  color: var(--color-bark);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--color-studio-base);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.stepLogo {
+  width: 5.25rem;
+}
+
+@media (max-width: 48rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      '.'
+      'name'
+      'about'
+      'switch';
+    gap: var(--space-3);
+    min-height: min(34rem, 80svh);
+  }
+
+  .behind {
+    height: min(30rem, 72svh);
+  }
+
+  .logo {
+    width: min(15rem, 70vw);
+  }
+
+  // What it holds, then the one action the whole width across.
+  .about {
+    grid-auto-flow: row;
+    justify-content: stretch;
+    gap: var(--space-2);
+  }
+
+  .counts {
+    order: -1;
+  }
+
+  .switch {
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  .stepLogo {
+    width: min(5.25rem, 18vw);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .name {
+    animation: rise 420ms var(--ease-out);
+  }
+
+  .step {
+    transition: background-color 150ms ease;
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 var(--space-3);
+    }
+  }
+}

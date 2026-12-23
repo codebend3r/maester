@@ -74,10 +74,10 @@ type TouchMoreSheetProps = {
 
 /**
  * The More sheet, up from the bar over a dimmed scrim that shuts it when pressed: a handle,
- * its heading, Search, Continue watching, Requests, Downloads and Settings, then the pinned
- * libraries of every server, each with its server's name while there are several, and the servers
- * to switch between. A swipe down, an entry or the accessibility escape shuts it too. It is
- * drawn only while up or sliding.
+ * its heading, Search, Continue watching, Studios, Requests, Downloads and Settings, then the
+ * pinned libraries of every server, each with its server's name while there are several, and the
+ * servers to switch between. A swipe down, an entry or the accessibility escape shuts it too. It
+ * is drawn only while up or sliding.
  */
 export const TouchMoreSheet = ({
   session: { queries },
@@ -182,6 +182,12 @@ export const TouchMoreSheet = ({
                 icon={APP_ICONS.continue}
                 label={TOUCH_NAV_COPY.continueWatching}
                 onPress={() => choose({ pathname: APP_ROUTES.continueWatching, params: {} })}
+                width={tileWidth}
+              />
+              <MoreTile
+                icon={APP_ICONS.studio}
+                label={TOUCH_NAV_COPY.studios}
+                onPress={() => choose({ pathname: APP_ROUTES.studios, params: {} })}
                 width={tileWidth}
               />
               <MoreTile

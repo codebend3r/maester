@@ -1,0 +1,69 @@
+// Fades down into the page's ground, and across it on the side the logo stands.
+.art {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  pointer-events: none;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(
+        to top,
+        var(--color-night) 2%,
+        color-mix(in srgb, var(--color-night) 50%, transparent) 45%,
+        transparent 100%
+      ),
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--color-night) 82%, transparent) 0%,
+        transparent 65%
+      );
+    content: '';
+  }
+}
+
+.backdrop {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+// Posters as tall panels from the middle of the screen to its far edge.
+.posters {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  width: 78%;
+  height: 100%;
+  min-height: 0;
+  justify-self: end;
+}
+
+.poster {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+
+@media (max-width: 40rem) {
+  .posters {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .art {
+    animation: arrive 500ms var(--ease-out);
+  }
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      scale: 1.03;
+    }
+  }
+}

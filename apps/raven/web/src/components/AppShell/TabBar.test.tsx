@@ -121,7 +121,7 @@ describe('TabBar', () => {
     )
   })
 
-  it('opens a sheet of the rest, with Music first once a music library exists, then Requests, and Manage for an admin', async () => {
+  it('opens a sheet of the rest, with Music first once a music library exists, then Studios and Requests, and Manage for an admin', async () => {
     renderBar({ hasMusic: true })
     await userEvent.click(more())
     expect(more()).toHaveAttribute('aria-expanded', 'true')
@@ -130,6 +130,7 @@ describe('TabBar', () => {
     expect(main && linksOf(main)).toEqual([
       ['Search', '/'],
       ['Music', '/music'],
+      ['Studios', '/studios'],
       ['Requests', '/coming-soon'],
       ['Play history', '/history'],
       ['Notifications', '/notifications'],
@@ -146,6 +147,7 @@ describe('TabBar', () => {
     expect(within(sheet()).getAllByRole('link').map(iconOf)).toEqual([
       'search',
       'music',
+      'studio',
       'calendar',
       'history',
       'bell',
@@ -221,6 +223,7 @@ describe('TabBar', () => {
     await userEvent.click(more())
     expect(linksOf(sheet())).toEqual([
       ['Search', '/'],
+      ['Studios', '/studios'],
       ['Requests', '/coming-soon'],
       ['Play history', '/history'],
       ['Notifications', '/notifications'],
@@ -238,6 +241,7 @@ describe('TabBar', () => {
     expect(within(sheet()).queryByRole('heading', { name: 'Manage' })).toBeNull()
     expect(linksOf(sheet())).toEqual([
       ['Search', '/'],
+      ['Studios', '/studios'],
       ['Requests', '/coming-soon'],
       ['Play history', '/history'],
       ['Notifications', '/notifications'],
@@ -253,6 +257,7 @@ describe('TabBar', () => {
     const [main] = within(sheet()).getAllByRole('list')
     expect(main && linksOf(main)).toEqual([
       ['Search', '/'],
+      ['Studios', '/studios'],
       ['Requests', '/coming-soon'],
       ['Play history', '/history'],
       ['Notifications', '/notifications'],

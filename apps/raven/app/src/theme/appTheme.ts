@@ -19,6 +19,7 @@ import {
   PALETTE_TOKENS,
   RATING_TOKENS,
   REQUESTED_TOKENS,
+  STUDIO_TOKENS,
   SUSPENSION_TOKENS,
 } from '@/theme/tokenNames'
 
@@ -75,6 +76,12 @@ export const REQUESTED_COLOURS = {
   fill: fixed(REQUESTED_TOKENS.fill),
   ink: fixed(REQUESTED_TOKENS.ink),
 } as const satisfies Record<keyof typeof REQUESTED_TOKENS, string>
+
+// The near black a studio's page draws its colour into, and the colour of a studio with none known.
+export const STUDIO_COLOURS = {
+  base: fixed(STUDIO_TOKENS.base),
+  tint: fixed(STUDIO_TOKENS.tint),
+} as const satisfies Record<keyof typeof STUDIO_TOKENS, string>
 
 // The suspension banner's red and its words, the same in every theme.
 export const SUSPENSION_COLOURS = {

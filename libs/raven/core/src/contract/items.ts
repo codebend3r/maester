@@ -1,4 +1,5 @@
 import { isRatingSource } from '@/contract/libraries'
+import { isStudioMark } from '@/contract/studios'
 import {
   type Infer,
   defaulted,
@@ -315,6 +316,11 @@ export const isItemDetails = object({
   // Minutes, from TMDB; pages prefer the file's own length.
   runtime: nullable(isNumber),
   studio: nullable(isString),
+  /**
+   * The studios it belongs to, as their logos draw them, its main one first; none for a season or
+   * episode, or from a server older than this field.
+   */
+  studios: defaulted({ guard: listOf(isStudioMark), fallback: [] }),
   genres: isStringArray,
   // The backdrop's version; for an episode, its still's.
   backdropVersion: nullable(isString),

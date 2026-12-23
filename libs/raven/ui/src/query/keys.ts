@@ -79,6 +79,7 @@ export const KEY_ROOTS = {
   shows: 'shows',
   songs: 'songs',
   streams: 'streams',
+  studios: 'studios',
   subtitles: 'subtitles',
   ticket: 'ticket',
   titles: 'titles',
@@ -120,6 +121,9 @@ export const KEY_PREFIXES = {
   showIndexes: (libraryId: number) => [...libraryKey(libraryId), R.shows, R.index],
   // A library's sagas, which a picked backdrop edits.
   sagas: (libraryId: number | null) => [...libraryKey(libraryId), R.sagas],
+  // The studios and each one's page: a library's own under the library, every library's under Home, since whatever changes Home's titles changes theirs.
+  studios: (libraryId: number | null) =>
+    libraryId === null ? [R.home, R.studios] : [...libraryKey(libraryId), R.studios],
   // A library's files no title was found for.
   unmatched: (libraryId: number) => [...libraryKey(libraryId), R.unmatched],
   // Every history of a library, or of all of them.

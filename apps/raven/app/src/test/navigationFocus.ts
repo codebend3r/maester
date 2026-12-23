@@ -16,9 +16,13 @@ const TEST_SCREEN_EVENTS: Readonly<Record<string, boolean>> = { focus: true, blu
 
 type TestScreenListener = () => void
 
+// The routes open under and with the test's screen, as `navigation.getState()` lists them; a test may set its own.
+export const testStack: { routes: { name: string }[] } = { routes: [TEST_ROUTE] }
+
 // The test screen's navigation: its events follow the test screen's store, as a push or a pop would.
 const testNavigation = {
   isFocused: (): boolean => useTestScreen.getState().isFocused,
+  getState: () => testStack,
   addListener: (event: string, listener: TestScreenListener): (() => void) =>
     useTestScreen.subscribe((now, was) => {
       if (now.isFocused !== was.isFocused && now.isFocused === TEST_SCREEN_EVENTS[event]) {

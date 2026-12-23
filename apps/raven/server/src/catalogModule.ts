@@ -15,6 +15,8 @@ import { MusicCoverStore } from '@/music/musicCoverStore'
 import { MusicMatchStore } from '@/music/musicMatchStore'
 import { MusicRepository } from '@/music/musicRepository'
 import { PeopleRepository } from '@/people/peopleRepository'
+import { ItemStudios } from '@/studios/itemStudios'
+import { StudioListings } from '@/studios/studioListings'
 
 // The stored library: what scans and passes write of libraries, files, items, people and albums, and what every listing reads.
 @Module({
@@ -35,11 +37,14 @@ import { PeopleRepository } from '@/people/peopleRepository'
     MediaRepository,
     AiDecisions,
     MatchFiles,
+    ItemStudios,
+    StudioListings,
   ],
   exports: [
     AiDecisions,
     ItemImagesRepository,
     ItemOverrides,
+    ItemStudios,
     LibrariesRepository,
     MatchFiles,
     MediaIndex,
@@ -53,6 +58,7 @@ import { PeopleRepository } from '@/people/peopleRepository'
     ReviewsRepository,
     SagaBackdrops,
     ScoresRepository,
+    StudioListings,
   ],
 })
 export class CatalogModule {}

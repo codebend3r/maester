@@ -1,4 +1,4 @@
-import { plural } from '@raven/core'
+import { STUDIOS_COPY, plural } from '@raven/core'
 
 import { COMMON_COPY } from '@/lib/copy'
 import { APP_HOSTS } from '@/stores/appHost'
@@ -82,6 +82,7 @@ export const LIBRARY_COPY = {
     inProgress: 'In progress',
     favourites: COMMON_COPY.favourites,
     sagas: 'Sagas',
+    studios: STUDIOS_COPY.title,
     notMatched: COMMON_COPY.notMatched,
     duplicates: 'Duplicates',
     dolbyVision: 'Dolby Vision',
