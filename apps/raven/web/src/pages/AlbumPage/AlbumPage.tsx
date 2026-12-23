@@ -295,7 +295,7 @@ const AlbumView = ({ details }: AlbumViewProps) => {
 const AlbumSkeleton = () => (
   <>
     <Bone shape="button" />
-    <Bone shape="hero" width="half" />
+    <Bone shape="title" width="half" />
     <Bone shape="text" width="short" />
     <Bone shape="text" width="most" />
     <Bone shape="text" width="most" />

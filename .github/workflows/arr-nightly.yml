@@ -4,7 +4,8 @@ name: 🎞️ Arr nightly
 # on demand from the Actions tab. It has no `schedule:` because GitHub starts scheduled runs hours
 # late and sometimes drops them. It keeps Sonarr, Radarr and Lidarr in a good
 # state: no path that points at a folder that is gone, every downloaded title unmonitored so it
-# is never grabbed again, and Seerr's Requests folders filed into the libraries. The arrs sit on
+# is never grabbed again, and Seerr's Requests folders filed into the libraries. Then it has Raven
+# fully rescan every library, which goes on in Raven after this run ends. They all sit on
 # the home network, so it runs on the self-hosted runner labelled `arr`, never on a GitHub one.
 # It spends Anthropic credits on the few titles that fit more than one library, and on the report.
 on:
@@ -34,6 +35,9 @@ jobs:
       # Seerr's staging folders, as each instance sees them. Only these instances file requests.
       SONARR_VERMITHOR_REQUESTS: /Vermithor/TV/Requests
       RADARR_VERMITHOR_REQUESTS: /Meleys/Movies/Requests
+      # Raven on Vhagar, and the key that starts its rescan: the server's own RAVEN_SCAN_API_KEY.
+      RAVEN_URL: http://192.168.50.6:8484
+      RAVEN_SCAN_API_KEY: ${{ secrets.RAVEN_SCAN_API_KEY }}
     steps:
       - name: 📥 Checkout
         uses: actions/checkout@v7
@@ -57,7 +61,7 @@ jobs:
           done
           printf '%s\n' "$ARR_ENV" >> "$GITHUB_ENV"
 
-      - name: 🎞️ Keep the arrs in a good state
+      - name: 🎞️ Keep the arrs in a good state and rescan Raven
         working-directory: apps/sparrow/api
         env:
           DRY_RUN: ${{ inputs.dry_run }}

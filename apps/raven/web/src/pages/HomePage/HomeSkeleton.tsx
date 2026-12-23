@@ -127,7 +127,7 @@ export const SearchSkeleton = () => (
 export const HomeSkeleton = () => (
   <Loading label={COMMON_COPY.loading}>
     <div className={frames.sections}>
-      <Bone shape="hero" width="short" />
+      <Bone shape="title" width="short" />
       <HeroShape />
       <ContinueShape />
       <ShelfShapes count={SHELF_COUNT} />

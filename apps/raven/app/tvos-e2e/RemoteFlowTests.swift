@@ -58,7 +58,7 @@ final class RemoteFlowTests: RemoteTestCase {
     static let libraries = "Libraries"
     static let settings = "Settings"
     static let menuRows: Set<String> = [
-      search, continueWatching, "Binge", "Coming soon", "Favourites", libraries, settings,
+      search, continueWatching, "Binge", "Requests", "Favourites", libraries, settings,
       "Keep menu open", "Fold menu away",
     ]
     /// The side menu's theme row says the theme worn: "Theme: Patina".
@@ -473,7 +473,8 @@ final class RemoteFlowTests: RemoteTestCase {
     )
   }
 
-  /// Down from the hero can stop on the shelf's See all, above its row, before the film's card.
+  /// Down from the hero's buttons stops on its bar of titles, then can on the shelf's title row,
+  /// before the film's card.
   private func moveDownToTheFilm() {
     XCTAssertTrue(
       waitForFocus(pressing: .down, tries: 3) { $0 == Fixture.film },

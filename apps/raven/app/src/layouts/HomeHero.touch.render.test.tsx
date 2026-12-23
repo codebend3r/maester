@@ -23,6 +23,7 @@ const FILM: HeroSlide = {
   title: 'Night Train',
   facts: ['2026', '1h 52m'],
   line: 'A train runs all night.',
+  logo: null,
   poster: PICTURE,
   backdrop: PICTURE,
   play: PLAY,

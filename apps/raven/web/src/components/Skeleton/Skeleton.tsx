@@ -11,6 +11,7 @@ const SHAPES = {
   fill: styles.fill,
   square: styles.square,
   hero: styles.hero,
+  title: styles.title,
   heading: styles.heading,
   text: styles.text,
   small: styles.small,
@@ -107,7 +108,7 @@ export const PageSkeleton = () => (
   <Loading label={COMMON_COPY.loading}>
     <div className={styles.page}>
       <Bone shape="button" />
-      <Bone shape="hero" width="half" />
+      <Bone shape="title" width="half" />
       <ul className={styles.grid}>
         <SkeletonCards picture={CARD_PICTURES.poster} />
       </ul>

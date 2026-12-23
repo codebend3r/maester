@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { StyleSheet, TVFocusGuideView } from 'react-native'
+import type { ComponentRef, ReactNode } from 'react'
+import { type Pressable, StyleSheet, TVFocusGuideView } from 'react-native'
 
 type FocusBandProps = {
   children: ReactNode
@@ -9,6 +9,13 @@ type FocusBandProps = {
    * which clips a view's children to it, then draws none of it.
    */
   isFilling?: boolean
+  /**
+   * Whether Up and Down stay inside the band while it has the focus, for a column whose next
+   * control down may stand further off than something beside the band.
+   */
+  isColumn?: boolean
+  // The control the remote lands on as it comes in, in place of the first or the last it was on.
+  landing?: ComponentRef<typeof Pressable> | null
 }
 
 /**
@@ -17,8 +24,19 @@ type FocusBandProps = {
  * control or on the one the remote last left there, never on a part further on that happens
  * to lie under the focus. It holds no list: the fork's guide passes no style to a list inside.
  */
-export const FocusBand = ({ children, isFilling = false }: FocusBandProps) => (
-  <TVFocusGuideView autoFocus style={isFilling && styles.filling}>
+export const FocusBand = ({
+  children,
+  isFilling = false,
+  isColumn = false,
+  landing = null,
+}: FocusBandProps) => (
+  <TVFocusGuideView
+    autoFocus
+    destinations={landing === null ? undefined : [landing]}
+    style={isFilling && styles.filling}
+    trapFocusDown={isColumn}
+    trapFocusUp={isColumn}
+  >
     {children}
   </TVFocusGuideView>
 )

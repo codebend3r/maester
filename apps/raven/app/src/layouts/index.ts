@@ -74,8 +74,11 @@ export const { Shelves, Shelf, BingeShelf, BingeRows, ShelfPage } = byInput({
   [INPUT_KINDS.touch]: touchShelf,
 })
 
-// Home's hero over its shelves: the featured titles in turn on a TV, a swiped carousel under the thumb.
-export const { HomeHero } = byInput({
+/**
+ * Home's hero over its shelves: the featured titles in turn on a TV, a swiped carousel under the
+ * thumb, and whether it draws their title art, as the TV's does.
+ */
+export const { HomeHero, hasTitleArt } = byInput({
   [INPUT_KINDS.focus]: focusHero,
   [INPUT_KINDS.touch]: touchHero,
 })

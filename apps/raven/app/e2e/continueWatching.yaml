@@ -33,7 +33,7 @@ tags:
       above: Films
     timeout: 30000
 # The Continue watching page lists it too. Home writes Continue watching over its shelf, so the
-# page is opened from Libraries, which writes it nowhere but a phone's tab.
+# page is opened from Libraries, which writes it nowhere.
 - runFlow:
     file: steps/openPage.touch.yaml
     env:
@@ -42,7 +42,7 @@ tags:
     visible: '\d+ libraries · .*'
     timeout: 30000
 - runFlow:
-    file: steps/openPage.touch.yaml
+    file: steps/openMorePage.touch.yaml
     env:
       PAGE: Continue watching
 - extendedWaitUntil:

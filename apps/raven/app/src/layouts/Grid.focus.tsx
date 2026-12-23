@@ -604,7 +604,6 @@ const useStyles = themedStyles((colours) =>
       color: colours.text,
       fontSize: TV_SIZES.textLg,
       lineHeight: TV_SIZES.textLg * LINE_RATIO,
-      fontWeight: '600',
     },
     rowLine: {
       color: colours.muted,

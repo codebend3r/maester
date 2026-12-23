@@ -88,7 +88,7 @@ export const useMusicStyles = themedStyles((colours) =>
       width: TV_SIZES.space8,
       textAlign: 'right',
     },
-    rowTitle: { flex: 1, color: colours.text, fontSize: TV_SIZES.textLg, fontWeight: '600' },
+    rowTitle: { flex: 1, color: colours.text, fontSize: TV_SIZES.textLg },
     on: { color: colours.accent },
   }),
 )

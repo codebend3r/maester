@@ -84,7 +84,7 @@ const useStyles = themedStyles((colours) =>
      * strip: Left from the leftmost control on any screen finds it and lands on the strip.
      */
     leftEdge: { position: 'absolute', top: 0, bottom: 0, left: 0, width: 1 },
-    stripTitle: { color: colours.text, fontSize: TV_SIZES.textLg, fontWeight: '600' },
+    stripTitle: { color: colours.text, fontSize: TV_SIZES.textLg },
   }),
 )
 

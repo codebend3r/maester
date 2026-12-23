@@ -1,4 +1,4 @@
-@use '../../styles/mixins';
+@use '@/styles/mixins';
 
 .watch {
   display: grid;
@@ -124,7 +124,7 @@ button.tile {
 
 .title {
   grid-area: title;
-  font-weight: 600;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 

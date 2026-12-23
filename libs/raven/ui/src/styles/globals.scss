@@ -259,16 +259,18 @@
   // Code, keys and anything typed exactly.
   --font-mono: ui-monospace, 'SF Mono', menlo, consolas, monospace;
 
-  // Badges over a poster and the tab bar's labels: 11px.
+  // Badges over a poster, the tab bar's labels and the server under a pinned library's name: 11px.
   --font-size-2xs: 0.6875rem;
   --font-size-xs: 0.8rem;
   --font-size-sm: 0.9rem;
   --font-size-md: 1rem;
+  // A section's heading: 20px.
   --font-size-lg: 1.25rem;
+  // A page's title: 28px.
   --font-size-xl: 1.75rem;
-  // A section's heading, ruled off under it: 28px up to 36px.
+  // A line set large on a page of its own (sign-in, a lock) and a Binge card's show: 28px up to 36px.
   --font-size-2xl: clamp(1.75rem, 1.25rem + 1.5vw, 2.25rem);
-  // A page's title: 44px up to 68px.
+  // The name of the person or the coming title a page is about: 44px up to 68px.
   --font-size-hero: clamp(2.75rem, 2rem + 3vw, 4.25rem);
   // The title of the movie, show or person a page is about: 44px up to 84px.
   --font-size-title: clamp(2.75rem, 1.5rem + 5vw, 5.25rem);
@@ -329,10 +331,15 @@
   box-sizing: border-box;
 }
 
+/*
+ * The page never scrolls sideways: what reaches past its edge is cut there. Clip, not hidden,
+ * which would make the body a scroller of its own and stop everything sticky from sticking.
+ */
 html,
 body {
   margin: 0;
   padding: 0;
+  overflow-x: clip;
 }
 
 body {

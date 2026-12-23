@@ -40,7 +40,7 @@ import { REQUESTS_CONTROLLERS, RequestsModule } from '@/requests/requestsModule'
 import { assertRoutesMarked } from '@/routeMarks'
 import { isNetworkShare, watchFolder } from '@/scanner/folderWatch'
 import type { WatchOptions } from '@/scanner/libraryWatcher'
-import { ScannerModule } from '@/scanner/scannerModule'
+import { SCANNER_CONTROLLERS, ScannerModule } from '@/scanner/scannerModule'
 import { SCROBBLING_CONTROLLERS, ScrobblingModule } from '@/scrobbling/scrobblingModule'
 import { SETTINGS_CONTROLLERS, SettingsModule } from '@/settings/settingsModule'
 import { ThumbnailsModule } from '@/thumbnails/thumbnailsModule'
@@ -67,6 +67,7 @@ export const CONTROLLERS = [
   ...REPORTS_CONTROLLERS,
   ...NOTIFICATIONS_CONTROLLERS,
   ...HISTORY_CONTROLLERS,
+  ...SCANNER_CONTROLLERS,
 ] as const
 
 // Folders stay still for 2 s before a refresh.

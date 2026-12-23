@@ -390,8 +390,8 @@ type ItemHeaderProps = {
   variant?: ItemHeaderVariant
   /**
    * The page's own actions: Play, favourite, Watched, Select, and a movie's or
-   * an episode's menu at the end. One whose label cannot shrink marks itself
-   * `data-wide`, and the row makes room for it.
+   * an episode's menu at the end. The more of them carry words, the sooner the
+   * row breaks into cells.
    */
   children?: ReactNode
   // The viewer's own marks, beside the scores: their rating, Watched, Binge, favourite.

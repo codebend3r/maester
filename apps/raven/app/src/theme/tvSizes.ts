@@ -34,6 +34,7 @@ export const TV_SIZES = {
   radius: tvSize(SIZES.radius),
   radiusLg: tvSize(SIZES.radiusLg),
   radiusPill: tvSize(SIZES.radiusPill),
+  text2xs: tvSize(SIZES.text2xs * TV_TYPE_BOOST),
   textXs: tvSize(SIZES.textXs * TV_TYPE_BOOST),
   textSm: tvSize(SIZES.textSm * TV_TYPE_BOOST),
   text: tvSize(SIZES.text * TV_TYPE_BOOST),

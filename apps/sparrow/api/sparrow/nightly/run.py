@@ -1,8 +1,9 @@
-"""Runs the nightly job over every Sonarr, Radarr and Lidarr the environment names.
+"""Runs the nightly job over every Sonarr, Radarr and Lidarr the environment names, then Raven.
 
 Instances are read as Sparrow reads them (`sparrow.registry.instances_from_env`):
 `SONARR_VERMITHOR_URL` and `_API_KEY`, plus an optional `_REQUESTS`, the Seerr
-staging root as that instance sees it. It exits 1 when something needs a person.
+staging root as that instance sees it. Raven is `RAVEN_URL` and
+`RAVEN_SCAN_API_KEY`. It exits 1 when something needs a person.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from sparrow.nightly.classify import Item
 from sparrow.nightly.claude import DEFAULT_MODEL, AskClaude, make_ask
 from sparrow.nightly.organize import Decide, make_decide, organize_requests
 from sparrow.nightly.paths import repair_invalid_paths
+from sparrow.nightly.raven import rescan_libraries
 from sparrow.nightly.report import InstanceReport, needs_attention, write_summary
 from sparrow.nightly.untrack import untrack_downloaded
 from sparrow.registry import instances_from_env
@@ -104,17 +106,19 @@ async def run_all(env: Mapping[str, str], *, dry_run: bool) -> int:
     # One at a time, in order: the arrs answer `database is locked` when hit in parallel.
     reports = [await run(n, decide, dry_run=dry_run) for n in arrs]
     await asyncio.gather(*(n.arr.aclose() for n in arrs))
+    # Last, so Raven reads the files where the arrs' night left them.
+    rescan = await rescan_libraries(env, dry_run=dry_run)
     summary = await write_summary(
-        reports, dry_run=dry_run, ask=ask, summary_file=env.get(SUMMARY_VAR)
+        reports, rescan, dry_run=dry_run, ask=ask, summary_file=env.get(SUMMARY_VAR)
     )
     print(summary)
-    return 1 if needs_attention(reports) else 0
+    return 1 if needs_attention(reports, rescan) else 0
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m sparrow.nightly",
-        description="Keep Sonarr, Radarr and Lidarr in a good state.",
+        description="Keep Sonarr, Radarr and Lidarr in a good state, and rescan Raven.",
     )
     parser.add_argument("--dry-run", action="store_true", help="report, and change nothing")
     args = parser.parse_args(argv)

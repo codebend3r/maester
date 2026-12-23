@@ -40,18 +40,16 @@ import {
   type ShelfProps,
   type ShelfState,
   type ShelvesProps,
-  bingeRowsOf,
   seeAllLabelOf,
   seeAllOf,
   shelfOrderToggleOf,
   shelfStateOf,
   type ShelfPageProps,
 } from '@/layouts/shelfKit'
-import { BingeCardFocus } from '@/layouts/BingeCard.focus'
+import { BingePanels } from '@/layouts/BingePanel.focus'
 import { BingeRowFocus } from '@/layouts/BingeRow.focus'
 import { SHELF_LAYOUTS, type ShelfLayout } from '@/queries/homeShelves'
 import { HomePlate } from '@/layouts/HomePlate.focus'
-import { Logo } from '@/layouts/Logo'
 import { PlateButton } from '@/layouts/tvControls'
 import { scrollTargetOf } from '@/layouts/shelfScroll'
 import { ShelfSlot } from '@/layouts/ShelfSlot'
@@ -61,10 +59,12 @@ import { restoreIn, restoringCardOf, useScreenFocus } from '@/stores/screenFocus
 import {
   HOME_BANDS,
   forgetShelfView,
+  onShelfRaised,
   shelfBandOf,
   shelfViewOf,
   viewShelves,
 } from '@/stores/shelfBands'
+import { useReduceMotion } from '@/stores/reduceMotion'
 import { TV_DESIGN_WIDTH } from '@raven/native/headless'
 import { TV_GUTTER, TV_SIZES, tvSize } from '@/theme/tvSizes'
 import { themedStyles } from '@/theme/useTheme'
@@ -93,6 +93,16 @@ const useReturningShelf = () => {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null)
   const restore = useScreenFocus((state) => restoreIn({ state, screen }))
   useEffect(() => () => forgetShelfView({ screen }), [screen])
+  // The system scrolls only as far as the control it focuses; the hero asks to stand whole.
+  useEffect(
+    () =>
+      onShelfRaised({
+        screen,
+        onRaised: ({ top }) =>
+          scroller.current?.scrollTo({ y: top, animated: !useReduceMotion.getState().isReduced }),
+      }),
+    [screen],
+  )
   useLayoutEffect(() => {
     const shelf = restoringCardOf(restore)?.shelf ?? null
     if (shelf === null) return
@@ -121,6 +131,7 @@ const useReturningShelf = () => {
 const Shelves = ({
   title,
   notice,
+  isFullBleed = false,
   onSearch,
   onSettings,
   libraries,
@@ -138,6 +149,8 @@ const Shelves = ({
   const { scroller, onLayout: measureShelves, onScroll: scrollShelves } = useReturningShelf()
   const styles = useStyles()
   const menuRoom = useSideMenuRoom()
+  // A notice stands over the shelves, so the page keeps its title row above it.
+  const isBleeding = isFullBleed && notice === null
   return (
     <View style={[styles.screen, { paddingLeft: menuRoom }]}>
       <SideMenu
@@ -148,7 +161,8 @@ const Shelves = ({
       />
       <ScrollView
         ref={scroller}
-        contentContainerStyle={styles.shelves}
+        accessibilityLabel={isBleeding ? title : undefined}
+        contentContainerStyle={[styles.shelves, isBleeding && styles.bleeding]}
         onContentSizeChange={shelfWindow.onContentSizeChange}
         onLayout={(event) => {
           shelfWindow.onLayout(event)
@@ -161,12 +175,17 @@ const Shelves = ({
         scrollEventThrottle={100}
         style={styles.ground}
       >
-        <View style={styles.pageRow}>
-          <Logo width={TV_SIZES.textXl} />
-          <Text variant={TEXT_VARIANTS.display} accessibilityRole="header" style={styles.pageTitle}>
-            {title}
-          </Text>
-        </View>
+        {!isBleeding && (
+          <View style={styles.pageRow}>
+            <Text
+              variant={TEXT_VARIANTS.display}
+              accessibilityRole="header"
+              style={styles.pageTitle}
+            >
+              {title}
+            </Text>
+          </View>
+        )}
         {notice !== null && <Text style={styles.notice}>{notice}</Text>}
         {shelves.slice(0, shelfWindow.count)}
       </ScrollView>
@@ -305,12 +324,11 @@ const WaitingRow = ({ shelf }: CardsRowProps) => {
 const GRID_COLUMNS = 2
 
 /**
- * A picture's height over its width in Home's TV sections. Continue watching's tiles stand at
+ * The height over the width of Continue watching's tiles on a TV: they stand at
  * about the web's, whose fixed 12.5rem height over half a laptop's page comes to near 3:1, so
- * its three rows fit the screen. A Binge row is 32:9 across the whole width, and the two
- * cards of its second row stand at least that tall.
+ * its three rows fit the screen.
  */
-const TV_FRAMES = { tile: 1 / 3, binge: 9 / 32 } as const
+const TILE_RATIO = 1 / 3
 
 // The width a section has for its cards: the window's less the side menu and the gutters until it is laid out.
 const useSectionWidth = () => {
@@ -345,7 +363,7 @@ const CardsGrid = ({ shelf, onOpen, isFirst = false }: CardsRowProps) => {
               onPress={() => onOpen(card)}
               place={placeOf({ shelf, card })}
               shelf={shelf.key}
-              ratio={TV_FRAMES.tile}
+              ratio={TILE_RATIO}
               width={cardWidth}
             />
           ))}
@@ -401,38 +419,27 @@ const ShelfBody = (props: ShelfProps) => {
 const Shelf = memo(ShelfBody, isSameDrawing<ShelfProps>)
 
 /**
- * The shows the viewer binges, first on Home, right under its title and with no heading of its
- * own, as the web's: one show is a single 32:9 card across the width, two stack, and a third
- * sits beside the second in two columns under the first, every fact inside its card but the
- * synopsis, which only the first row's card has the room for. One band the remote comes into on
- * the first card; nothing is drawn while there are none.
+ * The shows the viewer binges, first on Home and with no heading of their own: panels that fill
+ * the page from the side menu to the screen's edge (`BingePanels`). One band the remote comes
+ * into on the first panel; nothing is drawn while there are none.
  */
-const BingeShelfBody = ({ cards, onOpen, isFirst }: BingeShelfProps) => {
+const BingeShelfBody = ({ cards, onOpen, isFirst = false }: BingeShelfProps) => {
   const { isOpening } = useOpeningFocus()
-  const { width, onLayout } = useSectionWidth()
-  const styles = useStyles()
+  const menuRoom = useSideMenuRoom()
+  const { width, onLayout } = useMeasuredWidth({ fallback: tvSize(TV_DESIGN_WIDTH) - menuRoom })
   return (
     cards.length > 0 && (
-      // Measured outside the band: the guide is a view of its own, which the grid's place would be read against.
       <ShelfSlot shelf={HOME_BANDS.binge}>
         <FocusBand>
-          <View onLayout={onLayout} style={styles.bingeGrid}>
-            {width > 0 &&
-              bingeRowsOf(cards).flatMap((row, rowIndex) =>
-                row.map((card, index) => (
-                  <BingeCardFocus
-                    key={card.key}
-                    card={card}
-                    hasSynopsis={rowIndex === 0}
-                    height={width * TV_FRAMES.binge}
-                    isPreferred={isOpening && isFirst && rowIndex === 0 && index === 0}
-                    onPress={() => onOpen(card.target)}
-                    place={`${HOME_BANDS.binge}/${card.key}`}
-                    shelf={HOME_BANDS.binge}
-                    width={columnWidth({ width, columns: row.length })}
-                  />
-                )),
-              )}
+          <View onLayout={onLayout}>
+            {width > 0 && (
+              <BingePanels
+                cards={cards}
+                isPreferred={isOpening && isFirst}
+                onOpen={onOpen}
+                width={width}
+              />
+            )}
           </View>
         </FocusBand>
       </ShelfSlot>
@@ -512,6 +519,8 @@ const useStyles = themedStyles((colours) =>
     pageNote: { color: colours.text, fontSize: TV_SIZES.textLg },
     screen: { flex: 1, flexDirection: 'row', backgroundColor: colours.ground },
     ground: { flex: 1, backgroundColor: colours.ground },
+    // The first shelf stands at the page's top edge.
+    bleeding: { paddingTop: 0 },
     shelves: { gap: TV_SIZES.space4, paddingVertical: TV_SIZES.space6 },
     pageRow: {
       flexDirection: 'row',
@@ -545,15 +554,6 @@ const useStyles = themedStyles((colours) =>
       paddingVertical: TV_SIZES.space4,
     },
     bingeRows: { gap: TV_SIZES.space4, marginHorizontal: TV_GUTTER, paddingTop: TV_SIZES.space1 },
-    bingeGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: TV_SIZES.space5,
-      marginHorizontal: TV_GUTTER,
-      paddingTop: TV_SIZES.space1,
-      // With the shelves' gap, clears the hero's wash, which reaches `space6` above the hero.
-      paddingBottom: TV_SIZES.space4,
-    },
     grid: {
       flexDirection: 'row',
       flexWrap: 'wrap',

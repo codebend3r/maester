@@ -26,7 +26,7 @@
 .title {
   grid-area: title;
   color: var(--color-lichen);
-  font-size: var(--font-size-2xl);
+  font-size: var(--font-size-xl);
   line-height: var(--line-tight);
   letter-spacing: normal;
 }
@@ -93,6 +93,10 @@
 }
 
 @media (max-width: 40rem) {
+  .headingLink {
+    gap: var(--space-1);
+  }
+
   .headingArrow {
     display: none;
   }

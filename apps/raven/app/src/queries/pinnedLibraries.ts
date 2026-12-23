@@ -14,6 +14,7 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import { useAccountSession } from '@/account/session'
 import type { MenuLibrary } from '@/layouts/shelfKit'
 import { usePins } from '@/queries/accountPins'
+import { usePinServersSetting } from '@/queries/accountPreferences'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { type Href, ROUTE_TARGETS, hrefOf } from '@/routes'
 import { useActiveServer } from '@/stores/activeServer'
@@ -101,9 +102,17 @@ export const usePinnedRows = ({ queries }: PinnedLibrariesProps): PinnedRow[] =>
   }))
 }
 
-// The menus' pinned libraries, `usePinnedRows`' without their pins.
-export const usePinnedLibraries = ({ queries }: PinnedLibrariesProps): MenuLibrary[] =>
-  usePinnedRows({ queries }).map(({ menu }) => menu)
+/**
+ * The menus' pinned libraries, `usePinnedRows`' without their pins, and without their server's
+ * name once the account chose not to show it. Settings lists the rows themselves, which always
+ * name it.
+ */
+export const usePinnedLibraries = ({ queries }: PinnedLibrariesProps): MenuLibrary[] => {
+  const { isShown } = usePinServersSetting()
+  return usePinnedRows({ queries }).map(({ menu }) =>
+    isShown ? menu : { ...menu, serverName: null },
+  )
+}
 
 type OpenPinnedProps = { library: MenuLibrary; go: (href: Href) => void }
 

@@ -83,7 +83,6 @@ const useStyles = themedStyles((colours) =>
       color: colours.text,
       fontSize: SIZES.textSm,
       lineHeight: SIZES.textSm * LINE_RATIO,
-      fontWeight: '600',
     },
     line: { color: colours.muted, fontSize: SIZES.textXs, lineHeight: SIZES.textXs * LINE_RATIO },
   }),

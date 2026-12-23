@@ -7,7 +7,8 @@ name: From the hero's Play, which Home opens on, move down to the film on the fi
       text: Play .*
       focused: true
     timeout: 30000
-# Down from the hero can stop on the shelf's See all, above its row, before the film's card.
+# Down from the hero's buttons stops on its bar of titles, then can on the shelf's title row (its
+# order's toggle or See all), before the film's card.
 - repeat:
     while:
       notVisible:

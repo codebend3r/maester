@@ -36,6 +36,11 @@ export type ShelvesProps = {
   title: string
   // A line in place of the shelves: while they load, when they fail, or when there are none.
   notice: string | null
+  /**
+   * Whether the first shelf is one that fills the page to its edges on a TV (Binge's panels),
+   * which then stands at the very top, with no title row over it.
+   */
+  isFullBleed?: boolean
   // Opens the search through every library.
   onSearch: () => void
   // Opens Settings.
@@ -133,7 +138,7 @@ export const seeAllOf = ({
 }
 
 /**
- * The Binge section's rows where it has room, as the web lays it out: the first show across
+ * The Binge section's rows on a tablet, as the web lays it out: the first show across
  * the whole width, the rest side by side under it.
  */
 export const bingeRowsOf = (cards: readonly BingeCard[]): (readonly BingeCard[])[] => {
@@ -173,3 +178,6 @@ export const MENU_FOOT = {
 
 // The way into Settings, and what it is called aloud.
 export const SETTINGS_ENTRY = { label: 'Settings' } as const
+
+// How far a pinned library's server stands back from the quiet text around it: as far as every theme still reads at 4.5 to 1.
+export const SERVER_NAME_OPACITY = 0.9

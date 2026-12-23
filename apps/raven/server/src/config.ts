@@ -50,6 +50,7 @@ export const RAVEN_ENV = {
   markerConcurrency: 'MARKER_CONCURRENCY',
   markerTimeoutSeconds: 'MARKER_TIMEOUT_SECONDS',
   scanOnStart: 'SCAN_ON_START',
+  scanApiKey: 'RAVEN_SCAN_API_KEY',
   quickScanIntervalMinutes: 'QUICK_SCAN_INTERVAL_MINUTES',
   heroCount: 'HERO_COUNT',
   hwAccel: 'HW_ACCEL',
@@ -77,6 +78,9 @@ export const RAVEN_ENV = {
   adminPassword: 'ADMIN_PASSWORD',
   adminEmail: 'RAVEN_ADMIN_EMAIL',
 } as const
+
+// A shorter nightly scan key could be guessed, so it counts as none.
+const MIN_SCAN_API_KEY_LENGTH = 32
 
 // Wrong PINs in a row before unlocking pauses, when `LIBRARY_PIN_TRIES` names none.
 const DEFAULT_PIN_TRIES = 5
@@ -198,6 +202,8 @@ export type ServerConfig = ListenConfig & {
   mediaPlane: MediaPlaneConfig
   // Where raven is checked from outside its network.
   remoteAccess: RemoteAccessConfig
+  // What the nightly job starts a full scan of every library with; null refuses it. Never logged or sent to a client.
+  scanApiKey: string | null
   // Coming soon's requests: the Sonarr and Radarr they go to, the folders and the budget.
   requests: RequestsConfig
   // What the Supabase environment says. The state the server runs in also depends on its enforcement record, see `AUTH_STATE`.
@@ -231,6 +237,11 @@ const adminEmailFrom = (value: string | undefined): string => {
     `${RAVEN_ENV.adminEmail} is not an email address; suspended accounts are told to write to ${DEFAULT_ADMIN_EMAIL}.`,
   )
   return DEFAULT_ADMIN_EMAIL
+}
+
+const scanApiKeyFrom = (value: string | undefined): string | null => {
+  const key = value?.trim() ?? ''
+  return key.length < MIN_SCAN_API_KEY_LENGTH ? null : key
 }
 
 export const readServerConfig = (env: NodeJS.ProcessEnv = process.env): ServerConfig => ({
@@ -292,6 +303,7 @@ export const readServerConfig = (env: NodeJS.ProcessEnv = process.env): ServerCo
   deploySlot: readDeploySlot(env[DEPLOY_ENV.slot]),
   mediaPlane: readMediaPlaneConfig(env),
   remoteAccess: readRemoteAccessConfig(env),
+  scanApiKey: scanApiKeyFrom(env[RAVEN_ENV.scanApiKey]),
   requests: readRequestsConfig(env),
   auth: readAuthConfig(env),
   isAccountsOptedOut: env[AUTH_ENV.accounts] === ACCOUNTS_OPT_OUT,

@@ -82,6 +82,26 @@ test.describe('A library', () => {
     ).toBeVisible()
   })
 
+  test('keeps its rail in sight as the page scrolls, and never scrolls sideways', async ({
+    page,
+  }) => {
+    await openLibraryFromHome({ page, name: movie.library })
+    await page.setViewportSize({ width: 1280, height: 700 })
+    // The fixture's one film leaves nothing to scroll, so its cards' place is made tall and too wide.
+    await page
+      .getByRole('region', { name: SECTIONS.all.label, exact: true })
+      .evaluate((cards) => cards.setAttribute('style', 'min-height: 4000px; width: 3000px'))
+
+    await page.mouse.move(900, 500)
+    await page.mouse.wheel(600, 2_000)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1_000)
+
+    await expect(tab({ page, name: SECTIONS.favourites.label })).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('region', { name: LIBRARY_COPY.libraryTools })).toBeInViewport()
+    await page.evaluate(() => window.scrollBy({ left: 600 }))
+    expect(await page.evaluate(() => window.scrollX)).toBe(0)
+  })
+
   test('opens a music library on its albums', async ({ page }) => {
     await openLibraries({ page })
     await libraryOnLibraries({ page, name: album.library }).click()

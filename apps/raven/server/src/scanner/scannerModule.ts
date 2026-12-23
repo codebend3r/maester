@@ -5,10 +5,15 @@ import { MetadataModule } from '@/metadata/metadataModule'
 import { MusicModule } from '@/music/musicModule'
 import { PlaybackModule } from '@/playback/playbackModule'
 import { LibraryWatcher } from '@/scanner/libraryWatcher'
+import { NightlyScan } from '@/scanner/nightlyScan'
+import { NightlyScanController } from '@/scanner/nightlyScanController'
 import { ScannerService } from '@/scanner/scannerService'
 import { ThumbnailsModule } from '@/thumbnails/thumbnailsModule'
 
-// Scanning libraries, by hand, on boot and as their folders change.
+// The routes ScannerModule answers.
+export const SCANNER_CONTROLLERS = [NightlyScanController] as const
+
+// Scanning libraries, by hand, on boot, each night and as their folders change.
 @Module({
   imports: [
     CatalogModule,
@@ -18,7 +23,8 @@ import { ThumbnailsModule } from '@/thumbnails/thumbnailsModule'
     PlaybackModule,
     ThumbnailsModule,
   ],
-  providers: [ScannerService, LibraryWatcher],
-  exports: [LibraryWatcher, ScannerService],
+  controllers: [...SCANNER_CONTROLLERS],
+  providers: [ScannerService, LibraryWatcher, NightlyScan],
+  exports: [LibraryWatcher, NightlyScan, ScannerService],
 })
 export class ScannerModule {}

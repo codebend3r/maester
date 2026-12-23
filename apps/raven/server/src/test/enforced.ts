@@ -34,6 +34,7 @@ import { RATE_TIERS, type RateTier } from '@/rateLimits/rateTiers'
 import { MetadataService } from '@/metadata/metadataService'
 import type { OutboundFetch } from '@/outboundFetch'
 import { LISTENBRAINZ_API } from '@/music/listenBrainzClient'
+import { NIGHTLY_SCAN_PATH } from '@/scanner/nightlyScanController'
 import { ScannerService } from '@/scanner/scannerService'
 import { LASTFM_API } from '@/scrobbling/lastFmScrobbler'
 import { ThumbnailService } from '@/thumbnails/thumbnailService'
@@ -108,6 +109,7 @@ export const ROUTES = {
   refreshItem: { method: POST, path: '/api/items/:id/refresh', account: owner },
   shuffle: { method: GET, path: '/api/items/:id/shuffle', account: approved },
   libraries: { method: GET, path: '/api/libraries', account: approved },
+  nightlyScan: { method: POST, path: NIGHTLY_SCAN_PATH, account: anyone },
   createLibrary: { method: POST, path: '/api/libraries', account: owner },
   library: { method: GET, path: '/api/libraries/:id', account: approved },
   reorderLibraries: { method: PUT, path: '/api/libraries/order', account: owner },
@@ -292,6 +294,7 @@ export const RATE_ROUTES = {
     ROUTES.unlock,
     ROUTES.adminUnlock,
     ROUTES.remoteAccessEcho,
+    ROUTES.nightlyScan,
     ROUTES.accountTicket,
     ROUTES.mediaTicket,
   ],

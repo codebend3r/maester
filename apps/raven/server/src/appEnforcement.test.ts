@@ -150,6 +150,7 @@ it('declares every route exactly as the inventory says', () => {
       ROUTES.albumCoverOptionPicture,
       ROUTES.lastFmCallback,
       ROUTES.remoteAccessEcho,
+      ROUTES.nightlyScan,
     ].toSorted(byRoute),
   )
 })
@@ -169,6 +170,9 @@ const STATE_ROUTES: ReadonlySet<Route> = new Set([ROUTES.lastFmCallback])
 
 // The open routes that answer only a nonce a check in flight holds.
 const NONCE_ROUTES: ReadonlySet<Route> = new Set([ROUTES.remoteAccessEcho])
+
+// The open routes a key of the server's own opens: they refuse everyone without it.
+const KEY_ROUTES: ReadonlySet<Route> = new Set([ROUTES.nightlyScan])
 
 it("opens only an HLS session's own routes to its capability, and only `file`, `transcode` and the device copy to a ticket's pass", () => {
   const marks = routeMarks(CONTROLLERS)
@@ -246,7 +250,8 @@ describe('the default-deny gate', () => {
           route.account === ACCOUNT_REQUIREMENTS.anyone &&
           !CAPABILITY_ROUTES.has(route) &&
           !STATE_ROUTES.has(route) &&
-          !NONCE_ROUTES.has(route),
+          !NONCE_ROUTES.has(route) &&
+          !KEY_ROUTES.has(route),
       ),
     )
     const callers: readonly CallerKind[] = [CALLER_KINDS.anonymous, CALLER_KINDS.member]
@@ -297,6 +302,21 @@ describe('the default-deny gate', () => {
     expect(fixture.fetcher).not.toHaveBeenCalled()
   })
 
+  it('refuses the nightly scan to anyone without its key, never asking about accounts', async () => {
+    fixture.fetcher.mockClear()
+    const callers: readonly CallerKind[] = [CALLER_KINDS.anonymous, CALLER_KINDS.owner]
+    const statuses = await Promise.all(
+      callers.map(async (caller) => {
+        const headers = await headersFor({ fixture, caller, via: TOKEN_CARRIERS.bearer })
+        const { method } = ROUTES.nightlyScan
+        const url = pathOf({ route: ROUTES.nightlyScan })
+        return (await send({ options: { method, url, headers } })).statusCode
+      }),
+    )
+    expect(statuses).toEqual([401, 401])
+    expect(fixture.fetcher).not.toHaveBeenCalled()
+  })
+
   it('answers a picture to anyone naming its current version, for any cache to keep, and no other', async () => {
     const { item } = enforced.ids
     if (item === null) throw new Error('The enforced library matched no item')
@@ -339,7 +359,9 @@ describe('the default-deny gate', () => {
       caller: CALLER_KINDS.member,
       via: TOKEN_CARRIERS.cookie,
     })
-    const writes = ROUTE_LIST.filter(({ method }) => method !== ROUTE_METHODS.get)
+    const writes = ROUTE_LIST.filter(
+      (route) => route.method !== ROUTE_METHODS.get && !KEY_ROUTES.has(route),
+    )
     const observed = await Promise.all(
       writes.map(async (route) => {
         const response = await send({

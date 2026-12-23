@@ -20,19 +20,16 @@ $field: "input:not([type='checkbox'], [type='radio'], [type='range'], [type='col
 }
 
 :where(h1) {
-  font-size: var(--font-size-hero);
-  line-height: var(--line-display);
-  letter-spacing: var(--tracking-display);
-}
-
-:where(h2) {
-  font-size: var(--font-size-2xl);
-  line-height: var(--line-heading);
+  font-size: var(--font-size-xl);
   letter-spacing: var(--tracking-tight);
 }
 
-:where(h3) {
+:where(h2) {
   font-size: var(--font-size-lg);
+}
+
+:where(h3) {
+  font-size: var(--font-size-md);
 }
 
 :where(h4, h5, h6) {

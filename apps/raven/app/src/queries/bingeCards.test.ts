@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { CREDIT_JOBS, ITEM_TYPES, type ItemDetails } from '@raven/core'
 import { mediaItemFor, summaryFor } from '@raven/native/testing'
 
-import { BINGE_COPY, bingeArtLabelOf, bingeCardOf } from '@/queries/bingeCards'
+import { BINGE_COPY, bingeArtLabelOf, bingeCardOf, panelStatusOf } from '@/queries/bingeCards'
 import { CARD_SHAPES } from '@/queries/cards'
 import { ROUTE_TARGETS } from '@/routes'
 import { NAS, homeApi } from '@/test/homeServer'
@@ -111,6 +111,7 @@ describe('bingeCardOf', () => {
       shape: CARD_SHAPES.wide,
       target: { kind: ROUTE_TARGETS.play, mediaId: 70, at: 0 },
       page: PAGE,
+      episodeCode: 'S01E02',
       episodeLine: 'S01E02 · Half Loop',
       status: '40m left',
       synopsis: 'A show about work.',
@@ -135,11 +136,23 @@ describe('bingeCardOf', () => {
     const card = bingeCardOf({ show: SHOW, next: null, episode: null, api: homeApi(), headersFor })
     expect(card.target).toEqual(PAGE)
     expect(card.progress).toBe(0)
+    expect(card.episodeCode).toBeNull()
     expect(card.episodeLine).toBeNull()
     expect(card.status).toBeNull()
   })
 
   it("names the title art's way to the show's page", () => {
     expect(bingeArtLabelOf(SHOW)).toBe(`${BINGE_COPY.goTo} Severance`)
+  })
+})
+
+describe('panelStatusOf', () => {
+  it('says what is left of an episode under way, and that one waiting is not started', () => {
+    expect(panelStatusOf({ status: '23m left', progress: 0.5 })).toBe('23m left')
+    expect(panelStatusOf({ status: 'S01E02', progress: 0 })).toBe(BINGE_COPY.notStarted)
+  })
+
+  it('says nothing with no episode', () => {
+    expect(panelStatusOf({ status: null, progress: 0 })).toBeNull()
   })
 })

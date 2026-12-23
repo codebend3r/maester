@@ -10,7 +10,7 @@
 
 .title {
   grid-area: title;
-  font-size: var(--font-size-2xl);
+  font-size: var(--font-size-lg);
   line-height: var(--line-heading);
 }
 
@@ -25,14 +25,11 @@
   font-size: var(--font-size-sm);
 }
 
-// On a phone, the phone app's section heading: smaller, with no rule under it.
+// On a phone, the phone app's section heading, with no rule under it.
 @media (max-width: 40rem) {
   .head {
+    column-gap: var(--space-1);
     padding-bottom: 0;
     border-bottom: 0;
-  }
-
-  .title {
-    font-size: var(--font-size-lg);
   }
 }

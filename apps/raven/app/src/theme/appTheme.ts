@@ -155,6 +155,7 @@ export const SIZES = {
   radius: size('--radius-md'),
   radiusLg: size('--radius-lg'),
   radiusPill: size('--radius-pill'),
+  text2xs: size('--font-size-2xs'),
   textXs: size('--font-size-xs'),
   textSm: size('--font-size-sm'),
   text: size('--font-size-md'),

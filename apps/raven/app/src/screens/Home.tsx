@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import {
   BINGE_LISTS,
   type DateFormat,
+  type Hero,
   type HomeRow,
   type Library,
   type PosterEntry,
@@ -15,7 +16,7 @@ import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
 
 import type { BingeCard } from '@/queries/bingeCards'
 import type { Pictures, ShelfCard } from '@/queries/cards'
-import { type HeroSlide, heroSlidesOf } from '@/queries/heroSlides'
+import { type HeroSlide, heroArtIdsOf, heroSlidesOf } from '@/queries/heroSlides'
 import {
   type ShelfView,
   continueShelvesOf,
@@ -34,7 +35,7 @@ import type { AppQueries } from '@/queries/useAppQueries'
 import { ServerScreen } from '@/screens/ServerScreen'
 import { usePictures } from '@/queries/usePictures'
 import { useBingeCards } from '@/queries/useBingeCards'
-import { BingeShelf, HomeHero, Loading, Shelf, Shelves } from '@/layouts'
+import { BingeShelf, HomeHero, hasTitleArt, Loading, Shelf, Shelves } from '@/layouts'
 import type { LoadingProps } from '@/layouts/loadingKit'
 import type { ShelfProps, ShelvesProps } from '@/layouts/shelfKit'
 import { APP_ROUTES, ROUTE_TARGETS, type RouteTarget, hrefOf } from '@/routes'
@@ -161,6 +162,7 @@ const HomeShelves = ({
 
   return (
     <Shelves
+      isFullBleed={isAboveShelves}
       notice={notice}
       libraries={libraries}
       onOpenLibrary={openLibrary}
@@ -219,6 +221,9 @@ type ServerHomeProps = { session: AppQueries }
 // One empty list while nothing in progress is read, so its art's ids are not worked out again.
 const NO_ENTRIES: readonly PosterEntry[] = []
 
+// The same for the hero's titles, while they are read or where the hero wears no title art.
+const NO_HERO: Hero = []
+
 const ServerHome = ({ session }: ServerHomeProps) => {
   const { server, api, queries } = session
   const inProgress = useQuery(queries.homeInProgressQuery)
@@ -259,12 +264,17 @@ const ServerHome = ({ session }: ServerHomeProps) => {
       })),
     [libraries.data, orders, pinnedHere],
   )
+  const heroArts = useShowArts({
+    queries,
+    ids: heroArtIdsOf(hasTitleArt ? (hero.data ?? NO_HERO) : NO_HERO),
+    pictures,
+  })
   const slides = useMemo(
     () =>
       hero.data === undefined || libraries.data === undefined || pictures === null
         ? []
-        : heroSlidesOf({ hero: hero.data, libraries: libraries.data, ...pictures }),
-    [hero.data, libraries.data, pictures],
+        : heroSlidesOf({ hero: hero.data, libraries: libraries.data, arts: heroArts, ...pictures }),
+    [hero.data, libraries.data, heroArts, pictures],
   )
   const failure = inProgress.error ?? libraries.error
   const isRead = inProgress.isSuccess && libraries.isSuccess && pictures !== null

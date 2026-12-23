@@ -1,4 +1,4 @@
-@use '../../styles/mixins';
+@use '@/styles/mixins';
 
 /*
  * The poster over its words. Raised while pointed at or focused, so a lifted
@@ -126,7 +126,7 @@
 .title {
   @include mixins.clamp-lines(2);
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--line-body);
   text-decoration: none;
   overflow-wrap: anywhere;

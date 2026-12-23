@@ -173,7 +173,7 @@
   grid-area: name;
   justify-self: start;
   font-family: var(--font-display);
-  font-size: var(--font-size-xl);
+  font-size: var(--font-size-lg);
   line-height: var(--line-tight);
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -298,10 +298,6 @@
       'icon . pin toggle'
       'name name name name'
       'count count count count';
-  }
-
-  .name {
-    font-size: var(--font-size-lg);
   }
 
   .paths {

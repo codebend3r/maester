@@ -27,8 +27,6 @@ export const useIsTabBarShown = (): boolean => {
 type TabButtonProps = {
   icon: IconName
   label: string
-  // The name read aloud, which says in full what the one under the icon may shorten.
-  spoken: string
   isSelected: boolean
   // Whether the tab's sheet is up; left out for a tab that opens a page.
   isExpanded?: boolean
@@ -36,12 +34,12 @@ type TabButtonProps = {
 }
 
 // One slot of the bar: its icon over its name, on the moss while it is the page's.
-const TabButton = ({ icon, label, spoken, isSelected, isExpanded, onPress }: TabButtonProps) => {
+const TabButton = ({ icon, label, isSelected, isExpanded, onPress }: TabButtonProps) => {
   const styles = useStyles()
   const colour = useTheme((theme) => (isSelected ? theme.palette.text : theme.palette.muted))
   return (
     <Pressable
-      accessibilityLabel={spoken}
+      accessibilityLabel={label}
       accessibilityRole="tab"
       accessibilityState={{ selected: isSelected, expanded: isExpanded }}
       onPress={onPress}
@@ -61,33 +59,29 @@ const TabButton = ({ icon, label, spoken, isSelected, isExpanded, onPress }: Tab
 
 type PageTab = Exclude<TouchTab, typeof TOUCH_TABS.more>
 
-type PageTabEntry = { icon: IconName; label: string; spoken: string; href: Href }
+type PageTabEntry = { icon: IconName; label: string; href: Href }
 
 // The four tabs that open a page, in the bar's order.
 const PAGE_TABS = {
   [TOUCH_TABS.home]: {
     icon: APP_ICONS.home,
     label: TOUCH_TABS_COPY.home,
-    spoken: TOUCH_TABS_COPY.home,
     href: { pathname: APP_ROUTES.home, params: {} },
   },
-  [TOUCH_TABS.libraries]: {
-    icon: APP_ICONS.libraries,
-    label: TOUCH_TABS_COPY.libraries,
-    spoken: TOUCH_TABS_COPY.libraries,
-    href: { pathname: APP_ROUTES.libraries, params: {} },
+  [TOUCH_TABS.binge]: {
+    icon: APP_ICONS.popcorn,
+    label: TOUCH_TABS_COPY.binge,
+    href: { pathname: APP_ROUTES.binge, params: {} },
   },
   [TOUCH_TABS.favourites]: {
     icon: APP_ICONS.heart,
     label: TOUCH_TABS_COPY.favourites,
-    spoken: TOUCH_TABS_COPY.favourites,
     href: { pathname: APP_ROUTES.favourites, params: {} },
   },
-  [TOUCH_TABS.continueWatching]: {
-    icon: APP_ICONS.continue,
-    label: TOUCH_TABS_COPY.continueShort,
-    spoken: TOUCH_TABS_COPY.continueWatching,
-    href: { pathname: APP_ROUTES.continueWatching, params: {} },
+  [TOUCH_TABS.libraries]: {
+    icon: APP_ICONS.libraries,
+    label: TOUCH_TABS_COPY.libraries,
+    href: { pathname: APP_ROUTES.libraries, params: {} },
   },
 } as const satisfies Record<PageTab, PageTabEntry>
 
@@ -95,9 +89,9 @@ type TouchTabsProps = { session: AppQueries }
 
 /**
  * An iPhone's way between pages, in place of the iPad's side menu, mounted once above the
- * routes: a bar along the foot of the screen, above the home indicator, of Home, Libraries,
- * Favourites, Continue watching and More, whose sheet holds Search, Settings and the pinned
- * libraries. The bar sits under the screens and the music strip, so neither is hidden behind
+ * routes: a bar along the foot of the screen, above the home indicator, of Home, Binge,
+ * Favourites, Libraries and More, whose sheet holds Search, Continue watching, Settings and the
+ * pinned libraries. The bar sits under the screens and the music strip, so neither is hidden behind
  * it, and stays off the video player, whose screen is its own.
  */
 export const TouchTabs = ({ session }: TouchTabsProps) => {
@@ -145,7 +139,6 @@ export const TouchTabs = ({ session }: TouchTabsProps) => {
               icon={entry.icon}
               isSelected={active === tab}
               label={entry.label}
-              spoken={entry.spoken}
               onPress={() => {
                 closeMore()
                 go(entry.href)
@@ -157,7 +150,6 @@ export const TouchTabs = ({ session }: TouchTabsProps) => {
             isExpanded={isMoreOpen}
             isSelected={active === TOUCH_TABS.more}
             label={TOUCH_TABS_COPY.more}
-            spoken={TOUCH_TABS_COPY.more}
             onPress={() => setMoreOpen((isOpen) => !isOpen)}
           />
         </View>

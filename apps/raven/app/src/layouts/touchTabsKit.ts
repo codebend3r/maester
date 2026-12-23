@@ -1,12 +1,12 @@
 import { TOUCH_NAV_COPY } from '@/layouts/touchMenuKit'
 import { APP_ROUTES } from '@/routes'
 
-// The phone's tab bar's slots, in the bar's order: the web's phone bar with Continue watching for its Music.
+// The phone's tab bar's slots, in the bar's order: the web's phone bar's.
 export const TOUCH_TABS = {
   home: 'home',
-  libraries: 'libraries',
+  binge: 'binge',
   favourites: 'favourites',
-  continueWatching: 'continueWatching',
+  libraries: 'libraries',
   more: 'more',
 } as const
 
@@ -16,11 +16,9 @@ export type TouchTab = (typeof TOUCH_TABS)[keyof typeof TOUCH_TABS]
 export const TOUCH_TABS_COPY = {
   bar: 'Pages',
   home: TOUCH_NAV_COPY.home,
-  libraries: TOUCH_NAV_COPY.libraries,
+  binge: TOUCH_NAV_COPY.binge,
   favourites: TOUCH_NAV_COPY.favourites,
-  continueWatching: TOUCH_NAV_COPY.continueWatching,
-  // Continue watching's name under its icon, where a fifth of a phone fits one word.
-  continueShort: 'Continue',
+  libraries: TOUCH_NAV_COPY.libraries,
   more: 'More',
   // The sheet itself, as a screen reader names it.
   moreSheet: 'More pages',
@@ -36,9 +34,11 @@ const LIBRARY_PREFIX = APP_ROUTES.library.slice(0, APP_ROUTES.library.indexOf('[
 // The tab each page lights; More stands for the pages only its sheet opens.
 const TAB_OF_PAGE: ReadonlyMap<string, TouchTab> = new Map([
   [APP_ROUTES.home, TOUCH_TABS.home],
-  [APP_ROUTES.libraries, TOUCH_TABS.libraries],
+  [APP_ROUTES.binge, TOUCH_TABS.binge],
   [APP_ROUTES.favourites, TOUCH_TABS.favourites],
-  [APP_ROUTES.continueWatching, TOUCH_TABS.continueWatching],
+  [APP_ROUTES.libraries, TOUCH_TABS.libraries],
+  [APP_ROUTES.continueWatching, TOUCH_TABS.more],
+  [APP_ROUTES.comingSoon, TOUCH_TABS.more],
   [APP_ROUTES.search, TOUCH_TABS.more],
   [APP_ROUTES.settings, TOUCH_TABS.more],
   [APP_ROUTES.downloads, TOUCH_TABS.more],

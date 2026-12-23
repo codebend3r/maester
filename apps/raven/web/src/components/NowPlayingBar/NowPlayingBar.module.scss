@@ -1,4 +1,4 @@
-@use '../../styles/mixins';
+@use '@/styles/mixins';
 
 /*
  * Along the foot of the page, glass over it, clear of a phone's tab bar, in
@@ -62,7 +62,7 @@
 
 .title {
   @include mixins.one-line;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .artists {

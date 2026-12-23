@@ -17,6 +17,14 @@ const HISTORY_TAB = {
   patterns: [APP_PATHS.history, APP_PATHS.everyonesHistory],
 } as const satisfies TabTarget
 
+// The four tabs that open a page, in the bar's order, the phone apps' too.
+const PAGE_TABS = [
+  NAV_PLACES.home,
+  NAV_PLACES.binge,
+  NAV_PLACES.favourites,
+  NAV_PLACES.libraries,
+] as const satisfies readonly TabTarget[]
+
 const MANAGE_TABS = [
   NAV_PLACES.admin,
   NAV_PLACES.curate,
@@ -31,7 +39,7 @@ const useHostTabs = (): readonly TabTarget[] => {
 }
 
 type TabBarProps = {
-  // Whether a music library exists, so the tabs offer the music mode.
+  // Whether a music library exists, so More offers the music mode.
   hasMusic: boolean
   // The pinned libraries, which More lists under the rest, as the phone app's sheet does.
   pinned: readonly PinnedLibrary[]
@@ -60,12 +68,8 @@ const OnlineTabBar = ({ hasMusic, pinned, servers }: TabBarProps) => {
   if (openedOn !== null && openedOn !== pathname) setOpenedOn(null)
   const isOpen = openedOn === pathname
 
-  // Music takes Binge's slot while a music library exists, and Binge moves into More.
-  const [fourthTab, ...displaced] = hasMusic
-    ? ([NAV_PLACES.music, NAV_PLACES.binge] as const)
-    : ([NAV_PLACES.binge] as const)
   const moreTabs = [
-    ...displaced,
+    ...(hasMusic ? [NAV_PLACES.music] : []),
     NAV_PLACES.comingSoon,
     HISTORY_TAB,
     NAV_PLACES.notifications,
@@ -85,7 +89,7 @@ const OnlineTabBar = ({ hasMusic, pinned, servers }: TabBarProps) => {
   return (
     <>
       <TabStrip label={APP_SHELL_COPY.tabs}>
-        {[NAV_PLACES.home, NAV_PLACES.libraries, NAV_PLACES.favourites, fourthTab].map((tab) => (
+        {PAGE_TABS.map((tab) => (
           <Tab key={tab.to} {...tab} />
         ))}
         <TabButton
@@ -121,12 +125,12 @@ const TAB_BARS = {
 
 /**
  * A phone's way round, in place of the side menu: five tabs along the foot
- * of the screen. Home, Libraries (which any library's pages mark),
- * Favourites, Music while a music library exists or else Binge, then More,
- * which opens a sheet of the rest: Binge when Music took its place, Coming soon, Play
- * history, Notifications, Downloads wherever the page keeps any, Settings,
- * then the pinned libraries, the servers to switch between while there are several, and for
- * whoever may manage, Admin, Streams and Reports. More is marked while its sheet is open
+ * of the screen. Home, Binge, Favourites, Libraries (which any library's
+ * pages mark), then More, which opens a sheet of the rest: Music while a
+ * music library exists, Requests, Play history, Notifications, Downloads
+ * wherever the page keeps any, Settings, then the pinned libraries, the
+ * servers to switch between while there are several, and for whoever may
+ * manage, Admin, Streams and Reports. More is marked while its sheet is open
  * or one of its pages is. The sheet closes on a choice, Escape, a tap on the
  * page or a new page. While the server cannot be reached, the bar keeps only
  * Downloads and Settings, with no More.

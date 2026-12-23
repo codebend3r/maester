@@ -622,7 +622,7 @@ const useStyles = themedStyles((colours) =>
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: colours.line,
     },
-    rowTitle: { color: colours.text, fontSize: SIZES.text, fontWeight: '600' },
+    rowTitle: { color: colours.text, fontSize: SIZES.text },
     play: { color: colours.text, fontSize: SIZES.textLg, paddingHorizontal: SIZES.space1 },
     cards: { gap: SIZES.space3 },
     episode: { flexDirection: 'row', alignItems: 'flex-start', gap: SIZES.space2 },

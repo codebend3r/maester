@@ -21,9 +21,14 @@ from sparrow.nightly.classify import (
 )
 from sparrow.nightly.organize import Organized, organize_requests
 from sparrow.nightly.paths import InvalidPath, Outcome, repair_invalid_paths
+from sparrow.nightly.raven import RescanReport, rescan_libraries
 from sparrow.nightly.report import InstanceReport, needs_attention, plain_summary
 from sparrow.nightly.run import Nightly, nightlies, run
 from sparrow.nightly.untrack import Untracked, untrack_downloaded
+
+SCANNING = RescanReport(libraries=21)
+RAVEN = {"RAVEN_URL": "http://raven.test", "RAVEN_SCAN_API_KEY": "key"}
+RESCAN = "http://raven.test/api/scans/nightly"
 
 
 def item(**overrides):
@@ -292,13 +297,14 @@ def test_an_episode_and_an_album_read_as_downloaded_by_their_own_counts():
 
 def test_a_person_is_needed_for_a_failure_a_held_move_or_an_unfixable_path():
     fine = InstanceReport("radarr VERMITHOR", untracked=2, health_errors=["disk low"])
-    assert not needs_attention([fine])
+    assert not needs_attention([fine], SCANNING)
     held = InstanceReport("sonarr VERMITHOR", held=["Beast: busy"])
     unfixable = InstanceReport(
         "sonarr meleys", invalid_paths=[InvalidPath("Show", "/TV/S", Outcome.NOWHERE)]
     )
-    assert needs_attention([fine, held]) and needs_attention([unfixable])
-    assert needs_attention([InstanceReport("lidarr vermithor", failure="refused")])
+    assert needs_attention([fine, held], SCANNING) and needs_attention([unfixable], SCANNING)
+    assert needs_attention([InstanceReport("lidarr vermithor", failure="refused")], SCANNING)
+    assert needs_attention([fine], RescanReport(failure="RAVEN_SCAN_API_KEY not set"))
 
 
 def test_the_plain_report_lists_every_instance():
@@ -308,13 +314,15 @@ def test_the_plain_report_lists_every_instance():
         moved=["Beast: /a to /b"],
         invalid_paths=[InvalidPath("Show", "/TV/S", Outcome.REPOINTED, "/TV/T")],
     )
-    assert plain_summary([report], dry_run=True) == "\n".join(
+    assert plain_summary([report], RescanReport(), dry_run=True) == "\n".join(
         [
             "## Arr nightly (dry run)",
             "### sonarr VERMITHOR",
             "- Unmonitored 3 downloaded titles",
             "- Moved Beast: /a to /b",
             "- Path Show (/TV/S): repointed to the folder that exists /TV/T",
+            "### Raven",
+            "- Would fully rescan every library",
         ]
     )
 
@@ -351,3 +359,30 @@ async def test_a_night_repairs_files_and_unmonitors_and_a_failure_is_reported():
     arr.down = True
     failed = await run(Nightly(arr, REQUESTS), decide, dry_run=True)
     assert failed.failure and "connection refused" in failed.failure
+
+
+# Raven's rescan.
+
+
+@respx.mock
+async def test_raven_is_asked_with_its_key_to_scan_every_library():
+    route = respx.post(RESCAN).respond(json={"libraries": 21})
+    assert await rescan_libraries(RAVEN, dry_run=False) == SCANNING
+    assert route.calls.last.request.headers["authorization"] == "Bearer key"
+    assert "- Started a full rescan of 21 libraries" in plain_summary([], SCANNING, dry_run=False)
+
+
+@respx.mock
+async def test_a_dry_run_asks_raven_nothing():
+    route = respx.post(RESCAN)
+    assert await rescan_libraries(RAVEN, dry_run=True) == RescanReport()
+    assert not route.called
+
+
+@respx.mock
+async def test_a_rescan_that_did_not_start_says_why_and_never_the_key():
+    respx.post(RESCAN).respond(401, json={"message": "no"})
+    refused = await rescan_libraries(RAVEN, dry_run=False)
+    assert refused.failure and "401" in refused.failure and "Bearer" not in refused.failure
+    unset = await rescan_libraries({"RAVEN_URL": "http://raven.test"}, dry_run=False)
+    assert unset.failure == "RAVEN_SCAN_API_KEY not set"

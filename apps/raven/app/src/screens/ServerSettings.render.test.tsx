@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import type { FetchLike } from '@raven/core'
+import { DATE_FORMATS, type FetchLike } from '@raven/core'
 import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
 import type * as Headless from '@raven/native/headless'
@@ -21,6 +21,7 @@ import {
   signInTestAccount,
 } from '@/test/accountData'
 import { homeApi } from '@/test/homeServer'
+import { NATIVE_EVENTS } from '@/test/nativeEvents'
 import { renderScreen } from '@/test/renderScreen'
 
 const mockDismissTo = jest.fn()
@@ -167,5 +168,18 @@ describe("Settings' Servers", () => {
     await renderScreen({ ui: <ServerSettings /> })
     expect(await screen.findByText(SERVERS_COPY.signInToAdd)).toBeTruthy()
     expect(screen.queryByLabelText(SERVERS_COPY.address)).toBeNull()
+  })
+
+  it('hides the server on pinned libraries, kept on the account beside its other choices', async () => {
+    mockAccount.preferences = { showPinServers: true, dateFormat: DATE_FORMATS.dayFirst }
+    await renderScreen({ ui: <ServerSettings /> })
+    const toggle = await screen.findByRole('switch', { name: SERVERS_COPY.showPinServers })
+    await fireEvent(toggle, NATIVE_EVENTS.valueChange, false)
+    await waitFor(() =>
+      expect(mockAccount.preferences).toEqual({
+        showPinServers: false,
+        dateFormat: DATE_FORMATS.dayFirst,
+      }),
+    )
   })
 })

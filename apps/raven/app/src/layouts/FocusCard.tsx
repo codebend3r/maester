@@ -193,7 +193,6 @@ const useStyles = themedStyles((colours) =>
       color: colours.muted,
       fontSize: TV_SIZES.textLg,
       lineHeight: TV_SIZES.textLg * LINE_RATIO,
-      fontWeight: '600',
     },
     focusedTitle: { color: colours.text },
     line: { color: colours.muted, fontSize: TV_SIZES.text, lineHeight: TV_SIZES.text * LINE_RATIO },

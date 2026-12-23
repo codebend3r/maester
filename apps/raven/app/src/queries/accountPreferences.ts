@@ -2,6 +2,7 @@ import type { DateFormat } from '@raven/core'
 import {
   useDateFormat as useAccountDateFormat,
   useDateFormatSetting as useAccountDateFormatSetting,
+  usePinServersSetting as useAccountPinServersSetting,
 } from '@raven/ui/headless'
 
 import { useAccountSession } from '@/account/session'
@@ -18,3 +19,6 @@ export const useDateFormat = (): DateFormat => useAccountDateFormat(useAccount()
 
 // Settings' choice of how dates are written, kept on the account.
 export const useDateFormatSetting = () => useAccountDateFormatSetting(useAccount())
+
+// Settings' choice of whether pinned libraries name their server, kept on the account.
+export const usePinServersSetting = () => useAccountPinServersSetting(useAccount())

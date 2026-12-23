@@ -47,7 +47,7 @@ For the admin:
 - stalled downloads blocklisted and searched again on their own, and 4K requests refused while their volume is nearly full
 - "why did Dune fail?" answered from SABnzbd and the arr's history
 - tier overrides
-- every night, Sonarr, Radarr and Lidarr kept in a good state (`python -m sparrow.nightly`, below)
+- every night, Sonarr, Radarr and Lidarr kept in a good state and Raven's libraries fully rescanned (`python -m sparrow.nightly`, below)
 
 Admin approvals, maintenance windows, the kill switch and the console's `/audit`, `/pending` and `/forecast` were removed: nothing in the deployed app reached them, since notices only reach the log. Git history holds that code for when Sparrow's app delivers notices.
 
@@ -96,7 +96,7 @@ apps/sparrow/
 │   │   ├── chat/           the chat service, identity and tiers, the admin's tier override
 │   │   ├── web/            FastAPI app: the API, the token check against raven, webhooks, /health
 │   │   ├── jobs/           scheduled work: the digest, the sweeper, space samples, the NAS report
-│   │   ├── nightly/        the arrs' nightly job: path repairs, unmonitoring, filing Seerr's requests
+│   │   ├── nightly/        the arrs' nightly job: path repairs, unmonitoring, filing Seerr's requests, Raven's rescan
 │   │   ├── store/          SQLite schema, migrations, audit log
 │   │   ├── evals/          the eval runner and the fake world a case runs in
 │   │   ├── sandbox.py      the chat API over an eval case's fakes, with no sign-in, for testing
@@ -151,7 +151,9 @@ Checks run through Nx from the repo root: `bunx nx run @sparrow/api:test`, `bunx
 2. **Files Seerr's requests.** Titles still in the staging folder (`SONARR_VERMITHOR_REQUESTS`, `RADARR_VERMITHOR_REQUESTS`) move to the right library through the instance, by the rules in `api/sparrow/nightly/classify.py`. A title that fits several kinds is decided by Claude from the allowed options.
 3. **Untracks what is downloaded.** Movies, episodes and albums that have files are unmonitored so they are never grabbed again. What is missing stays monitored.
 
-The job summary carries a report written by Claude (a plain one without a key), and the run fails when a person is needed. It needs a self-hosted runner on the home network labelled `arr`, and the repository secrets `ANTHROPIC_API_KEY` and `ARR_ENV`, the latter holding the lines of `~/.config/media-organizer/arr.env`. By hand, with nothing changed:
+Then it asks Raven (`RAVEN_URL`) for a full scan of every library, with the key the two share (`RAVEN_SCAN_API_KEY`). Raven scans one library after another, after the job has ended; a library whose folder it cannot read says so on its own page and keeps its titles. A dry run asks nothing.
+
+The job summary carries a report written by Claude (a plain one without a key), and the run fails when a person is needed. It needs a self-hosted runner on the home network labelled `arr`, and the repository secrets `ANTHROPIC_API_KEY`, `RAVEN_SCAN_API_KEY` (the value of the server's own, `apps/raven/docs/vhagar.md`, "Secrets") and `ARR_ENV`, which holds the lines of `~/.config/media-organizer/arr.env`. By hand, with nothing changed:
 
 ```sh
 cd apps/sparrow/api

@@ -1,56 +1,40 @@
 import { REQUESTS_COPY } from '@raven/core'
-import type { IconName } from '@raven/ui/iconDrawings'
-import { useRouter } from 'expo-router'
-import { type ComponentRef, type Ref, useRef } from 'react'
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-
-import { Text, TEXT_VARIANTS } from '@/layouts/Text'
-import { FAVOURITES_ENTRY, LIBRARIES_ENTRY, SERVER_SWITCHER_COPY } from '@/layouts/copy'
-import { useOpenerFocus, useOpeningFocus } from '@/layouts/focus'
-import { Icon } from '@raven/native'
 import { hasSeveralServers } from '@raven/native/headless'
+import { useRouter } from 'expo-router'
+import { StyleSheet, View } from 'react-native'
+
+import { FAVOURITES_ENTRY, FORM_COPY, LIBRARIES_ENTRY, SERVER_SWITCHER_COPY } from '@/layouts/copy'
+import { FocusBand } from '@/layouts/FocusBand'
+import { Logo } from '@/layouts/Logo'
 import { PickerList, usePickerList } from '@/layouts/Picker.focus'
+import { SEARCH_EVERY_LIBRARY, SETTINGS_ENTRY, type ShelvesProps } from '@/layouts/shelfKit'
+import { FootButtons } from '@/layouts/SideMenuFoot.focus'
+import { PinnedList } from '@/layouts/SideMenuPinned.focus'
 import {
-  MENU_FOOT,
-  PINNED_HEADING,
-  SEARCH_EVERY_LIBRARY,
-  SETTINGS_ENTRY,
-  type MenuLibrary,
-  type ShelvesProps,
-  menuRowLabelOf,
-} from '@/layouts/shelfKit'
+  MENU_ICON,
+  MENU_PLACES,
+  MenuRow,
+  OpenerRow,
+  type OpenerRowProps,
+} from '@/layouts/SideMenuRow.focus'
+import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { BINGE_COPY } from '@/queries/bingeCards'
 import { CONTINUE_WATCHING } from '@/queries/homeShelves'
 import { APP_ROUTES } from '@/routes'
 import { useActiveServer } from '@/stores/activeServer'
-import { useAppPrefs, useThemeChoice } from '@/stores/appPrefs'
-import { useDeviceTone } from '@/stores/deviceTone'
 import { isMenuOpen, useSideMenu } from '@/stores/sideMenu'
-import { TV_SIZES } from '@/theme/tvSizes'
-import { themePickOf, themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
-
-// Where the entries that open a screen sit on Home, places no shelf's card shares.
-const MENU_PLACES = {
-  settings: 'settings',
-  favourites: 'favourites',
-  continueWatching: 'continue-watching',
-  binge: 'binge',
-  comingSoon: 'coming-soon',
-  libraries: 'libraries',
-} as const
-
-// How wide a side menu icon stands: the size of the menu's own type, larger.
-const MENU_ICON = TV_SIZES.textXl
+import { TV_SIZES, tvSize } from '@/theme/tvSizes'
+import { themedStyles, useTheme } from '@/theme/useTheme'
 
 // How wide the menu stands open.
-const OPEN_WIDTH = TV_SIZES.space8 * 5
+const OPEN_WIDTH = tvSize(344)
 
 // How wide it stands folded: an icon inside its row's padding and ring, inside the menu's padding.
-const FOLDED_WIDTH = MENU_ICON + 2 * (TV_SIZES.space3 + TV_SIZES.space2 + TV_SIZES.tvFocusRing)
+const FOLDED_WIDTH = MENU_ICON + 2 * (TV_SIZES.space2 + TV_SIZES.space2 + TV_SIZES.tvFocusRing)
 
-// Lines a label may take while the remote is elsewhere; the one it is on shows whole.
-const LABEL_LINES = 2
+// How dark the page stands under a menu open over it.
+const PAGE_DIM = 0.45
 
 /**
  * How much room the menu keeps beside the page: its open width while pinned, else its folded
@@ -58,107 +42,6 @@ const LABEL_LINES = 2
  */
 export const useSideMenuRoom = (): number =>
   useSideMenu((menu) => (menu.isPinned ? OPEN_WIDTH : FOLDED_WIDTH))
-
-type MenuRowProps = {
-  label: string
-  icon: IconName
-  onPress: () => void
-  ref?: Ref<ComponentRef<typeof Pressable>>
-  // A library locked behind the PIN, which wears a lock after its name, as the web's does.
-  isLocked?: boolean
-  // A line in very small type under the label: a pinned library's server, while there are several.
-  note?: string | null
-}
-
-/**
- * One row of the side menu: its icon and a link the remote moves down, its edge and fill showing
- * focus. Folded, the row is its icon alone, and its label is what it is called aloud; open, a long
- * label takes a second line, and the row the remote is on shows its label whole.
- */
-const MenuRow = ({ label, icon, onPress, ref, isLocked = false, note = null }: MenuRowProps) => {
-  const { settle } = useOpeningFocus()
-  const isOpen = useSideMenu(isMenuOpen)
-  const enter = useSideMenu((menu) => menu.enter)
-  const leave = useSideMenu((menu) => menu.leave)
-  const text = useTheme((theme) => theme.palette.text)
-  const styles = useStyles()
-  return (
-    <Pressable
-      ref={ref}
-      accessibilityLabel={menuRowLabelOf({ label, isLocked })}
-      accessibilityRole="link"
-      onBlur={leave}
-      onFocus={() => {
-        enter()
-        settle()
-      }}
-      onPress={onPress}
-      style={({ focused }) => [styles.row, focused && styles.focused]}
-    >
-      {({ focused }) => (
-        <>
-          <Icon colour={text} isFocused={focused} name={icon} size={MENU_ICON} />
-          {isOpen && (
-            <View style={styles.words}>
-              <Text numberOfLines={focused ? undefined : LABEL_LINES} style={styles.label}>
-                {label}
-              </Text>
-              {note !== null && (
-                <Text numberOfLines={1} style={styles.note}>
-                  {note}
-                </Text>
-              )}
-            </View>
-          )}
-          {isOpen && isLocked && <Icon colour={text} name={APP_ICONS.lock} size={TV_SIZES.text} />}
-        </>
-      )}
-    </Pressable>
-  )
-}
-
-type OpenerRowProps = Omit<MenuRowProps, 'ref'> & {
-  place: (typeof MENU_PLACES)[keyof typeof MENU_PLACES]
-}
-
-/**
- * A row that opens a screen and takes the remote's focus back when that screen goes, as a card
- * does for the screen it opened: Android TV restores nothing on its own.
- */
-const OpenerRow = ({ place, onPress, ...row }: OpenerRowProps) => {
-  const view = useRef<ComponentRef<typeof Pressable>>(null)
-  const { remember } = useOpenerFocus({ place, view })
-  return (
-    <MenuRow
-      {...row}
-      ref={view}
-      onPress={() => {
-        remember()
-        onPress()
-      }}
-    />
-  )
-}
-
-/**
- * The theme, as the web's picker at the foot of its side menu: the row names the theme worn and
- * opens the TV's picker list over the screen, focus on that theme. Picking one wears it at once
- * and keeps it on this device, as Settings' choice does; while Raven matches the device, as the
- * theme for the scheme the TV is in.
- */
-const ThemeChoice = () => {
-  const choice = useThemeChoice()
-  const tone = useDeviceTone((device) => device.tone)
-  const change = useAppPrefs((prefs) => prefs.change)
-  const pick = themePickOf({ choice, tone, change })
-  const { open, label, list } = usePickerList(pick)
-  return (
-    <>
-      <MenuRow icon={APP_ICONS.sun} label={label} onPress={open} />
-      <PickerList {...list} />
-    </>
-  )
-}
 
 /**
  * The server in use, as the web's switcher at the head of its side menu: the row names it and
@@ -170,6 +53,7 @@ const ServerChoice = () => {
   const servers = useActiveServer((state) => state.servers)
   const activeId = useActiveServer((state) => state.activeId)
   const activate = useActiveServer((state) => state.activate)
+  const active = servers.find(({ id }) => id === activeId)
   const { open, label, list } = usePickerList({
     label: SERVER_SWITCHER_COPY.server,
     options: servers.map(({ id, name }) => ({ key: id, label: name })),
@@ -179,99 +63,136 @@ const ServerChoice = () => {
   return (
     hasSeveralServers({ servers }) && (
       <>
-        <MenuRow icon={APP_ICONS.globe} label={label} onPress={open} />
+        <MenuRow
+          hasList
+          icon={APP_ICONS.globe}
+          label={active?.name ?? label}
+          onPress={open}
+          spoken={label}
+        />
         <PickerList {...list} />
       </>
     )
   )
 }
 
+type Place = Pick<OpenerRowProps, 'place' | 'icon' | 'label'> & {
+  path: (typeof APP_ROUTES)[keyof typeof APP_ROUTES]
+}
+
+// The screens the menu opens under its search, in its order.
+const PLACES = [
+  {
+    place: MENU_PLACES.continueWatching,
+    icon: APP_ICONS.continue,
+    label: CONTINUE_WATCHING,
+    path: APP_ROUTES.continueWatching,
+  },
+  {
+    place: MENU_PLACES.binge,
+    icon: APP_ICONS.popcorn,
+    label: BINGE_COPY.title,
+    path: APP_ROUTES.binge,
+  },
+  {
+    place: MENU_PLACES.comingSoon,
+    icon: APP_ICONS.calendar,
+    label: REQUESTS_COPY.title,
+    path: APP_ROUTES.comingSoon,
+  },
+  {
+    place: MENU_PLACES.favourites,
+    icon: APP_ICONS.heart,
+    label: FAVOURITES_ENTRY.label,
+    path: APP_ROUTES.favourites,
+  },
+  {
+    place: MENU_PLACES.libraries,
+    icon: APP_ICONS.libraries,
+    label: LIBRARIES_ENTRY.label,
+    path: APP_ROUTES.libraries,
+  },
+] as const satisfies readonly Place[]
+
 type SideMenuProps = Pick<ShelvesProps, 'onSearch' | 'onSettings' | 'onOpenPinned' | 'libraries'>
 
 /**
- * The side menu, as the web's: the server in use while there are several, the search, Continue watching, Binge, Coming soon, Favourites and every library, then the
- * pinned libraries of every server under their heading, each with its icon and, while there are several, its server's name, and at the foot Settings, the theme and the toggle
- * that pins the menu open, kept on this device. It is folded to its icons until the remote moves into it, when it opens over
- * the page, labels and all, and folds again as the remote leaves; pinned, it stays open beside
- * the page. It is the left column of Home on a TV, the remote's way to every library, drawn over
- * the page: the page keeps `useSideMenuRoom` for it.
+ * The side menu, as the web's: Raven's mark, the server in use while there are several, the
+ * search, Continue watching, Binge, Requests, Favourites and every library, then the pinned
+ * libraries of every server under their heading, each with its icon and, while there are several,
+ * its server's name, and at the foot Settings, the theme and the toggle that pins the menu open,
+ * kept on this device. The head and the foot stand still, and only the pinned libraries between
+ * them scroll. It is folded to the icons of its places and Settings until the remote moves into
+ * it, when it opens over the dimmed page, labels, pinned libraries and all, and folds again as
+ * the remote leaves; pinned, it stays open beside the page. It is the left column of Home on a
+ * TV, the remote's way to every library, drawn over the page: the page keeps `useSideMenuRoom`
+ * for it. It is one focus band down the screen's whole height, so Left from beside the gap in the
+ * folded menu still reaches a row, and Up and Down stay in it, so Down from the last place reaches
+ * Settings at the foot, never the page beside it.
  */
 export const SideMenu = ({ libraries, onSearch, onSettings, onOpenPinned }: SideMenuProps) => {
   const isOpen = useSideMenu(isMenuOpen)
   const isPinned = useSideMenu((menu) => menu.isPinned)
-  const toggle = useSideMenu((menu) => menu.toggle)
+  const shade = useTheme((theme) => theme.overPicture.ground)
   const router = useRouter()
   const styles = useStyles()
+  const hasList = isOpen && libraries.length > 0
   return (
-    <ScrollView
-      contentContainerStyle={styles.content}
-      style={[styles.menu, !isOpen && styles.folded]}
-    >
-      <ServerChoice />
-      <MenuRow icon={APP_ICONS.search} label={SEARCH_EVERY_LIBRARY.text} onPress={onSearch} />
-      <OpenerRow
-        icon={APP_ICONS.continue}
-        label={CONTINUE_WATCHING}
-        onPress={() => router.push(APP_ROUTES.continueWatching)}
-        place={MENU_PLACES.continueWatching}
-      />
-      <OpenerRow
-        icon={APP_ICONS.popcorn}
-        label={BINGE_COPY.title}
-        onPress={() => router.push(APP_ROUTES.binge)}
-        place={MENU_PLACES.binge}
-      />
-      <OpenerRow
-        icon={APP_ICONS.calendar}
-        label={REQUESTS_COPY.title}
-        onPress={() => router.push(APP_ROUTES.comingSoon)}
-        place={MENU_PLACES.comingSoon}
-      />
-      <OpenerRow
-        icon={APP_ICONS.heart}
-        label={FAVOURITES_ENTRY.label}
-        onPress={() => router.push(APP_ROUTES.favourites)}
-        place={MENU_PLACES.favourites}
-      />
-      <OpenerRow
-        icon={APP_ICONS.libraries}
-        label={LIBRARIES_ENTRY.label}
-        onPress={() => router.push(APP_ROUTES.libraries)}
-        place={MENU_PLACES.libraries}
-      />
-      {libraries.length > 0 && isOpen && (
-        <Text variant={TEXT_VARIANTS.display} accessibilityRole="header" style={styles.heading}>
-          {PINNED_HEADING}
-        </Text>
+    <>
+      {isOpen && !isPinned && (
+        <View pointerEvents="none" style={[styles.dim, { backgroundColor: shade }]} />
       )}
-      {libraries.map((library: MenuLibrary) => (
-        <MenuRow
-          key={library.key}
-          icon={library.icon}
-          isLocked={library.isLocked}
-          label={library.name}
-          note={library.serverName}
-          onPress={() => onOpenPinned(library)}
-        />
-      ))}
-      <OpenerRow
-        icon={APP_ICONS.settings}
-        label={SETTINGS_ENTRY.label}
-        onPress={onSettings}
-        place={MENU_PLACES.settings}
-      />
-      <ThemeChoice />
-      <MenuRow
-        icon={APP_ICONS.sidebar}
-        label={isPinned ? MENU_FOOT.unpin : MENU_FOOT.pin}
-        onPress={toggle}
-      />
-    </ScrollView>
+      <View style={[styles.menu, !isOpen && styles.folded]}>
+        <FocusBand isColumn isFilling>
+          <View style={styles.column}>
+            <View style={styles.mark}>
+              <Logo width={MENU_ICON} />
+              {isOpen && (
+                <Text aria-hidden style={styles.wordmark} variant={TEXT_VARIANTS.display}>
+                  {FORM_COPY.wordmark}
+                </Text>
+              )}
+            </View>
+            <ServerChoice />
+            <View>
+              <MenuRow
+                icon={APP_ICONS.search}
+                label={SEARCH_EVERY_LIBRARY.text}
+                onPress={onSearch}
+              />
+              {PLACES.map(({ path, ...row }) => (
+                <OpenerRow key={row.place} {...row} onPress={() => router.push(path)} />
+              ))}
+            </View>
+            {hasList && (
+              <>
+                <View style={styles.rule} />
+                <PinnedList libraries={libraries} onOpenPinned={onOpenPinned} />
+              </>
+            )}
+            {!hasList && <View style={styles.list} />}
+            <View style={styles.rule} />
+            <View style={styles.foot}>
+              <View style={styles.settings}>
+                <OpenerRow
+                  icon={APP_ICONS.settings}
+                  label={SETTINGS_ENTRY.label}
+                  onPress={onSettings}
+                  place={MENU_PLACES.settings}
+                />
+              </View>
+              {isOpen && <FootButtons />}
+            </View>
+          </View>
+        </FocusBand>
+      </View>
+    </>
   )
 }
 
 const useStyles = themedStyles((colours) =>
   StyleSheet.create({
+    dim: { ...StyleSheet.absoluteFill, zIndex: 1, opacity: PAGE_DIM },
     // Over the page's left edge, which keeps `useSideMenuRoom` free for it.
     menu: {
       position: 'absolute',
@@ -284,31 +205,24 @@ const useStyles = themedStyles((colours) =>
       backgroundColor: colours.raised,
     },
     folded: { width: FOLDED_WIDTH },
-    content: {
-      gap: TV_SIZES.space1,
-      paddingHorizontal: TV_SIZES.space3,
-      paddingVertical: TV_SIZES.space6,
-    },
-    heading: {
-      color: colours.muted,
-      fontSize: TV_SIZES.textSm,
-      fontWeight: '600',
+    column: {
+      flex: 1,
+      gap: tvSize(10),
       paddingHorizontal: TV_SIZES.space2,
       paddingTop: TV_SIZES.space4,
+      paddingBottom: TV_SIZES.space3,
     },
-    row: {
+    // In line with the rows' icons, inside their ring and padding.
+    mark: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: TV_SIZES.space2,
-      borderColor: 'transparent',
-      borderRadius: TV_SIZES.radius,
-      borderWidth: TV_SIZES.tvFocusRing,
-      paddingHorizontal: TV_SIZES.space2,
-      paddingVertical: TV_SIZES.space1,
+      paddingHorizontal: TV_SIZES.space2 + TV_SIZES.tvFocusRing,
     },
-    focused: { borderColor: colours.text, backgroundColor: colours.quiet },
-    words: { flexShrink: 1 },
-    label: { color: colours.text, fontSize: TV_SIZES.textLg, fontWeight: '600' },
-    note: { color: colours.muted, fontSize: TV_SIZES.textXs },
+    wordmark: { color: colours.text, fontSize: TV_SIZES.textLg },
+    rule: { height: 1, backgroundColor: colours.line },
+    list: { flex: 1 },
+    foot: { flexDirection: 'row', alignItems: 'center' },
+    settings: { flex: 1 },
   }),
 )

@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import {
+  DATE_FORMATS,
   type FetchLike,
   HOME_SHELF_TYPES,
   type Hero,
@@ -20,6 +21,7 @@ import { useActiveServer } from '@/stores/activeServer'
 import { DEFAULT_APP_PREFS, useAppPrefs } from '@/stores/appPrefs'
 import { useDeviceTone } from '@/stores/deviceTone'
 import { useReduceMotion } from '@/stores/reduceMotion'
+import { useSideMenu } from '@/stores/sideMenu'
 import {
   type AccountData,
   HOME_SERVER_ID,
@@ -550,9 +552,10 @@ describe("Home's hero on a TV", () => {
 
   it('draws the first featured title over the shelves, with the focus on its Play', async () => {
     await renderHome()
-    expect(await screen.findByText('FEATURED IN FILMS')).toBeTruthy()
+    expect(await screen.findByText(/^Featured in Films · /)).toBeTruthy()
+    expect(screen.getByRole('header', { name: 'Night Train' })).toBeTruthy()
     expect(screen.getByText('A train runs all night.')).toBeTruthy()
-    expect(screen.getByText('1 / 2')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Show Night Train' })).toBeSelected()
     expect(screen.getByRole('header', { name: 'Films' })).toBeTruthy()
     expect(preferred()).toEqual(['Play Night Train'])
   })
@@ -569,30 +572,41 @@ describe("Home's hero on a TV", () => {
     )
   })
 
-  it('steps to the next title by hand, a show with nothing left offering only its page', async () => {
+  it('brings up the title the remote lands on along the bar, and opens its page on a press', async () => {
     await renderHome()
-    await fireEvent.press(await screen.findByRole('button', { name: 'Next' }))
-    expect(await screen.findByText('FEATURED IN SERIES')).toBeTruthy()
-    expect(screen.getByText('2 / 2')).toBeTruthy()
+    const piece = await screen.findByRole('button', { name: 'Show Pluribus' })
+    await fireEvent(piece, NATIVE_EVENTS.focus)
+    expect(await screen.findByText(/^Featured in Series · /)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Show Pluribus' })).toBeSelected()
     expect(screen.queryByRole('button', { name: 'Play Pluribus' })).toBeNull()
-    await fireEvent.press(screen.getByRole('button', { name: 'Details for Pluribus' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Show Pluribus' }))
     expect(mockPush).toHaveBeenLastCalledWith(hrefOf(itemTarget(5)))
-    await fireEvent.press(screen.getByRole('button', { name: 'Next' }))
-    expect(await screen.findByText('FEATURED IN FILMS')).toBeTruthy()
+    await fireEvent(screen.getByRole('button', { name: 'Show Night Train' }), NATIVE_EVENTS.focus)
+    expect(await screen.findByText(/^Featured in Films · /)).toBeTruthy()
+  })
+
+  it('draws no bar for a lone title', async () => {
+    mockHome.hero = HERO.slice(0, 1)
+    await renderHome()
+    await screen.findByText(/^Featured in Films · /)
+    expect(screen.queryByRole('button', { name: 'Show Night Train' })).toBeNull()
   })
 
   it('moves on by itself while the remote is elsewhere, and holds while it is on the hero', async () => {
     await renderHome()
-    await screen.findByText('FEATURED IN FILMS')
+    await screen.findByText(/^Featured in Films · /)
     jest.useFakeTimers()
     try {
       // Motion is allowed only now, so the hero's timer runs on the fake clock.
       await act(async () => useReduceMotion.setState({ isReduced: false }))
       await act(async () => jest.advanceTimersByTime(7000))
-      expect(screen.getByText('FEATURED IN SERIES')).toBeTruthy()
-      await fireEvent(screen.getByRole('button', { name: 'Next' }), NATIVE_EVENTS.focus)
+      expect(screen.getByText(/^Featured in Series · /)).toBeTruthy()
+      await fireEvent(
+        screen.getByRole('button', { name: 'Details for Pluribus' }),
+        NATIVE_EVENTS.focus,
+      )
       await act(async () => jest.advanceTimersByTime(14000))
-      expect(screen.getByText('FEATURED IN SERIES')).toBeTruthy()
+      expect(screen.getByText(/^Featured in Series · /)).toBeTruthy()
     } finally {
       jest.useRealTimers()
     }
@@ -600,11 +614,11 @@ describe("Home's hero on a TV", () => {
 
   it('stands still when the system asks for less motion', async () => {
     await renderHome()
-    await screen.findByText('FEATURED IN FILMS')
+    await screen.findByText(/^Featured in Films · /)
     jest.useFakeTimers()
     try {
       await act(async () => jest.advanceTimersByTime(14000))
-      expect(screen.getByText('FEATURED IN FILMS')).toBeTruthy()
+      expect(screen.getByText(/^Featured in Films · /)).toBeTruthy()
     } finally {
       jest.useRealTimers()
     }
@@ -614,15 +628,25 @@ describe("Home's hero on a TV", () => {
     mockHome.hero = []
     await renderHome()
     await shelvesRead()
-    expect(screen.queryByText('FEATURED IN FILMS')).toBeNull()
+    expect(screen.queryByText(/^Featured in Films · /)).toBeNull()
     expect(preferred()).toEqual(['Busboys'])
   })
 })
 
 describe("Home's side menu on a TV, with the account's servers", () => {
+  // Folded, the menu is its places alone: the pinned libraries, the theme and the pin come with it open.
+  const openMenu = async () => {
+    await act(async () => useSideMenu.setState({ isPinned: true }))
+  }
+
+  afterEach(async () => {
+    await act(async () => useSideMenu.setState({ isPinned: false, hasFocus: false }))
+  })
+
   beforeEach(() => {
     jest.clearAllMocks()
     resetTestScreen()
+    useSideMenu.setState({ isPinned: false, hasFocus: false })
     mockHome.answer = Promise.resolve()
     mockHome.home = null
     mockHome.hero = null
@@ -645,6 +669,8 @@ describe("Home's side menu on a TV, with the account's servers", () => {
   it('lists the pins of every server, and opens one on another server by switching to it', async () => {
     await renderHome()
     await shelvesRead()
+    expect(screen.queryByRole('link', { name: 'Films' })).toBeNull()
+    await openMenu()
     await waitFor(() => expect(screen.getAllByRole('link', { name: 'Films' })).toHaveLength(2))
     const [, onMeleys] = screen.getAllByRole('link', { name: 'Films' })
     await fireEvent.press(onMeleys)
@@ -652,6 +678,18 @@ describe("Home's side menu on a TV, with the account's servers", () => {
     expect(mockPush).toHaveBeenCalledWith(
       hrefOf({ kind: ROUTE_TARGETS.library, libraryId: MELEYS_FILMS.id, query: '' }),
     )
+  })
+
+  it("names each pin's server, unless the account hides them", async () => {
+    await openMenu()
+    await renderHome()
+    await shelvesRead()
+    expect(await screen.findByText(MELEYS.name)).toBeTruthy()
+    await screen.unmount()
+    mockAccount.preferences = { showPinServers: false, dateFormat: DATE_FORMATS.monthFirst }
+    await renderHome()
+    await waitFor(() => expect(screen.getAllByRole('link', { name: 'Films' })).toHaveLength(2))
+    await waitFor(() => expect(screen.queryByText(MELEYS.name)).toBeNull())
   })
 
   it('names the server in use at the head of the menu, and switches from its list', async () => {
@@ -669,11 +707,25 @@ describe("Home's side menu on a TV, with the account's servers", () => {
     expect(screen.queryByRole('link', { name: `Server: ${NAS.name}` })).toBeNull()
   })
 
+  it('says the name of the foot button the remote is on, and folds the menu away from it', async () => {
+    await renderHome()
+    await shelvesRead()
+    await openMenu()
+    const pin = screen.getByRole('link', { name: 'Fold menu away' })
+    expect(screen.queryByText('Fold menu away', { includeHiddenElements: true })).toBeNull()
+    await fireEvent(pin, NATIVE_EVENTS.focus)
+    expect(screen.getByText('Fold menu away', { includeHiddenElements: true })).toBeTruthy()
+    await fireEvent.press(pin)
+    expect(useSideMenu.getState().isPinned).toBe(false)
+    expect(screen.getByText('Keep menu open', { includeHiddenElements: true })).toBeTruthy()
+  })
+
   it("picks the theme for the TV's scheme from the menu while matching the device", async () => {
     useAppPrefs.setState({ themeMode: THEME_MODES.system })
     useDeviceTone.setState({ tone: THEME_TONES.light })
     await renderHome()
     await shelvesRead()
+    await openMenu()
     await fireEvent.press(screen.getByRole('link', { name: 'Theme when light: Patina' }))
     await fireEvent.press(await screen.findByRole('button', { name: 'Banana' }))
     expect(useAppPrefs.getState()).toMatchObject({ theme: 'verdigris', lightTheme: 'banana' })

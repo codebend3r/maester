@@ -24,7 +24,7 @@ export const BingeButton = ({ item, isCompact = false }: BingeButtonProps) => {
   const words = isBinging ? BINGE_COPY.binging : BINGE_COPY.add
   const compactWords = isBinging ? BINGE_COPY.on : BINGE_COPY.off
   return (
-    <span className={styles.control} data-wide={isCompact ? undefined : true}>
+    <span className={styles.control}>
       <Button
         icon="popcorn"
         aria-pressed={isBinging}

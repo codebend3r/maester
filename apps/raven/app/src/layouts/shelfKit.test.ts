@@ -18,6 +18,7 @@ const binge = (key: string): BingeCard => ({
   check: null,
   target: { kind: ROUTE_TARGETS.play, mediaId: 1, at: 0 },
   meta: null,
+  episodeCode: null,
   episodeLine: null,
   stars: null,
   synopsis: null,

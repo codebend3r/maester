@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ServerRows } from '@/layouts/ServerRows.touch'
-import { PINNED_HEADING, SETTINGS_ENTRY } from '@/layouts/shelfKit'
+import { PINNED_HEADING, SERVER_NAME_OPACITY, SETTINGS_ENTRY } from '@/layouts/shelfKit'
 import { footSheetPanelOf } from '@/layouts/footSheet'
 import { SCRIM_OPACITY, SWIPE_START, slide } from '@/layouts/slide'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
@@ -74,9 +74,10 @@ type TouchMoreSheetProps = {
 
 /**
  * The More sheet, up from the bar over a dimmed scrim that shuts it when pressed: a handle,
- * its heading, Search, Binge, Coming soon, Downloads and Settings, then the pinned libraries of every
- * server, each with its server's name while there are several, and the servers to switch between. A swipe down, an entry or the
- * accessibility escape shuts it too. It is drawn only while up or sliding.
+ * its heading, Search, Continue watching, Requests, Downloads and Settings, then the pinned
+ * libraries of every server, each with its server's name while there are several, and the servers
+ * to switch between. A swipe down, an entry or the accessibility escape shuts it too. It is
+ * drawn only while up or sliding.
  */
 export const TouchMoreSheet = ({
   session: { queries },
@@ -178,9 +179,9 @@ export const TouchMoreSheet = ({
                 onPress={() => choose(searchHrefOf(''))}
               />
               <MoreTile
-                icon={APP_ICONS.popcorn}
-                label={TOUCH_NAV_COPY.binge}
-                onPress={() => choose({ pathname: APP_ROUTES.binge, params: {} })}
+                icon={APP_ICONS.continue}
+                label={TOUCH_NAV_COPY.continueWatching}
+                onPress={() => choose({ pathname: APP_ROUTES.continueWatching, params: {} })}
                 width={tileWidth}
               />
               <MoreTile
@@ -263,10 +264,14 @@ const useStyles = themedStyles((colours) =>
     tileLabel: {
       color: colours.text,
       fontSize: SIZES.textSm,
-      fontWeight: '600',
       textAlign: 'center',
     },
-    tileNote: { color: colours.muted, fontSize: SIZES.textXs, textAlign: 'center' },
+    tileNote: {
+      color: colours.muted,
+      fontSize: SIZES.text2xs,
+      opacity: SERVER_NAME_OPACITY,
+      textAlign: 'center',
+    },
     heading: {
       color: colours.muted,
       fontSize: SIZES.textSm,

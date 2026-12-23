@@ -89,7 +89,7 @@ const NavItem = ({
             {label}
             {!!note && <span className="visually-hidden">{suffix}</span>}
             {!!detail && (
-              <span className={styles.detail}>
+              <span className={styles.server}>
                 <span className="visually-hidden">{APP_SHELL_COPY.on}</span>
                 {detail}
               </span>

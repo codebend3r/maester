@@ -1,8 +1,7 @@
 /*
  * The blocks more than one module writes the same way. A module reads them with
- * `@use '../../styles/mixins';`, by its own relative path, since the dead CSS check compiles a
- * module with sass alone, which resolves no `@/` alias, and each compiles to the declarations
- * it stands for.
+ * `@use '@/styles/mixins';` or its relative path, and each compiles to the declarations it
+ * stands for.
  */
 
 // One line of text, cut short with an ellipsis where it runs out of room.

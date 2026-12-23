@@ -1,4 +1,4 @@
-@use '../../styles/mixins';
+@use '@/styles/mixins';
 
 .page {
   display: grid;
@@ -162,7 +162,7 @@
 
 .rowTitle {
   @include mixins.one-line;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-bark);
 }
 
