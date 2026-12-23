@@ -19,6 +19,7 @@ from sparrow.clients.arr import ArrClient
 from sparrow.clients.arr_records import ARR_SERVICES
 from sparrow.nightly.classify import Item
 from sparrow.nightly.claude import DEFAULT_MODEL, AskClaude, make_ask
+from sparrow.nightly.collections import repair_reported_collections
 from sparrow.nightly.organize import Decide, make_decide, organize_requests
 from sparrow.nightly.paths import repair_invalid_paths
 from sparrow.nightly.raven import rescan_libraries
@@ -83,6 +84,8 @@ async def run(nightly: Nightly, decide: Decide, *, dry_run: bool) -> InstanceRep
         report.invalid_paths = await repair_invalid_paths(
             arr, items, missing_roots, dry_run=dry_run
         )
+        collections, errors = await repair_reported_collections(arr, items, errors, dry_run=dry_run)
+        report.invalid_paths += collections
         organized = await organize_requests(
             arr, items, nightly.requests_root, decide, dry_run=dry_run
         )

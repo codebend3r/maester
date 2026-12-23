@@ -1,13 +1,16 @@
 """The nightly job: its rules, its repairs, its moves and what it unmonitors, over fake arrs."""
 
+import json
+
 import httpx
 import pytest
 import respx
 
 from sparrow.clients import RadarrClient
-from sparrow.clients.arr import Child, FakeLidarrClient, Health
+from sparrow.clients.arr import Child, FakeLidarrClient, Health, LidarrClient
+from sparrow.clients.arr_records import RootFolder
 from sparrow.clients.base import ClientError, parse
-from sparrow.clients.radarr import FakeRadarrClient
+from sparrow.clients.radarr import Collection, FakeRadarrClient
 from sparrow.clients.sonarr import FakeSonarrClient
 from sparrow.nightly.classify import (
     MOVIE_DESTINATIONS,
@@ -19,7 +22,8 @@ from sparrow.nightly.classify import (
     movie_candidates,
     tv_candidates,
 )
-from sparrow.nightly.organize import Organized, organize_requests
+from sparrow.nightly.collections import COLLECTION_ROOT_CHECK, repair_collection_roots
+from sparrow.nightly.organize import Organized, make_decide, organize_requests
 from sparrow.nightly.paths import InvalidPath, Outcome, repair_invalid_paths
 from sparrow.nightly.raven import RescanReport, rescan_libraries
 from sparrow.nightly.report import InstanceReport, needs_attention, plain_summary
@@ -125,8 +129,9 @@ async def test_a_locked_database_is_asked_again_and_any_other_failure_raises(mon
         return None
 
     monkeypatch.setattr("sparrow.clients.arr.asyncio.sleep", no_wait)
+    locked = {"message": "database is locked", "description": "System.Data.SQLite..."}
     route = respx.get("http://arr.test/api/v3/health").mock(
-        side_effect=[httpx.Response(500, text="database is locked"), httpx.Response(200, json=[])]
+        side_effect=[httpx.Response(500, json=locked), httpx.Response(200, json=[])]
     )
     arr = RadarrClient("test", "http://arr.test", "key", locked_retries=6)
     assert await arr.health() == []
@@ -183,6 +188,64 @@ async def test_a_title_under_a_missing_root_is_never_repointed_into_another():
     repaired = await repair_invalid_paths(arr, [series(1, "/Gone/Alpha")], ["/Gone"], dry_run=True)
     assert repaired == [InvalidPath("Show 1", "/Gone/Alpha", Outcome.NOWHERE)]
     assert arr.saved == [] and arr.commanded == []
+
+
+def with_collections(*collections):
+    return FakeRadarrClient(
+        roots=[RootFolder("/New/Comedy/"), RootFolder("/Movies/A")],
+        disk={"/New/Comedy", "/Movies/A", "/Unlisted/Kept"},
+        collection_list=list(collections),
+    )
+
+
+async def test_a_collection_follows_its_movies_when_its_root_is_gone():
+    arr = with_collections(
+        Collection(1, "Specials", 10, "/Old/Comedy"),
+        Collection(2, "Split", 20, "/Old/Comedy"),
+        Collection(3, "Fine", 30, "/Movies/A/"),
+        Collection(4, "On disk", 40, "/Unlisted/Kept"),
+    )
+    items = [
+        item(path="/New/Comedy/One (2020)", collection_tmdb_id=10),
+        item(path="/New/Comedy/Two (2021)", collection_tmdb_id=10),
+        item(path="/New/Comedy/Three (2022)", collection_tmdb_id=20),
+        item(path="/Movies/A/Four (2023)", collection_tmdb_id=20),
+        item(path="/Movies/A/Five (2024)"),
+    ]
+    split = InvalidPath("Split", "/Old/Comedy", Outcome.SCATTERED)
+    assert await repair_collection_roots(arr, items, dry_run=True) == [
+        InvalidPath("Specials", "/Old/Comedy", Outcome.WOULD_REPOINT, "/New/Comedy"),
+        split,
+    ]
+    assert arr.rerooted == []
+    assert await repair_collection_roots(arr, items, dry_run=False) == [
+        InvalidPath("Specials", "/Old/Comedy", Outcome.REPOINTED, "/New/Comedy"),
+        split,
+    ]
+    assert arr.rerooted == [(1, "/New/Comedy")] and split.unresolved
+
+
+async def test_a_repaired_collection_is_no_longer_reported_as_a_health_error():
+    decide = make_decide(None)
+    arr = with_collections(Collection(1, "Specials", 10, "/Old/Comedy"))
+    arr.checks = [Health("error", "Missing root folder for collection", COLLECTION_ROOT_CHECK)]
+    movie = {"id": 1, "title": "One", "path": "/New/Comedy/One", "collection": {"tmdbId": 10}}
+    arr.records = [movie]
+    assert (await run(Nightly(arr, None), decide, dry_run=True)).health_errors
+    report = await run(Nightly(arr, None), decide, dry_run=False)
+    assert report.health_errors == [] and report.failure is None
+    assert report.invalid_paths[0].target == "/New/Comedy"
+    arr.collection_list = []
+    assert (await run(Nightly(arr, None), decide, dry_run=False)).health_errors
+
+
+@respx.mock
+async def test_a_collection_is_saved_whole_with_its_new_root():
+    saved = {"id": 1, "title": "Specials", "monitored": False, "rootFolderPath": "/Old"}
+    respx.get("http://arr.test/api/v3/collection/1").respond(json=saved)
+    put = respx.put("http://arr.test/api/v3/collection/1").respond(202, json=saved)
+    await RadarrClient("test", "http://arr.test", "key").put_collection_root(1, "/New")
+    assert json.loads(put.calls.last.request.content) == {**saved, "rootFolderPath": "/New"}
 
 
 # Requests.
@@ -281,6 +344,16 @@ async def test_a_series_is_unmonitored_through_its_downloaded_episodes_and_a_fai
     arr.down = True
     skipped = await untrack_downloaded(arr, shows, dry_run=False)
     assert skipped.count == 0 and skipped.skipped[0].startswith("Show 1: sonarr GET children/1")
+
+
+@respx.mock
+async def test_a_skipped_title_says_what_the_arr_said():
+    said = "Sequence contains more than one matching element"
+    body = json.dumps({"message": said, "description": "System..."}, indent=2)
+    respx.get("http://arr.test/api/v1/album").respond(500, text=body)
+    arr = LidarrClient("test", "http://arr.test", "key")
+    untracked = await untrack_downloaded(arr, [item(title="Doja Cat", file_count=1)], dry_run=False)
+    assert untracked.skipped == [f"Doja Cat: lidarr GET /api/v1/album failed (500): {said}"]
 
 
 def test_an_episode_and_an_album_read_as_downloaded_by_their_own_counts():

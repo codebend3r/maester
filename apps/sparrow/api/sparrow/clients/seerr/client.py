@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from typing import Any, Protocol
 
 from sparrow.clients.base import ClientError, HttpClient
@@ -105,7 +104,7 @@ class SeerrClient(HttpClient):
                 "POST", path, json=body, headers={"X-API-User": str(as_user)}
             )
         except ClientError as exc:
-            refused = RequestRefused.from_answer(exc.status or 0, _message(exc.detail))
+            refused = RequestRefused.from_answer(exc.status or 0, exc.detail)
             if refused is None:
                 raise
             raise refused from exc
@@ -177,11 +176,3 @@ class SeerrClient(HttpClient):
             params={"take": take, "sort": "added", "filter": "open"},
         )
         return list(page.results)
-
-
-def _message(detail: str) -> str:
-    """The sentence in a Seerr error body (`{"message": "..."}`), or the body itself."""
-    try:
-        return str(json.loads(detail).get("message") or detail)
-    except (ValueError, AttributeError):
-        return detail

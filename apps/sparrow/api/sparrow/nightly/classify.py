@@ -57,6 +57,7 @@ class Item:
     anime_type: bool = False  # Sonarr's series type is anime
     runtime: int = 0  # minutes
     overview: str = ""
+    collection_tmdb_id: int | None = None  # the collection a movie is in
     record: dict[str, Any] | None = None  # the arr's own, sent back when the path changes
 
     @classmethod
@@ -65,6 +66,7 @@ class Item:
         genres = raw.get("genres")
         runtime = raw.get("runtime")
         overview = raw.get("overview")
+        collection = raw.get("collection")
         return cls(
             id=title.id,
             title=title.title,
@@ -77,6 +79,7 @@ class Item:
             anime_type=raw.get("seriesType") == "anime",
             runtime=runtime if isinstance(runtime, int | float) else 0,
             overview=overview if isinstance(overview, str) else "",
+            collection_tmdb_id=collection.get("tmdbId") if isinstance(collection, dict) else None,
             record=raw,
         )
 

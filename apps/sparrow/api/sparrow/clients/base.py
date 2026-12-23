@@ -21,6 +21,16 @@ class ClientError(RuntimeError):
         super().__init__(f"{service} {method} {path} failed ({status}): {detail}")
 
 
+def _refusal(response: httpx.Response) -> str:
+    """Why a service refused: the `message` of its JSON error body, or the body as it came.
+    The body alone would be cut off, or show only its opening brace on a one-line report."""
+    try:
+        message = response.json()["message"]
+    except (ValueError, KeyError, TypeError):  # not JSON, or not an object with a message
+        message = None
+    return str(message or response.text)[:300]
+
+
 @cache
 def _adapter(kind: Any) -> TypeAdapter[Any]:
     return TypeAdapter(kind)
@@ -104,7 +114,7 @@ class HttpClient:
             detail = str(exc) or type(exc).__name__
             raise ClientError(self.service, method, path, None, detail) from exc
         if response.is_error:
-            raise ClientError(self.service, method, path, response.status_code, response.text[:300])
+            raise ClientError(self.service, method, path, response.status_code, _refusal(response))
         return response
 
     async def get_json(self, path: str, **kwargs: Any) -> Any:

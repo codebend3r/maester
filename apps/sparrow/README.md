@@ -147,7 +147,7 @@ Checks run through Nx from the repo root: `bunx nx run @sparrow/api:test`, `bunx
 
 **The arrs' nightly job.** `python -m sparrow.nightly` keeps Sonarr, Radarr and Lidarr in a good state, every night at 3 a.m. Eastern, started by a launchd job on the maintainer's Mac that dispatches `.github/workflows/arr-nightly.yml` (GitHub's own cron ran hours late), and from the Actions tab (`🎞️ Arr nightly`, with a dry run option). For each instance it:
 
-1. **Repairs invalid paths.** A title whose path sits under a root the instance reports missing, or whose tracked files have no folder, is repointed (`moveFiles=false`) when exactly one folder of that name exists in another library folder, and rescanned. Anything it cannot fix is listed for a person.
+1. **Repairs invalid paths.** A title whose path sits under a root the instance reports missing, or whose tracked files have no folder, is repointed (`moveFiles=false`) when exactly one folder of that name exists in another library folder, and rescanned. A Radarr collection whose root folder is gone is given the one its movies are in. Anything it cannot fix is listed for a person.
 2. **Files Seerr's requests.** Titles still in the staging folder (`SONARR_VERMITHOR_REQUESTS`, `RADARR_VERMITHOR_REQUESTS`) move to the right library through the instance, by the rules in `api/sparrow/nightly/classify.py`. A title that fits several kinds is decided by Claude from the allowed options.
 3. **Untracks what is downloaded.** Movies, episodes and albums that have files are unmonitored so they are never grabbed again. What is missing stays monitored.
 

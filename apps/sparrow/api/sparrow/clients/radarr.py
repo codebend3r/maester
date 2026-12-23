@@ -28,6 +28,16 @@ class Movie:
     )
 
 
+@record(frozen=True, config=RECORD)
+class Collection:
+    """A TMDB collection, and the root folder Radarr adds its missing movies to."""
+
+    id: Count = 0
+    title: Text = ""
+    tmdb_id: Count = Field(0, validation_alias=AliasChoices("tmdb_id", "tmdbId"))
+    root: Text = Field("", validation_alias=AliasChoices("root", "rootFolderPath"))
+
+
 class Radarr(Arr, Protocol):
     async def movies(self) -> list[Movie]: ...
     async def movie_by_tmdb(self, tmdb_id: int) -> Movie | None: ...
@@ -43,6 +53,15 @@ class RadarrClient(ArrClient):
         rows = await self.get_as(list[Movie], self.api_path("movie"), params={"tmdbId": tmdb_id})
         return rows[0] if rows else None
 
+    async def collections(self) -> list[Collection]:
+        return await self.get_as(list[Collection], self.api_path("collection"))
+
+    async def put_collection_root(self, collection_id: int, root: str) -> None:
+        """Have Radarr add a collection's missing movies to another root folder."""
+        path = self.api_path(f"collection/{collection_id}")
+        saved = await self.get_json(path)
+        await self.put_json(path, {**saved, "rootFolderPath": root})
+
     async def find_id(self, details: MediaDetails) -> int | None:
         """The movie's id here, by its TMDB id; None when this Radarr hasn't it."""
         movie = await self.movie_by_tmdb(details.tmdb_id)
@@ -55,9 +74,17 @@ class FakeRadarrClient(FakeArr):
 
     roots: list[RootFolder] = field(default_factory=lambda: roomy("/Movies"))
     movie_list: list[Movie] = field(default_factory=list)
+    collection_list: list[Collection] = field(default_factory=list)
+    rerooted: list[tuple[int, str]] = field(default_factory=list)  # (collection id, new root)
 
     async def movies(self) -> list[Movie]:
         return list(self.movie_list)
+
+    async def collections(self) -> list[Collection]:
+        return list(self.collection_list)
+
+    async def put_collection_root(self, collection_id: int, root: str) -> None:
+        self.rerooted.append((collection_id, root))
 
     async def movie_by_tmdb(self, tmdb_id: int) -> Movie | None:
         return next((m for m in self.movie_list if m.tmdb_id == tmdb_id), None)
