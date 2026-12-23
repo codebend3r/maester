@@ -226,6 +226,11 @@ export class DeviceDownloadCache implements OnApplicationBootstrap, OnModuleDest
     return { path, release }
   }
 
+  // Resolves once no copy of this version is being made, however its run ended; at once when none is.
+  async settled(props: DeviceDownloadCacheVersionProps): Promise<void> {
+    await (this.running.get(this.targetOf(props))?.done ?? Promise.resolve())
+  }
+
   private async make({
     mediaId,
     path,

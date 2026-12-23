@@ -73,7 +73,12 @@ export const downloadControlOf = ({
   }
   const [only] = underway
   if (only !== undefined && held.length === 1) {
-    const text = underwayTextOf({ status: only.status, reading: readings[keyOfEntry(only)] })
+    const text = underwayTextOf({
+      status: only.status,
+      way: only.way,
+      isNext: false,
+      reading: readings[keyOfEntry(only)],
+    })
     return {
       ...download,
       label: `${text}. ${DOWNLOAD_COPY.cancelDownload(name)}`,

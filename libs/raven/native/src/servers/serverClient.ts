@@ -33,26 +33,31 @@ export const cookieJar = createCookieJar({
   onChange: cookiesChanged,
 })
 
-export type ApiForProps = {
+type ServerSession = {
   server: AppServer
   // The account whose token the calls carry, refreshed once when the server answers 401.
   session: AccountSessionStore
 }
 
+export type ApiForProps = ServerSession & {
+  // The permit a download's calls carry, which keeps them answered while its library is locked.
+  permit?: string | null
+}
+
 // The client for one server, in its own session: its cookies and no other, and only the app's calls.
-export const apiFor = ({ server, session }: ApiForProps): ApiClient =>
+export const apiFor = ({ server, session, permit = null }: ApiForProps): ApiClient =>
   createApiClient({
     baseUrl: server.origin,
     accessToken: () => accessTokenNow({ session }),
     fetch: allowlistedFetch({
       fetch: refreshingFetch({
-        fetch: serverFetchFor({ server, jar: cookieJar, fetch }),
+        fetch: serverFetchFor({ server, jar: cookieJar, fetch, permit }),
         refresh: () => session.getState().refresh(),
       }),
     }),
   })
 
-type HeadersForProps = ApiForProps & { url: string }
+type HeadersForProps = ServerSession & { url: string }
 
 // What a request made outside `fetch` (a picture, the event stream) sends to `url` on `server`.
 const headersFor = async ({
@@ -66,7 +71,7 @@ const headersFor = async ({
     accessToken: accessTokenNow({ session }),
   })(url)
 
-type OpenEventsForProps = ApiForProps
+type OpenEventsForProps = ServerSession
 
 // Whether the app is in front, as React Native's `AppState` says, and the way to hear when that changes.
 export const deviceActivity: AppActivity = {

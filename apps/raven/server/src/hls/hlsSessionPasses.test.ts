@@ -36,6 +36,7 @@ const accessOf = ({ ended = new Subject<void>() }: AccessOfProps = {}) => ({
   access: {
     account: FRIEND,
     unlockedUntil: null,
+    isPermitted: false,
     ended,
     relocked: NEVER,
     needsUnlock: () => false,
@@ -135,6 +136,7 @@ describe("an account's HLS session", () => {
     expect(sessions.grantOf({ mediaId: 1, session: first.id, capability: firstKey })).toEqual({
       account: FRIEND,
       unlockedUntil: null,
+      isPermitted: false,
     })
     expect([
       sessions.grantOf({ mediaId: 1, session: first.id, capability: secondKey }),

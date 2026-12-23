@@ -1,11 +1,12 @@
-import { accessTokenNow, apiFor, cookieJar, deviceDisk } from '@raven/native'
+import { accessTokenNow, apiFor, cookieJar, deviceActivity, deviceDisk } from '@raven/native'
 import { sleep } from '@shared/http'
 import { cookieHeadersFor } from '@raven/native/headless'
+import { Platform } from 'react-native'
 
 import { useAccountSession } from '@/account/session'
 import { GROUP_KINDS, type DownloadGroup } from '@/downloads/downloadEntries'
 import { logoOf } from '@/downloads/downloadRequests'
-import type { DownloadDevice, DownloadServer } from '@/downloads/downloadRun'
+import type { DownloadDevice, DownloadServer, ServerOfProps } from '@/downloads/runContext'
 import { mediaSourcesFor } from '@/player/mediaSources'
 import { useActiveServer } from '@/stores/activeServer'
 
@@ -17,16 +18,18 @@ const TITLE_ART_GROUPS: ReadonlySet<DownloadGroup['kind']> = new Set([
 
 /**
  * Where downloads come from on the device: a server this device holds, through the player's own
- * media access (the origin it picks, a ticket per download, whose file pass keeps a started one
- * going for 12 hours), its API for the server's MP4 copy and a file's tracks, and a picture with
- * the cookies and token its own API takes.
+ * media access (the origin it picks, a ticket of its own per start, whose file pass keeps a
+ * started one going for 12 hours), its API for the server's MP4 copy and a file's tracks, and a
+ * picture with the cookies and token its own API takes. The calls carry the download's permit,
+ * so they are answered though its library has locked.
  */
-const serverOf = (serverId: string): DownloadServer | null => {
+const serverOf = ({ serverId, permit }: ServerOfProps): DownloadServer | null => {
   const server = useActiveServer.getState().servers.find(({ id }) => id === serverId)
   if (server === undefined) return null
-  const api = apiFor({ server, session: useAccountSession })
+  const api = apiFor({ server, session: useAccountSession, permit })
   return {
-    sources: mediaSourcesFor(server),
+    source: (ask) => mediaSourcesFor(server).downloadSource({ ask, api }),
+    permits: async (mediaIds) => (await api.issueDownloadPermits({ mediaIds })).permits,
     prepare: (mediaId) => api.getDeviceDownload({ id: mediaId }),
     tracks: (mediaId) => api.getTracks(mediaId),
     titleArtOf: async (group) =>
@@ -48,4 +51,6 @@ export const DOWNLOAD_DEVICE: DownloadDevice = {
   serverOf,
   now: Date.now,
   wait: sleep,
+  // iOS alone downloads for a suspended app; Android's downloads run in the app.
+  activity: Platform.select({ ios: deviceActivity, default: null }),
 }

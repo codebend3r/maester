@@ -12,9 +12,9 @@ import { AUTH_TEST_CONFIG, AUTH_TEST_IDS, authFixture, bearerHeaders } from '@/t
 
 type Session = Awaited<ReturnType<AuthSessions['authenticate']>>
 
-type SetupProps = { unlockedUntil?: number | null }
+type SetupProps = { unlockedUntil?: number | null; isPermitted?: boolean }
 
-const setup = async ({ unlockedUntil = null }: SetupProps = {}) => {
+const setup = async ({ unlockedUntil = null, isPermitted = false }: SetupProps = {}) => {
   const fixture = await authFixture()
   const backend = new AuthBackend(AUTH_TEST_CONFIG, fixture.fetcher)
   const sessions = new AuthSessions(
@@ -27,6 +27,7 @@ const setup = async ({ unlockedUntil = null }: SetupProps = {}) => {
   )
   const session = await sessions.authenticate({ token: await fixture.mint() })
   const lock = { unlockedUntil: () => unlockedUntil, relocks: new Subject<string>() }
+  const permits = { holds: () => isPermitted }
   type RequestForProps = { bound: Session; isBearer?: boolean }
 
   // A request the account gate bound to `bound`, sent by Bearer unless it says otherwise.
@@ -41,14 +42,15 @@ const setup = async ({ unlockedUntil = null }: SetupProps = {}) => {
     request: requestFor({ bound: session }),
     requestFor,
     lock,
-    tickets: new AccountTickets(sessions, lock),
+    permits,
+    tickets: new AccountTickets(sessions, lock, permits),
   }
 }
 
 describe('a ticket names the instance that minted it', () => {
   it("starts with the slot's mark, so the front proxy sends it back, and still redeems", async () => {
-    const { sessions, session, request, lock } = await setup()
-    const green = new AccountTickets(sessions, lock, DEPLOY_SLOTS.green)
+    const { sessions, session, request, lock, permits } = await setup()
+    const green = new AccountTickets(sessions, lock, permits, DEPLOY_SLOTS.green)
     const { ticket } = green.issue({ id: 7, request })
     expect(ticket.startsWith('account.G')).toBe(true)
     expect(ticket).toHaveLength('account.'.length + 43)
@@ -75,12 +77,12 @@ describe('bounded account ticket storage', () => {
   })
 
   it('invalidates tickets on server restart and never reuses a capability', async () => {
-    const { tickets, sessions, request, lock } = await setup()
+    const { tickets, sessions, request, lock, permits } = await setup()
     const first = tickets.issue({ id: 7, request })
     const second = tickets.issue({ id: 7, request })
     expect(first.ticket).not.toBe(second.ticket)
     await expect(
-      new AccountTickets(sessions, lock).redeem({ ticket: first.ticket, id: 7 }),
+      new AccountTickets(sessions, lock, permits).redeem({ ticket: first.ticket, id: 7 }),
     ).resolves.toBeNull()
   })
 
@@ -126,7 +128,7 @@ describe('bounded account ticket storage', () => {
   })
 
   it('opens nothing for another media, and refuses a removed account', async () => {
-    const { tickets, request, sessions, lock } = await setup()
+    const { tickets, request, sessions, lock, permits } = await setup()
     const { ticket } = tickets.issue({ id: 7, request })
     await expect(tickets.redeem({ id: 8, ticket })).resolves.toBeNull()
     const removed = new AccountTickets(
@@ -137,6 +139,7 @@ describe('bounded account ticket storage', () => {
         },
       },
       lock,
+      permits,
     )
     const minted = removed.issue({ id: 7, request })
     await expect(removed.redeem({ id: 7, ticket: minted.ticket })).rejects.toMatchObject({
@@ -162,5 +165,17 @@ describe('bounded account ticket storage', () => {
       account: { id: session.account.id },
       unlockedUntil: null,
     })
+  })
+
+  it('says whether it was minted with a download permit, and still does once the PIN locks again', async () => {
+    const { tickets, request, session, lock } = await setup({ isPermitted: true })
+    const { ticket } = tickets.issue({ id: 7, request })
+    lock.relocks.next(session.account.id)
+    await expect(tickets.redeem({ id: 7, ticket })).resolves.toMatchObject({ isPermitted: true })
+    const plain = await setup()
+    const unpermitted = plain.tickets.issue({ id: 7, request: plain.request })
+    await expect(
+      plain.tickets.redeem({ id: 7, ticket: unpermitted.ticket }),
+    ).resolves.toMatchObject({ isPermitted: false })
   })
 })

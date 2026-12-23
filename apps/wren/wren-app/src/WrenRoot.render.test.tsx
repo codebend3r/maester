@@ -115,6 +115,7 @@ describe('WrenRoot', () => {
     const files = new Set([`${folder}/media.m4a`, `${folder}/cover.jpg`])
     const disk: DownloadDisk = {
       fetch: async () => 0,
+      fetchPicture: async () => undefined,
       uriOf: (path) => path,
       exists: (path) => files.has(path),
       folders: () => [folder],

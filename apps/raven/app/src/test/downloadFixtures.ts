@@ -55,6 +55,7 @@ type VideoEntryOfProps = {
   addedAt?: number
   group?: DownloadGroup
   place?: number
+  way?: DownloadEntry['way']
 }
 
 // Episode `id` of the season, with a poster saved beside the first.
@@ -65,6 +66,7 @@ export const videoEntryOf = ({
   addedAt = 1,
   group = SEASON_GROUP,
   place = id,
+  way = DOWNLOAD_WAYS.file,
 }: VideoEntryOfProps): DownloadEntry => ({
   kind: DOWNLOAD_KINDS.video,
   serverId: DOWNLOADS_SERVER_ID,
@@ -73,7 +75,7 @@ export const videoEntryOf = ({
   line: `S01E0${id}`,
   group,
   order,
-  way: DOWNLOAD_WAYS.file,
+  way,
   path: `downloads/raven/${id}/media.mp4`,
   artUri: null,
   artPath: id === 1 ? 'downloads/raven/1/art.jpg' : null,

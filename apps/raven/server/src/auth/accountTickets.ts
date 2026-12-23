@@ -7,6 +7,7 @@ import { authFailure } from '@/auth/authFailure'
 import { AUTH_ENCODINGS } from '@/auth/accessToken'
 import { AuthSessions, CALLERS, requireApproved } from '@/auth/authSessions'
 import { DEPLOY_SLOT, type DeploySlot, markedBySlot } from '@/deploy/deploySlot'
+import { DownloadPermits } from '@/lock/downloadPermits'
 import { LockService } from '@/lock/lockService'
 
 export const ACCOUNT_TICKET_PREFIX = 'account.'
@@ -20,6 +21,7 @@ type Entry = {
   token: string
   expiresAt: number
   unlockedUntil: number | null
+  isPermitted: boolean
 }
 
 type AccountTicketsIssueProps = {
@@ -47,6 +49,7 @@ export class AccountTickets {
       'authenticate' | 'callerOf'
     >,
     @Inject(LockService) private readonly lock: Pick<LockService, 'unlockedUntil' | 'relocks'>,
+    @Inject(DownloadPermits) private readonly permits: Pick<DownloadPermits, 'holds'>,
     @Inject(DEPLOY_SLOT) private readonly slot: DeploySlot | null = null,
   ) {
     this.lock.relocks.subscribe((accountId) => this.relock({ accountId }))
@@ -56,7 +59,8 @@ export class AccountTickets {
    * Mints a ticket for the caller the account gate bound to `request`. Only
    * a session sent by Bearer mints: the cookie alone never does, on the GET
    * route as on the POST. An owner past the PIN passes that unlock on to the
-   * ticket, for as long as it holds.
+   * ticket, for as long as it holds, and a request with a download permit
+   * for the media mints one that finishes its download whatever locks since.
    */
   issue({ id, request, now = Date.now() }: AccountTicketsIssueProps): MediaTicket {
     const caller = this.sessions.callerOf({ request })
@@ -85,6 +89,7 @@ export class AccountTickets {
       accountId: session.account.id,
       expiresAt,
       unlockedUntil: this.lock.unlockedUntil({ request }),
+      isPermitted: this.permits.holds({ request, mediaId: id }),
     })
     return { ticket, expiresAt }
   }
@@ -123,6 +128,6 @@ export class AccountTickets {
      */
     const { account } = await this.sessions.authenticate({ token: entry.token })
     requireApproved(account)
-    return { account, unlockedUntil: entry.unlockedUntil }
+    return { account, unlockedUntil: entry.unlockedUntil, isPermitted: entry.isPermitted }
   }
 }

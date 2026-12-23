@@ -30,7 +30,7 @@ import { accessRefusal } from '@/servers/mediaRefusals'
 import { type ProbeFetch, type WatchNetwork, originPickerFor } from '@/servers/originPick'
 import { cookieHeadersFor } from '@/servers/serverHeaders'
 import type { AppServer } from '@/servers/serverList'
-import { TICKET_READS, type TicketRead, ticketCacheFor } from '@/servers/ticketCache'
+import { TICKET_READS, type TicketRead, askTicket, ticketCacheFor } from '@/servers/ticketCache'
 
 // What the native player is given: the address it loads and the headers it sends with each request.
 type PlayerSource = { uri: string; headers: Record<string, string> }
@@ -76,6 +76,25 @@ const awayQualityOf = (maxHeight: MaxHeight): StreamQuality | null =>
 // A track to play: the file itself (`kbps` null), or the server's AAC transcode of it at `kbps`.
 type TrackRequest = { mediaId: number; kbps: AudioBitrate | null }
 
+// Which bytes a download fetches: a video's file, a track, or the server's MP4 copy of a video.
+export const DOWNLOAD_SOURCES = { file: 'file', track: 'track', copy: 'copy' } as const
+
+export type DownloadAsk =
+  | { kind: typeof DOWNLOAD_SOURCES.file; mediaId: number }
+  | ({ kind: typeof DOWNLOAD_SOURCES.track } & TrackRequest)
+  | {
+      kind: typeof DOWNLOAD_SOURCES.copy
+      mediaId: number
+      // Has the server hold the request until a copy still being made is ready, then send it.
+      shouldWait: boolean
+    }
+
+type DownloadSourceRequest = {
+  ask: DownloadAsk
+  // Who asks for the ticket: the download's own client, which may carry its permit past the lock.
+  api: Pick<ApiClient, 'getMediaTicket'>
+}
+
 export type MediaSources = {
   source: (request: SourceRequest) => Promise<SourceOutcome>
   /**
@@ -85,15 +104,17 @@ export type MediaSources = {
    */
   sidecars: (request: SidecarsRequest) => Promise<readonly SidecarSource[]>
   /**
-   * Where a track plays or downloads from: the server's own address, by ticket or cookie as a
+   * Where a track plays from: the server's own address, by ticket or cookie as a
    * video from there is, with no origin probed or picked, so it never waits on one.
    */
   trackSource: (request: TrackRequest) => Promise<SourceOutcome>
   /**
-   * Where the server's MP4 copy of a video downloads from, once it is ready, by the same origin
-   * and ticket as its picture.
+   * Where a download's bytes come from: a video's file or MP4 copy from the origin its picture
+   * plays from, a track from the server's own address. Its ticket is always asked anew, never one
+   * held for playing: a download may start minutes after it asks, and its ticket may carry a
+   * permit no other may.
    */
-  copySource: (mediaId: number) => Promise<SourceOutcome>
+  downloadSource: (request: DownloadSourceRequest) => Promise<SourceOutcome>
   /**
    * Where a video's subtitles are fetched from and the ticket they carry, as its picture is: a
    * media route takes a ticket, never the account's Bearer. Null where the server hands out no
@@ -260,6 +281,22 @@ export const mediaAccessFor = ({
         ? api.fileUrl({ id: mediaId, access })
         : api.transcodeUrl({ mediaId, kbps, access })
 
+  const downloadUriOf = (ask: DownloadAsk): UriOf => {
+    switch (ask.kind) {
+      case DOWNLOAD_SOURCES.file:
+        return (access) => api.fileUrl({ id: ask.mediaId, access })
+      case DOWNLOAD_SOURCES.track:
+        return trackUriOf(ask)
+      case DOWNLOAD_SOURCES.copy:
+        return (access) =>
+          api.deviceDownloadFileUrl({ id: ask.mediaId, access, shouldWait: ask.shouldWait })
+      default: {
+        const unreachable: never = ask
+        return unreachable
+      }
+    }
+  }
+
   const cookieSource = async (uriOf: UriOf): Promise<SourceOutcome> => {
     const uri = uriOf(null)
     const headers = cookieHeadersFor({
@@ -311,6 +348,22 @@ export const mediaAccessFor = ({
    */
   const trackAccessOf = async (mediaId: number): Promise<Access> =>
     accessFrom({ read: await ticketFor(mediaId), origin: null })
+
+  /**
+   * How a download's media is reached; a track's, with no origin picked. By a ticket of its own
+   * wherever the server hands one out, accounts or none: the cookie's unlock ends as the library
+   * locks, and the ticket goes on opening the file.
+   */
+  const downloadAccessOf = async ({ ask, api: asker }: DownloadSourceRequest): Promise<Access> => {
+    const [{ origin }, read] = await Promise.all([
+      ask.kind === DOWNLOAD_SOURCES.track ? { origin: null } : pickOf(),
+      askTicket({ api: asker, server, mediaId: ask.mediaId }),
+    ])
+    if (origin === null && read.kind === TICKET_READS.issued) {
+      return { kind: ACCESS_WAYS.ownAddress, ticket: read.ticket }
+    }
+    return accessFrom({ read, origin })
+  }
 
   type SourceForProps = {
     // How the media is reached: `accessOf`'s answer for a video, `trackAccessOf`'s for a track.
@@ -411,11 +464,8 @@ export const mediaAccessFor = ({
     sidecars: (request) => sidecarsFor(request).catch(() => []),
     trackSource: (request) =>
       outcomeOf({ reach: trackAccessOf(request.mediaId), uriOf: trackUriOf(request) }),
-    copySource: (mediaId) =>
-      outcomeOf({
-        reach: accessOf(mediaId),
-        uriOf: (access) => api.deviceDownloadFileUrl({ id: mediaId, access }),
-      }),
+    downloadSource: (request) =>
+      outcomeOf({ reach: downloadAccessOf(request), uriOf: downloadUriOf(request.ask) }),
     subtitleAccess: (mediaId) => subtitleAccess(mediaId).catch(() => null),
     networkFor: (mediaId) => networkFor(mediaId).catch(() => AT_HOME),
     close,

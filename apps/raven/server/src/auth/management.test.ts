@@ -32,6 +32,7 @@ const ticketOf = (account: Account): Caller => ({
   kind: CALLERS.ticket,
   session: { account },
   unlockedUntil: null,
+  isPermitted: false,
 })
 
 const LEGACY: Caller = { kind: CALLERS.legacy }

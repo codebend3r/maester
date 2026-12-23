@@ -32,6 +32,7 @@ export const SETTINGS_KEYS = {
   scrobble: 'scrobble',
   remoteAccess: 'remoteAccess',
   server: 'server',
+  downloads: 'downloads',
 } as const
 
 // The owner who took over the viewing recorded before accounts, and when.
@@ -158,6 +159,14 @@ export class SettingsRepository {
    */
   scrobbleSecret(): string {
     return this.secretAt({ key: SETTINGS_KEYS.scrobble })
+  }
+
+  /**
+   * The secret download permits are signed with, kept the same way, so a
+   * device's downloads carry on past a restart or a release.
+   */
+  downloadSecret(): string {
+    return this.secretAt({ key: SETTINGS_KEYS.downloads })
   }
 
   private secretAt({ key }: SettingsRepositorySecretAtProps): string {

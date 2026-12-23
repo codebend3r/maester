@@ -8,7 +8,12 @@ import {
   type PlaylistSummary,
   type Track,
 } from '@raven/core'
-import { DOWNLOADS_FOLDER, type DownloadDisk, downloadKeyOf } from '@raven/native/headless'
+import {
+  DOWNLOADS_FOLDER,
+  DOWNLOAD_SOURCES as NATIVE_SOURCES,
+  type DownloadDisk,
+  downloadKeyOf,
+} from '@raven/native/headless'
 import type { StateStorage } from 'zustand/middleware'
 
 import {
@@ -121,6 +126,15 @@ const memoryDisk = (failing: readonly string[] = []) => {
       files.add(path)
       return BYTES
     },
+    fetchPicture: async ({ source, path }) => {
+      await disk.fetch({
+        source,
+        renew: async () => source,
+        path,
+        signal: null,
+        onProgress: null,
+      })
+    },
     uriOf: (path) => `file:///documents/${path}`,
     exists: (path) => files.has(path),
     folders: () => [...new Set([...files].map(folderOf))],
@@ -172,17 +186,17 @@ const setUp = async ({
   await configureDownloads({
     storage,
     disk,
-    sourcesOf: (serverId) =>
+    sourceFrom: (serverId) =>
       serverId === SERVER_ID
-        ? {
-            trackSource: async ({ mediaId, kbps }) => {
-              asked.push(kbps)
-              await hold
-              return {
-                ok: true,
-                source: { uri: `https://raven.example/${mediaId}?kbps=${kbps}`, headers: {} },
-              }
-            },
+        ? async (ask) => {
+            if (ask.kind !== NATIVE_SOURCES.track) throw new Error('Only tracks download')
+            const { kbps } = ask
+            asked.push(kbps)
+            await hold
+            return {
+              ok: true,
+              source: { uri: `https://raven.example/${ask.mediaId}?kbps=${kbps}`, headers: {} },
+            }
           }
         : null,
     coverOf: async ({ track }) => {

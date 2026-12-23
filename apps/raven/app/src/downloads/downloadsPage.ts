@@ -9,7 +9,6 @@ import {
   freshSpeed,
   secondsLeftOf,
   speedLabelOf,
-  totalSpeed,
 } from '@raven/core'
 import type { DownloadReading } from '@raven/native/headless'
 
@@ -30,10 +29,12 @@ import {
   isQueued,
   isUnderway,
   libraryOfEntry,
+  queueOf,
   usedBytesOf,
 } from '@/downloads/downloadEntries'
-import { underwayTextOf } from '@/downloads/downloadStatusText'
-import { type Entries, visibleEntriesOf } from '@/downloads/downloadVisibility'
+import { hiddenProgressOf } from '@/downloads/hiddenProgress'
+import { speedTextOf, underwayTextOf } from '@/downloads/downloadStatusText'
+import { type Entries, isVisible } from '@/downloads/downloadVisibility'
 
 type Readings = Readonly<Record<string, DownloadReading>>
 
@@ -49,7 +50,7 @@ export type UnderwayRow = {
   key: string
   title: string
   line: string
-  // "Queued", "Preparing on server 42%", "42%", or why it failed.
+  // "Ready next · No conversion needed", "Converting on server 42%", "42%", or why it failed.
   status: string
   // "1.2 GB of 4.0 GB" once bytes come; null before.
   bytes: string | null
@@ -135,8 +136,10 @@ export type LibrarySection = {
 export type DownloadsPage = {
   // "123.4 GB available"; null where the device cannot say.
   available: string | null
-  // "Downloads use 4.2 GB", hidden downloads counted too.
+  // "Downloads use 4.2 GB", of those the viewer may see.
   used: string
+  // "Downloads in progress · 42% · 12.4 MB/s" while something from a locked library comes in; else null.
+  hidden: string | null
   // Every running download's speed added up; null while none is moving.
   speed: string | null
   // The one downloading or preparing first, then the queue in its order, then those that failed.
@@ -218,18 +221,26 @@ const failedRowOf = ({ entry, message }: FailedRowOfProps): UnderwayRow => ({
 
 type UnderwayRowOfProps = {
   entry: UnderwayEntry
+  // The key of the first in the queue, whichever library it is from; null for an empty one.
+  nextKey: string | null
   readings: Readings
   samples: Samples
   now: number
 }
 
-const underwayRowOf = ({ entry, readings, samples, now }: UnderwayRowOfProps): UnderwayRow => {
+const underwayRowOf = ({
+  entry,
+  nextKey,
+  readings,
+  samples,
+  now,
+}: UnderwayRowOfProps): UnderwayRow => {
   const key = keyOfEntry(entry)
   const reading = readings[key]
   const { status } = entry
   const common = {
     ...rowBaseOf(entry),
-    status: underwayTextOf({ status, reading }),
+    status: underwayTextOf({ status, way: entry.way, isNext: key === nextKey, reading }),
     phase: UNDERWAY_PHASES.coming,
   }
   if (status.state === DOWNLOAD_STATES.preparing) return { ...common, fraction: status.progress }
@@ -315,7 +326,8 @@ type DownloadsPageOfProps = {
 /**
  * What Downloads shows for `serverId`: the space left and the space the downloads take, the
  * total speed, those on their way (or failed) oldest first, then the finished ones grouped by
- * show and season, movie, album or playlist, most recently asked for first.
+ * show and season, movie, album or playlist, most recently asked for first. Of a locked
+ * library's, only `hidden` says anything, and nothing of what they are.
  */
 export const downloadsPageOf = ({
   entries,
@@ -327,9 +339,10 @@ export const downloadsPageOf = ({
   freeBytes,
 }: DownloadsPageOfProps): DownloadsPage => {
   const mine = Object.values(entries).filter((entry) => entry.serverId === serverId)
-  const visible = Object.values(visibleEntriesOf({ entries, isUnlocked })).filter(
-    (entry) => entry.serverId === serverId,
-  )
+  const visible = mine.filter((entry) => isVisible({ entry, isUnlocked }))
+  // One queue serves every server, so the next is the first of them all.
+  const [next] = queueOf(Object.values(entries))
+  const nextKey = next === undefined ? null : keyOfEntry(next)
   const underway = visible.filter(isUnderway).toSorted(byRankThenPlace)
   const failed = visible.filter(isFailed).toSorted(byPlace)
   const done = visible.filter(isDone)
@@ -346,18 +359,11 @@ export const downloadsPageOf = ({
     })
   return {
     available: freeBytes === null ? null : DOWNLOAD_COPY.available(freeBytes),
-    used: DOWNLOAD_COPY.used(usedBytesOf(mine)),
-    speed: speedLabelOf(
-      totalSpeed({
-        samples: underway.flatMap((entry) => {
-          const sample = samples[keyOfEntry(entry)]
-          return sample === undefined ? [] : [sample]
-        }),
-        now,
-      }),
-    ),
+    used: DOWNLOAD_COPY.used(usedBytesOf(visible)),
+    hidden: hiddenProgressOf({ entries: mine, isUnlocked, readings, samples, now }),
+    speed: speedTextOf({ entries: underway, samples, now }),
     underway: [
-      ...underway.map((entry) => underwayRowOf({ entry, readings, samples, now })),
+      ...underway.map((entry) => underwayRowOf({ entry, nextKey, readings, samples, now })),
       ...failed.map((entry) => failedRowOf({ entry, message: entry.status.message })),
     ],
     finished: grouped.map(({ group }) => group),

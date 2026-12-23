@@ -5,12 +5,19 @@ import {
   CONTAINERS,
   DEVICE_DOWNLOAD_STATES,
   type DeviceDownload,
+  type DownloadPermit,
   type MediaTracks,
-  PLAYBACK_MODES,
   type Track,
   isRecord,
 } from '@raven/core'
-import { type DownloadDisk, type SourceRequest, folderOf } from '@raven/native/headless'
+import {
+  type AppActivity,
+  DOWNLOAD_SOURCES,
+  type DownloadAsk,
+  type DownloadDisk,
+  folderOf,
+  SIGNAL_EVENTS,
+} from '@raven/native/headless'
 import { type StateStorage, createJSONStorage } from 'zustand/middleware'
 import { mediaItemFor } from '@raven/native/testing'
 
@@ -26,7 +33,7 @@ import {
   type VideoRequest,
   groupKeyOf,
 } from '@/downloads/downloadEntries'
-import type { DownloadServer } from '@/downloads/downloadRun'
+import type { DownloadServer, ServerOfProps } from '@/downloads/runContext'
 import {
   ALBUM_GROUP,
   DOWNLOADS_SERVER_ID,
@@ -101,19 +108,33 @@ const memoryDisk = () => {
   let files: ReadonlyMap<string, number> = new Map()
   let gates: ReadonlyMap<string, Gate> = new Map()
   let fetched: readonly string[] = []
+  // Addresses that send nothing until let go of, and those cut before a byte.
+  let silent: readonly string[] = []
+  let cut: readonly string[] = []
   const disk: DownloadDisk = {
     fetch: async ({ source, path, signal, onProgress }) => {
       fetched = [...fetched, source.uri]
-      if (onProgress !== null) onProgress({ bytes: 50, total: 100 })
+      if (cut.includes(source.uri)) throw new Error('cut')
+      const isSilent = silent.includes(source.uri)
+      if (onProgress !== null && !isSilent) onProgress({ bytes: 50, total: 100 })
       const aborted = new Promise<void>((resolve) => {
-        if (signal !== null) signal.addEventListener('abort', () => resolve())
+        if (signal !== null) signal.addEventListener(SIGNAL_EVENTS.abort, () => resolve())
       })
-      await Promise.race([gates.get(source.uri)?.promise, aborted])
+      await Promise.race([isSilent ? aborted : gates.get(source.uri)?.promise, aborted])
       if (!!signal?.aborted) throw new Error('aborted')
       if (source.uri.includes('broken')) throw new Error('cut')
       const bytes = source.uri === POSTER ? 10 : 100
       files = new Map([...files, [path, bytes]])
       return bytes
+    },
+    fetchPicture: async ({ source, path }) => {
+      await disk.fetch({
+        source,
+        renew: async () => source,
+        path,
+        signal: null,
+        onProgress: null,
+      })
     },
     uriOf: (path) => `file:///documents/${path}`,
     exists: (path) => files.has(path),
@@ -135,6 +156,12 @@ const memoryDisk = () => {
     put: (path: string) => {
       files = new Map([...files, [path, 100]])
     },
+    silence: (uri: string) => {
+      silent = [...silent, uri]
+    },
+    cut: (uri: string) => {
+      cut = [...cut, uri]
+    },
     gate: (uri: string): Gate => {
       const gate = gateOf()
       gates = new Map([...gates, [uri, gate]])
@@ -143,7 +170,58 @@ const memoryDisk = () => {
   }
 }
 
-const uriFor = (request: SourceRequest) => `${ORIGIN}/api/media/${request.media.id}/file?t=ticket`
+type UriForProps = { media: Pick<typeof MOVIE, 'id'> }
+
+const uriFor = ({ media }: UriForProps) => `${ORIGIN}/api/media/${media.id}/file?t=ticket`
+
+// The address each ask downloads from, a held copy's naming the wait.
+const uriOfAsk = (ask: DownloadAsk): string => {
+  switch (ask.kind) {
+    case DOWNLOAD_SOURCES.file:
+      return uriFor({ media: { id: ask.mediaId } })
+    case DOWNLOAD_SOURCES.track:
+      return `${ORIGIN}/api/media/${ask.mediaId}/track`
+    case DOWNLOAD_SOURCES.copy:
+      return `${ORIGIN}/api/media/${ask.mediaId}/device-download/file?t=ticket${ask.shouldWait ? '&wait=1' : ''}`
+    default: {
+      const unknown: never = ask
+      return unknown
+    }
+  }
+}
+
+// What each `serverOf` was asked with, in order.
+let served: readonly ServerOfProps[] = []
+
+const permitFor = (mediaId: number): DownloadPermit => ({
+  mediaId,
+  token: `permit-${mediaId}`,
+  expiresAt: 5000,
+  isLocked: mediaId === SECOND.id,
+})
+
+type ActivityFake = { activity: AppActivity; set: (isForeground: boolean) => void }
+
+// An app put away and brought back by hand.
+const activityFake = (): ActivityFake => {
+  let isInFront = true
+  let listeners: readonly ((isForeground: boolean) => void)[] = []
+  return {
+    activity: {
+      isForeground: () => isInFront,
+      watch: (listener) => {
+        listeners = [...listeners, listener]
+        return () => {
+          listeners = listeners.filter((each) => each !== listener)
+        }
+      },
+    },
+    set: (isForeground) => {
+      isInFront = isForeground
+      listeners.forEach((listener) => listener(isForeground))
+    },
+  }
+}
 
 // A server whose copies answer `answers` in turn, and whose sources name what they were asked for.
 type ServerWithProps = { answers?: readonly DeviceDownload[] }
@@ -152,20 +230,11 @@ const serverWith = ({ answers = [] }: ServerWithProps = {}) => {
   let left = answers
   let trackAsks: readonly (number | null)[] = []
   const server: DownloadServer = {
-    sources: {
-      source: async (request) => ({ ok: true, source: { uri: uriFor(request), headers: {} } }),
-      trackSource: async ({ mediaId, kbps }) => {
-        trackAsks = [...trackAsks, kbps]
-        return { ok: true, source: { uri: `${ORIGIN}/api/media/${mediaId}/track`, headers: {} } }
-      },
-      copySource: async (mediaId) => ({
-        ok: true,
-        source: {
-          uri: `${ORIGIN}/api/media/${mediaId}/device-download/file?t=ticket`,
-          headers: {},
-        },
-      }),
+    source: async (ask) => {
+      if (ask.kind === DOWNLOAD_SOURCES.track) trackAsks = [...trackAsks, ask.kbps]
+      return { ok: true, source: { uri: uriOfAsk(ask), headers: {} } }
     },
+    permits: async (mediaIds) => mediaIds.map(permitFor),
     prepare: async () => {
       const [next, ...rest] = left
       left = rest
@@ -199,12 +268,14 @@ type SetUpProps = {
   saved?: string | null
   // Files on the disk before the downloads are read.
   initial?: readonly string[]
+  activity?: AppActivity | null
 }
 
 const setUp = async ({
   server = serverWith().server,
   saved = null,
   initial = [],
+  activity = null,
 }: SetUpProps = {}) => {
   const memory = memoryDisk()
   initial.forEach(memory.put)
@@ -212,7 +283,11 @@ const setUp = async ({
   await configureDownloads({
     storage,
     disk: memory.disk,
-    serverOf: (serverId) => (serverId === DOWNLOADS_SERVER_ID ? server : null),
+    serverOf: (props) => {
+      served = [...served, props]
+      return props.serverId === DOWNLOADS_SERVER_ID ? server : null
+    },
+    activity,
     now: () => 1000,
     // A real tick, so the prepare-ahead loop yields to the fetches' gates and the timers.
     wait: (ms) => new Promise((resolve) => setTimeout(resolve, Math.min(ms, 1))),
@@ -222,6 +297,7 @@ const setUp = async ({
 
 describe('the downloads store', () => {
   beforeEach(() => {
+    served = []
     useDownloads.setState({
       ownerId: null,
       entries: {},
@@ -241,11 +317,7 @@ describe('the downloads store', () => {
       items: [videoOf({ media: MOVIE })],
     })
     const folder = folderOf({ serverId: DOWNLOADS_SERVER_ID, mediaId: MOVIE.id })
-    expect(fetched()).toEqual([
-      LOGO,
-      POSTER,
-      uriFor({ media: MOVIE, mode: PLAYBACK_MODES.direct, audio: null, burn: null }),
-    ])
+    expect(fetched()).toEqual([LOGO, POSTER, uriFor({ media: MOVIE })])
     expect(files().get(`${folder}/media.mp4`)).toBe(100)
     expect(statusOf(MOVIE.id)).toEqual({ state: DOWNLOAD_STATES.done, bytes: 100 })
     const entry = useDownloads.getState().entries[downloadKeyFor(MOVIE.id)]
@@ -372,9 +444,7 @@ describe('the downloads store', () => {
 
   it('fetches one at a time in the queue’s order, the rest waiting their turn, and reads its bytes as they come', async () => {
     const memory = await setUp()
-    const gates = [MOVIE, SECOND, THIRD].map((media) =>
-      memory.gate(uriFor({ media, mode: PLAYBACK_MODES.direct, audio: null, burn: null })),
-    )
+    const gates = [MOVIE, SECOND, THIRD].map((media) => memory.gate(uriFor({ media })))
     const done = useDownloads.getState().download({
       serverId: DOWNLOADS_SERVER_ID,
       library: null,
@@ -406,17 +476,13 @@ describe('the downloads store', () => {
     await useDownloads.getState().resume()
     expect(downloadQueue.state.getState().running).toBe(0)
     expect(memory.fetched().filter((uri) => uri.includes('/file?'))).toEqual(
-      [MOVIE, SECOND, THIRD].map((media) =>
-        uriFor({ media, mode: PLAYBACK_MODES.direct, audio: null, burn: null }),
-      ),
+      [MOVIE, SECOND, THIRD].map((media) => uriFor({ media })),
     )
   })
 
   it('resolves a download asked for while another runs only once its own fetches are done', async () => {
     const memory = await setUp()
-    const [first, second] = [MOVIE, SECOND].map((media) =>
-      memory.gate(uriFor({ media, mode: PLAYBACK_MODES.direct, audio: null, burn: null })),
-    )
+    const [first, second] = [MOVIE, SECOND].map((media) => memory.gate(uriFor({ media })))
     const askFor = (media: typeof MOVIE) =>
       useDownloads.getState().download({
         serverId: DOWNLOADS_SERVER_ID,
@@ -442,9 +508,7 @@ describe('the downloads store', () => {
 
   it('moves a queued download before another or to the end, never the one downloading, and fetches in the new order', async () => {
     const memory = await setUp()
-    const gates = [MOVIE, SECOND, THIRD].map((media) =>
-      memory.gate(uriFor({ media, mode: PLAYBACK_MODES.direct, audio: null, burn: null })),
-    )
+    const gates = [MOVIE, SECOND, THIRD].map((media) => memory.gate(uriFor({ media })))
     const done = useDownloads.getState().download({
       serverId: DOWNLOADS_SERVER_ID,
       library: null,
@@ -472,9 +536,7 @@ describe('the downloads store', () => {
     gates.forEach((gate) => gate.open())
     await done
     expect(memory.fetched().filter((uri) => uri.includes('/file?'))).toEqual(
-      [MOVIE, THIRD, SECOND].map((media) =>
-        uriFor({ media, mode: PLAYBACK_MODES.direct, audio: null, burn: null }),
-      ),
+      [MOVIE, THIRD, SECOND].map((media) => uriFor({ media })),
     )
   })
 
@@ -493,9 +555,7 @@ describe('the downloads store', () => {
       },
     }
     const memory = await setUp({ server: watched })
-    const gate = memory.gate(
-      uriFor({ media: MOVIE, mode: PLAYBACK_MODES.direct, audio: null, burn: null }),
-    )
+    const gate = memory.gate(uriFor({ media: MOVIE }))
     const done = useDownloads.getState().download({
       serverId: DOWNLOADS_SERVER_ID,
       library: null,
@@ -525,7 +585,7 @@ describe('the downloads store', () => {
 
   it('cancels a download on its way: it stops, and it and its bytes go', async () => {
     const memory = await setUp()
-    memory.gate(uriFor({ media: MOVIE, mode: PLAYBACK_MODES.direct, audio: null, burn: null }))
+    memory.gate(uriFor({ media: MOVIE }))
     const done = useDownloads.getState().download({
       serverId: DOWNLOADS_SERVER_ID,
       library: null,
@@ -546,10 +606,7 @@ describe('the downloads store', () => {
     const broken = serverWith().server
     const server: DownloadServer = {
       ...broken,
-      sources: {
-        ...broken.sources,
-        source: async () => ({ ok: true, source: { uri: `${ORIGIN}/broken`, headers: {} } }),
-      },
+      source: async () => ({ ok: true, source: { uri: `${ORIGIN}/broken`, headers: {} } }),
     }
     const memory = await setUp({ server })
     await useDownloads.getState().download({
@@ -762,6 +819,137 @@ describe('the downloads store', () => {
     expect(useDownloads.getState().entries).toEqual({})
     expect(useDownloads.getState().ownerId).toBe('ben')
     expect(files().size).toBe(0)
+  })
+
+  it("asks once for the permits of all that waits, and carries each download's own in its calls", async () => {
+    let asks: readonly (readonly number[])[] = []
+    const { server } = serverWith()
+    const memory = await setUp({
+      server: {
+        ...server,
+        permits: async (mediaIds) => {
+          asks = [...asks, mediaIds]
+          return mediaIds.map(permitFor)
+        },
+      },
+    })
+    const askFor = (media: typeof MOVIE) =>
+      useDownloads.getState().download({
+        serverId: DOWNLOADS_SERVER_ID,
+        library: null,
+        group: MOVIE_GROUP,
+        artUri: null,
+        logoUri: null,
+        items: [videoOf({ media })],
+      })
+    await Promise.all([askFor(MOVIE), askFor(SECOND)])
+    expect(asks).toEqual([[MOVIE.id, SECOND.id]])
+    expect(served.map(({ permit }) => permit)).toEqual([
+      null,
+      `permit-${MOVIE.id}`,
+      `permit-${SECOND.id}`,
+    ])
+    const kept = useDownloads.getState().entries[downloadKeyFor(SECOND.id)]?.permit
+    expect(kept).toEqual({ token: `permit-${SECOND.id}`, expiresAt: 5000, isLocked: true })
+    expect(memory.files().size).toBe(2)
+  })
+
+  it('downloads without permits from a server that gives none', async () => {
+    const { server } = serverWith()
+    await setUp({
+      server: {
+        ...server,
+        permits: async () => {
+          throw new Error('Not found.')
+        },
+      },
+    })
+    await useDownloads.getState().download({
+      serverId: DOWNLOADS_SERVER_ID,
+      library: null,
+      group: MOVIE_GROUP,
+      artUri: null,
+      logoUri: null,
+      items: [videoOf({ media: MOVIE })],
+    })
+    expect(statusOf(MOVIE.id)?.state).toBe(DOWNLOAD_STATES.done)
+  })
+
+  describe('a copy still being made as the app is put away', () => {
+    const HELD = uriOfAsk({ kind: DOWNLOAD_SOURCES.copy, mediaId: MKV.id, shouldWait: true })
+    const READY = uriOfAsk({ kind: DOWNLOAD_SOURCES.copy, mediaId: MKV.id, shouldWait: false })
+
+    // A server making the copy until `finish`, its download started and polled once.
+    const startCopy = async () => {
+      let isMade = false
+      const app = activityFake()
+      const { server } = serverWith()
+      const memory = await setUp({
+        activity: app.activity,
+        server: {
+          ...server,
+          prepare: async () =>
+            isMade
+              ? { state: DEVICE_DOWNLOAD_STATES.ready, bytes: 100 }
+              : { state: DEVICE_DOWNLOAD_STATES.preparing, progress: 0.5 },
+        },
+      })
+      const done = useDownloads.getState().download({
+        serverId: DOWNLOADS_SERVER_ID,
+        library: null,
+        group: SEASON_GROUP,
+        artUri: null,
+        logoUri: null,
+        items: [videoOf({ media: MKV, way: DOWNLOAD_WAYS.copy })],
+      })
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      return {
+        app,
+        memory,
+        done,
+        finish: () => {
+          isMade = true
+        },
+      }
+    }
+
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
+
+    it('is handed to the system, whose request the server holds, and lands from it', async () => {
+      const { app, memory, done } = await startCopy()
+      expect(memory.fetched()).toEqual([])
+      app.set(false)
+      await done
+      expect(memory.fetched()).toEqual([HELD])
+      expect(statusOf(MKV.id)).toEqual({ state: DOWNLOAD_STATES.done, bytes: 100 })
+    })
+
+    it('is asked about again once the app is back before any of it came', async () => {
+      const { app, memory, done, finish } = await startCopy()
+      memory.silence(HELD)
+      app.set(false)
+      await settle()
+      expect(memory.fetched()).toEqual([HELD])
+      app.set(true)
+      await settle()
+      expect(statusOf(MKV.id)).toEqual({ state: DOWNLOAD_STATES.preparing, progress: 0.5 })
+      finish()
+      await done
+      expect(memory.fetched()).toEqual([HELD, READY])
+      expect(statusOf(MKV.id)?.state).toBe(DOWNLOAD_STATES.done)
+    })
+
+    it('goes on being asked about, held no more, where a server cuts the held request', async () => {
+      const { app, memory, done, finish } = await startCopy()
+      memory.cut(HELD)
+      app.set(false)
+      await settle()
+      expect(memory.fetched()).toEqual([HELD])
+      expect(statusOf(MKV.id)?.state).toBe(DOWNLOAD_STATES.preparing)
+      finish()
+      await done
+      expect(memory.fetched()).toEqual([HELD, READY])
+    })
   })
 
   it('stores itself under its own key', async () => {

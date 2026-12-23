@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 
 import { DOWNLOAD_STATES } from '@/downloads/downloadEntries'
-import { downloadedVideoOf, trackPlanFor, visibleEntriesOf } from '@/downloads/downloadVisibility'
+import { downloadedVideoOf, isVisible, trackPlanFor } from '@/downloads/downloadVisibility'
 import {
   ALBUM_GROUP,
   DONE_STATUS,
@@ -9,14 +9,13 @@ import {
   SEASON_GROUP,
   SERIES_LIBRARY,
   VAULT_LIBRARY,
-  downloadKeyFor,
   recordOf,
   trackEntryOf,
   videoEntryOf,
 } from '@/test/downloadFixtures'
 import { AIRBAG, PARANOID } from '@/test/musicServer'
 
-describe('visibleEntriesOf', () => {
+describe('isVisible', () => {
   const hidden = videoEntryOf({
     id: 1,
     status: DONE_STATUS,
@@ -29,13 +28,16 @@ describe('visibleEntriesOf', () => {
   })
   const unfiled = videoEntryOf({ id: 3, status: DONE_STATUS })
 
-  it("leaves out a locked library's downloads without the unlock, and keeps every other", () => {
-    const entries = recordOf([hidden, shown, unfiled])
-    expect(Object.keys(visibleEntriesOf({ entries, isUnlocked: false }))).toEqual([
-      downloadKeyFor(2),
-      downloadKeyFor(3),
-    ])
-    expect(visibleEntriesOf({ entries, isUnlocked: true })).toEqual(entries)
+  it("hides a locked library's download without the unlock, and shows every other", () => {
+    const entries = [hidden, shown, unfiled]
+    const seen = entries.filter((entry) => isVisible({ entry, isUnlocked: false }))
+    expect(seen).toEqual([shown, unfiled])
+    expect(entries.every((entry) => isVisible({ entry, isUnlocked: true }))).toBe(true)
+  })
+
+  it('hides one asked for with no library known, once its permit says it is locked', () => {
+    const permit = { token: 'signed', expiresAt: 1, isLocked: true }
+    expect(isVisible({ entry: { ...unfiled, permit }, isUnlocked: false })).toBe(false)
   })
 })
 

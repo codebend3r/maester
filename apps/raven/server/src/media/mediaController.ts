@@ -26,6 +26,7 @@ import {
   DEFAULT_DEVICE_DOWNLOAD_VARIANT,
   DEVICE_DOWNLOAD_PATHS,
   DEVICE_DOWNLOAD_VARIANT_PARAM,
+  DEVICE_DOWNLOAD_WAIT,
   DEVICE_DOWNLOAD_VARIANTS,
   type DeviceDownload,
   type DeviceDownloadVariant,
@@ -59,7 +60,7 @@ import {
   messageOf,
 } from '@shared/server'
 import type { FastifyReply, FastifyRequest } from 'fastify'
-import { merge } from 'rxjs'
+import { type Observable, merge } from 'rxjs'
 import { AdminOnly, ForViewers } from '@/admin/adminGuard'
 import { AccessRechecks } from '@/auth/accessRechecks'
 import { OpenedByPass, PASS_KINDS } from '@/auth/accountPasses'
@@ -68,6 +69,7 @@ import { ERROR_CODES, errorCode } from '@/errorMessage'
 import { RAVEN_CACHE_POLICIES, RAVEN_CONTENT_TYPES } from '@/http'
 import { sendImage } from '@/items/sendImage'
 import { LibrariesRepository } from '@/libraries/librariesRepository'
+import { OpenedByPermit } from '@/lock/downloadPermits'
 import { PrivateBy } from '@/lock/lockGuard'
 import { LockService } from '@/lock/lockService'
 import { DeviceDownloadCache } from '@/media/deviceDownloadCache'
@@ -86,7 +88,7 @@ import { TranscodeCache } from '@/music/transcodeCache'
 import { parseBody } from '@/parseBody'
 import { ScannerService } from '@/scanner/scannerService'
 import { ScrobbleSender } from '@/scrobbling/scrobbleSender'
-import { clientOf, trackStream } from '@/streams/trackStream'
+import { clientOf, trackStream, untilClosed } from '@/streams/trackStream'
 import { StreamSessions } from '@/streams/streamSessions'
 import { ThumbnailService } from '@/thumbnails/thumbnailService'
 import { ROUTE_PARAMS } from '@/requestParts'
@@ -147,7 +149,8 @@ type MediaControllerSendRangesProps = {
   path: string
   contentType: string
   mode: PlaybackMode
-  ticket: unknown
+  // Emits as the pass the request's ticket earned ends, which cuts the response.
+  passEnded: Observable<void>
   purpose: unknown
   request: FastifyRequest
   reply: FastifyReply
@@ -175,7 +178,7 @@ export class MediaController {
     @Inject(FilePasses) private readonly passes: Pick<FilePasses, 'hold'>,
     @Inject(TranscodeCache) private readonly transcodes: Pick<TranscodeCache, 'fileFor' | 'hold'>,
     @Inject(DeviceDownloadCache)
-    private readonly copies: Pick<DeviceDownloadCache, 'prepare' | 'open'>,
+    private readonly copies: Pick<DeviceDownloadCache, 'prepare' | 'open' | 'settled'>,
     @Inject(ScrobbleSender) private readonly scrobbles: Pick<ScrobbleSender, 'noteListen'>,
     @Inject(LockService) private readonly lock: LockService,
     @Inject(LibrariesRepository) private readonly libraries: LibrariesRepository,
@@ -369,7 +372,7 @@ export class MediaController {
       path: file.path,
       contentType: containerMimeType(file.container) ?? CONTENT_TYPES.octetStream,
       mode: PLAYBACK_MODES.direct,
-      ticket,
+      passEnded: this.passes.hold({ request, ticket, mediaId: id }),
       purpose,
       request,
       reply,
@@ -421,7 +424,7 @@ export class MediaController {
       path,
       contentType: RAVEN_CONTENT_TYPES.audioMp4,
       mode: PLAYBACK_MODES.transcode,
-      ticket,
+      passEnded: this.passes.hold({ request, ticket, mediaId: id }),
       purpose,
       request,
       reply,
@@ -440,6 +443,7 @@ export class MediaController {
    * `deviceDownloadFile` is on the media plane, where the ticket or pass that opens it
    * already stands for the account, so it reads the file alone.
    */
+  @OpenedByPermit()
   @Get(routeOf(DEVICE_DOWNLOAD_PATHS.prepare))
   async deviceDownload(
     @Param(ROUTE_PARAMS.id, ParseIntPipe) id: number,
@@ -465,7 +469,10 @@ export class MediaController {
   /**
    * The finished MP4 copy `deviceDownload` made, with byte ranges, tickets and passes as
    * `file` serves the original, so a long download outlives its ticket and resumes by range.
-   * A copy not made yet, or one being made again, is a 409.
+   * A copy not made yet, or one being made again, is a 409, unless `?wait=1` asks to be held
+   * until the one being made is whole: a device going to sleep hands that request to its
+   * system, which waits where the app cannot ask again. The ticket's pass opens before the
+   * wait, so a request the system sends again meanwhile still opens the copy.
    */
   @MediaPlane()
   @OpenedByPass(PASS_KINDS.ticket)
@@ -475,19 +482,26 @@ export class MediaController {
     @Query(DEVICE_DOWNLOAD_VARIANT_PARAM) asked: unknown,
     @Query(MEDIA_TICKET_PARAM) ticket: unknown,
     @Query(MEDIA_PURPOSE_PARAM) purpose: unknown,
+    @Query(DEVICE_DOWNLOAD_WAIT.param) wait: unknown,
     @Req() request: FastifyRequest,
     @Res() reply: FastifyReply,
   ): Promise<void> {
     const variant = deviceDownloadVariantOf(asked)
     const { source } = await this.sourceOf(id)
-    const copy = await this.copies.open({ mediaId: id, mtimeMs: source.mtimeMs, variant })
+    const version = { mediaId: id, mtimeMs: source.mtimeMs, variant }
+    const passEnded = this.passes.hold({ request, ticket, mediaId: id })
+    if (wait === DEVICE_DOWNLOAD_WAIT.value) {
+      await Promise.race([this.copies.settled(version), untilClosed(reply)])
+      if (reply.raw.destroyed) return
+    }
+    const copy = await this.copies.open(version)
     if (!copy) throw new ConflictException('The copy for this device is not ready yet.')
     await this.sendRanges({
       id,
       path: copy.path,
       contentType: RAVEN_CONTENT_TYPES.mp4,
       mode: DEVICE_DOWNLOAD_MODES[variant],
-      ticket,
+      passEnded,
       purpose,
       request,
       reply,
@@ -504,7 +518,7 @@ export class MediaController {
     path,
     contentType,
     mode,
-    ticket,
+    passEnded,
     purpose,
     request,
     reply,
@@ -516,7 +530,6 @@ export class MediaController {
       onEnd?.()
       throw new NotFoundException(MISSING_FILE)
     }
-    const passEnded = this.passes.hold({ request, ticket, mediaId: id })
     const size = info.size
     const validators = validatorsOf({ size, mtimeMs: info.mtimeMs })
     const ifRange = request.headers[HEADERS.ifRange]

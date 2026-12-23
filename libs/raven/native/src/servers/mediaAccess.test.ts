@@ -6,6 +6,7 @@ import {
   AUDIO_BITRATES,
   AUDIO_BITRATE_PARAM,
   AUTH_HEADERS,
+  DEVICE_DOWNLOAD_WAIT,
   HLS_PARAMS,
   HLS_PATHS,
   MEDIA_ORIGIN_KINDS,
@@ -21,7 +22,12 @@ import {
 } from '@raven/core'
 
 import type { ServerCookies } from '@/servers/cookieJar'
-import { mediaAccessFor, type SourceOutcome, type SourceRequest } from '@/servers/mediaAccess'
+import {
+  DOWNLOAD_SOURCES,
+  mediaAccessFor,
+  type SourceOutcome,
+  type SourceRequest,
+} from '@/servers/mediaAccess'
 import { ACCOUNT_ACCESS_MESSAGES, MEDIA_ACCESS_MESSAGES } from '@/servers/mediaRefusals'
 import { STATUSES, pathWithId } from '@/test/fixtureFetch'
 import {
@@ -80,7 +86,7 @@ const setUp = ({
     },
     warmKey: () => WARM_KEY,
   })
-  return { media, clock, away, probes, network, opened, heard: server.heard }
+  return { api: server.api, media, clock, away, probes, network, opened, heard: server.heard }
 }
 
 const sourceOf = (outcome: SourceOutcome) => {
@@ -207,12 +213,55 @@ describe('mediaAccessFor', () => {
     expect(heard.some((path) => path.startsWith(APP_CLIENT_CALLS.getMediaOrigins.path))).toBe(false)
   })
 
-  it("downloads the server's MP4 copy of a video from the picked origin by ticket", async () => {
-    const { media } = setUp()
-    expect(sourceOf(await media.copySource(BUSBOYS.id))).toEqual({
+  it('downloads from where it plays, each time by a ticket of its own', async () => {
+    const { api, media } = setUp()
+    expect(sourceOf(await media.source(direct)).uri).toEndWith(TICKETS[0])
+    const file = { kind: DOWNLOAD_SOURCES.file, mediaId: BUSBOYS.id }
+    expect(sourceOf(await media.downloadSource({ ask: file, api }))).toEqual({
+      uri: ticketed({ origin: LAN.url, path: filePath, ticket: TICKETS[1] }),
+      headers: {},
+    })
+  })
+
+  it("downloads by its ticket from a server without accounts, where the cookie's unlock may lapse", async () => {
+    const { api, media } = setUp({ server: mediaServer({ origins: [] }) })
+    const file = { kind: DOWNLOAD_SOURCES.file, mediaId: BUSBOYS.id }
+    expect(sourceOf(await media.downloadSource({ ask: file, api }))).toEqual({
+      uri: ticketed({ origin: NAS.origin, path: filePath, ticket: TICKETS[0] }),
+      headers: {},
+    })
+    const ticketless = setUp({
+      server: mediaServer({ origins: [], tickets: [STATUSES.unavailable] }),
+    })
+    expect(
+      sourceOf(await ticketless.media.downloadSource({ ask: file, api: ticketless.api })),
+    ).toEqual({ uri: `${NAS.origin}${filePath}`, headers: cookieHeader })
+  })
+
+  it("downloads the server's MP4 copy, asking it to hold for one still being made", async () => {
+    const { api, media } = setUp()
+    const copy = { kind: DOWNLOAD_SOURCES.copy, mediaId: BUSBOYS.id }
+    expect(
+      sourceOf(await media.downloadSource({ ask: { ...copy, shouldWait: false }, api })),
+    ).toEqual({
       uri: ticketed({ origin: LAN.url, path: copyPath, ticket: TICKETS[0] }),
       headers: {},
     })
+    const held = sourceOf(await media.downloadSource({ ask: { ...copy, shouldWait: true }, api }))
+    expect(held.uri).toStartWith(`${LAN.url}${copyPath}?`)
+    expect(held.uri).toContain(
+      toQueryString({ [DEVICE_DOWNLOAD_WAIT.param]: DEVICE_DOWNLOAD_WAIT.value }),
+    )
+  })
+
+  it("downloads a track from the server's own address, probing no origin", async () => {
+    const { api, media, probes } = setUp({ accessToken: ACCOUNT_TOKEN })
+    const track = { kind: DOWNLOAD_SOURCES.track, mediaId: BUSBOYS.id, kbps: null }
+    expect(sourceOf(await media.downloadSource({ ask: track, api }))).toEqual({
+      uri: ticketed({ origin: NAS.origin, path: filePath, ticket: TICKETS[0] }),
+      headers: {},
+    })
+    expect(probes.probed).toEqual([])
   })
 
   it("plays a track's transcode from the server's own address by ticket, or by its cookie", async () => {

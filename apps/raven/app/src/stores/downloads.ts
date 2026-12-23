@@ -34,15 +34,17 @@ import {
   folderOfEntry,
   groupKeyOfEntry,
   isFailed,
-  isQueued,
   isUnderway,
   libraryOfEntry,
   mediaIdOfRequest,
   nextPlaceOf,
+  queueOf,
 } from '@/downloads/downloadEntries'
-import { type DownloadDevice, fetchOne } from '@/downloads/downloadRun'
+import { fetchOne } from '@/downloads/downloadRun'
+import { createPermitKeeper } from '@/downloads/keepPermits'
 import { prepareAhead } from '@/downloads/prepareAhead'
 import { reconcileDisk } from '@/downloads/reconcileDisk'
+import { type DownloadDevice, serverFor } from '@/downloads/runContext'
 import { useDownloadProgress } from '@/stores/downloadProgress'
 
 // The key the downloads are stored under in AsyncStorage.
@@ -61,6 +63,8 @@ export type DownloadProps = {
 }
 
 type KeyProps = { key: string }
+
+type KeysProps = { keys: readonly string[] }
 
 type GroupProps = { groupKey: string }
 
@@ -102,6 +106,8 @@ type DownloadsState = {
   // Deletes every download of a group, a show's season or an album.
   removeGroup: (props: GroupProps) => Promise<void>
   removeAll: () => Promise<void>
+  // Deletes the downloads `keys` names and their files, as Delete all does the rows on screen.
+  removeEach: (props: KeysProps) => Promise<void>
   /**
    * Puts a queued entry before another queued one, or last. Does nothing for an entry that
    * is downloading or preparing, or to put one before it: the one running stays first.
@@ -121,6 +127,7 @@ const UNCONFIGURED_DEVICE: DownloadDevice = {
   serverOf: () => null,
   now: Date.now,
   wait: sleep,
+  activity: null,
 }
 
 const DOWNLOADING: DownloadStatus = { state: DOWNLOAD_STATES.downloading }
@@ -144,11 +151,7 @@ const updateEntry = ({ entry, change }: EntryUpdate): void => {
   }))
 }
 
-// The queue in its order: what is waiting, first place first.
-const queued = (): DownloadEntry[] =>
-  Object.values(useDownloads.getState().entries)
-    .filter(isQueued)
-    .toSorted((a, b) => a.place - b.place)
+const queued = (): DownloadEntry[] => queueOf(Object.values(useDownloads.getState().entries))
 
 // Takes the first queued download, marking it under way.
 const claimNext = (): DownloadEntry | null => {
@@ -165,7 +168,7 @@ type FetchQueuedProps = QueueFetchProps<DownloadEntry, DownloadDevice>
 
 // Fetches one claimed download and writes how it ended, clearing what a failure or a let go left.
 const fetchQueued = async ({ entry: next, device, signal }: FetchQueuedProps): Promise<void> => {
-  const server = device.serverOf(next.serverId)
+  const server = serverFor({ device, entry: next })
   const outcome =
     server === null
       ? UNREACHABLE
@@ -212,6 +215,12 @@ type QueueSelector<T> = (state: DownloadQueueState<DownloadDevice>) => T
 // Reads the download engine's state: whether it runs, and the device it fetches with.
 export const useDownloadQueue = <T>(selector: QueueSelector<T>): T =>
   useStore(downloadQueue.state, selector)
+
+const keepPermits = createPermitKeeper({
+  deviceOf: () => downloadQueue.deviceOf(),
+  entriesNow: () => Object.values(useDownloads.getState().entries),
+  update: updateEntry,
+})
 
 // Resolves once none of `entries` is still waiting, being made or coming in, as queued then.
 const untilSettled = (entries: readonly DownloadEntry[]): Promise<void> => {
@@ -260,15 +269,16 @@ export const useDownloads = create<DownloadsState>()(
       }
 
       const resume = async (): Promise<void> => {
+        // Before anything is fetched, so what is claimed next already holds its permit.
+        await keepPermits()
+        const drained = downloadQueue.start()
         // Preparing ahead runs beside the fetch and is never waited on.
         startPreparingAhead()
-        await downloadQueue.start()
+        await drained
       }
 
-      type DropProps = { keys: readonly string[] }
-
       // Deletes the downloads `keys` names, stopping any on its way, and their folders.
-      const drop = async ({ keys }: DropProps): Promise<void> => {
+      const drop = async ({ keys }: KeysProps): Promise<void> => {
         const { entries } = get()
         const gone = keys.flatMap((key) => {
           const entry = entries[key]
@@ -371,6 +381,7 @@ export const useDownloads = create<DownloadsState>()(
           }))
         },
         remove: ({ key }) => drop({ keys: [key] }),
+        removeEach: drop,
         removeGroup: ({ groupKey }) =>
           drop({
             keys: Object.values(get().entries)

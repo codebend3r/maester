@@ -36,6 +36,7 @@ import { parseStreams } from '@/ffmpeg/streams'
 import { KeyframesService } from '@/hls/keyframesService'
 import { MarkersService } from '@/markers/markersService'
 import { RAVEN_CACHE_POLICIES, RAVEN_CONTENT_TYPES } from '@/http'
+import { OpenedByPermit } from '@/lock/downloadPermits'
 import { PrivateBy } from '@/lock/lockGuard'
 import { QUERY_PARAMS, queryText } from '@/queryValues'
 import { SettingsRepository } from '@/settings/settingsRepository'
@@ -88,6 +89,7 @@ export class PlaybackController {
    */
   @Header(HEADERS.cacheControl, CACHE_POLICIES.noStore)
   @StrictlyLimited()
+  @OpenedByPermit()
   @Get(':id/ticket')
   ticket(
     @Req() request: FastifyRequest,
@@ -102,6 +104,7 @@ export class PlaybackController {
     return this.tickets.issue({ id })
   }
 
+  @OpenedByPermit()
   @Get(':id/tracks')
   async listTracks(@Param(ROUTE_PARAMS.id, ParseIntPipe) id: number): Promise<MediaTracks> {
     const file = this.index.requireFile(id)

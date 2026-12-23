@@ -31,7 +31,7 @@ describe('downloadControlOf', () => {
       status: { state: DOWNLOAD_STATES.preparing, progress: 0.42 },
     })
     expect(downloadControlOf({ ...none, held: [preparing] })).toMatchObject({
-      text: 'Preparing on server 42%',
+      text: 'Converting on server 42%',
       action: DOWNLOAD_ACTIONS.cancel,
     })
     const coming = videoEntryOf({ id: 1, status: { state: DOWNLOAD_STATES.downloading } })

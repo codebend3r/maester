@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { AUTH_REFUSALS, MEMBER_STATUSES, type Account } from '@raven/core'
+import { type Observable, Subject } from 'rxjs'
 import type { PassGrant } from '@/auth/accountPasses'
 import { INTEGRITY_FAILURES, IntegrityFailure, authFailure } from '@/auth/authFailure'
 import { MembershipLookups } from '@/auth/membershipLookups'
@@ -15,12 +16,18 @@ type TicketSession = Pick<Session, 'account'>
  * Who a request comes from: the legacy browser of a server without
  * accounts, a session from Bearer or the cookie, or an account ticket with
  * the session it was minted from and, when the owner minted it past the
- * PIN, until when that unlock holds.
+ * PIN, until when that unlock holds; `isPermitted` when it was minted with
+ * a download permit.
  */
 export type Caller =
   | { kind: typeof CALLERS.legacy }
   | { kind: typeof CALLERS.session; session: Session; isBearer: boolean }
-  | { kind: typeof CALLERS.ticket; session: TicketSession; unlockedUntil: number | null }
+  | {
+      kind: typeof CALLERS.ticket
+      session: TicketSession
+      unlockedUntil: number | null
+      isPermitted: boolean
+    }
 
 const LEGACY: Caller = { kind: CALLERS.legacy }
 
@@ -52,7 +59,11 @@ export const requireApproved = (account: Account): void => {
 
 type AuthSessionsAuthenticateProps = { token: string }
 
-type AuthSessionsFreshestForProps = { accountId: string }
+type AuthSessionsFreshestForProps = {
+  accountId: string
+  // How much longer the token must live, for a caller that has none rather than one about to expire.
+  livesFor?: number
+}
 
 type AuthSessionsReleaseProps = { accountId: string }
 
@@ -74,6 +85,13 @@ type AuthSessionsSessionOfProps = { request: object }
 export class AuthSessions {
   private readonly callers = new WeakMap<object, Caller>()
   private readonly freshest = new Map<string, Freshest>()
+  private readonly released = new Subject<string>()
+
+  /**
+   * The account each `release` is for, as it happens, so a download carrying
+   * on with no live token ends with its account's access.
+   */
+  readonly releases: Observable<string> = this.released.asObservable()
 
   constructor(
     @Inject(AUTH_VERIFY) private readonly verify: ReturnType<typeof createTokenVerifier>,
@@ -121,15 +139,16 @@ export class AuthSessions {
     this.freshest.delete(soonestId)
   }
 
-  // The unexpired token with the latest expiry seen for the account, or null when none is live.
-  freshestFor({ accountId }: AuthSessionsFreshestForProps): Freshest | null {
+  // The token with the latest expiry seen for the account, or null when none lives past `livesFor`.
+  freshestFor({ accountId, livesFor = 0 }: AuthSessionsFreshestForProps): Freshest | null {
     const held = this.freshest.get(accountId)
-    return held !== undefined && held.expiresAt > Date.now() ? held : null
+    return held !== undefined && held.expiresAt > Date.now() + livesFor ? held : null
   }
 
   // Lets go of the token held for the account, once it is known to be no longer approved.
   release({ accountId }: AuthSessionsReleaseProps): void {
     this.freshest.delete(accountId)
+    this.released.next(accountId)
   }
 
   bindSession({ request, session, isBearer }: AuthSessionsBindSessionProps): void {
@@ -145,6 +164,7 @@ export class AuthSessions {
       kind: CALLERS.ticket,
       session: { account: grant.account },
       unlockedUntil: grant.unlockedUntil,
+      isPermitted: grant.isPermitted,
     })
   }
 

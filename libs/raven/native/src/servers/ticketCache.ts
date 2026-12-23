@@ -15,11 +15,9 @@ import { TICKETS_OFF_STATUS } from '@/servers/tickets'
 
 export const TICKET_READS = { issued: 'issued', off: 'off', refused: 'refused' } as const
 
-type HeldTicket = { ticket: string; renewAt: number }
-
 // A video's ticket: one held or just read, none from a server that hands out none, or the server's refusal.
 export type TicketRead =
-  | ({ kind: typeof TICKET_READS.issued } & HeldTicket)
+  | { kind: typeof TICKET_READS.issued; ticket: string }
   | { kind: typeof TICKET_READS.off }
   | { kind: typeof TICKET_READS.refused; refusal: AccessRefusal }
 
@@ -43,11 +41,21 @@ const refusalOf = ({ error, server }: RefusalOfProps): TicketRead => {
   return refusedFor(ACCESS_REFUSALS.unreadable)
 }
 
-type TicketCacheProps = {
-  api: Pick<ApiClient, 'getMediaTicket'>
-  server: AppServer
-  now: () => number
-}
+// What a ticket is asked of: the client that asks, and the server its refusals name.
+type TicketSource = { api: Pick<ApiClient, 'getMediaTicket'>; server: AppServer }
+
+type AskTicketProps = TicketSource & { mediaId: number }
+
+// A video's ticket asked of the server anew, or why it handed out none. Never rejects.
+export const askTicket = ({ api, server, mediaId }: AskTicketProps): Promise<TicketRead> =>
+  api.getMediaTicket(mediaId).then(
+    ({ ticket }): TicketRead => ({ kind: TICKET_READS.issued, ticket }),
+    (error: unknown) => refusalOf({ error, server }),
+  )
+
+type HeldTicket = { ticket: string; renewAt: number }
+
+type TicketCacheProps = TicketSource & { now: () => number }
 
 // The ticket for one video: the one held while it is fresh, else one read anew. Never rejects.
 type TicketFor = (mediaId: number) => Promise<TicketRead>
@@ -63,19 +71,16 @@ export const ticketCacheFor = ({ api, server, now }: TicketCacheProps): TicketFo
   const readTicket = (mediaId: number): Promise<TicketRead> => {
     const pending = reading.get(mediaId)
     if (pending !== undefined) return pending
-    const read = api
-      .getMediaTicket(mediaId)
-      .then(
-        ({ ticket }): TicketRead => {
-          const readAt = now()
-          const fresh = { ticket, renewAt: ticketRenewAt({ readAt }) }
-          // A ticket past its renewal is never used again, so it goes as another comes.
-          const live = [...held].filter(([, kept]) => readAt < kept.renewAt)
-          held = new Map([...live, [mediaId, fresh]])
-          return { kind: TICKET_READS.issued, ...fresh }
-        },
-        (error: unknown) => refusalOf({ error, server }),
-      )
+    const read = askTicket({ api, server, mediaId })
+      .then((answer) => {
+        if (answer.kind !== TICKET_READS.issued) return answer
+        const readAt = now()
+        // A ticket past its renewal is never used again, so it goes as another comes.
+        const live = [...held].filter(([, kept]) => readAt < kept.renewAt)
+        const fresh = { ticket: answer.ticket, renewAt: ticketRenewAt({ readAt }) }
+        held = new Map([...live, [mediaId, fresh]])
+        return answer
+      })
       .finally(() => {
         reading = new Map([...reading].filter(([id]) => id !== mediaId))
       })
@@ -86,7 +91,7 @@ export const ticketCacheFor = ({ api, server, now }: TicketCacheProps): TicketFo
   return async (mediaId) => {
     const ticket = held.get(mediaId)
     if (ticket !== undefined && now() < ticket.renewAt) {
-      return { kind: TICKET_READS.issued, ...ticket }
+      return { kind: TICKET_READS.issued, ticket: ticket.ticket }
     }
     return readTicket(mediaId)
   }

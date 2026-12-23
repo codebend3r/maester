@@ -1,12 +1,18 @@
 import { HttpException, Inject, Injectable, Logger } from '@nestjs/common'
 import { AUTH_REFUSALS, isAuthRefusal } from '@raven/core'
-import { NEVER, Observable } from 'rxjs'
+import { NEVER, Observable, filter } from 'rxjs'
 import { IntegrityFailure } from '@/auth/authFailure'
-import { AuthSessions, accountOf, requireApproved } from '@/auth/authSessions'
+import { AuthSessions, CALLERS, accountOf, requireApproved } from '@/auth/authSessions'
 
 export const ACCESS_RECHECK_MS = Symbol('ACCESS_RECHECK_MS')
 // How often an open SSE or media response checks its account again (D4).
 export const DEFAULT_ACCESS_RECHECK_MS = 60_000
+
+/**
+ * How long a token must still live for a permitted download's recheck to use
+ * it: one that expires on the way would read as a refusal.
+ */
+const TOKEN_MARGIN_MS = 5_000
 
 // What one recheck found: access, its loss, or no answer from the account infrastructure.
 const RECHECKS = { allowed: 'allowed', ended: 'ended', unanswered: 'unanswered' } as const
@@ -50,7 +56,9 @@ export const isAccountOutage = (error: unknown): boolean =>
  * Checks the account behind a response that stays open, SSE or media bytes,
  * on a bounded interval. The token checked is the freshest the server has
  * seen for that account, so a client that keeps calling keeps its response,
- * and one gone quiet loses it when that token expires.
+ * and one gone quiet loses it when that token expires. A permitted download
+ * is the exception: its app sleeps while the system fetches, so no token
+ * comes, and it carries on until its pass's own deadline.
  */
 @Injectable()
 export class AccessRechecks {
@@ -58,7 +66,10 @@ export class AccessRechecks {
 
   constructor(
     @Inject(AuthSessions)
-    private readonly sessions: Pick<AuthSessions, 'authenticate' | 'callerOf' | 'freshestFor'>,
+    private readonly sessions: Pick<
+      AuthSessions,
+      'authenticate' | 'callerOf' | 'freshestFor' | 'releases'
+    >,
     @Inject(ACCESS_RECHECK_MS) private readonly recheckMs: number,
   ) {}
 
@@ -66,13 +77,20 @@ export class AccessRechecks {
    * Emits once, then completes, when the account behind `request` loses
    * access: a recheck refuses it, or no unexpired token for it is left. An
    * outage of the account infrastructure keeps the response and tries again
-   * at the next tick, never past the last token's expiry. A legacy caller
-   * never ends this way.
+   * at the next tick, never past the last token's expiry. A download whose
+   * ticket was minted with a permit is not ended by having no token left: it
+   * is checked whenever there is one, and ends as its account is released. A
+   * legacy caller never ends this way.
    */
   ended({ request }: AccessRechecksEndedProps): Observable<void> {
-    const account = accountOf(this.sessions.callerOf({ request }))
+    const caller = this.sessions.callerOf({ request })
+    const account = accountOf(caller)
     if (account === null) return NEVER
     const accountId = account.id
+    const canGoQuiet = caller.kind === CALLERS.ticket && caller.isPermitted
+    // The token to check with; one about to expire is none to a download that needs none.
+    const livesFor = canGoQuiet ? TOKEN_MARGIN_MS : 0
+    const liveToken = () => this.sessions.freshestFor({ accountId, livesFor })
     return new Observable<void>((subscriber) => {
       const timer: { handle: ReturnType<typeof setTimeout> | null } = { handle: null }
       const end = (): void => {
@@ -80,23 +98,28 @@ export class AccessRechecks {
         subscriber.complete()
       }
       const check = async (): Promise<void> => {
-        const freshest = this.sessions.freshestFor({ accountId })
-        if (freshest === null) return end()
+        const freshest = liveToken()
+        if (freshest === null) return schedule()
         const recheck = await this.recheck({ token: freshest.token })
         if (subscriber.closed) return
         if (recheck === RECHECKS.ended) return end()
         schedule()
       }
       const schedule = (): void => {
-        const freshest = this.sessions.freshestFor({ accountId })
-        if (freshest === null) return end()
-        const delay = Math.min(this.recheckMs, freshest.expiresAt - Date.now())
-        timer.handle = setTimeout(() => {
-          check().catch(end)
-        }, delay)
+        const freshest = liveToken()
+        if (freshest === null && !canGoQuiet) return end()
+        const expiresIn = (freshest?.expiresAt ?? Infinity) - Date.now()
+        timer.handle = setTimeout(
+          () => {
+            check().catch(end)
+          },
+          Math.min(this.recheckMs, expiresIn),
+        )
       }
+      const release = this.sessions.releases.pipe(filter((id) => id === accountId)).subscribe(end)
       schedule()
       return () => {
+        release.unsubscribe()
         if (timer.handle !== null) clearTimeout(timer.handle)
       }
     })

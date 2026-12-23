@@ -4,7 +4,7 @@ import { checkAppCall } from '@/servers/allowlist'
 import type { ProbeFetch } from '@/servers/originPick'
 import { FETCH_CREDENTIALS } from '@/servers/serverFetch'
 
-const SIGNAL_EVENTS = { abort: 'abort' } as const
+export const SIGNAL_EVENTS = { abort: 'abort' } as const
 
 type PingFetchProps = { signal: AbortSignal; credentials: typeof FETCH_CREDENTIALS.omit }
 

@@ -7,32 +7,24 @@ import {
   type DownloadEntry,
   type VideoEntry,
   isDone,
-  libraryOfEntry,
+  isLockedEntry,
 } from '@/downloads/downloadEntries'
 
 // Every download by its key, as the store holds them.
 export type Entries = Readonly<Record<string, DownloadEntry>>
 
-type VisibleEntriesOfProps = {
-  entries: Entries
-  // Whether this device holds the server's PIN unlock, which shows the locked libraries' downloads.
+type IsVisibleProps = {
+  entry: DownloadEntry
+  // Whether this device holds the unlock of the server the download is from.
   isUnlocked: boolean
 }
 
-type IsVisibleProps = { entry: DownloadEntry; isUnlocked: boolean }
-
-// A download from a locked library is seen only while the PIN unlock is held.
-const isVisible = ({ entry, isUnlocked }: IsVisibleProps): boolean =>
-  isUnlocked || !(libraryOfEntry(entry)?.isLocked ?? false)
-
 /**
- * The downloads a viewer may see now: every one, less those from a library the server locks
- * while this device holds no unlock. What is hidden stays on the device and still counts.
+ * Whether a viewer may see a download now: one from a library the server locks only while the PIN
+ * unlock is held. What is hidden stays on the device, and still comes in.
  */
-export const visibleEntriesOf = ({ entries, isUnlocked }: VisibleEntriesOfProps): Entries =>
-  Object.fromEntries(
-    Object.entries(entries).filter(([, entry]) => isVisible({ entry, isUnlocked })),
-  )
+export const isVisible = ({ entry, isUnlocked }: IsVisibleProps): boolean =>
+  isUnlocked || !isLockedEntry(entry)
 
 type DownloadedOfProps = {
   entries: Entries

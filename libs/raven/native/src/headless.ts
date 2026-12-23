@@ -101,16 +101,18 @@ export {
 } from '@/servers/activeServerStore'
 export { allowlistedFetch } from '@/servers/allowlist'
 export type { ServerCookies } from '@/servers/cookieJar'
-export { APP_STATE_EVENTS, isForegroundState } from '@/servers/eventSource'
+export { APP_STATE_EVENTS, type AppActivity, isForegroundState } from '@/servers/eventSource'
 export { ACCOUNT_ACCESS_MESSAGES, MEDIA_ACCESS_MESSAGES } from '@/servers/mediaRefusals'
 export {
+  DOWNLOAD_SOURCES,
+  type DownloadAsk,
   type MediaSources,
   type SidecarSource,
   type SourceOutcome,
   type SourceRequest,
   mediaAccessFor,
 } from '@/servers/mediaAccess'
-export { probeFetchOf } from '@/servers/mediaProbe'
+export { SIGNAL_EVENTS, probeFetchOf } from '@/servers/mediaProbe'
 export { lastPerServer } from '@/servers/perServer'
 export { IS_SIGN_IN_BYPASSED, RAVEN_SERVER } from '@/servers/ravenServer'
 export { cookieHeadersFor } from '@/servers/serverHeaders'

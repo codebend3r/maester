@@ -15,9 +15,11 @@ const serverOf = (serverId: string) =>
  * that server.
  */
 export const downloadSources: DownloadDevice = {
-  sourcesOf: (serverId) => {
+  sourceFrom: (serverId) => {
     const server = serverOf(serverId)
-    return server === undefined ? null : mediaSourcesFor(server)
+    if (server === undefined) return null
+    const api = apiFor({ server, session: useWrenAccount })
+    return (ask) => mediaSourcesFor(server).downloadSource({ ask, api })
   },
   coverOf: async ({ serverId, track }) => {
     const server = serverOf(serverId)

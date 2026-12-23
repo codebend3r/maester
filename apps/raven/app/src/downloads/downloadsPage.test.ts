@@ -5,6 +5,7 @@ import { QUEUE_SOURCE_KINDS } from '@raven/core'
 import { DOWNLOAD_COPY } from '@/downloads/copy'
 import {
   DOWNLOAD_STATES,
+  DOWNLOAD_WAYS,
   type DownloadEntry,
   type DownloadGroup,
   type DownloadLibrary,
@@ -111,9 +112,15 @@ describe('downloadsPageOf', () => {
         videoEntryOf({
           id: 2,
           status: { state: DOWNLOAD_STATES.queued, preparing: 0.42 },
+          way: DOWNLOAD_WAYS.copy,
           place: 1,
         }),
-        videoEntryOf({ id: 3, status: { state: DOWNLOAD_STATES.queued, preparing: 1 }, place: 2 }),
+        videoEntryOf({
+          id: 3,
+          status: { state: DOWNLOAD_STATES.queued, preparing: 1 },
+          way: DOWNLOAD_WAYS.copy,
+          place: 2,
+        }),
         videoEntryOf({
           id: 4,
           status: { state: DOWNLOAD_STATES.failed, message: 'No.' },
@@ -127,9 +134,9 @@ describe('downloadsPageOf', () => {
       ],
     })
     expect(page.underway.map(({ title, status, isQueued }) => [title, status, isQueued])).toEqual([
-      ['Episode 5', 'Preparing on server 50%', false],
-      ['Episode 2', 'Queued · Preparing on server 42%', true],
-      ['Episode 3', 'Queued · Ready on server', true],
+      ['Episode 5', 'Converting on server 50%', false],
+      ['Episode 2', 'Next · Converting on server 42%', true],
+      ['Episode 3', 'Queued · Converted', true],
       ['Episode 1', 'Queued', true],
       ['Episode 4', 'No.', false],
     ])
@@ -170,7 +177,83 @@ describe('downloadsPageOf', () => {
     ])
   })
 
-  it("hides a locked library's downloads until the unlock is held, but counts their space", () => {
+  it('says of the next in the queue whether it needs converting, and how far that is', () => {
+    type NextOfProps = { way: DownloadEntry['way']; preparing: number | null }
+    const nextOf = ({ way, preparing }: NextOfProps) =>
+      pageOf({
+        entries: [
+          videoEntryOf({ id: 1, status: { state: DOWNLOAD_STATES.downloading } }),
+          videoEntryOf({ id: 2, status: { state: DOWNLOAD_STATES.queued, preparing }, way }),
+        ],
+      }).underway[1]?.status
+    const { copy, file } = DOWNLOAD_WAYS
+    expect(nextOf({ way: file, preparing: null })).toBe('Ready next · No conversion needed')
+    expect(nextOf({ way: copy, preparing: null })).toBe('Next · Needs conversion')
+    expect(nextOf({ way: copy, preparing: 0.42 })).toBe('Next · Converting on server 42%')
+    expect(nextOf({ way: copy, preparing: 1 })).toBe('Ready next · Converted')
+  })
+
+  describe('while something from a locked library comes in', () => {
+    const vault = { ...SEASON_GROUP, title: 'Secret', library: VAULT_LIBRARY }
+    const coming = videoEntryOf({
+      id: 1,
+      status: { state: DOWNLOAD_STATES.downloading },
+      group: vault,
+      addedAt: 5,
+    })
+    const entries = [
+      coming,
+      // Finished since that one was asked for, and long before it.
+      videoEntryOf({
+        id: 2,
+        status: { state: DOWNLOAD_STATES.done, bytes: 1000 },
+        group: vault,
+        addedAt: 5,
+      }),
+      videoEntryOf({
+        id: 3,
+        status: { state: DOWNLOAD_STATES.done, bytes: 9000 },
+        group: vault,
+        addedAt: 1,
+      }),
+    ]
+    const pageWith = (isUnlocked: boolean) =>
+      downloadsPageOf({
+        entries: recordOf(entries),
+        serverId: DOWNLOADS_SERVER_ID,
+        isUnlocked,
+        readings: { [downloadKeyFor(1)]: { bytes: 260, total: 2000 } },
+        samples: { [downloadKeyFor(1)]: { bytes: 260, at: 900, bytesPerSecond: 12_400_000 } },
+        now: 1000,
+        freeBytes: null,
+      })
+
+    it('says how far and how fast, and nothing of what it is', () => {
+      const page = pageWith(false)
+      expect(page.hidden).toBe('Downloads in progress · 42% · 12.4 MB/s')
+      expect(page).toMatchObject({
+        speed: null,
+        underway: [],
+        finished: [],
+        used: 'Downloads use 0 B',
+      })
+      expect(JSON.stringify(page)).not.toContain('Secret')
+      expect(JSON.stringify(page)).not.toContain('Episode')
+    })
+
+    it('shows everything, and no such line, once the PIN is in', () => {
+      const page = pageWith(true)
+      expect(page.hidden).toBeNull()
+      expect(page.underway.map(({ title }) => title)).toEqual(['Episode 1'])
+      expect(page.speed).toBe('12.4 MB/s')
+    })
+
+    it('says nothing once nothing hidden is on its way', () => {
+      expect(pageOf({ entries: entries.slice(1) }).hidden).toBeNull()
+    })
+  })
+
+  it("hides a locked library's downloads and their space until the unlock is held", () => {
     const entries = [
       videoEntryOf({
         id: 1,
@@ -191,7 +274,7 @@ describe('downloadsPageOf', () => {
     const locked = pageOf({ entries: entries })
     expect(locked.underway).toEqual([])
     expect(locked.finished.flatMap(({ rows }) => rows.map(({ mediaId }) => mediaId))).toEqual([3])
-    expect(locked.used).toBe('Downloads use 4.0 GB')
+    expect(locked.used).toBe('Downloads use 2.0 GB')
     const open = pageOf({ entries: entries, isUnlocked: true })
     expect(open.underway.map(({ title }) => title)).toEqual(['Episode 2'])
     expect(open.finished.flatMap(({ rows }) => rows.map(({ mediaId }) => mediaId))).toEqual([1, 3])

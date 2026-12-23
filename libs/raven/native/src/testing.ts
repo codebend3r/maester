@@ -2,6 +2,7 @@
  * What the apps' tests build their fake servers from: the answers a fetch gets, and media and
  * titles as the server lists them. Nothing here is bundled into an app; only tests import it.
  */
+export { COOKIE_CHANGES } from '@/servers/cookieJar'
 export {
   type Answer,
   type HeardRequest,

@@ -29,6 +29,11 @@ export type DownloadsLayoutProps = {
   used: string
   // "12.4 MB/s" across every running download; null while none is moving.
   speed: string | null
+  /**
+   * "Downloads in progress · 42% · 12.4 MB/s" while something from a locked library comes in,
+   * which says nothing of what it is; null for nothing hidden on its way.
+   */
+  hidden: string | null
   underway: readonly ShownUnderway[]
   finished: readonly ShownGroup[]
   // The same groups under their libraries, for the By library view.

@@ -268,10 +268,10 @@ type ConfigureDownloadsProps = { storage: StateStorage } & DownloadDevice
 export const configureDownloads = async ({
   storage,
   disk,
-  sourcesOf,
+  sourceFrom,
   coverOf,
 }: ConfigureDownloadsProps) => {
-  downloadQueue.configure({ disk, sourcesOf, coverOf })
+  downloadQueue.configure({ disk, sourceFrom, coverOf })
   await loadPersisted({ store: useDownloads, storage })
   await reconcileDisk()
 }

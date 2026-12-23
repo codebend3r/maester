@@ -9,6 +9,8 @@ import { Management } from '@/auth/management'
 import { MembershipLookups } from '@/auth/membershipLookups'
 import { TicketAccesses } from '@/auth/ticketAccesses'
 import { CatalogModule } from '@/catalogModule'
+import { DownloadPermits } from '@/lock/downloadPermits'
+import { DownloadPermitsController } from '@/lock/downloadPermitsController'
 import { LockController } from '@/lock/lockController'
 import { LockService } from '@/lock/lockService'
 import { MediaTickets } from '@/media/mediaTickets'
@@ -16,7 +18,11 @@ import { ViewingAccounts } from '@/media/viewingAccounts'
 import { ViewingAdoption } from '@/media/viewingAdoption'
 
 // The routes AccessModule answers.
-export const ACCESS_CONTROLLERS = [AuthController, LockController] as const
+export const ACCESS_CONTROLLERS = [
+  AuthController,
+  DownloadPermitsController,
+  LockController,
+] as const
 
 // Who is asking and what they may do: accounts, the PIN lock, the admin lock and the passes media requests carry.
 @Module({
@@ -29,6 +35,7 @@ export const ACCESS_CONTROLLERS = [AuthController, LockController] as const
     AuthSessions,
     Management,
     LockService,
+    DownloadPermits,
     AccountTickets,
     AccessRechecks,
     TicketAccesses,
@@ -41,6 +48,7 @@ export const ACCESS_CONTROLLERS = [AuthController, LockController] as const
     AccountTickets,
     AdminService,
     AuthSessions,
+    DownloadPermits,
     LockService,
     Management,
     MediaTickets,

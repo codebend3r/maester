@@ -41,10 +41,10 @@ type PlayMusicProps = { group: MusicGroup; startAt: number }
 // What a group or a row keeps of its pictures: their paths under the documents.
 type SavedPictures = { artPath: string | null; logoPath: string | null }
 
-type UseLockRefreshProps = { session: AppQueries }
+type SessionProps = { session: AppQueries }
 
 // Writes each library's lock, as the server lists it now, onto the downloads filed under it.
-const useLockRefresh = ({ session }: UseLockRefreshProps) => {
+const useLockRefresh = ({ session }: SessionProps) => {
   const libraries = useQuery(session.queries.librariesQuery)
   const serverId = session.server.id
   useEffect(() => {
@@ -59,9 +59,18 @@ const useLockRefresh = ({ session }: UseLockRefreshProps) => {
   }, [libraries.data, serverId])
 }
 
-type ServerDownloadsProps = { session: AppQueries }
+/**
+ * Whether a locked library's downloads may show: this device holds a live unlock, and the server
+ * still honours it. The server forgets every unlock as it restarts, which the cookie cannot say,
+ * so nothing shows until it has answered; out of its reach the cookie's own expiry decides.
+ */
+const useShowsLocked = ({ session }: SessionProps): boolean => {
+  const holdsUnlock = useServerUnlock({ serverId: session.server.id })
+  const lock = useQuery({ ...session.queries.lockQuery, enabled: holdsUnlock })
+  return holdsUnlock && (lock.data?.unlocked ?? lock.isError)
+}
 
-const ServerDownloads = ({ session }: ServerDownloadsProps) => {
+const ServerDownloads = ({ session }: SessionProps) => {
   const serverId = session.server.id
   const router = useRouter()
   const goBack = useGoBack()
@@ -73,7 +82,7 @@ const ServerDownloads = ({ session }: ServerDownloadsProps) => {
   const isRunning = useDownloadQueue((state) => state.running > 0)
   const grouping = useAppPrefs((prefs) => prefs.downloadsGrouping)
   const changePrefs = useAppPrefs((prefs) => prefs.change)
-  const isUnlocked = useServerUnlock({ serverId })
+  const isUnlocked = useShowsLocked({ session })
   useLockRefresh({ session })
   const now = useClock(isRunning)
   const page = downloadsPageOf({
@@ -99,6 +108,9 @@ const ServerDownloads = ({ session }: ServerDownloadsProps) => {
     groups: section.groups.map(shownOf),
   }))
   const underway = page.underway.map(shownOf)
+  const shownKeys = [...page.underway, ...page.finished.flatMap(({ rows }) => rows)].map(
+    ({ key }) => key,
+  )
   const store = useDownloads.getState
   const playVideo = (mediaId: number) =>
     router.push(hrefOf({ kind: ROUTE_TARGETS.play, mediaId, at: 0 }))
@@ -114,6 +126,7 @@ const ServerDownloads = ({ session }: ServerDownloadsProps) => {
       finished={finished}
       finishedByLibrary={finishedByLibrary}
       grouping={grouping}
+      hidden={page.hidden}
       onBack={goBack}
       onCancel={({ key }) => {
         store().cancel({ key }).catch(IGNORED)
@@ -127,7 +140,13 @@ const ServerDownloads = ({ session }: ServerDownloadsProps) => {
         })
       }
       onDeleteAll={() =>
-        confirmDelete({ name: null, onDelete: () => store().removeAll().catch(IGNORED) })
+        confirmDelete({
+          name: null,
+          // What a lock or another server's page holds is not this page's to delete, nor to tell of.
+          onDelete: () => {
+            store().removeEach({ keys: shownKeys }).catch(IGNORED)
+          },
+        })
       }
       onDeleteGroup={(group) =>
         confirmDelete({
@@ -168,7 +187,7 @@ const ServerDownloads = ({ session }: ServerDownloadsProps) => {
 /**
  * `/downloads`: the space left on the device, the downloads on their way with their progress
  * and speed, and those on the device, grouped and played from their files, the server or no
- * server. Each server keeps its own.
+ * server. Each server keeps its own. A locked library's show only once its PIN is in.
  */
 export const Downloads = () => {
   return <ServerScreen>{({ session }) => <ServerDownloads session={session} />}</ServerScreen>

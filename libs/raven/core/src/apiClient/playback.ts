@@ -5,6 +5,7 @@ import {
   DEFAULT_DEVICE_DOWNLOAD_VARIANT,
   DEVICE_DOWNLOAD_PARAMS,
   DEVICE_DOWNLOAD_VARIANT_PARAM,
+  DEVICE_DOWNLOAD_WAIT,
   type DeviceDownloadVariant,
   HLS_PARAMS,
   type HlsWarm,
@@ -26,6 +27,8 @@ type FileUrlProps = { id: number; access?: MediaAccess | null }
 type DeviceDownloadFileUrlProps = FileUrlProps & {
   // Which copy to ask for; the picture's own, in an MP4, when none is named.
   variant?: DeviceDownloadVariant
+  // Whether the server holds the request until a copy still being made is whole.
+  shouldWait?: boolean
 }
 
 // The query that names a copy: nothing for the default, so a server from before `sdr` reads it the same.
@@ -105,13 +108,17 @@ export const playbackCalls = ({ url, mediaUrl, sendForText, askMedia }: Transpor
     id,
     access = null,
     variant = DEFAULT_DEVICE_DOWNLOAD_VARIANT,
+    shouldWait = false,
   }: DeviceDownloadFileUrlProps): string =>
     mediaUrl({
       path: pathFor({
         path: ROUTES.deviceDownloadFile.path,
         params: { [DEVICE_DOWNLOAD_PARAMS.id]: id },
       }),
-      query: variantQuery(variant),
+      query: {
+        ...variantQuery(variant),
+        ...(shouldWait ? { [DEVICE_DOWNLOAD_WAIT.param]: DEVICE_DOWNLOAD_WAIT.value } : {}),
+      },
       access,
     }),
 

@@ -66,7 +66,8 @@ type FilePassesHoldProps = {
  * library, as the PIN unlock it was minted under goes. The same ticket
  * opens nothing more on any other media or route. Passes live in memory
  * alone, so a restart ends every one and the player's reopen mints a new
- * ticket.
+ * ticket. A ticket minted with a download permit keeps its pass as the PIN
+ * locks again, so the download it opened finishes.
  */
 @Injectable()
 export class FilePasses implements OnModuleDestroy {
@@ -94,6 +95,8 @@ export class FilePasses implements OnModuleDestroy {
     const access = this.accesses.accessOf({ request, mediaId })
     if (access === null) return NEVER
     this.makeRoom({ accountId: access.account.id })
+    // A permitted download rests on no unlock, so none going ends it.
+    const needsUnlock = access.isPermitted ? () => false : access.needsUnlock
     const record: Held = {
       accountId: access.account.id,
       mediaId,
@@ -105,7 +108,7 @@ export class FilePasses implements OnModuleDestroy {
     record.pass = openPass({
       secret: ticket,
       mediaId,
-      access,
+      access: { ...access, needsUnlock },
       clock: this.clock,
       onEnd: () => this.forget({ digest, record }),
     })
