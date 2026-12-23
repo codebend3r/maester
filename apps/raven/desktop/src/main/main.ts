@@ -58,7 +58,7 @@ import { diagnosticsText, readEngineDiagnostics, unavailableReason } from '@/mai
 import { createGrants } from '@/main/grants'
 import { createHelpActions } from '@/main/help'
 import { logsDirFor } from '@/main/log/opens'
-import { menuTemplate } from '@/main/menu'
+import { menuTemplate, showRepeat } from '@/main/menu'
 import { fetchAccountReads, fetchReleases } from '@/main/netFetches'
 import { removeTree } from '@/main/nodeFs'
 import { createOpenBatch, eventForOpen, linksFromArgv } from '@/main/openBatch'
@@ -542,6 +542,7 @@ const startApp = (): void => {
       setWindowButtons: withWindow(({ window, input: isVisible }) =>
         showWindowButtons({ window, isVisible, platform }),
       ),
+      showRepeat: (repeat) => showRepeat({ menu: Menu.getApplicationMenu(), repeat }),
       controlWindow: withWindow(({ window, input: action }) => controlWindow({ window, action })),
       startWindowResize: withWindow(({ window, input }) => resizer.start({ window, ...input })),
       moveWindowResize: withWindow(({ window, input }) => resizer.move({ window, ...input })),

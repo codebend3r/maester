@@ -122,10 +122,9 @@ type MovedToProps = { queue: Queue; at: number | null }
 const movedTo = ({ queue, at }: MovedToProps): Queue => ({ ...queue, at })
 
 /**
- * What plays after the current track ends, or Next is pressed: the next in
- * order; past the end, the first again under repeat all, nothing under
- * repeat off. Repeat one plays the same track again when it ends, but Next
- * still steps on, as every player does.
+ * The track after the current one: the next in order; past the end, the first
+ * again under repeat all, nothing under repeat off. Repeat one steps on too:
+ * `afterTrackEnd` is what plays the same track again when it ends.
  */
 export const next = (queue: Queue): Queue => {
   if (queue.at === null) return queue
@@ -134,10 +133,6 @@ export const next = (queue: Queue): Queue => {
     ? movedTo({ queue, at: null })
     : movedTo({ queue, at: 0 })
 }
-
-// What plays when the current track ends: the same one again under repeat one.
-export const afterEnd = (queue: Queue): Queue =>
-  queue.repeat === REPEAT_MODES.one ? queue : next(queue)
 
 // The track before the current one; the first stays first.
 export const previous = (queue: Queue): Queue =>

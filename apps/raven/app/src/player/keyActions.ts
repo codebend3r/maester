@@ -97,6 +97,8 @@ const hostAnswerOf = ({ action, subtitles }: HostAnswerOfProps): KeyAnswer | nul
     case PLAYER_ACTIONS.stepFrame:
     case PLAYER_ACTIONS.stepSpeed:
     case PLAYER_ACTIONS.stepCaptionSize:
+    case PLAYER_ACTIONS.cycleRepeat:
+    case PLAYER_ACTIONS.setRepeat:
     case PLAYER_ACTIONS.toggleStats:
     case PLAYER_ACTIONS.showShortcuts:
       return null
@@ -121,8 +123,8 @@ const actionAnswerOf = ({ action, subtitles, ...state }: ActionAnswerOfProps): K
  * either way (how far is the chrome's skip ladder's to say, since the buttons and the double
  * taps climb it too), a tenth of the video, the start or the end, the volume by the web's step,
  * mute, subtitles on or off, and Escape to leave. Full screen, frame steps, speeds, caption
- * sizes, the stats and the shortcut list are the web's alone: iOS plays full screen, and the
- * chrome offers none of the rest.
+ * sizes, repeat, the stats and the shortcut list are the web's alone: iOS plays full screen, and
+ * the chrome offers none of the rest.
  */
 export const keyAnswerOf = ({ press, ...playing }: KeyAnswerOfProps): KeyAnswer | null => {
   const action = shortcutFor(press)

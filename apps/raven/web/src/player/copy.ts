@@ -1,4 +1,4 @@
-import { CAPTION_SIZES, type CaptionSize } from '@raven/core'
+import { CAPTION_SIZES, type CaptionSize, PLAY_REPEATS, type PlayRepeat } from '@raven/core'
 
 type MenuPillLabelProps = { title: string; value: string }
 
@@ -36,6 +36,8 @@ export const CONTROLS_COPY = {
   play: 'Play (k)',
   pause: 'Pause (k)',
   forward: 'Forward 10 seconds (l)',
+  repeat: 'Repeat',
+  repeatLabel: (name: string) => `Repeat: ${name} (r)`,
   volume: 'Volume',
 } as const
 
@@ -211,6 +213,12 @@ export const PLAYER_ACTIONS_COPY = {
   percent: (percent: number) => `${percent}%`,
   subtitleSize: (size: string) => `Subtitle size: ${size}`,
   skip: ({ isBack, seconds }: SkipFlashProps) => `${isBack ? 'Back' : 'Forward'} ${seconds}s`,
+  repeat: {
+    [PLAY_REPEATS.off]: 'Repeat off',
+    [PLAY_REPEATS.once]: 'Repeat once',
+    [PLAY_REPEATS.always]: 'Repeat always',
+  } satisfies Record<PlayRepeat, string>,
+  playingAgain: 'Playing again',
   holdForward: (rate: number) => `Playing at ${rate}× speed`,
   holdBack: (rate: number) => `Rewinding at ${rate}× speed`,
 } as const

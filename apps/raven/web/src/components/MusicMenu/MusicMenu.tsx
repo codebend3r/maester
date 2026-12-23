@@ -7,11 +7,11 @@ import {
   musicLinkLabelOf,
 } from '@raven/core'
 import { Icon, type IconName } from '@raven/ui'
-import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { MODAL_WIDTHS, ModalFrame } from '@/components/Modal/Modal'
 import { MUSIC_MENU_COPY } from '@/components/MusicMenu/copy'
 import styles from '@/components/MusicMenu/MusicMenu.module.scss'
+import { useBackdropClose } from '@/lib/useBackdropClose'
 import { useModal } from '@/lib/useModal'
 import { useMusicLinks } from '@/lib/useMusicLinks'
 
@@ -25,9 +25,6 @@ type MenuFavourite = {
   isOn: boolean
   onToggle: (favourite: boolean) => void
 }
-
-// The event a press on the backdrop arrives as.
-const BACKDROP_EVENTS = { press: 'pointerdown' } as const
 
 type MusicMenuProps = {
   // The album's or the track's title, over the facts.
@@ -50,17 +47,7 @@ export const MusicMenu = ({ title, facts, links, favourite, onClose }: MusicMenu
   const modal = useModal()
   const { dialog, close } = modal
   const paths = useMusicLinks()
-
-  // A fresh press on the backdrop closes it; the finger lifting off the cover sends no press.
-  useEffect(() => {
-    const frame = dialog.current
-    if (frame === null) return undefined
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.target === frame) frame.close()
-    }
-    frame.addEventListener(BACKDROP_EVENTS.press, onPointerDown)
-    return () => frame.removeEventListener(BACKDROP_EVENTS.press, onPointerDown)
-  }, [dialog])
+  useBackdropClose(dialog)
 
   return (
     <ModalFrame

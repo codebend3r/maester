@@ -7,6 +7,7 @@ import {
   type PageSession,
   PLAYER_SOURCE_KINDS,
   DOWNLOAD_TARGET_KINDS,
+  type PlayRepeat,
 } from '@raven/core'
 import { describe, expect, it } from 'bun:test'
 import { createGrants, type Grants } from '@/main/grants'
@@ -315,6 +316,7 @@ const setup = ({
   const errors: unknown[] = []
   const written: OutputSettings[] = []
   const buttons: boolean[] = []
+  const repeats: (PlayRepeat | null)[] = []
   const windowActions: string[] = []
   const resizes: unknown[] = []
   const spies = {
@@ -322,6 +324,7 @@ const setup = ({
     errors,
     written,
     buttons,
+    repeats,
     windowActions,
     resizes,
   }
@@ -417,6 +420,9 @@ const setup = ({
     },
     setWindowButtons: (isVisible) => {
       spies.buttons.push(isVisible)
+    },
+    showRepeat: (repeat) => {
+      spies.repeats.push(repeat)
     },
     controlWindow: (action) => {
       spies.windowActions.push(action)
@@ -844,6 +850,15 @@ describe('windowButtons', () => {
       message: MESSAGES.unknownRequest,
     })
     expect(spies.buttons).toEqual([])
+  })
+})
+
+describe('repeatShown', () => {
+  it("passes the video's repeat on for the menu, and null once no video is up", async () => {
+    const { service, spies } = setup({ files: {} })
+    expect(await service.handle({ type: 'repeatShown', repeat: 'once' })).toEqual({ type: 'done' })
+    await service.handle({ type: 'repeatShown', repeat: null })
+    expect(spies.repeats).toEqual(['once', null])
   })
 })
 

@@ -83,6 +83,10 @@ Subtitles come from the file itself (SRT, ASS, WebVTT, MP4 text) or from files b
 
 The first time a signed-in viewer opens the web app or Raven on the desktop on a device, a dialog asks how they like to watch: the audio language, which every video plays when it has it and its own default when it does not; and whether subtitles show, with their language, text size and colour and a preview of a line drawn that way. Saving keeps the choices in that device's player preferences, where Settings and the player's menu change them later; Not now keeps what was there. It is asked once per device, and never in a browser a script drives.
 
+## Repeat
+
+The player's **Repeat** button, on the web and in the Raven app for Mac and Windows, steps through Once, Always and Off. Once plays the video one more time and turns itself off; Always plays it again until it is turned off. While it is on, nothing plays after the video by itself and no Up next card shows, though Next still moves on, and another video starts with Repeat off. The app's **Playback** menu has the same three under Repeat.
+
 ## Keyboard
 
 YouTube's shortcuts, and `?` shows them in the player.
@@ -101,4 +105,5 @@ YouTube's shortcuts, and `?` shows them in the player.
 | Home / End             | Start / end                                            |
 | `,` / `.`              | Pause, then one frame back / forward                   |
 | `<` / `>`              | Slower / faster                                        |
+| `r`                    | Repeat the video: once, always, off                    |
 | `Esc`                  | Close a menu, leave full screen, or back to the library |

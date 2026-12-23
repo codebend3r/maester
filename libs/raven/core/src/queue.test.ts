@@ -3,7 +3,6 @@ import {
   QUEUE_SOURCE_KINDS,
   EMPTY_QUEUE,
   REPEAT_MODES,
-  afterEnd,
   append,
   currentOf,
   insertNext,
@@ -53,7 +52,7 @@ describe('startQueue', () => {
   })
 })
 
-describe('next, previous, afterEnd', () => {
+describe('next and previous', () => {
   it('steps through, runs out at the end with repeat off, and starts over with repeat all', () => {
     const last = jump({ queue: startQueue({ items: ALBUM }), place: 3 })
     expect(currentOf(next(startQueue({ items: ALBUM })))).toBe(11)
@@ -61,11 +60,9 @@ describe('next, previous, afterEnd', () => {
     expect(currentOf(next(setRepeat({ queue: last, repeat: REPEAT_MODES.all })))).toBe(10)
   })
 
-  it('plays the same track again at its end under repeat one, but Next still steps on', () => {
+  it('steps on under repeat one too', () => {
     const one = setRepeat({ queue: startQueue({ items: ALBUM }), repeat: REPEAT_MODES.one })
-    expect(currentOf(afterEnd(one))).toBe(10)
     expect(currentOf(next(one))).toBe(11)
-    expect(currentOf(afterEnd(startQueue({ items: ALBUM })))).toBe(11)
   })
 
   it('steps back, and the first stays first', () => {

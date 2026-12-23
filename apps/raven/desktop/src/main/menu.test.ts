@@ -6,7 +6,7 @@ import {
   PAGE_PATHS,
 } from '@raven/core'
 import { describe, expect, it } from 'bun:test'
-import { type MenuEntry, menuTemplate } from '@/main/menu'
+import { type MenuEntry, menuTemplate, showRepeat } from '@/main/menu'
 
 type SetupProps = { isDevelopment?: boolean; platform?: DesktopPlatform }
 
@@ -157,12 +157,17 @@ describe('menuTemplate', () => {
     expect(
       everyItem(playback.submenu ?? []).filter((entry) => entry.accelerator !== undefined),
     ).toEqual([])
-    ;(playback.submenu ?? []).forEach(click)
+    everyItem(playback.submenu ?? [])
+      .filter((entry) => entry.click !== undefined)
+      .forEach(click)
     expect(sent).toEqual([
       { type: 'player', action: 'togglePlay' },
       { type: 'player', action: 'skipBack' },
       { type: 'player', action: 'skipForward' },
       { type: 'player', action: 'next' },
+      { type: 'player', action: 'repeatOff' },
+      { type: 'player', action: 'repeatOnce' },
+      { type: 'player', action: 'repeatAlways' },
       { type: 'player', action: 'stats' },
     ])
   })
@@ -170,8 +175,36 @@ describe('menuTemplate', () => {
   it('lists the Playback items in order', () => {
     const { template } = setup()
     expect(
-      (topLevel({ template, name: 'Playback' }).submenu ?? []).map((entry) => entry.label),
-    ).toEqual(['Play or Pause', 'Skip Back', 'Skip Forward', 'Next', 'Video Info'])
+      (topLevel({ template, name: 'Playback' }).submenu ?? []).map(
+        (entry) => entry.label ?? entry.type,
+      ),
+    ).toEqual([
+      'Play or Pause',
+      'Skip Back',
+      'Skip Forward',
+      'Next',
+      'separator',
+      'Repeat',
+      'separator',
+      'Video Info',
+    ])
+  })
+
+  it('offers Repeat as Off, Once and Always, greyed on Off until a video is up', () => {
+    const { template } = setup()
+    const repeat = itemOf({ menu: topLevel({ template, name: 'Playback' }), label: 'Repeat' })
+    expect(
+      (repeat.submenu ?? []).map(({ label, type, checked, enabled }) => ({
+        label,
+        type,
+        checked,
+        enabled,
+      })),
+    ).toEqual([
+      { label: 'Off', type: 'radio', checked: true, enabled: false },
+      { label: 'Once', type: 'radio', checked: false, enabled: false },
+      { label: 'Always', type: 'radio', checked: false, enabled: false },
+    ])
   })
 
   it('sends stats from Video Info', () => {
@@ -254,6 +287,43 @@ describe('menuTemplate', () => {
     expect(help).toEqual({ showLogs: 1, showCrashReports: 1, copyDiagnostics: 0 })
     click(itemOf({ menu, label: 'Copy Diagnostics' }))
     expect(help).toEqual({ showLogs: 1, showCrashReports: 1, copyDiagnostics: 1 })
+  })
+})
+
+describe('showRepeat', () => {
+  const builtMenu = () => {
+    const items = new Map(
+      everyItem(setup().template).flatMap((entry) =>
+        entry.id === undefined
+          ? []
+          : [[entry.id, { checked: !!entry.checked, enabled: entry.enabled ?? true }] as const],
+      ),
+    )
+    return {
+      menu: { getMenuItemById: (id: string) => items.get(id) ?? null },
+      ticks: () =>
+        ['repeat-off', 'repeat-once', 'repeat-always'].map((id) => items.get(id) ?? null),
+    }
+  }
+
+  it("ticks the playing video's repeat, and greys the menu once it goes", () => {
+    const { menu, ticks } = builtMenu()
+    showRepeat({ menu, repeat: 'always' })
+    expect(ticks()).toEqual([
+      { checked: false, enabled: true },
+      { checked: false, enabled: true },
+      { checked: true, enabled: true },
+    ])
+    showRepeat({ menu, repeat: null })
+    expect(ticks()).toEqual([
+      { checked: true, enabled: false },
+      { checked: false, enabled: false },
+      { checked: false, enabled: false },
+    ])
+  })
+
+  it('does nothing before the menu is made', () => {
+    expect(() => showRepeat({ menu: null, repeat: 'once' })).not.toThrow()
   })
 })
 

@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 // A small title close above the first section, so Binge starts high; the sections keep their own gap.
 .page {
   display: grid;
@@ -111,12 +113,7 @@
   }
 
   .header {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    @include mixins.visually-hidden;
   }
 }
 

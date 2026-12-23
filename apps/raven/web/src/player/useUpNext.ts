@@ -6,6 +6,8 @@ import { isAtCreditsOf, useHostServices, useUpNextCountdown, useWarmUp } from '@
 
 type UseUpNextProps = {
   hasEnded: boolean
+  // The video plays again when it ends, so nothing is offered or played after it but by hand.
+  isRepeating: boolean
   time: number
   duration: number | null
   // The file's credits; without them the countdown runs over the video's last seconds.
@@ -22,16 +24,24 @@ type UseUpNextProps = {
  * when the video ends after Watch credits. With autoplay off, or for the
  * next season after a season played on its own, it waits for a click.
  * Once the card is dismissed, credits with a scene after them offer
- * `skipCredits` to that scene.
+ * `skipCredits` to that scene. While the video repeats there is no card and no
+ * countdown, and only `playNext` moves on.
  */
-export const useUpNext = ({ hasEnded, time, duration, credits, seek }: UseUpNextProps) => {
+export const useUpNext = ({
+  hasEnded,
+  isRepeating,
+  time,
+  duration,
+  credits,
+  seek,
+}: UseUpNextProps) => {
   const replace = useWatchReplace()
   const next = useHostServices((services) => services.title.next)
   // From the credits on, the server's video that plays next is readied, so it starts at once.
   const nextId = next?.mediaId ?? null
   const isAtCredits = isAtCreditsOf({ time, duration, credits })
   useWarmUp({
-    target: isAtCredits && nextId !== null ? { mediaId: nextId, at: null } : null,
+    target: isAtCredits && !isRepeating && nextId !== null ? { mediaId: nextId, at: null } : null,
     warm: warmWatch,
   })
   const wasEnded = useRef(false)
@@ -54,8 +64,8 @@ export const useUpNext = ({ hasEnded, time, duration, credits, seek }: UseUpNext
     time,
     duration,
     credits,
-    hasNext: next != null,
-    canPlayItself: next !== null && !next.isNextSeason,
+    hasNext: next != null && !isRepeating,
+    canPlayItself: next !== null && !next.isNextSeason && !isRepeating,
     onDue: playNext,
   })
   const onEnded = useEffectEvent(playNext)

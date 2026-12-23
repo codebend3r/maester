@@ -13,8 +13,8 @@ type RadioRowProps<Key extends string> = {
   choices: readonly RadioChoice<Key>[]
   selected: Key
   onSelect: (key: Key) => void
-  // Escape, which the popover the row sits in closes on.
-  onEscape: () => void
+  // Escape, where the popover the row sits in closes on it; left out, the key goes on up.
+  onEscape?: () => void
   // The row, each choice, and the radio itself, which the choice is drawn over.
   classes: { group: string; choice: string; radio: string }
 }
@@ -35,7 +35,7 @@ export const RadioRow = <Key extends string>({
   const name = useId()
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== KEYS.escape) return
+    if (event.key !== KEYS.escape || onEscape === undefined) return
     event.preventDefault()
     onEscape()
   }

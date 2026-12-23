@@ -31,6 +31,8 @@ describe('shortcutFor', () => {
     ['m', { type: 'toggleMute' }],
     ['f', { type: 'toggleFullscreen' }],
     ['c', { type: 'toggleSubtitles' }],
+    ['r', { type: 'cycleRepeat' }],
+    ['R', { type: 'cycleRepeat' }],
     ['i', { type: 'toggleStats' }],
     ['I', { type: 'toggleStats' }],
     ['0', { type: 'seekToFraction', fraction: 0 }],

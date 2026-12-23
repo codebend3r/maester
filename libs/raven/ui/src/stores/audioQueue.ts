@@ -3,14 +3,22 @@ import {
   type Queue,
   type QueueSource,
   RESTART_AFTER_S,
+  type MarkedQueue,
+  type RepeatMarks,
   type Track,
-  afterEnd,
+  NO_REPEAT_MARKS,
+  type PlayRepeat,
+  PLAY_REPEATS,
+  afterNextPress,
+  afterTrackEnd,
   append,
   currentOf,
   insertNext,
   jump,
+  markAlbum,
+  markSong,
+  marksIn,
   move,
-  next,
   nextRepeat,
   previous,
   remove,
@@ -46,10 +54,16 @@ type PlayTracksProps = {
 
 type MoveProps = { from: number; to: number }
 
+type SetSongRepeatProps = { id: number; repeat: PlayRepeat }
+
+type SetAlbumRepeatProps = SetSongRepeatProps & { trackIds: readonly number[] }
+
 type EngineTimeProps = { position: number; duration: number | null }
 
 export type AudioQueueState = {
   queue: Queue
+  // The songs and albums told to play again, kept while the queue holds them.
+  marks: RepeatMarks
   // Every queued track by its id, so the queue page and the bar need no fetch.
   tracks: Record<number, Track>
   state: AudioState
@@ -71,7 +85,7 @@ export type AudioQueueState = {
   play: () => void
   pause: () => void
   toggle: () => void
-  // The next track; at the end with repeat off, the queue runs out.
+  // The next track; at the end with nothing repeating, the queue runs out.
   next: () => void
   // Restarts the track past `RESTART_AFTER_S` seconds, else the track before.
   previous: () => void
@@ -79,7 +93,12 @@ export type AudioQueueState = {
   remove: (place: number) => void
   move: (props: MoveProps) => void
   toggleShuffle: () => void
+  // The whole queue's repeat; a song's or an album's own is set apart, below.
   cycleRepeat: () => void
+  // Whether a song plays again when it ends, playing now or not.
+  setSongRepeat: (props: SetSongRepeatProps) => void
+  // Whether an album plays again after its last song, with the tracks it holds.
+  setAlbumRepeat: (props: SetAlbumRepeatProps) => void
   seekTo: (seconds: number) => void
   clear: () => void
   // The engine's word: what it is doing, where it is, that the track ended, or that it failed.
@@ -133,14 +152,15 @@ const stateAfter = ({ before, after }: AfterMoveProps): Partial<AudioQueueState>
 export const useAudioQueue = create<AudioQueueState>()(
   devtools(
     (set, get) => {
-      // Moves the queue, with the player state that follows.
-      const moveQueue = (step: (queue: Queue) => Queue): void => {
-        const before = get().queue
-        const after = step(before)
-        set({ queue: after, ...stateAfter({ before, after }) })
-      }
+      // Puts the queue where it moved to, with what still repeats and the player state that follows.
+      const moveTo = ({ queue, marks }: MarkedQueue): void =>
+        set({ queue, marks, ...stateAfter({ before: get().queue, after: queue }) })
+      // Moves the queue, and what repeats stays as it is.
+      const moveQueue = (step: (queue: Queue) => Queue): void =>
+        moveTo({ queue: step(get().queue), marks: get().marks })
       return {
         queue: EMPTY_QUEUE,
+        marks: NO_REPEAT_MARKS,
         tracks: {},
         state: AUDIO_STATES.empty,
         shouldPlay: false,
@@ -158,6 +178,7 @@ export const useAudioQueue = create<AudioQueueState>()(
           })
           set({
             queue,
+            marks: marksIn({ queue, marks: get().marks }),
             tracks: tracksById({ known: {}, tracks }),
             state: queue.at === null ? AUDIO_STATES.empty : AUDIO_STATES.loading,
             shouldPlay: queue.at !== null,
@@ -187,7 +208,7 @@ export const useAudioQueue = create<AudioQueueState>()(
           if (get().shouldPlay) return get().pause()
           get().play()
         },
-        next: () => moveQueue(next),
+        next: () => moveTo(afterNextPress(get())),
         previous: () => {
           const { position, seek } = get()
           if (position > RESTART_AFTER_S) {
@@ -197,12 +218,23 @@ export const useAudioQueue = create<AudioQueueState>()(
           moveQueue(previous)
         },
         jump: (place) => moveQueue((queue) => jump({ queue, place })),
-        remove: (place) => moveQueue((queue) => remove({ queue, place })),
+        remove: (place) => {
+          const { queue, marks } = get()
+          const id = queue.items[queue.order[place] ?? -1]
+          const left = remove({ queue, place })
+          const isGone = id !== undefined && !left.items.includes(id)
+          moveTo({
+            queue: left,
+            marks: isGone ? markSong({ marks, id, repeat: PLAY_REPEATS.off }) : marks,
+          })
+        },
         move: ({ from, to }) => moveQueue((queue) => move({ queue, from, to })),
         toggleShuffle: () =>
           moveQueue((queue) => (queue.isShuffled ? unshuffle(queue) : shuffle({ queue }))),
         cycleRepeat: () =>
           moveQueue((queue) => setRepeat({ queue, repeat: nextRepeat(queue.repeat) })),
+        setSongRepeat: (song) => set({ marks: markSong({ marks: get().marks, ...song }) }),
+        setAlbumRepeat: (album) => set({ marks: markAlbum({ marks: get().marks, ...album }) }),
         seekTo: (seconds) => {
           if (get().state === AUDIO_STATES.empty) return
           set({ seek: { seconds, nonce: (get().seek?.nonce ?? 0) + 1 }, position: seconds })
@@ -210,6 +242,7 @@ export const useAudioQueue = create<AudioQueueState>()(
         clear: () =>
           set({
             queue: { ...EMPTY_QUEUE, repeat: get().queue.repeat },
+            marks: NO_REPEAT_MARKS,
             tracks: {},
             state: AUDIO_STATES.empty,
             shouldPlay: false,
@@ -225,10 +258,11 @@ export const useAudioQueue = create<AudioQueueState>()(
           time: ({ position, duration }) => set({ position, duration }),
           ended: () => {
             const before = get().queue
-            const after = afterEnd(before)
+            const moved = afterTrackEnd(get())
+            const after = moved.queue
             /**
-             * The same track again (repeat one, or repeat all with one track): a restart,
-             * since nothing about the queue changes for an engine to see.
+             * The same track again (it repeats, or it is all that does): a restart, since
+             * nothing about the queue changes for an engine to see.
              */
             if (
               currentOf(after) !== null &&
@@ -236,6 +270,7 @@ export const useAudioQueue = create<AudioQueueState>()(
               after.at === before.at
             ) {
               set({
+                marks: moved.marks,
                 seek: { seconds: 0, nonce: (get().seek?.nonce ?? 0) + 1 },
                 position: 0,
                 state: AUDIO_STATES.loading,
@@ -243,7 +278,7 @@ export const useAudioQueue = create<AudioQueueState>()(
               })
               return
             }
-            moveQueue(afterEnd)
+            moveTo(moved)
           },
           failed: (message) =>
             set({ state: AUDIO_STATES.failed, shouldPlay: false, error: message }),
@@ -276,7 +311,7 @@ export const isPlayingOf = ({ state }: IsPlayingOfProps): boolean =>
 
 // The track after the playing one in play order, for preloading; null for none.
 export const nextTrackOf = (state: AudioQueueState): Track | null => {
-  const id = currentOf(afterEnd(state.queue))
+  const id = currentOf(afterTrackEnd(state).queue)
   const playing = currentOf(state.queue)
   return id === null || id === playing ? null : (state.tracks[id] ?? null)
 }

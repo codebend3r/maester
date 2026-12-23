@@ -15,7 +15,7 @@
  */
 .layout {
   --panel-width: 37.5rem;
-  --panel-height: 63rem;
+  --panel-height: 68rem;
   --panel-pad: var(--space-5);
   --region-gap: var(--space-7);
 
@@ -31,7 +31,7 @@
 @media (width < 160rem) {
   .layout {
     --panel-width: 27.5rem;
-    --panel-height: 56rem;
+    --panel-height: 61rem;
     --region-gap: var(--space-6);
   }
 }
@@ -39,7 +39,7 @@
 @media (width < 120rem) {
   .layout {
     --panel-width: 25rem;
-    --panel-height: 53rem;
+    --panel-height: 58rem;
     --panel-pad: var(--space-4);
     --region-gap: var(--space-5);
   }
@@ -132,7 +132,7 @@
   font-size: var(--font-size-sm);
 }
 
-// Play and Shuffle, then the quiet actions, then a manager's row (Fix match, Choose cover) under a hairline.
+// Play and Shuffle, whether the album repeats, then the quiet actions, then a manager's row (Fix match, Choose cover) under a hairline.
 .actions {
   grid-area: actions;
   display: grid;

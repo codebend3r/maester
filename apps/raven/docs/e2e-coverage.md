@@ -98,6 +98,7 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 | Autoplay rolls on to the next video at the end | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
 | Autoplay off holds at the end | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
 | Shuffle on and off inside the player | ✅ | ✅ | ✅ | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 |
+| Repeat plays the video once more or always, and holds back what is up next | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
 | Playback info, or the video info overlay | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
 | Player keyboard shortcuts | ✅ | ✅ | ✅ | ➖ | ❌ | ➖ | ➖ | ➖ | ➖ |
 | Leaving the player returns to the page it was opened from | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -113,6 +114,7 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 | The equalizer's bars follow the sound and stop on a pause | ❌ | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
 | `/design` shows the equalizer at its three sizes | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
 | A held cover opens the music's menu: its album and its artist | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |
+| A song's menu repeats it, and an album's page repeats the album, once or always | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
 | Clear the queue from Up next | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
 | **Downloads and offline** | | | | | | | | | |
 | Download a video | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |

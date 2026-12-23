@@ -4,6 +4,7 @@ import type {
   PlayerAction,
   PlayerErrorReason,
   ProgressReport,
+  PlayRepeat,
 } from '@raven/core'
 import type { IconName } from '@/components/Icon/drawings'
 
@@ -111,8 +112,12 @@ export type PlayerEscape = { label: string; run: () => void; icon: IconName }
 // The picks by hand a host remembers: where to start, and where to save the next.
 export type TrackPicks = { start: TrackChoice | null; save: (choice: TrackChoice) => void }
 
-// Told when the controls show and hide (the desktop's traffic lights follow them).
-export type HostChrome = { shown: (isShown: boolean) => void }
+export type HostChrome = {
+  // Told when the controls show and hide (the desktop's traffic lights follow them).
+  shown: (isShown: boolean) => void
+  // Told what the video does when it ends (the desktop's menu ticks it), and null once the player goes.
+  repeat: (repeat: PlayRepeat | null) => void
+}
 
 export type PlayerServices = {
   title: PlayerTitle

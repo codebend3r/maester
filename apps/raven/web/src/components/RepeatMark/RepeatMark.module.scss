@@ -1,0 +1,28 @@
+@use '../../styles/mixins';
+
+.mark {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  align-items: center;
+  gap: var(--space-0);
+  padding: var(--space-hair) var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-moss);
+  color: var(--color-bark);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+// A phone's title needs the room, so the mark is its icon alone, its word still read aloud.
+@media (max-width: 30rem) {
+  .word {
+    @include mixins.visually-hidden;
+  }
+
+  .mark {
+    position: relative;
+    padding-inline: var(--space-0);
+  }
+}

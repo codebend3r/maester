@@ -5,6 +5,7 @@ import type { ComponentType, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { TRACK_LIST_COPY } from '@/components/TrackList/copy'
 import { AlbumCover } from '@/components/AlbumCover/AlbumCover'
+import { RepeatMark } from '@/components/RepeatMark/RepeatMark'
 import { Equalizer } from '@/components/Equalizer/Equalizer'
 import { Bone } from '@/components/Skeleton/Skeleton'
 import { POSTER_SIZES } from '@/lib/posters'
@@ -99,7 +100,10 @@ const TrackRow = ({
         onClick={onPlay}
       />
       <span className={styles.title}>
-        <span className={styles.name}>{track.title}</span>
+        <span className={styles.heading}>
+          <span className={styles.name}>{track.title}</span>
+          <RepeatMark trackId={track.id} />
+        </span>
         {shouldShowArtists && (
           <span className={styles.artists}>
             {track.artists.map((artist, index) => (
@@ -137,7 +141,7 @@ type TrackListProps = {
   shouldShowArtists?: boolean
   shouldShowAlbumCovers?: boolean
   /**
-   * Whether each row ends in three controls or more, in a list without covers: a phone's row
+   * Whether each row ends in two controls or more, in a list without covers: a phone's row
    * then closes its gaps and sets the length under the title, so the title keeps its room.
    */
   hasWideTrail?: boolean
@@ -149,8 +153,8 @@ const ownNumber: NonNullable<TrackListProps['numberOf']> = ({ track }) => track.
 
 /**
  * Tracks as a list: a number, or the equalizer for the queue's track, a play
- * button, the title (and artists), the length, and any controls of the
- * row's own. The row that plays is marked, and its button pauses.
+ * button, the title (and artists) with a mark when the song repeats, the
+ * length, and any controls of the row's own. The row that plays is marked, and its button pauses.
  */
 export const TrackList = ({
   tracks,

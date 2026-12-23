@@ -6,6 +6,7 @@ import {
   type DesktopRequest,
   isDesktopRequest,
   type OutputSettings,
+  type PlayRepeat,
   type WindowAction,
 } from '@raven/core'
 import type { PageAccount } from '@/main/accounts/pageAccount'
@@ -42,6 +43,8 @@ export type DesktopServiceDeps = {
     write: (output: OutputSettings) => Promise<void>
   }
   setWindowButtons: (isVisible: boolean) => void
+  // Ticks the playing video's repeat in the menu; null while no video is up.
+  showRepeat: (repeat: PlayRepeat | null) => void
   controlWindow: (action: WindowAction) => void
   startWindowResize: (start: WindowResizeStart) => void
   moveWindowResize: (move: WindowResizeMove) => void
@@ -190,6 +193,10 @@ export const createDesktopService = (deps: DesktopServiceDeps): DesktopService =
   const windowHandlers = {
     [DESKTOP_REQUESTS.windowButtons]: ({ isVisible }) => {
       deps.setWindowButtons(isVisible)
+      return DONE
+    },
+    [DESKTOP_REQUESTS.repeatShown]: ({ repeat }) => {
+      deps.showRepeat(repeat)
       return DONE
     },
     [DESKTOP_REQUESTS.windowControl]: ({ action }) => {

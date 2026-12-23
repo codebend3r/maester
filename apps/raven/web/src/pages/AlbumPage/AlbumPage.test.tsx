@@ -6,7 +6,7 @@ import {
   type AlbumDetails,
   ApiError,
 } from '@raven/core'
-import { AUDIO_STATES, useAudioQueue, usePlayerPrefs } from '@raven/ui/headless'
+import { AUDIO_STATES, playingIdOf, useAudioQueue, usePlayerPrefs } from '@raven/ui/headless'
 import { useToasts } from '@raven/ui'
 import { Route, Routes } from 'react-router-dom'
 import { ALBUM_COVER_DIALOG_COPY } from '@/components/AlbumCoverDialog/copy'
@@ -23,6 +23,7 @@ import {
   track,
 } from '@/test/music'
 import { renderWithProviders } from '@/test/render'
+import { atViewportWidth } from '@/test/viewport'
 
 type RenderPageProps = Pick<Parameters<typeof renderWithProviders>[0], 'adminLock'>
 
@@ -45,6 +46,13 @@ const discOf = ({ disc, ids }: DiscOfProps) =>
   ids.map((id, index) =>
     track({ id, disc, number: index + 1, title: `Track ${id}`, duration: 150 }),
   )
+
+// A song's ⋮ menu, opened from its row.
+const openMenu = (title: string) => {
+  const name = `More for ${title}`
+  fireEvent.click(screen.getByRole('button', { name }))
+  return screen.getByRole('dialog', { name })
+}
 
 describe('AlbumPage', () => {
   beforeEach(() => {
@@ -164,17 +172,12 @@ describe('AlbumPage', () => {
     const set = spyOn(api, 'setFavourite').mockImplementation(() => answer.promise)
     renderPage()
     await screen.findByRole('heading', { level: 1, name: 'OK Computer' })
-    const row = screen.getByRole('button', { name: 'Start radio from Airbag' }).closest('li')
+    const row = screen.getByRole('button', { name: 'More for Airbag' }).closest('li')
     if (!row) throw new Error('No row for Airbag')
     const names = within(row)
       .getAllByRole('button')
       .map((button) => button.getAttribute('aria-label'))
-    expect(names).toEqual([
-      'Play Airbag',
-      'Add Airbag to favourites',
-      'Start radio from Airbag',
-      'Add Airbag to a playlist',
-    ])
+    expect(names).toEqual(['Play Airbag', 'Add Airbag to favourites', 'More for Airbag'])
 
     const heart = screen.getByRole('button', { name: 'Add Airbag to favourites' })
     expect(heart).toHaveAttribute('aria-pressed', 'false')
@@ -317,13 +320,67 @@ describe('AlbumPage', () => {
     const append = spyOn(api, 'appendPlaylistTracks').mockResolvedValue(playlistDetails())
     renderPage()
     await screen.findByRole('heading', { level: 1, name: 'OK Computer' })
-    fireEvent.click(screen.getByRole('button', { name: 'Add Paranoid Android to a playlist' }))
+    fireEvent.click(
+      within(openMenu('Paranoid Android')).getByRole('button', { name: 'Add to playlist' }),
+    )
     fireEvent.click(await screen.findByRole('button', { name: /Evening/ }))
     await waitFor(() => expect(append).toHaveBeenCalledWith({ id: 5, mediaIds: [102] }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     fireEvent.click(screen.getByRole('button', { name: 'Add to playlist' }))
     fireEvent.click(await screen.findByRole('button', { name: /Evening/ }))
     await waitFor(() => expect(append).toHaveBeenLastCalledWith({ id: 5, mediaIds: [101, 102] }))
+  })
+
+  it('repeats a song from its menu, marked in its row, before it plays', async () => {
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'OK Computer' })
+    const menu = openMenu('Airbag')
+    expect(within(menu).getByRole('radio', { name: 'Off' })).toBeChecked()
+    fireEvent.click(within(menu).getByRole('radio', { name: 'Once' }))
+    // It stays open on a repeat, and Escape closes it back onto its button.
+    fireEvent.keyDown(within(menu).getByRole('radio', { name: 'Once' }), { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const trigger = screen.getByRole('button', { name: 'More for Airbag' })
+    expect(trigger).toHaveFocus()
+    expect(trigger.closest('li')).toHaveTextContent('Repeats')
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    act(() => useAudioQueue.getState().engine.ended())
+    expect(playingIdOf(useAudioQueue.getState())).toBe(101)
+    expect(trigger.closest('li')).not.toHaveTextContent('Repeats')
+    act(() => useAudioQueue.getState().engine.ended())
+    expect(playingIdOf(useAudioQueue.getState())).toBe(102)
+  })
+
+  it("opens a song's menu as a sheet under its name on a phone", async () => {
+    const restore = atViewportWidth(390)
+    try {
+      renderPage()
+      await screen.findByRole('heading', { level: 1, name: 'OK Computer' })
+      const trigger = screen.getByRole('button', { name: 'More for Airbag' })
+      fireEvent.click(trigger)
+      const sheet = screen.getByRole('dialog', { name: 'Airbag' })
+      fireEvent.click(within(sheet).getByRole('radio', { name: 'Always' }))
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(trigger.closest('li')).toHaveTextContent('Always')
+    } finally {
+      restore()
+    }
+  })
+
+  it('repeats the whole album', async () => {
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'OK Computer' })
+    const repeat = screen.getByRole('group', { name: 'Repeat this album' })
+    fireEvent.click(within(repeat).getByRole('radio', { name: 'Always' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Play Paranoid Android' }))
+    act(() => useAudioQueue.getState().engine.ended())
+    expect(playingIdOf(useAudioQueue.getState())).toBe(101)
+    expect(within(repeat).getByRole('radio', { name: 'Always' })).toBeChecked()
+    fireEvent.click(within(repeat).getByRole('radio', { name: 'Off' }))
+    act(() => useAudioQueue.getState().engine.ended())
+    act(() => useAudioQueue.getState().engine.ended())
+    expect(playingIdOf(useAudioQueue.getState())).toBeNull()
   })
 
   it('says when there is no such album', async () => {
@@ -373,7 +430,9 @@ describe('AlbumPage', () => {
     await waitFor(() => expect(useAudioQueue.getState().queue.items).toEqual([201, 202]))
     expect(getRadio).toHaveBeenCalledWith({ seed: { kind: 'album', id: 7 } })
     expect(useAudioQueue.getState().queue.source).toEqual({ kind: 'radio', id: 7, seed: 'album' })
-    fireEvent.click(screen.getByRole('button', { name: 'Start radio from Paranoid Android' }))
+    fireEvent.click(
+      within(openMenu('Paranoid Android')).getByRole('button', { name: 'Start radio' }),
+    )
     await waitFor(() =>
       expect(useAudioQueue.getState().queue.source).toEqual({
         kind: 'radio',

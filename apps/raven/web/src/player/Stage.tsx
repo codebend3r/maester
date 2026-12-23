@@ -1,4 +1,10 @@
-import { PLAYER_ACTIONS, PLAYER_SOURCE_KINDS, SEEK_EDGES, playingAudio } from '@raven/core'
+import {
+  PLAYER_ACTIONS,
+  PLAYER_SOURCE_KINDS,
+  SEEK_EDGES,
+  nextPlayRepeat,
+  playingAudio,
+} from '@raven/core'
 import { type ReactNode, type SyntheticEvent, useRef, useState } from 'react'
 import { BarCardView, barCardOf, skipActionOf } from '@/player/BarCard'
 import { Bezel, HOLD_LOOKS, HoldMark } from '@/player/Bezel'
@@ -13,6 +19,7 @@ import {
   useHostServices,
 } from '@raven/ui/headless'
 import { type EngineOf, Icon } from '@raven/ui'
+import { PLAYER_ACTIONS_COPY } from '@/player/copy'
 import { type MenuSection, isMenuSection } from '@/player/menus'
 import {
   audioPillLabel,
@@ -28,6 +35,7 @@ import type { Handoff } from '@raven/ui/headless'
 import type { PlayChoices } from '@/player/playChoices'
 import { Preloader } from '@/player/Preloader'
 import type { Rendition } from '@/player/rendition'
+import { PLAY_REPEAT_ICONS } from '@/lib/playRepeat'
 import { SettingsMenu } from '@/player/SettingsMenu'
 import { ShortcutsDialog } from '@/player/ShortcutsDialog'
 import { ShortcutsTip } from '@/player/ShortcutsTip'
@@ -35,6 +43,7 @@ import { useHostChromeSync } from '@/player/useHostChromeSync'
 import { useHtmlEngine } from '@/player/useHtmlEngine'
 import type { PlaybackFailure, StepDown } from '@/player/usePlaybackLadder'
 import { OVERLAYS, type Overlay, usePlayerActions } from '@/player/usePlayerActions'
+import { useRepeat, useRepeatCountdown } from '@/player/useRepeat'
 import { useResumeNotice } from '@/player/useResumeNotice'
 import { useShortcutsTip } from '@/player/useShortcutsTip'
 import { type Fullscreen, useBezel, useFullscreen, useIdle, useNow } from '@/player/useStageChrome'
@@ -152,8 +161,16 @@ export const PlayerChrome = ({
     duration,
     audio: selection.audio ?? selection.tracks?.defaultAudio ?? null,
   })
+  const { bezel, isFlashing, flash } = useBezel()
+  const { repeat, setRepeat, isRepeating } = useRepeat({
+    hasEnded: state.ended,
+    restart: actions.restart,
+    onRestarted: (setting) =>
+      flash({ icon: PLAY_REPEAT_ICONS[setting], text: PLAYER_ACTIONS_COPY.playingAgain }),
+  })
   const upNext = useUpNext({
     hasEnded: state.ended,
+    isRepeating,
     time: state.time,
     duration,
     credits: markers?.credits ?? null,
@@ -172,7 +189,6 @@ export const PlayerChrome = ({
   // Nothing holds the controls past this: not a pause, an open menu or a focused button.
   const lingerSeconds = usePlayerPrefs((prefs) => prefs.controlsLingerSeconds)
   const idle = useIdle(lingerSeconds * 1_000)
-  const { bezel, isFlashing, flash } = useBezel()
   const [overlay, setOverlay] = useState<Overlay>(OVERLAYS.none)
   // Apart from the overlay: it stays open over the video, menus and all.
   const [isInfoOpen, setIsInfoOpen] = useState(false)
@@ -212,6 +228,8 @@ export const PlayerChrome = ({
     closeMenu,
     closeInfo: isInfoOpen ? closeInfo : null,
     leave: onBack,
+    repeat,
+    setRepeat,
   })
 
   // A finger's taps climb the same ladder as the keys and the buttons: all three are `act`'s skip.
@@ -247,8 +265,7 @@ export const PlayerChrome = ({
   }
 
   const startOver = () => {
-    seek(0)
-    actions.play()
+    actions.restart()
     resume.dismiss()
     engine.focusSurface()
   }
@@ -276,7 +293,10 @@ export const PlayerChrome = ({
     setHeld({ time: state.time, buffered: state.buffered })
   }
 
-  useHostChromeSync({ chrome, isShown: isChromeShown })
+  // Off the held clock, so the ring too stands still while the controls are hidden.
+  const repeatCountdown = useRepeatCountdown({ isRepeating, time: held.time, duration })
+
+  useHostChromeSync({ chrome, isShown: isChromeShown, repeat })
 
   return (
     <div
@@ -340,6 +360,8 @@ export const PlayerChrome = ({
         hasQueue={moves.queue !== null}
         upNext={upNext.next?.label ?? null}
         countdown={upNext.countdown}
+        repeat={repeat}
+        repeatCountdown={repeatCountdown}
         card={
           barCard && (
             <BarCardView card={barCard} upNext={upNext} focusSurface={engine.focusSurface} />
@@ -355,6 +377,7 @@ export const PlayerChrome = ({
         onVolume={controls.changeVolume}
         onToggleMute={controls.toggleMute}
         onToggleMenu={toggleMenu}
+        onRepeat={() => setRepeat(nextPlayRepeat(repeat))}
         onToggleFullscreen={fullscreen.toggle}
       />
       {isInfoOpen && (

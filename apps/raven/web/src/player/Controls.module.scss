@@ -209,6 +209,23 @@
   }
 }
 
+// What it names is on: the glass turned inside out, so it reads at a glance.
+.on {
+  background: var(--color-on-picture);
+  color: var(--color-stage);
+
+  &:hover {
+    background: color-mix(in srgb, var(--color-on-picture) 88%, var(--color-stage));
+  }
+}
+
+// Just outside the pill, since the lit pill is the ring's own colour.
+.repeatRing {
+  position: absolute;
+  inset: calc(-1 * var(--space-0));
+  pointer-events: none;
+}
+
 /*
  * What the pill is, above it, in the same glass. The last pill sits at the
  * bar's edge, so its tip lines up with its right side instead of its centre.
@@ -221,6 +238,7 @@
   border-radius: var(--radius-pill);
   background: var(--color-picture-glass);
   box-shadow: var(--shadow-menu);
+  color: var(--color-on-picture);
   font-size: var(--font-size-sm);
   font-weight: 500;
   white-space: nowrap;
@@ -276,7 +294,12 @@
       'timeline timeline timeline timeline timeline timeline timeline'
       '. restart back play forward next .'
       'start start start start pills pills pills';
-    padding: var(--space-6) var(--space-3) var(--space-3);
+    padding: var(--space-6) var(--space-2) var(--space-3);
+  }
+
+  // Six pills with a queue: the gaps close as the phone narrows, so they clear mute at 320px.
+  .pills {
+    gap: clamp(var(--space-hair), calc((100vw - 20.5rem) / 5), var(--space-1));
   }
 
   .withCard {

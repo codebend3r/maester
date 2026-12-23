@@ -60,6 +60,15 @@
   }
 }
 
+// The title, and the mark of a song that repeats straight after it.
+.heading {
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  justify-content: start;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .title {
   @include mixins.one-line;
   font-weight: 500;

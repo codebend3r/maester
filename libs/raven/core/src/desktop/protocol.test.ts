@@ -55,6 +55,7 @@ import {
 import { PAGE_PATHS } from '@/itemLinks'
 import { DOWNLOAD_TARGET_KINDS, PLAY_LINK_MAX_NEXT } from '@/playLink'
 import { PLAYER_SOURCE_KINDS } from '@/player'
+import { PLAY_REPEATS } from '@/playRepeat'
 
 const id = '0f8fad5b-d9cb-469f-a165-70867728950e'
 const other = '7c9e6679-7425-40de-944b-e07fc1f90ae7'
@@ -193,6 +194,9 @@ describe('the building blocks', () => {
       'skipBack',
       'skipForward',
       'next',
+      'repeatOff',
+      'repeatOnce',
+      'repeatAlways',
       'showShortcuts',
       'stats',
     ])
@@ -241,6 +245,8 @@ describe('isDesktopRequest', () => {
     [{ type: DESKTOP_REQUESTS.saveTracks, fileId: id, audio: null, subtitle: null }],
     [{ type: DESKTOP_REQUESTS.saveTracks, fileId: id, audio: 0, subtitle: null }],
     [{ type: DESKTOP_REQUESTS.windowButtons, isVisible: false }],
+    [{ type: DESKTOP_REQUESTS.repeatShown, repeat: PLAY_REPEATS.once }],
+    [{ type: DESKTOP_REQUESTS.repeatShown, repeat: null }],
     [{ type: DESKTOP_REQUESTS.windowControl, action: WINDOW_ACTIONS.minimize }],
     [{ type: DESKTOP_REQUESTS.windowControl, action: WINDOW_ACTIONS.maximize }],
     [{ type: DESKTOP_REQUESTS.windowControl, action: WINDOW_ACTIONS.close }],
@@ -340,6 +346,7 @@ describe('isDesktopRequest', () => {
       'a path in saveTracks',
       { type: DESKTOP_REQUESTS.saveTracks, fileId: '/m/a.mkv', audio: 1, subtitle: null },
     ],
+    ["a music queue's repeat", { type: DESKTOP_REQUESTS.repeatShown, repeat: 'one' }],
     ['a string for the window buttons', { type: DESKTOP_REQUESTS.windowButtons, isVisible: 'yes' }],
     ['an unknown window action', { type: DESKTOP_REQUESTS.windowControl, action: 'fullscreen' }],
     [

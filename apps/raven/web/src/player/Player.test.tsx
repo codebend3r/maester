@@ -433,6 +433,81 @@ describe('the player controls', () => {
     expect(await screen.findByText('Playing the next video')).toBeInTheDocument()
   })
 
+  describe('Repeat', () => {
+    const withNext = (
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <TestPlayer
+              media={mediaItem({ container: 'mp4' })}
+              next={{ to: '/watch/8', state: null, label: 'Busboys 2 (2027)' }}
+              backTo="/libraries/2"
+            />
+          }
+        />
+        <Route path="watch/:id" element={<p>Playing the next video</p>} />
+      </Routes>
+    )
+    const setup = () => {
+      usePlayerPrefs.setState({ autoplay: true })
+      const play = spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(
+        async () => undefined,
+      )
+      spies.push(play)
+      const { container } = renderPlayer({ ui: withNext })
+      const video = container.querySelector('video')
+      if (!video) throw new Error('no video')
+      play.mockClear()
+      const end = () => {
+        timeTo({ video, time: 5812.768 })
+        fireEvent(video, new Event('ended'))
+      }
+      return { container, video, play, end }
+    }
+    const pill = (name: string) => screen.getByRole('button', { name: `Repeat: ${name} (r)` })
+
+    it('plays the video once more, turns itself off, then carries on to the next', async () => {
+      const { video, play, end } = setup()
+      await userEvent.click(pill('Off'))
+      end()
+      expect(screen.queryByText('Playing the next video')).toBeNull()
+      expect(video.currentTime).toBe(0)
+      expect(play).toHaveBeenCalledTimes(1)
+      expect(screen.getAllByText('Playing again')).not.toHaveLength(0)
+      expect(pill('Off')).toBeInTheDocument()
+      fireEvent(video, new Event('play'))
+      end()
+      expect(await screen.findByText('Playing the next video')).toBeInTheDocument()
+    })
+
+    it('plays the video again every time while it is always', async () => {
+      const { video, play, end } = setup()
+      fireEvent.keyDown(window, { key: 'r' })
+      expect(screen.getAllByText('Repeat once')).not.toHaveLength(0)
+      fireEvent.keyDown(window, { key: 'r' })
+      expect(screen.getAllByText('Repeat always')).not.toHaveLength(0)
+      end()
+      fireEvent(video, new Event('play'))
+      end()
+      expect(play).toHaveBeenCalledTimes(2)
+      expect(video.currentTime).toBe(0)
+      expect(pill('Always')).toBeInTheDocument()
+      expect(screen.queryByText('Playing the next video')).toBeNull()
+    })
+
+    it('offers nothing after it and counts down on its own pill, but Next still goes on', async () => {
+      const { container, video } = setup()
+      await userEvent.click(pill('Off'))
+      timeTo({ video, time: 5812.768 - 5 })
+      expect(screen.queryByRole('region', { name: 'Busboys 2 (2027)' })).toBeNull()
+      expect(container.querySelectorAll('[data-countdown]')).toHaveLength(1)
+      expect(pill('Once').querySelector('[data-countdown]')).not.toBeNull()
+      await userEvent.click(screen.getByRole('button', { name: 'Next: Busboys 2 (2027)' }))
+      expect(await screen.findByText('Playing the next video')).toBeInTheDocument()
+    })
+  })
+
   it('waits at the end with autoplay off, which the Playback menu switches', async () => {
     usePlayerPrefs.setState({ autoplay: false })
     const { container } = renderPlayer({

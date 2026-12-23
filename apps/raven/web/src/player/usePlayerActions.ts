@@ -12,13 +12,16 @@ import {
   type PlayerAction,
   type PlayerAnswer,
   type SkipStep,
+  type PlayRepeat,
   languageName,
+  nextPlayRepeat,
   playerVolumeOf,
   resolvePlayerAction,
   stepCaptionSize,
   stepSpeed,
 } from '@raven/core'
 import { FIXED_VOLUME_NOTE } from '@/player/fixedVolume'
+import { PLAY_REPEAT_ICONS } from '@/lib/playRepeat'
 
 // Frames per second to step by when the file does not say.
 const FALLBACK_FRAME_RATE = 24
@@ -39,6 +42,8 @@ type UsePlayerActionsProps = {
   closeInfo: (() => void) | null
   // Back to where the viewer came from.
   leave: () => void
+  repeat: PlayRepeat
+  setRepeat: (repeat: PlayRepeat) => void
 }
 
 /**
@@ -55,6 +60,8 @@ export const usePlayerActions = ({
   closeMenu,
   closeInfo,
   leave,
+  repeat,
+  setRepeat,
 }: UsePlayerActionsProps) => {
   const volume = usePlayerPrefs((prefs) => prefs.volume)
   const muted = usePlayerPrefs((prefs) => prefs.muted)
@@ -102,6 +109,11 @@ export const usePlayerActions = ({
       icon: 'forward',
       text: next === 1 ? PLAYER_ACTIONS_COPY.normalSpeed : PLAYER_ACTIONS_COPY.rate(next),
     })
+  }
+
+  const changeRepeat = (next: PlayRepeat) => {
+    setRepeat(next)
+    flash({ icon: PLAY_REPEAT_ICONS[next], text: PLAYER_ACTIONS_COPY.repeat[next] })
   }
 
   const toggleSubtitles = () => {
@@ -198,6 +210,12 @@ export const usePlayerActions = ({
         })
         return
       }
+      case PLAYER_ACTIONS.cycleRepeat:
+        changeRepeat(nextPlayRepeat(repeat))
+        return
+      case PLAYER_ACTIONS.setRepeat:
+        changeRepeat(action.repeat)
+        return
       case PLAYER_ACTIONS.toggleStats:
         actions.toggleStats?.()
         return

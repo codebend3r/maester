@@ -1,5 +1,6 @@
 import { CAPTION_SIZES, type CaptionSize } from '@/contract'
 import { KEYS } from '@/keys'
+import type { PlayRepeat } from '@/playRepeat'
 
 export const PLAYER_ACTIONS = {
   togglePlay: 'togglePlay',
@@ -13,6 +14,8 @@ export const PLAYER_ACTIONS = {
   stepFrame: 'stepFrame',
   stepSpeed: 'stepSpeed',
   stepCaptionSize: 'stepCaptionSize',
+  cycleRepeat: 'cycleRepeat',
+  setRepeat: 'setRepeat',
   toggleStats: 'toggleStats',
   showShortcuts: 'showShortcuts',
   escape: 'escape',
@@ -23,7 +26,7 @@ export const SEEK_EDGES = { start: 'start', end: 'end' } as const
 
 type SeekEdge = (typeof SEEK_EDGES)[keyof typeof SEEK_EDGES]
 
-// Something the player does in answer to a key.
+// Something the player does in answer to a key, or to a host's menu.
 export type PlayerAction =
   | { type: typeof PLAYER_ACTIONS.togglePlay }
   | { type: typeof PLAYER_ACTIONS.skip; direction: 1 | -1 }
@@ -36,6 +39,8 @@ export type PlayerAction =
   | { type: typeof PLAYER_ACTIONS.stepFrame; direction: 1 | -1 }
   | { type: typeof PLAYER_ACTIONS.stepSpeed; direction: 1 | -1 }
   | { type: typeof PLAYER_ACTIONS.stepCaptionSize; direction: 1 | -1 }
+  | { type: typeof PLAYER_ACTIONS.cycleRepeat }
+  | { type: typeof PLAYER_ACTIONS.setRepeat; repeat: PlayRepeat }
   | { type: typeof PLAYER_ACTIONS.toggleStats }
   | { type: typeof PLAYER_ACTIONS.showShortcuts }
   | { type: typeof PLAYER_ACTIONS.escape }
@@ -59,6 +64,7 @@ const FIXED: Record<string, PlayerAction> = {
   m: { type: PLAYER_ACTIONS.toggleMute },
   f: { type: PLAYER_ACTIONS.toggleFullscreen },
   c: { type: PLAYER_ACTIONS.toggleSubtitles },
+  r: { type: PLAYER_ACTIONS.cycleRepeat },
   i: { type: PLAYER_ACTIONS.toggleStats },
   [KEYS.home]: { type: PLAYER_ACTIONS.seekToEdge, edge: SEEK_EDGES.start },
   [KEYS.end]: { type: PLAYER_ACTIONS.seekToEdge, edge: SEEK_EDGES.end },
@@ -114,6 +120,7 @@ const SHORTCUT_ROWS: readonly ShortcutRow[] = [
   { keys: [KEYS.home, KEYS.end], action: 'Start or end' },
   { keys: [',', '.'], action: 'Pause, then one frame back or forward' },
   { keys: ['<', '>'], action: 'Slower or faster' },
+  { keys: ['r'], action: 'Repeat once, always or off' },
   { keys: ['i'], action: 'Video info', isStats: true },
   { keys: ['?'], action: 'All shortcuts', isEssential: true },
   { keys: ['Esc'], action: 'Close, leave full screen, or back to the library' },

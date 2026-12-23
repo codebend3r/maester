@@ -66,6 +66,15 @@
   min-width: 0;
 }
 
+// The title, as wide as it needs, and the mark of a song that repeats straight after it.
+.heading {
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  justify-content: start;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .name {
   @include mixins.one-line;
 }
@@ -134,7 +143,7 @@
   }
 
   /*
-   * A row that ends in three controls has no room left for its title on a
+   * A row that ends in two controls has no room left for its title on a
    * phone, so it closes its gaps and sets the length under the title.
    */
   .row.wideTrail {

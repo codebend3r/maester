@@ -37,6 +37,14 @@ const runOf = ({ time, span }: RunOfProps): number => {
   return length <= 0 ? 1 : Math.min(1, (time - span.start) / length)
 }
 
+type LastSecondsRunProps = Pick<CountdownSpanProps, 'duration' | 'seconds'> & { time: number }
+
+// How far the video's last `seconds` have run, credits and all, 0 to 1; null before them.
+export const lastSecondsRun = ({ time, ...video }: LastSecondsRunProps): number | null => {
+  const span = countdownSpan({ ...video, credits: null })
+  return span === null || time < span.start ? null : runOf({ time, span })
+}
+
 // What a player shows of what is up next at one moment of the video.
 export type UpNextMoment = {
   // Whether the card that offers what is next shows.

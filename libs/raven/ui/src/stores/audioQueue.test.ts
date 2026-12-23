@@ -1,9 +1,11 @@
 import {
+  PLAY_REPEATS,
   QUEUE_SOURCE_KINDS,
   type QueueSource,
   RADIO_SEED_KINDS,
   REPEAT_MODES,
   type Track,
+  songRepeatOf,
 } from '@raven/core'
 import { beforeEach, describe, expect, it } from 'bun:test'
 import {
@@ -183,6 +185,56 @@ describe('useAudioQueue', () => {
     expect(playingTrackOf(store())?.id).toBe(1)
     expect(store()).toMatchObject({ state: AUDIO_STATES.loading, position: 0 })
     expect(store().seek?.seconds).toBe(0)
+  })
+
+  it('plays a marked song once more, holding back the next track until then', () => {
+    store().clear()
+    Object.values(REPEAT_MODES).forEach(() => {
+      if (store().queue.repeat !== REPEAT_MODES.off) store().cycleRepeat()
+    })
+    store().playTracks({ tracks: ALBUM })
+    store().setSongRepeat({ id: 1, repeat: PLAY_REPEATS.once })
+    // Nothing is preloaded, so no engine runs on into the next track or fades into it.
+    expect(nextTrackOf(store())).toBeNull()
+    store().engine.ended()
+    expect(store()).toMatchObject({ state: AUDIO_STATES.loading, position: 0 })
+    expect(store().seek?.seconds).toBe(0)
+    expect(playingIdOf(store())).toBe(1)
+    expect(nextTrackOf(store())?.id).toBe(2)
+    store().engine.ended()
+    expect(playingIdOf(store())).toBe(2)
+  })
+
+  it('starts a marked album over, its first track ready behind the last', () => {
+    store().playTracks({
+      tracks: ALBUM,
+      startAt: 2,
+      source: { kind: QUEUE_SOURCE_KINDS.album, id: 7 },
+    })
+    store().setAlbumRepeat({ id: 7, trackIds: [1, 2, 3], repeat: PLAY_REPEATS.always })
+    expect(nextTrackOf(store())?.id).toBe(1)
+    store().engine.ended()
+    expect(playingIdOf(store())).toBe(1)
+    store().jump(2)
+    store().next()
+    expect(playingIdOf(store())).toBe(1)
+  })
+
+  it('forgets a mark once its song leaves the queue, or the queue is cleared or replaced', () => {
+    const mark = () => store().setSongRepeat({ id: 2, repeat: PLAY_REPEATS.always })
+    const markOf = () => songRepeatOf({ marks: store().marks, id: 2 })
+    store().playTracks({ tracks: ALBUM })
+    mark()
+    store().remove(1)
+    expect(markOf()).toBe(PLAY_REPEATS.off)
+    mark()
+    store().playTracks({ tracks: ALBUM })
+    expect(markOf()).toBe(PLAY_REPEATS.always)
+    store().playTracks({ tracks: [track({ id: 9 })] })
+    expect(markOf()).toBe(PLAY_REPEATS.off)
+    mark()
+    store().clear()
+    expect(markOf()).toBe(PLAY_REPEATS.off)
   })
 
   it('shuffles and repeats a radio queue as it does an album', () => {

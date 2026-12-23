@@ -51,7 +51,8 @@ describe('MixPage', () => {
     spyOn(api, 'getMix').mockResolvedValue(mixDetails())
     const getRadio = spyOn(api, 'getRadio').mockResolvedValue([track({ id: 301 })])
     renderPage(mixPath(MIX_KINDS.heavyRotation))
-    fireEvent.click(await screen.findByRole('button', { name: 'Start radio from Airbag' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'More for Airbag' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start radio' }))
     await waitFor(() =>
       expect(useAudioQueue.getState().queue.source).toEqual({
         kind: 'radio',

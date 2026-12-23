@@ -151,17 +151,47 @@ export const useNativeEngine = ({
     })
   }, [player, hasLoaded, size, colour])
 
+  const play = () => sendQuietly({ player, command: { type: PLAYER_COMMANDS.play } })
+  const seek = (target: number) => {
+    const to = Math.min(
+      Math.max(0, (duration ?? Infinity) - END_MARGIN_SECONDS),
+      Math.max(0, target),
+    )
+    position.current = to
+    dispatch({ type: VIDEO_EVENTS.sought, time: to })
+    sendQuietly({ player, command: { type: PLAYER_COMMANDS.seek, time: to } })
+  }
+
+  /**
+   * mpv closes a file as it ends, so there is nothing left to seek in: the source is loaded
+   * again, on the tracks it was playing. The volume, the speed and the look stay mpv's own.
+   */
+  const loadAgain = () => {
+    position.current = 0
+    dispatch({ type: VIDEO_EVENTS.sought, time: 0 })
+    dispatch({ type: VIDEO_EVENTS.waiting })
+    player
+      .send({
+        type: PLAYER_COMMANDS.load,
+        source,
+        start: 0,
+        audio: selection.audio,
+        subtitle: selection.subtitle?.id ?? null,
+      })
+      .catch((error: unknown) => onFailure(messageOf(error)))
+  }
+
   const actions: EngineHandle['actions'] = {
-    play: () => sendQuietly({ player, command: { type: PLAYER_COMMANDS.play } }),
+    play,
     pause: () => sendQuietly({ player, command: { type: PLAYER_COMMANDS.pause } }),
-    seek: (target) => {
-      const to = Math.min(
-        Math.max(0, (duration ?? Infinity) - END_MARGIN_SECONDS),
-        Math.max(0, target),
-      )
-      position.current = to
-      dispatch({ type: VIDEO_EVENTS.sought, time: to })
-      sendQuietly({ player, command: { type: PLAYER_COMMANDS.seek, time: to } })
+    seek,
+    restart: () => {
+      if (state.ended) {
+        loadAgain()
+        return
+      }
+      seek(0)
+      play()
     },
     setVolume: (level) => {
       sendQuietly({ player, command: { type: PLAYER_COMMANDS.volume, ...level } })

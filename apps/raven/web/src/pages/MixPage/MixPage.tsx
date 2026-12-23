@@ -2,7 +2,6 @@ import {
   type MixDetails,
   type MixKind,
   QUEUE_SOURCE_KINDS,
-  RADIO_SEED_KINDS,
   isMixKind,
   routeState,
 } from '@raven/core'
@@ -15,7 +14,7 @@ import { BackButton } from '@/components/BackButton/BackButton'
 import { MixCovers } from '@/components/MixGrid/MixGrid'
 import { RouteView } from '@/components/RouteState/RouteState'
 import { Bone } from '@/components/Skeleton/Skeleton'
-import { START_RADIO_LOOKS, StartRadio } from '@/components/StartRadio/StartRadio'
+import { SongMenu } from '@/components/SongMenu/SongMenu'
 import { TrackList, type TrailProps } from '@/components/TrackList/TrackList'
 import { COMMON_COPY, MUSIC_COPY } from '@/lib/copy'
 import { mixFacts } from '@/lib/music'
@@ -26,14 +25,8 @@ import styles from '@/pages/MixPage/MixPage.module.scss'
 
 type MixTrackControlsProps = TrailProps
 
-// A mix's row: Start radio from its track.
-const MixTrackControls = ({ track }: MixTrackControlsProps) => (
-  <StartRadio
-    seed={{ kind: RADIO_SEED_KINDS.track, id: track.id }}
-    title={track.title}
-    look={START_RADIO_LOOKS.icon}
-  />
-)
+// A mix's row: its song's menu.
+const MixTrackControls = ({ track }: MixTrackControlsProps) => <SongMenu track={track} />
 
 type MixViewProps = { details: MixDetails }
 

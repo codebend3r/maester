@@ -22,6 +22,8 @@ export type EngineActions = {
   play: () => void
   pause: () => void
   seek: (time: number) => void
+  // Plays the video from its start, after it has ended too.
+  restart: () => void
   setVolume: (level: SetVolumeProps) => void
   setRate: (rate: number) => void
   setAudio: (index: number | null) => void

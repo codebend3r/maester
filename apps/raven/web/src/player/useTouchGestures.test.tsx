@@ -22,6 +22,7 @@ const engineOf = ({ calls, isPaused = false }: HarnessProps): EngineHandle => ({
     play: () => calls.engine.push('play'),
     pause: () => calls.engine.push('pause'),
     seek: (time) => calls.engine.push(`seek ${time}`),
+    restart: () => {},
     setVolume: () => {},
     setRate: (rate) => calls.engine.push(`rate ${rate}`),
     setAudio: () => {},
