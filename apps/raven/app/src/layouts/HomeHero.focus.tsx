@@ -7,7 +7,7 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native'
 
 import { AreaTitleArt } from '@/layouts/AreaTitleArt'
 import { FocusBand } from '@/layouts/FocusBand'
-import { useFocusOnMount, useOpenerFocus, useOpeningFocus } from '@/layouts/focus'
+import { useOpenerFocus, useOpeningCard, useOpeningFocus } from '@/layouts/focus'
 import { useToneStyles } from '@/layouts/formStyles'
 import { useMeasuredWidth } from '@/layouts/gridScaffold'
 import { HERO_HEIGHT, HERO_PADDING, HeroBackdrops } from '@/layouts/HeroBackdrops.focus'
@@ -107,9 +107,9 @@ const HeroButton = ({
   onPress,
 }: HeroButtonProps) => {
   const view = useRef<ComponentRef<typeof Pressable>>(null)
-  // Asks for Play once it is drawn, where Home opens on it.
-  useFocusOnMount({ view, isAsked: isPreferred })
   const { remember } = useOpenerFocus({ place, shelf: HOME_BANDS.hero, view })
+  // Asks for Play once it is drawn, where Home opens on it.
+  useOpeningCard({ view, isAsked: isPreferred, place, shelf: HOME_BANDS.hero })
   const { settle } = useOpeningFocus()
   const styles = usePictureStyles()
   const toneStyles = useToneStyles({ isOverPicture: true })

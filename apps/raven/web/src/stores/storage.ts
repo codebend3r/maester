@@ -13,6 +13,7 @@ export const STORE_KEYS = {
   downloadsShow: 'raven-downloads-show',
   downloadsSort: 'raven-downloads-sort',
   libraryViews: 'raven-library-views',
+  pictureMemory: 'raven-picture-memory',
   seasonView: 'raven-season-view',
   upcomingFilter: 'raven-upcoming-filter',
   serverReach: 'raven-server-reach',

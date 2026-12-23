@@ -214,6 +214,15 @@ describe('cardLink', () => {
 })
 
 describe('cardDestination', () => {
+  it("names the file of a card that is one file's, so its page plays that one", () => {
+    const item = itemSummary({ id: 4, type: ITEM_TYPES.movie })
+    const media = mediaItem({ id: 9, libraryId: 2, item })
+    expect(cardDestination({ media, hasPages: true, isOneFile: true })).toMatchObject({
+      libraryId: 2,
+      file: 9,
+    })
+  })
+
   it("goes to a matched video's page in its library, naming the file of a split card", () => {
     const item = itemSummary({ id: 4, type: ITEM_TYPES.movie })
     expect(

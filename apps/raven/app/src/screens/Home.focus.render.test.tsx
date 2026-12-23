@@ -560,6 +560,16 @@ describe("Home's hero on a TV", () => {
     expect(preferred()).toEqual(['Play Night Train'])
   })
 
+  it('asks for Play again as the transition over a Home drawn afresh ends', async () => {
+    await renderHome()
+    // tvOS can refuse the ask made mid-transition and give the remote to a piece of the bar.
+    const piece = await screen.findByRole('button', { name: 'Show Night Train' })
+    await fireEvent(piece, NATIVE_EVENTS.focus)
+    expect(askedFor()).toEqual(['Play Night Train'])
+    await returnToTestScreen()
+    expect(askedFor()).toEqual(['Play Night Train', 'Play Night Train'])
+  })
+
   it('plays the title or opens its page', async () => {
     await renderHome()
     await fireEvent.press(await screen.findByRole('button', { name: 'Play Night Train' }))
@@ -568,7 +578,7 @@ describe("Home's hero on a TV", () => {
     )
     await fireEvent.press(screen.getByRole('button', { name: 'Details for Night Train' }))
     expect(mockPush).toHaveBeenLastCalledWith(
-      hrefOf({ kind: ROUTE_TARGETS.item, itemId: 41, libraryId: FILMS.id, fileId: null }),
+      hrefOf({ kind: ROUTE_TARGETS.item, itemId: 41, libraryId: FILMS.id, fileId: 21 }),
     )
   })
 

@@ -98,7 +98,7 @@ const fromMedia = ({ media, line, library, arts, ...pictures }: FromMediaProps):
       facts: [date, formatRuntime(media.duration)].filter(isFact),
       line,
       play: playOf(media),
-      details: videoTarget({ media, hasPages: true }),
+      details: videoTarget({ media, hasPages: true, isOneFile: true }),
       subject: { kind: CARD_SUBJECTS.video, mediaId: media.id },
     },
   ]
@@ -200,8 +200,12 @@ const artIdsIn = (entry: HeroEntry): number[] => {
   }
 }
 
-// The films and shows the hero features, whose title art a TV's hero wears.
-export const heroArtIdsOf = (hero: Hero): number[] => hero.flatMap(artIdsIn)
+/**
+ * The films and shows the hero features, whose title art a TV's hero wears, each with the library
+ * its slide shows, since a library can choose its own.
+ */
+export const heroArtLibrariesOf = (hero: Hero): ReadonlyMap<number, number> =>
+  new Map(hero.flatMap((entry) => artIdsIn(entry).map((id) => [id, entry.libraryId] as const)))
 
 type HeroSlidesOfProps = Pictures & {
   hero: Hero

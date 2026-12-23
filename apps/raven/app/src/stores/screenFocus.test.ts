@@ -6,6 +6,7 @@ import {
   drawCard,
   isCardInPhase,
   isOpeningIn,
+  openOn,
   leaveScreen,
   rememberOpener,
   restoreIn,
@@ -186,6 +187,37 @@ describe('screen focus', () => {
     coverScreen({ screen: HOME })
     takeOpener({ screen: HOME, card: NIGHT_TRAIN })
     coverScreen({ screen: HOME })
+    returnScreen({ screen: HOME })
+    expect(phaseOf({ screen: HOME, card: NIGHT_TRAIN })).toBe(RESTORE_PHASES.none)
+  })
+
+  it('asks an opening card again as the transition that reveals its screen ends, once', () => {
+    openOn({ screen: HOME, card: NIGHT_TRAIN, shelf: FILMS })
+    expect(phaseOf({ screen: HOME, card: NIGHT_TRAIN })).toBe(RESTORE_PHASES.opening)
+    // Something else the engine gave the remote to meanwhile does not end the wait.
+    settleScreen({ screen: HOME })
+    returnScreen({ screen: HOME })
+    expect(phaseOf({ screen: HOME, card: NIGHT_TRAIN })).toBe(RESTORE_PHASES.asked)
+    spendAsk({ screen: HOME })
+    returnScreen({ screen: HOME })
+    expect(phaseOf({ screen: HOME, card: NIGHT_TRAIN })).toBe(RESTORE_PHASES.none)
+  })
+
+  it('forgets an opening card once its screen is covered or another card is pressed', () => {
+    openOn({ screen: HOME, card: NIGHT_TRAIN, shelf: FILMS })
+    coverScreen({ screen: HOME })
+    returnScreen({ screen: HOME })
+    expect(phaseOf({ screen: HOME, card: NIGHT_TRAIN })).toBe(RESTORE_PHASES.none)
+    openOn({ screen: HOME, card: NIGHT_TRAIN, shelf: FILMS })
+    remember({ card: BUSBOYS })
+    expect(phaseOf({ screen: HOME, card: BUSBOYS })).toBe(RESTORE_PHASES.opener)
+  })
+
+  it('forgets an opening card that goes, so one drawn in its place later asks for nothing', () => {
+    openOn({ screen: HOME, card: NIGHT_TRAIN, shelf: FILMS })
+    drawCard({ screen: HOME, card: BUSBOYS, isDrawn: false })
+    expect(phaseOf({ screen: HOME, card: NIGHT_TRAIN })).toBe(RESTORE_PHASES.opening)
+    drawCard({ screen: HOME, card: NIGHT_TRAIN, isDrawn: false })
     returnScreen({ screen: HOME })
     expect(phaseOf({ screen: HOME, card: NIGHT_TRAIN })).toBe(RESTORE_PHASES.none)
   })

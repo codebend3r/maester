@@ -347,7 +347,10 @@ describe('UsersSection', () => {
       expect(resetButton('pat@example.com')).toBeDisabled()
       expect(resetButton('sam@example.com')).toBeDisabled()
       await act(async () => sending.answer({ data: {}, error: null }))
-      await waitFor(() => expect(resetButton('sam@example.com')).toBeEnabled())
+      // Not `toBeEnabled`: its message for the first, failing look prints the whole row, seconds of a slow runner's time.
+      await waitFor(() =>
+        expect(resetButton('sam@example.com').hasAttribute('disabled')).toBe(false),
+      )
     })
 
     it('says when the account was sent an email a moment ago', async () => {

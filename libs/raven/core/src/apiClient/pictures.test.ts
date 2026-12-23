@@ -9,6 +9,7 @@ import {
   ITEM_IMAGE_KINDS,
   POSTER_OWN_WIDTH,
   albumCoverWidthFrom,
+  itemImageWidthFrom,
 } from '@/contract'
 import { clientReturning, respond } from '@/test/apiClientFakes'
 import { itemDetails } from '@/test/fixtures'
@@ -134,13 +135,56 @@ describe("an album's covers", () => {
     const at = ({ path, width }: AtProps): string =>
       `/.netlify/images?url=${encodeURIComponent(path)}${width === undefined ? '' : `&w=${width}`}`
     const path = '/api/pictures/albums/7/v1'
+    const large = `${path}?w=${ALBUM_COVER_LARGE_WIDTH}`
+    const sourceOf = (width: number): AtProps => {
+      if (width === POSTER_OWN_WIDTH) return { path }
+      return { path: width > POSTER_OWN_WIDTH ? large : path, width }
+    }
     expect(client.albumCoverSrcSet({ albumId: 7, coverVersion: 'v1', isLarge: true })).toBe(
-      CDN_ALBUM_COVER_WIDTHS.map(
-        (width) => `${at(width === POSTER_OWN_WIDTH ? { path } : { path, width })} ${width}w`,
-      ).join(', '),
+      CDN_ALBUM_COVER_WIDTHS.map((width) => `${at(sourceOf(width))} ${width}w`).join(', '),
     )
     expect(client.albumCoverUrl({ albumId: 7, coverVersion: 'v1', isLarge: true })).toBe(
-      at({ path, width: ALBUM_COVER_LARGE_WIDTH }),
+      at({ path: large, width: ALBUM_COVER_LARGE_WIDTH }),
     )
+  })
+})
+
+describe("an item's large pictures", () => {
+  const direct = createApiClient({ fetch: async () => respond({}) })
+  const cdn = createApiClient({ fetch: async () => respond({}), pictureCdn: '/.netlify/images' })
+
+  it('asks for a logo at its large width, lightly squeezed through an image CDN', () => {
+    const logo = { id: 4, version: 'abc' }
+    expect(direct.logoUrl(logo)).toBe('/api/pictures/items/4/logo/abc?w=1280')
+    expect(cdn.logoUrl(logo)).toBe(
+      `/.netlify/images?url=${encodeURIComponent('/api/pictures/items/4/logo/abc?w=1280')}&w=1280&q=90`,
+    )
+    expect(direct.logoUrl({ id: 4, version: null })).toBeNull()
+  })
+
+  it('lists a poster and a still up to their large widths', () => {
+    expect(
+      direct.itemImageSrcSet({ id: 4, kind: ITEM_IMAGE_KINDS.poster, version: 'abc' }),
+    ).toEndWith(
+      '/api/pictures/items/4/poster/abc 500w, /api/pictures/items/4/poster/abc?w=780 780w',
+    )
+    expect(direct.itemImageSrcSet({ id: 4, kind: ITEM_IMAGE_KINDS.still, version: 'abc' })).toBe(
+      '/api/pictures/items/4/still/abc 300w, /api/pictures/items/4/still/abc?w=1280 1280w',
+    )
+    expect(cdn.itemImageSrcSet({ id: 4, kind: ITEM_IMAGE_KINDS.still, version: 'abc' })).toContain(
+      `/.netlify/images?url=${encodeURIComponent('/api/pictures/items/4/still/abc?w=1280')}&w=860 860w`,
+    )
+    expect(
+      direct.itemImageSrcSet({ id: 4, kind: ITEM_IMAGE_KINDS.still, version: null }),
+    ).toBeNull()
+  })
+
+  it("reads a width only as one of its kind's few, written as the addresses write it", () => {
+    const { logo, backdrop } = ITEM_IMAGE_KINDS
+    expect(itemImageWidthFrom({ kind: logo, param: '1280' })).toBe(1280)
+    expect(itemImageWidthFrom({ kind: backdrop, param: '1920' })).toBe(1920)
+    expect(itemImageWidthFrom({ kind: logo, param: '1920' })).toBeNull()
+    expect(itemImageWidthFrom({ kind: logo, param: '01280' })).toBeNull()
+    expect(itemImageWidthFrom({ kind: logo, param: ['1280', '500'] })).toBeNull()
   })
 })

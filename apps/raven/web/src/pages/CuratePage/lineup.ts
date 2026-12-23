@@ -30,8 +30,10 @@ export type LineupRow = {
   shape: FeaturedShape
   // `heroQualityFile`'s resolution, range and codec as chips; none for an album or a file not yet probed.
   chips: FactPart[]
-  // The resolution of that file, which tells a title's rows apart; null without one.
+  // The resolution of that file, which with its library tells a title's rows apart; null without one.
   quality: string | null
+  // The library's name; null for one not listed.
+  library: string | null
 }
 
 type PartsOf = { title: string; note: string | null; picture: string | null }
@@ -95,6 +97,7 @@ export const rowOf = ({ entry, libraries }: RowOfProps): LineupRow => {
     shape: HERO_SHAPES[entry.type],
     chips: file ? pictureParts(file) : [],
     quality: file ? resolutionLabel(file) : null,
+    library,
   }
 }
 

@@ -17,7 +17,7 @@ import { RatingPanel } from '@/components/RatingPanel/RatingPanel'
 import { Bone } from '@/components/Skeleton/Skeleton'
 import { type StatusMark, StatusPanel } from '@/components/StatusPanel/StatusPanel'
 import { type Slide, Slideshow } from '@/components/Slideshow/Slideshow'
-import { api } from '@/lib/api'
+import { type ItemPicture, itemPicture } from '@/lib/itemPicture'
 import { percentOf } from '@/lib/percent'
 import { ITEM_HEADER_COPY } from '@/components/ItemHeader/copy'
 import styles from '@/components/ItemHeader/ItemHeader.module.scss'
@@ -27,11 +27,12 @@ export const PICTURE_SHAPES = { poster: 'poster', still: 'still', none: 'none' }
 
 type PictureShape = (typeof PICTURE_SHAPES)[keyof typeof PICTURE_SHAPES]
 
-// The picture beside the title: a poster, or an episode's still, and the video it plays if it plays one.
-type HeaderPicture = {
+/**
+ * The picture beside the title: a poster, or an episode's still, and the video it plays if it
+ * plays one. With no `url` yet, the title's first letter stands in.
+ */
+type HeaderPicture = ItemPicture & {
   shape: Exclude<PictureShape, typeof PICTURE_SHAPES.none>
-  // null for none yet: the title's first letter stands in.
-  url: string | null
   play?: ReturnType<typeof watchLink> & { label: string }
   // Opens Edit images from an edit mark over the picture, shown on hover; left out where the viewer cannot manage.
   onEdit?: () => void
@@ -56,28 +57,18 @@ export type HeaderBackdrop =
 type HeaderProgress = { fraction: number; label: string }
 
 // A page's one picture behind its header, or none while it has none.
-export const pictureBackdrop = (url: string | null): HeaderBackdrop | null =>
-  url == null ? null : { type: HEADER_BACKDROP_TYPES.picture, url, srcSet: null }
+export const pictureBackdrop = ({ url, srcSet }: ItemPicture): HeaderBackdrop | null =>
+  url == null ? null : { type: HEADER_BACKDROP_TYPES.picture, url, srcSet }
 
-type ItemBackdropProps = {
-  id: number
-  version: string | null
-}
+type ItemBackdropProps = Omit<Parameters<typeof itemPicture>[0], 'kind'>
 
 /**
- * An item's own backdrop behind its header, at each width an image CDN
- * makes of it so a phone fetches one no wider than its screen; none while
- * it has none.
+ * An item's own backdrop behind its header, at each width it comes in so a
+ * phone fetches one no wider than its screen and a large screen one that
+ * fills it; none while it has none.
  */
-export const itemBackdrop = ({ id, version }: ItemBackdropProps): HeaderBackdrop | null => {
-  const url = api.itemImageUrl({ id, kind: ITEM_IMAGE_KINDS.backdrop, version })
-  if (url == null) return null
-  return {
-    type: HEADER_BACKDROP_TYPES.picture,
-    url,
-    srcSet: api.backdropSrcSet({ id, version }),
-  }
-}
+export const itemBackdrop = ({ id, version }: ItemBackdropProps): HeaderBackdrop | null =>
+  pictureBackdrop(itemPicture({ id, kind: ITEM_IMAGE_KINDS.backdrop, version }))
 
 type BackdropType = HeaderBackdrop['type']
 
@@ -196,12 +187,27 @@ const PICTURE_FILLS = { image: 'image', letter: 'letter' } as const
 
 type PictureFill = (typeof PICTURE_FILLS)[keyof typeof PICTURE_FILLS]
 
-type FillProps = { url: string | null; title: string }
+// How wide each picture is laid out (`--poster-width`, `--still-width`).
+export const PICTURE_SIZES = {
+  [PICTURE_SHAPES.poster]:
+    '(max-width: 40rem) 7rem, (max-width: 48rem) 9.375rem, (max-width: 64rem) 13.75rem, 17.5rem',
+  [PICTURE_SHAPES.still]:
+    '(max-width: 40rem) 11rem, (max-width: 48rem) 15rem, (max-width: 64rem) 20rem, 26.25rem',
+} as const satisfies Record<HeaderPicture['shape'], string>
+
+type FillProps = ItemPicture & { title: string; sizes: string }
 
 type ImageFillProps = FillProps
 
-const ImageFill = ({ url }: ImageFillProps) => (
-  <img src={url ?? undefined} alt="" decoding="async" fetchPriority="high" />
+const ImageFill = ({ url, srcSet, sizes }: ImageFillProps) => (
+  <img
+    src={url ?? undefined}
+    srcSet={srcSet ?? undefined}
+    sizes={srcSet === null ? undefined : sizes}
+    alt=""
+    decoding="async"
+    fetchPriority="high"
+  />
 )
 
 type LetterFillProps = FillProps
@@ -228,7 +234,12 @@ const Picture = ({ picture, title }: PictureProps) => {
   const { play, onEdit, progress = 0, isWatched = false } = picture
   const content = (
     <>
-      <Fill url={picture.url} title={title} />
+      <Fill
+        url={picture.url}
+        srcSet={picture.srcSet}
+        sizes={PICTURE_SIZES[picture.shape]}
+        title={title}
+      />
       {progress > 0 && (
         <span className={styles.pictureTrack} aria-hidden="true">
           <span className={styles.fill} style={{ width: widthOf(progress) }} />

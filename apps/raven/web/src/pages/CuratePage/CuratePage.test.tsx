@@ -62,6 +62,7 @@ const filePick = (itemId: number): HeroPick => ({
   kind: HERO_PICK_KINDS.item,
   id: itemId,
   mediaId: itemId + 1000,
+  libraryId: 2,
 })
 
 const lineup = () => screen.getByRole('list', { name: 'Lineup' })
@@ -168,7 +169,7 @@ describe('CuratePage', () => {
     expect(spies.search).toHaveBeenCalledWith('matrix')
     expect(within(results).getByRole('button', { name: 'In the hero' })).toBeDisabled()
     await userEvent.click(
-      within(results).getByRole('button', { name: 'Showcase The Matrix in 1080p' }),
+      within(results).getByRole('button', { name: 'Showcase The Matrix in 1080p from Films' }),
     )
     expect(spies.set).toHaveBeenCalledWith({ picks: [1, 3].map(filePick) })
     expect(titlesInLineup()).toEqual(['Steps', 'The Matrix'])
@@ -186,10 +187,10 @@ describe('CuratePage', () => {
     expect(within(results).getByRole('button', { name: 'In the hero' })).toBeDisabled()
     // The hero is full, yet the other quality takes the place the movie already holds.
     await userEvent.click(
-      within(results).getByRole('button', { name: 'Showcase The Matrix in 4K' }),
+      within(results).getByRole('button', { name: 'Showcase The Matrix in 4K from Films' }),
     )
     expect(spies.set).toHaveBeenCalledWith({
-      picks: [{ kind: HERO_PICK_KINDS.item, id: 3, mediaId: 4003 }, filePick(1)],
+      picks: [{ kind: HERO_PICK_KINDS.item, id: 3, mediaId: 4003, libraryId: 2 }, filePick(1)],
     })
     expect(titlesInLineup()).toEqual(['The Matrix', 'Steps'])
   })
@@ -217,7 +218,7 @@ describe('CuratePage', () => {
       'matrix{Enter}',
     )
     expect(
-      await screen.findByRole('button', { name: 'Showcase The Matrix in 1080p' }),
+      await screen.findByRole('button', { name: 'Showcase The Matrix in 1080p from Films' }),
     ).toBeDisabled()
   })
 

@@ -4,7 +4,7 @@ description: >-
   the player's tests and main's suite read, audits them and runs the headless libmpv tests. The
   caller checks out the commit first.
 
-# The 🎬 Build Raven Mac native job of pull-request-checks.yml. One
+# The first step of the 🎬 Build Raven Mac job of pull-request-checks.yml. One
 # native build feeds packaging, the player's tests and main's suite through an artifact. The
 # native build selects Xcode for the steps after it; the job's nx-remote-cache step sets Nx's cache.
 #
@@ -95,7 +95,7 @@ runs:
         path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/raven-native-handoff', runner.temp) || format('{0}/raven-native-handoff.tar', runner.temp) }}
         if-no-files-found: error
         retention-days: 30
-        # A re-run of this job replaces the handoff its first attempt left.
+        # A re-run of this job replaces the handoff its first attempt left, as it does each upload.
         overwrite: true
 
     # Both only read the built resources, so Nx runs them at once.
@@ -110,6 +110,7 @@ runs:
         name: raven-native-darwin-arm64-${{ inputs.sha }}
         path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/raven-native-darwin-arm64', runner.temp) || 'libs/raven/mpv/resources/darwin-arm64' }}
         if-no-files-found: error
+        overwrite: true
 
     # mpv's GPL and FFmpeg's LGPL want the matching source beside the binaries.
     - name: 📤 Matching native sources
@@ -118,6 +119,7 @@ runs:
         name: raven-native-sources-${{ inputs.sha }}
         path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/raven-native-sources', runner.temp) || 'libs/raven/mpv/native-build/source-bundle' }}
         if-no-files-found: error
+        overwrite: true
 
     # The last step, so only a job whose every step passed is remembered, under this run and
     # the commit its artifacts are named for. A job with no key remembers nothing.

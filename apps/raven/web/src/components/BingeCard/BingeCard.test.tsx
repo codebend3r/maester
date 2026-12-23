@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
+import { ITEM_IMAGE_KINDS } from '@raven/core'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { api } from '@/lib/api'
 import { BINGE_BACKDROP_SIZES, BingeCard } from '@/components/BingeCard/BingeCard'
@@ -59,7 +60,7 @@ describe('BingeCard', () => {
     spies.next.mockResolvedValue(EPISODE_TWO)
     spies.item.mockResolvedValue(itemDetails({ id: 7, type: 'episode' }))
     const srcSet = '/.netlify/images?w=480 480w, /.netlify/images 1280w'
-    const widths = spyOn(api, 'backdropSrcSet').mockReturnValue(srcSet)
+    const widths = spyOn(api, 'itemImageSrcSet').mockReturnValue(srcSet)
     renderWithProviders({
       ui: (
         <ul>
@@ -68,7 +69,7 @@ describe('BingeCard', () => {
       ),
     })
     const backdrop = screen.getByRole('listitem').querySelector('img[src*="/backdrop"]')
-    expect(widths).toHaveBeenCalledWith({ id: 4, version: 'b4' })
+    expect(widths).toHaveBeenCalledWith({ id: 4, kind: ITEM_IMAGE_KINDS.backdrop, version: 'b4' })
     expect(backdrop).toHaveAttribute('srcset', srcSet)
     expect(backdrop).toHaveAttribute('sizes', BINGE_BACKDROP_SIZES)
     widths.mockRestore()

@@ -242,7 +242,7 @@ export const ComponentsSection = () => (
         contentRating={COPY.itemHeaderRating}
         facts={COPY.itemHeaderFacts}
         ratings={SAMPLE_RATINGS}
-        picture={{ shape: PICTURE_SHAPES.poster, url: null }}
+        picture={{ shape: PICTURE_SHAPES.poster, url: null, srcSet: null }}
         backdrop={null}
       >
         <Button tone={BUTTON_TONES.primary} icon="play">

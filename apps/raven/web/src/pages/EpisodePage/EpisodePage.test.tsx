@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { usePlayerPrefs } from '@raven/ui/headless'
-import type { ItemDetails } from '@raven/core'
+import { ITEM_IMAGE_KINDS, type ItemDetails } from '@raven/core'
 import { Route, Routes } from 'react-router-dom'
 import { api } from '@/lib/api'
 import { ravenPlayer } from '@/lib/ravenPlayer'
@@ -129,13 +129,17 @@ describe('EpisodePage', () => {
 
   it("offers the image CDN's narrower copies of its show's backdrop, as wide as the screen, and a narrow one for the glow past the column", async () => {
     const srcSet = '/.netlify/images?w=480 480w, /.netlify/images 1280w'
-    const widths = spyOn(api, 'backdropSrcSet').mockReturnValue(srcSet)
+    const widths = spyOn(api, 'itemImageSrcSet').mockReturnValue(srcSet)
     open({ show: { ...SEVERANCE, backdropVersion: 'b4', libraryPictures: [] } })
     const pictures = () => [
       ...document.querySelectorAll('img[src*="/api/pictures/items/4/backdrop/b4"]'),
     ]
     await waitFor(() => expect(pictures()).toHaveLength(2))
-    expect(widths).toHaveBeenCalledWith({ id: 4, version: 'b4' })
+    expect(widths).toHaveBeenCalledWith({
+      id: 4,
+      kind: ITEM_IMAGE_KINDS.backdrop,
+      version: 'b4',
+    })
     expect(pictures().map((picture) => picture.getAttribute('srcset'))).toEqual([srcSet, srcSet])
     expect(pictures().map((picture) => picture.getAttribute('sizes'))).toEqual(['25vw', '100vw'])
     widths.mockRestore()

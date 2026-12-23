@@ -1,4 +1,4 @@
-import { ITEM_IMAGE_KINDS, type ItemDetails, type MediaItem, artItemIdOf } from '@raven/core'
+import { type ItemDetails, type MediaItem, artItemIdOf } from '@raven/core'
 import type { TitleLogo } from '@raven/ui/headless'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
@@ -16,11 +16,7 @@ type TitleLogoOfProps = {
  */
 const titleLogoOf = ({ art }: TitleLogoOfProps): TitleLogo | null => {
   if (art === undefined) return null
-  const url = api.itemImageUrl({
-    id: art.id,
-    kind: ITEM_IMAGE_KINDS.logo,
-    version: art.logoVersion,
-  })
+  const url = api.logoUrl({ id: art.id, version: art.logoVersion })
   if (url === null) return null
   return { url, name: art.title }
 }

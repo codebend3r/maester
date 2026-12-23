@@ -2,6 +2,7 @@ import { afterAll, afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LogoImage } from '@/components/LogoImage/LogoImage'
 import * as logoTone from '@/lib/logoTone'
+import { usePictureMemory } from '@/stores/pictureMemory'
 import { useTheme } from '@/stores/theme'
 
 describe('LogoImage', () => {
@@ -9,6 +10,7 @@ describe('LogoImage', () => {
 
   afterEach(() => {
     cleanup()
+    usePictureMemory.getState().forget()
     tone.mockReset()
   })
   afterAll(() => tone.mockRestore())
@@ -24,6 +26,15 @@ describe('LogoImage', () => {
     render(<LogoImage src="/logo.png" alt="Heat" className="sized" />)
     expect(screen.getByRole('img', { name: 'Heat' })).not.toHaveClass('whitened')
     expect(loaded()).toHaveClass('sized', 'whitened')
+  })
+
+  it('is recoloured from the first on the next visit', () => {
+    tone.mockImplementation(() => 'dark')
+    render(<LogoImage src="/logo.png" alt="Heat" />)
+    loaded()
+    cleanup()
+    render(<LogoImage src="/logo.png" alt="Heat" />)
+    expect(screen.getByRole('img', { name: 'Heat' })).toHaveClass('whitened')
   })
 
   it('draws a light logo in ink on a light theme, and leaves a dark one be there', () => {

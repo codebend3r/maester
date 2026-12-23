@@ -29,7 +29,7 @@ if [ -f libs/raven/mpv/resources/darwin-arm64/raven_mpv.node ]; then
 else
   brew_install gh gh
   gh auth status > /dev/null || { echo 'Sign in to GitHub first: gh auth login' >&2; exit 1; }
-  # CI's desktop-native job packs the handoff wherever it builds: in a pull request's checks,
+  # CI's desktop job packs the handoff wherever it builds: in a pull request's checks,
   # and on main only when no pull request built that commit. The newest run that has it wins,
   # among runs whose addon sources match this checkout's, main's first.
   found=''

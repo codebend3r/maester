@@ -11,22 +11,30 @@ name: Search finds a song by a word of its title and plays it, and says so when 
 - extendedWaitUntil:
     visible: Dawn Song
     timeout: 30000
-# The keyboard covers the bar and the tab bar, and a song lasts twenty seconds, so the keyboard
-# goes before the song plays and the music is paused as soon as the bar shows it.
+# The keyboard covers the bar and the tab bar, so it goes before the song plays. A song lasts twenty
+# seconds, and a slow emulator takes that long to settle and to check the other layout's condition,
+# so each layout caps the settling and pauses the song itself, before the next condition is read.
 - hideKeyboard
 - runFlow:
     when:
       visible: Play Dawn Song
     commands:
-      - tapOn: Play Dawn Song
+      - tapOn:
+          text: Play Dawn Song
+          waitToSettleTimeoutMs: 500
+      - tapOn:
+          text: Pause
+          waitToSettleTimeoutMs: 500
 - runFlow:
     when:
       notVisible: Play Dawn Song
     commands:
-      - tapOn: Dawn Song
-- tapOn:
-    text: Pause
-    waitToSettleTimeoutMs: 500
+      - tapOn:
+          text: Dawn Song
+          waitToSettleTimeoutMs: 500
+      - tapOn:
+          text: Pause
+          waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible: 'Now Playing: Dawn Song.*'
     timeout: 30000

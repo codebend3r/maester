@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import {
   DOWNLOAD_TARGET_KINDS,
+  ITEM_IMAGE_KINDS,
   type Library,
   SAGA_BACKDROP_TYPES,
   SESSION_KINDS,
@@ -73,7 +74,7 @@ const headerBackdrop = (saga: Saga): HeaderBackdrop | null => {
     case SAGA_BACKDROP_TYPES.slideshow: {
       const slides = sagaPictures(saga).map((picture) => ({
         src: api.sagaPictureUrl(picture),
-        srcSet: api.backdropSrcSet(picture),
+        srcSet: api.itemImageSrcSet({ ...picture, kind: ITEM_IMAGE_KINDS.backdrop }),
       }))
       return slides.length === 0
         ? null

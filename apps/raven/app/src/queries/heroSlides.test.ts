@@ -3,9 +3,9 @@ import { describe, expect, it } from 'bun:test'
 import { ALBUM_TYPES, type AlbumSummary, HERO_TYPES, MATCH_STATES } from '@raven/core'
 
 import { CARD_SUBJECTS } from '@/queries/cards'
-import { heroSlidesOf } from '@/queries/heroSlides'
+import { heroArtLibrariesOf, heroSlidesOf } from '@/queries/heroSlides'
 import { ROUTE_TARGETS } from '@/routes'
-import { FILMS, homeApi } from '@/test/homeServer'
+import { FILMS, HERO, SERIES, homeApi } from '@/test/homeServer'
 
 type BratProps = { coverVersion: string | null }
 
@@ -48,6 +48,31 @@ describe('heroSlidesOf', () => {
       subject: { kind: CARD_SUBJECTS.album, albumId: 31, isOnAlbum: false },
     })
     expect(slide?.poster.uri).toBe(slide?.backdrop.uri)
+  })
+
+  it("opens a film's page on the file it shows, in that file's library", () => {
+    const [film] = HERO
+    if (film?.type !== HERO_TYPES.media) throw new Error('no film first in the hero')
+    const [slide] = heroSlidesOf({
+      hero: HERO,
+      libraries: [FILMS, SERIES],
+      arts: new Map(),
+      api: homeApi(),
+      headersFor: () => ({}),
+    })
+    expect(slide?.details).toEqual({
+      kind: ROUTE_TARGETS.item,
+      itemId: film.media.item?.id ?? 0,
+      libraryId: film.media.libraryId,
+      fileId: film.media.id,
+    })
+  })
+
+  it('reads the title art of each film and show as the library its slide shows has it', () => {
+    expect([...heroArtLibrariesOf(HERO)]).toEqual([
+      [41, FILMS.id],
+      [5, SERIES.id],
+    ])
   })
 
   it('leaves out an album with no cover', () => {

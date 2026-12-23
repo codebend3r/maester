@@ -650,7 +650,7 @@ describe('movie metadata', () => {
     expect(fetched()).toEqual(warmed)
   })
 
-  it('refuses a width that is not one a poster comes in', async () => {
+  it('refuses a width that is not one the picture comes in', async () => {
     const heat = (await list()).find((item) => item.item?.title === 'Heat')?.item
     const statusOf = async (path: string) =>
       (await app().inject({ method: 'GET', url: `/api/items/${heat?.id}/images/${path}` }))
@@ -663,10 +663,21 @@ describe('movie metadata', () => {
         'poster?v=1&w=',
         'poster?v=1&w=185&w=342',
         'backdrop?v=1&w=185',
+        'logo?v=1&w=1920',
       ].map(statusOf),
     )
-    expect(refused).toEqual([400, 400, 400, 400, 400, 400])
+    expect(refused).toEqual([400, 400, 400, 400, 400, 400, 400])
     expect(tmdb.state.calls.some((url) => url.includes('/w200/'))).toBe(false)
+  })
+
+  it("serves TMDB's backdrop at its large width for a page that fills the window", async () => {
+    const heat = (await list()).find((item) => item.item?.title === 'Heat')?.item
+    const wide = await app().inject({
+      method: 'GET',
+      url: `/api/pictures/items/${heat?.id}/backdrop/${heat?.backdropVersion}?w=1920`,
+    })
+    expect(wide.statusCode).toBe(200)
+    expect(tmdb.state.calls).toContain('https://image.tmdb.org/t/p/w1920/backdrop949.jpg')
   })
 
   it('scales the poster beside the movie to each width a card asks for', async () => {

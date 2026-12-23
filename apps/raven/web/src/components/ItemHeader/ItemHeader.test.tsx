@@ -153,7 +153,7 @@ describe('ItemHeader', () => {
           facts={[]}
           ratings={[]}
           backdrop={null}
-          picture={{ shape: PICTURE_SHAPES.still, url: '/still.jpg', ...picture }}
+          picture={{ shape: PICTURE_SHAPES.still, url: '/still.jpg', srcSet: null, ...picture }}
           back={{ to: '/shows/2', label: 'Lantern Bay' }}
         />
       </MemoryRouter>

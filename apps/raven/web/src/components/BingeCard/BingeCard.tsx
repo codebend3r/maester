@@ -8,6 +8,9 @@ import { ResumeBar } from '@/components/ResumeBar/ResumeBar'
 import { Bone, SkeletonPanel } from '@/components/Skeleton/Skeleton'
 import { api } from '@/lib/api'
 import { COMMON_COPY } from '@/lib/copy'
+import { notesPainted } from '@/lib/homePictures'
+import { itemPicture, pictureOrFrame } from '@/lib/itemPicture'
+import { HOME_PICTURE_SECTIONS } from '@/stores/pictureMemory'
 import styles from '@/components/BingeCard/BingeCard.module.scss'
 
 /**
@@ -16,6 +19,8 @@ import styles from '@/components/BingeCard/BingeCard.module.scss'
  * width Chrome lays it out at it allows for the whole screen.
  */
 export const BINGE_BACKDROP_SIZES = 'auto, 100vw'
+
+const noteBinge = notesPainted(HOME_PICTURE_SECTIONS.binge)
 
 type BingeCardProps = { details: ItemDetails }
 
@@ -30,23 +35,15 @@ type BingeCardProps = { details: ItemDetails }
  */
 export const BingeCard = ({ details }: BingeCardProps) => {
   const { facts, media, status, page, meta } = useBingeFacts({ details })
-  const backdrop =
-    details.backdropVersion == null
-      ? media && api.thumbnailUrl(media)
-      : api.itemImageUrl({
-          id: details.id,
-          kind: ITEM_IMAGE_KINDS.backdrop,
-          version: details.backdropVersion,
-        })
-  const backdropSrcSet = api.backdropSrcSet({ id: details.id, version: details.backdropVersion })
-  const logo =
-    details.logoVersion == null
-      ? null
-      : api.itemImageUrl({
-          id: details.id,
-          kind: ITEM_IMAGE_KINDS.logo,
-          version: details.logoVersion,
-        })
+  const backdrop = pictureOrFrame({
+    picture: itemPicture({
+      id: details.id,
+      kind: ITEM_IMAGE_KINDS.backdrop,
+      version: details.backdropVersion,
+    }),
+    media,
+  })
+  const logo = api.logoUrl({ id: details.id, version: details.logoVersion })
 
   return (
     <li className={`${styles.frame} ${styles.card}`}>
@@ -63,7 +60,7 @@ export const BingeCard = ({ details }: BingeCardProps) => {
       )}
       {logo && (
         <Link to={page} className={styles.logoSlot} aria-label={details.title}>
-          <img className={styles.logo} src={logo} alt="" decoding="async" />
+          <img className={styles.logo} src={logo} alt="" decoding="async" onLoad={noteBinge} />
         </Link>
       )}
       <span className={styles.copy}>
@@ -94,15 +91,17 @@ export const BingeCard = ({ details }: BingeCardProps) => {
         </span>
       )}
       <span className={styles.backdrop}>
-        {backdrop && (
+        {backdrop.url && (
           <img
             className={styles.picture}
-            src={backdrop}
-            srcSet={backdropSrcSet ?? undefined}
+            src={backdrop.url}
+            srcSet={backdrop.srcSet ?? undefined}
             sizes={BINGE_BACKDROP_SIZES}
             alt=""
             loading="lazy"
             decoding="async"
+            // A frame grab is the account's alone, so it is not asked for ahead.
+            onLoad={backdrop.srcSet === null ? undefined : noteBinge}
           />
         )}
       </span>

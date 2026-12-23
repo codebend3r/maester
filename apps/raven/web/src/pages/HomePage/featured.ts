@@ -21,6 +21,7 @@ import {
   albumPath,
 } from '@raven/core'
 import { api } from '@/lib/api'
+import { itemPicture } from '@/lib/itemPicture'
 import { HOME_COPY } from '@/pages/HomePage/copy'
 import { COMMON_COPY } from '@/lib/copy'
 
@@ -40,9 +41,11 @@ export const HERO_SHAPES = {
 export type Featured = {
   key: string
   poster: string
+  // The poster at every width it comes in, for the fan, which shows it large.
+  posterSrcSet: string | null
   shape: FeaturedShape
   backdrop: string
-  // The backdrop's narrower copies from the image CDN, or null where there is none.
+  // The backdrop at every width it comes in, or null for a picture that comes at one.
   backdropSrcSet: string | null
   // Where it is: "Featured in Movies".
   eyebrow: string
@@ -64,22 +67,23 @@ export type Featured = {
  */
 const artworkOf = (
   item: ItemSummary,
-): Pick<Featured, 'poster' | 'backdrop' | 'backdropSrcSet'> | null => {
-  const poster = api.itemImageUrl({
+): Pick<Featured, 'poster' | 'posterSrcSet' | 'backdrop' | 'backdropSrcSet'> | null => {
+  const poster = itemPicture({
     id: item.id,
     kind: ITEM_IMAGE_KINDS.poster,
     version: item.posterVersion,
   })
-  const backdrop = api.itemImageUrl({
+  const backdrop = itemPicture({
     id: item.id,
     kind: ITEM_IMAGE_KINDS.backdrop,
     version: item.backdropVersion,
   })
-  if (!poster || !backdrop) return null
+  if (!poster.url || !backdrop.url) return null
   return {
-    poster,
-    backdrop,
-    backdropSrcSet: api.backdropSrcSet({ id: item.id, version: item.backdropVersion }),
+    poster: poster.url,
+    posterSrcSet: poster.srcSet,
+    backdrop: backdrop.url,
+    backdropSrcSet: backdrop.srcSet,
   }
 }
 
@@ -108,7 +112,7 @@ const fromMedia = ({ media, line, library }: FromMediaProps): Featured[] => {
       picture: pictureParts(media),
       line,
       play: watchLink({ media }),
-      details: cardLink({ media, hasPages: true }).to,
+      details: cardLink({ media, hasPages: true, isOneFile: true }).to,
     },
   ]
 }
@@ -150,12 +154,14 @@ type FromAlbumProps = {
 
 // An album's slide: its cover in the fan and washing the ground, its artists as the line, Details to its page.
 const fromAlbum = ({ album, line, library }: FromAlbumProps): Featured[] => {
-  const cover = api.albumCoverUrl({ albumId: album.id, coverVersion: album.coverVersion })
+  const picture = { albumId: album.id, coverVersion: album.coverVersion, isLarge: true }
+  const cover = api.albumCoverUrl(picture)
   if (!cover) return []
   return [
     {
       key: `album:${album.id}`,
       poster: cover,
+      posterSrcSet: api.albumCoverSrcSet(picture),
       shape: HERO_SHAPES[HERO_TYPES.albums],
       backdrop: cover,
       backdropSrcSet: null,

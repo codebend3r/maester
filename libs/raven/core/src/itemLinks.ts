@@ -299,7 +299,7 @@ export type CardDestination =
       item: ItemSummary
       path: AppPath
       libraryId: number
-      // The file Play starts, named for a card a movie was split onto; null otherwise.
+      // The file Play starts, named for a card a movie was split onto or one that is a single file's; null otherwise.
       file: number | null
     }
   | { kind: typeof CARD_DESTINATIONS.player; media: MediaItem }
@@ -307,14 +307,21 @@ export type CardDestination =
 type CardDestinationProps = {
   media: MediaItem
   hasPages: boolean
+  // Whether the card stands for this one file, as the hero's does, so its page names it.
+  isOneFile?: boolean
 }
 
 /**
  * Where a card goes: a matched item's page as the card's library shows it,
  * where the library has pages, or straight to the player for anything else.
- * A card a movie was split onto names its file, so the page plays that one.
+ * A card a movie was split onto, or one that is a single file's, names its
+ * file, so the page plays that one.
  */
-export const cardDestination = ({ media, hasPages }: CardDestinationProps): CardDestination => {
+export const cardDestination = ({
+  media,
+  hasPages,
+  isOneFile = false,
+}: CardDestinationProps): CardDestination => {
   const path = hasPages && media.item ? itemPath(media.item) : null
   if (path == null || !media.item) return { kind: CARD_DESTINATIONS.player, media }
   return {
@@ -322,18 +329,13 @@ export const cardDestination = ({ media, hasPages }: CardDestinationProps): Card
     item: media.item,
     path,
     libraryId: media.libraryId,
-    file: media.variant == null ? null : media.id,
+    file: isOneFile || media.variant != null ? media.id : null,
   }
 }
 
-type CardLinkProps = {
-  media: MediaItem
-  hasPages: boolean
-}
-
 // A card's destination as a link: the page's address in its library, or the player's with the video handed over.
-export const cardLink = ({ media, hasPages }: CardLinkProps): AppLink => {
-  const destination = cardDestination({ media, hasPages })
+export const cardLink = (props: CardDestinationProps): AppLink => {
+  const destination = cardDestination(props)
   switch (destination.kind) {
     case CARD_DESTINATIONS.page:
       return {

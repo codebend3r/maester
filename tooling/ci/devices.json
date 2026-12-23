@@ -14,7 +14,7 @@
     "deviceType": "iPhone-16",
     "logs": "raven-app-e2e-logs",
     "script": "ci:raven:ios",
-    "summary": "The 🎬 Build Raven iPhone job and its end to end job: the iPhone simulator, the Release build, the pods check and the Maestro flows."
+    "summary": "The 🎬 Build Raven iPhone step and its end to end job: the iPhone simulator, the Release build, the pods check and the Maestro flows."
   },
   "ipad": {
     "product": "Raven",
@@ -51,7 +51,7 @@
     "podsTarget": "raven",
     "logs": "raven-app-tvos-e2e-logs",
     "script": "ci:raven:tvos",
-    "summary": "The 🎬 Build Raven Apple TV job and its end to end job: the Release build for the Apple TV simulator, the pods check and the XCUITest driven by the Siri Remote."
+    "summary": "The 🎬 Build Raven Apple TV step and its end to end job: the Release build for the Apple TV simulator, the pods check and the XCUITest driven by the Siri Remote."
   },
   "android-tv": {
     "product": "Raven",
@@ -106,7 +106,7 @@
     "deviceType": "iPhone-16",
     "logs": "raven-music-e2e-logs",
     "script": "ci:wren:ios",
-    "summary": "The 🎵 Build Wren iPhone job and its end to end job: the iPhone simulator `wren-phone`, Wren's Release build, the pods check and the Maestro flows."
+    "summary": "The 🎵 Build Wren iPhone step and its end to end job: the iPhone simulator `wren-phone`, Wren's Release build, the pods check and the Maestro flows."
   },
   "wren-ipad": {
     "product": "Wren",
@@ -162,7 +162,7 @@
     "podsTarget": "Wren",
     "logs": "wren-tv-tvos-e2e-logs",
     "script": "ci:wren:tv:tvos",
-    "summary": "The 🎵 Build Wren Apple TV job and its end to end job: Wren on TV's Release build for the Apple TV simulator, the pods check and the XCUITest driven by the Siri Remote."
+    "summary": "The 🎵 Build Wren Apple TV step and its end to end job: Wren on TV's Release build for the Apple TV simulator, the pods check and the XCUITest driven by the Siri Remote."
   },
   "wren-android-tv": {
     "product": "Wren",

@@ -2,10 +2,11 @@ name: 🏗️ Build a device app
 description: >-
   Builds raven's device app or Wren for one device, the Release build for its simulator or
   emulator, and uploads it as an artifact named for the commit. The caller checks out that
-  commit first and names the device in its job's `APP_*` variables.
+  commit first and names the device in `APP_*` variables, its job's or this step's.
 
-# Shared by every Build job of a device, 🎬 raven's and 🎵 Wren's, in pull-request-checks.yml:
-# one list of steps, and what a device needs is its job's `APP_*` variables. A composite action
+# Shared by every build of a device, 🎬 raven's and 🎵 Wren's, in pull-request-checks.yml: one list
+# of steps, and what a device needs is its `APP_*` variables. An Android job runs it once; an Apple
+# job runs it for raven and then for Wren, so nothing here may trip over what the first build left. A composite action
 # reads no secrets: the job's nx-remote-cache step points Nx at the cache for every step here.
 # One Release build of React Native takes up to an hour cold, its compile cached by ccache, and by
 # Gradle on Android; the Nx remote cache restores a build whose inputs a commit left alone.
@@ -44,7 +45,7 @@ runs:
         name: ${{ env.APP_ARTIFACT }}-${{ fromJSON(inputs.pass).sha }}
         run-id: ${{ fromJSON(inputs.pass).run }}
         github-token: ${{ github.token }}
-        path: ${{ runner.temp }}/earlier/build
+        path: ${{ runner.temp }}/earlier/${{ env.APP_ARTIFACT }}/build
 
     - name: 📥 The remote test project an earlier run made
       id: earlier-tests
@@ -55,7 +56,7 @@ runs:
         name: ${{ env.APP_ARTIFACT }}-test-project-${{ fromJSON(inputs.pass).sha }}
         run-id: ${{ fromJSON(inputs.pass).run }}
         github-token: ${{ github.token }}
-        path: ${{ runner.temp }}/earlier/test-project
+        path: ${{ runner.temp }}/earlier/${{ env.APP_ARTIFACT }}/test-project
 
     # Reused only when everything this job uploads came down. A run started again finds its
     # own entry, which the downloads above skip: starting every job again drops the artifacts
@@ -122,8 +123,10 @@ runs:
       uses: actions/upload-artifact@v7
       with:
         name: ${{ env.APP_ARTIFACT }}-${{ inputs.sha }}
-        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/build', runner.temp) || (env.APP_BUNDLE != '' && format('{0}/simulator-app.zip', runner.temp) || format('{0}/android/app/build/outputs/apk/release', env.APP_PROJECT)) }}
+        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/{1}/build', runner.temp, env.APP_ARTIFACT) || (env.APP_BUNDLE != '' && format('{0}/simulator-app.zip', runner.temp) || format('{0}/android/app/build/outputs/apk/release', env.APP_PROJECT)) }}
         if-no-files-found: error
+        # A re-run of a job whose later build failed replaces what its first attempt left.
+        overwrite: true
 
     # What the Siri Remote's flow reads beside the app, the build target's other Nx outputs: the
     # Xcode project, the remote test target, the pods' support files and the two lockfiles.
@@ -138,8 +141,9 @@ runs:
       uses: actions/upload-artifact@v7
       with:
         name: ${{ env.APP_ARTIFACT }}-test-project-${{ inputs.sha }}
-        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/test-project', runner.temp) || format('{0}/remote-test-project.tgz', runner.temp) }}
+        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/{1}/test-project', runner.temp, env.APP_ARTIFACT) || format('{0}/remote-test-project.tgz', runner.temp) }}
         if-no-files-found: error
+        overwrite: true
 
     # The last step, so only a build whose every step passed is remembered, under this run
     # and the commit its artifacts are named for. A build with no key remembers nothing.

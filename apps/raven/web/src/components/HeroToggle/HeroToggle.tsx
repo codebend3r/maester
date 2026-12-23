@@ -1,22 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  HERO_PICK_KINDS,
-  type HeroCuration,
-  type HeroPick,
-  heroPicksOf,
-  isSamePick,
-} from '@raven/core'
+import { type HeroCuration, type HeroPick, heroPicksOf, isSamePick } from '@raven/core'
 import { Button, useToasts } from '@raven/ui'
 import { afterHeroCurated, mutationKeys } from '@raven/ui/headless'
 import { HERO_TOGGLE_COPY } from '@/components/HeroToggle/copy'
 import { api } from '@/lib/api'
 import { heroCurationQuery } from '@/lib/queries'
 
-type HeroToggleProps = {
-  itemId: number
-  // The library whose pictures the page shows, so the hero shows a show as that library does; null for a movie, shown by its best file.
-  libraryId: number | null
-}
+// The title as the page shows it: its library, and a movie's file, so the hero wears that library's cover and opens there.
+type HeroToggleProps = { pick: HeroPick }
 
 type HeroTitleProps = { isFull: boolean; isShown: boolean; limit: number }
 
@@ -29,7 +20,7 @@ const heroTitle = ({ isFull, isShown, limit }: HeroTitleProps): string => {
 
 type HeroSwitchProps = HeroToggleProps & { curation: HeroCuration }
 
-const HeroSwitch = ({ itemId, libraryId, curation }: HeroSwitchProps) => {
+const HeroSwitch = ({ pick, curation }: HeroSwitchProps) => {
   const queryClient = useQueryClient()
   const showNotice = useToasts((state) => state.show)
   const update = useMutation({
@@ -38,7 +29,6 @@ const HeroSwitch = ({ itemId, libraryId, curation }: HeroSwitchProps) => {
     onError: (error) => showNotice(error.message),
     onSettled: () => afterHeroCurated(queryClient),
   })
-  const pick: HeroPick = { kind: HERO_PICK_KINDS.item, id: itemId, libraryId }
   // Only the admin's own lineup counts: the newest releases standing in for one are nobody's picks.
   const picks = curation.isCurated ? heroPicksOf(curation.entries) : []
   const isIn = (list: readonly HeroPick[]) => list.some((each) => isSamePick({ a: each, b: pick }))
@@ -66,13 +56,9 @@ const HeroSwitch = ({ itemId, libraryId, curation }: HeroSwitchProps) => {
  * kept as the last title of the admin's lineup on Curate. Mount it inside
  * `AdminOnly`, so only a manager asks for the curation. It waits for the
  * curation, and a title not yet in is held back while the lineup is full.
- * A show goes in as `libraryId` shows it, with the poster chosen there.
+ * It goes in as `pick` names it, so with the poster chosen in that library.
  */
-export const HeroToggle = ({ itemId, libraryId }: HeroToggleProps) => {
+export const HeroToggle = ({ pick }: HeroToggleProps) => {
   const curation = useQuery(heroCurationQuery)
-  return (
-    curation.data !== undefined && (
-      <HeroSwitch itemId={itemId} libraryId={libraryId} curation={curation.data} />
-    )
-  )
+  return curation.data !== undefined && <HeroSwitch pick={pick} curation={curation.data} />
 }

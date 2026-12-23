@@ -27,6 +27,7 @@ import { libraryPollDelay } from '@/lib/libraryPolling'
 import { useLibraryLock } from '@/lib/libraryLock'
 import { librariesQuery, libraryQuery } from '@/lib/queries'
 import { APP_PATHS } from '@/lib/appPaths'
+import { usePictureMemory } from '@/stores/pictureMemory'
 import { COMMON_COPY } from '@/lib/copy'
 import { useRouteId } from '@/lib/routeQuery'
 import { LIBRARY_COPY } from '@/pages/LibraryPage/copy'
@@ -62,12 +63,15 @@ type OpenLibraryProps = {
   actions: ReturnType<typeof useLibraryActions>
 }
 
-// Locking the library again, which every read then follows.
+// Locking the library again, which every read then follows, and what was remembered of its pictures goes.
 const useRelock = () => {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: api.lock,
-    onSuccess: () => queryClient.invalidateQueries(),
+    onSuccess: () => {
+      usePictureMemory.getState().forget()
+      return queryClient.invalidateQueries()
+    },
   })
 }
 

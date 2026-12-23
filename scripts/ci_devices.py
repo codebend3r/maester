@@ -83,8 +83,15 @@ def builds() -> dict[str, Device]:
     return {key: device for key, device in devices().items() if "sharesBuildOf" not in device}
 
 
-def build_job(key: str) -> str:
+def build_key(key: str) -> str:
+    """What a device's build is remembered under once it passes, its name in jobSuites.json."""
     return f"build-{key}"
+
+
+def build_job(key: str) -> str:
+    """The job that builds a device: its own on Android, and its platform's one Mac on Apple."""
+    device = devices()[key]
+    return f"build-{device['platform']}" if is_apple(device) else build_key(key)
 
 
 def e2e_job(key: str) -> str:
@@ -112,7 +119,7 @@ def is_apple(device: Device) -> bool:
 
 
 def build_env(device: Device) -> dict[str, str]:
-    """A build job's `APP_*` variables in pull-request-checks.yml."""
+    """A build's `APP_*` variables in pull-request-checks.yml, its job's or its step's."""
     env = {
         "APP_SETUP": device["platform"],
         "APP_PROJECT": device["dir"],
@@ -194,7 +201,7 @@ def shell_env(key: str) -> str:
 
 
 def job_suites(current: dict[str, dict]) -> dict[str, dict]:
-    """jobSuites.json with each device's jobs first, as the table orders them, then the rest."""
+    """jobSuites.json with each device's suites first, as the table orders them, then the rest."""
     table = devices()
     made = {
         MAIN: {
@@ -202,7 +209,7 @@ def job_suites(current: dict[str, dict]) -> dict[str, dict]:
             for key, device in table.items()
         },
         PULL_REQUEST: {
-            build_job(key): {"projects": [device["project"]], "targets": [device["buildTarget"]]}
+            build_key(key): {"projects": [device["project"]], "targets": [device["buildTarget"]]}
             for key, device in builds().items()
         },
     }

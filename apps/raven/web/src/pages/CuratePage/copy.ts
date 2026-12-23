@@ -2,7 +2,7 @@ import { HERO_TYPES } from '@raven/core'
 
 type StatusProps = { count: number; limit: number }
 
-type ShowcaseTitleProps = { title: string; quality: string | null }
+type ShowcaseTitleProps = { title: string; quality: string | null; library: string | null }
 
 export const CURATE_COPY = {
   title: 'Curate',
@@ -15,8 +15,12 @@ export const CURATE_COPY = {
   noMatches: (query: string) => `Nothing the hero can show matches "${query}".`,
   results: (query: string) => `Titles matching ${query}`,
   showcase: 'Showcase',
-  showcaseTitle: ({ title, quality }: ShowcaseTitleProps) =>
-    quality === null ? `Showcase ${title}` : `Showcase ${title} in ${quality}`,
+  showcaseTitle: ({ title, quality, library }: ShowcaseTitleProps) =>
+    [
+      `Showcase ${title}`,
+      ...(quality === null ? [] : [`in ${quality}`]),
+      ...(library === null ? [] : [`from ${library}`]),
+    ].join(' '),
   inHero: 'In the hero',
   full: 'Hero is full',
   lineupHeading: 'Lineup',

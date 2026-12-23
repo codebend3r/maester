@@ -179,14 +179,14 @@ export const imageOf = ({ api, item, kind }: ImageOfProps): string | null => {
   return api.itemImageUrl({ id: item.id, kind, version })
 }
 
-type VideoTargetProps = { media: MediaItem; hasPages: boolean }
+type VideoTargetProps = Parameters<typeof cardDestination>[0]
 
 /**
  * Where a video's card goes, as the web's card links decide: its item's page in the card's
- * library where `hasPages`, naming the file of a card a movie was split onto, else the player.
+ * library where `hasPages`, naming the file of a card a movie was split onto or that is one file's, else the player.
  */
-export const videoTarget = ({ media, hasPages }: VideoTargetProps): RouteTarget => {
-  const destination = cardDestination({ media, hasPages })
+export const videoTarget = (props: VideoTargetProps): RouteTarget => {
+  const destination = cardDestination(props)
   switch (destination.kind) {
     case CARD_DESTINATIONS.page:
       return {

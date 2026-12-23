@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import {
   DOWNLOAD_TARGET_KINDS,
+  HERO_PICK_KINDS,
   ITEM_TYPES,
   type ItemDetails,
   type Library,
@@ -61,6 +62,7 @@ import { Versions } from '@/components/Versions/Versions'
 import { WatchedToggle } from '@/components/WatchedToggle/WatchedToggle'
 import { WATCHED_VALUES } from '@raven/ui/headless'
 import { api } from '@/lib/api'
+import { type ItemPicture, itemPicture, pictureOrFrame } from '@/lib/itemPicture'
 import { displaySettingsQuery, itemQuery, librariesQuery, tracksQuery } from '@/lib/queries'
 import { useWatchWarmUp } from '@/lib/warmUp'
 import { useMediaMutations } from '@/lib/useMediaMutations'
@@ -76,7 +78,7 @@ type HeaderPictures = Pick<Parameters<typeof ItemHeader>[0], 'picture' | 'backdr
 type HeaderPicturesProps = {
   details: ItemDetails
   // The episode's still, else the file's frame grab.
-  still: string | null
+  still: ItemPicture
   // The show's backdrop under an episode, the still standing in for none.
   episodeBackdrop: HeaderBackdrop | null
   play: NonNullable<HeaderPictures['picture']>['play']
@@ -203,7 +205,7 @@ const PLAYABLE = {
         progress,
         isWatched,
         shape: PICTURE_SHAPES.poster,
-        url: api.itemImageUrl({
+        ...itemPicture({
           id: details.id,
           kind: ITEM_IMAGE_KINDS.poster,
           version: details.posterVersion,
@@ -232,7 +234,7 @@ const PLAYABLE = {
     tagline: () => null,
     contentRating: () => null,
     pictures: ({ still, episodeBackdrop, play, progress, isWatched }) => ({
-      picture: { shape: PICTURE_SHAPES.still, url: still, play, progress, isWatched },
+      picture: { shape: PICTURE_SHAPES.still, ...still, play, progress, isWatched },
       backdrop: episodeBackdrop,
       variant: ITEM_HEADER_VARIANTS.standard,
     }),
@@ -312,12 +314,14 @@ export const PlayableItemView = ({
   const playLabel = isStarted ? PLAYABLE_ITEM_VIEW_COPY.resumeFrom(resumeAt) : COMMON_COPY.play
   const playText = isStarted ? resumeAt : COMMON_COPY.play
   const playPicture = { ...play, label: PLAYABLE_ITEM_VIEW_COPY.playTitle(details.title) }
-  const still =
-    api.itemImageUrl({
+  const still = pictureOrFrame({
+    picture: itemPicture({
       id: details.id,
       kind: ITEM_IMAGE_KINDS.still,
       version: details.backdropVersion,
-    }) ?? api.thumbnailUrl(primary)
+    }),
+    media: primary,
+  })
   const showBackdrop = show.data
     ? itemBackdrop({
         id: show.data.id,
@@ -345,15 +349,7 @@ export const PlayableItemView = ({
         contentRating={config.contentRating(details)}
         facts={config.facts({ details, primary })}
         ratings={details.ratings}
-        logo={
-          showsLogo
-            ? api.itemImageUrl({
-                id: details.id,
-                kind: ITEM_IMAGE_KINDS.logo,
-                version: details.logoVersion,
-              })
-            : null
-        }
+        logo={showsLogo ? api.logoUrl({ id: details.id, version: details.logoVersion }) : null}
         {...config.pictures({
           details,
           still,
@@ -390,7 +386,14 @@ export const PlayableItemView = ({
             {config.editable && editors.buttons}
             {details.type === ITEM_TYPES.movie && <RefreshButton itemId={details.id} />}
             {details.type === ITEM_TYPES.movie && (
-              <HeroToggle itemId={details.id} libraryId={null} />
+              <HeroToggle
+                pick={{
+                  kind: HERO_PICK_KINDS.item,
+                  id: details.id,
+                  mediaId: primary.id,
+                  libraryId: primary.libraryId,
+                }}
+              />
             )}
           </AdminOnly>
         }

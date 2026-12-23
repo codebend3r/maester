@@ -2,8 +2,9 @@ appId: tv.maester.raven
 name: Clear what the system lays over the app as it launches
 # A CI emulator just booted can starve Google's own apps of CPU, and Android then leaves its
 # "System UI isn't responding" dialog over every screen; waiting it out is what a person would do.
-# Google TV's launcher can also open a dialog of its own (Buy and rent movies on your TV) over an
-# app it has just launched, so the flow dismisses it and brings the app back to the front.
+# Google TV's launcher can also open an advert of its own (Buy and rent movies on your TV, Free live
+# TV channels) over an app it has just launched, so the flow turns it down and brings the app back
+# to the front.
 # iOS asks before a link opens the app, and a flow that failed with the question still up leaves it
 # over every flow after it, through each relaunch, so it is answered no here.
 ---
@@ -19,7 +20,7 @@ name: Clear what the system lays over the app as it launches
       - tapOn: Wait
 - runFlow:
     when:
-      visible: Buy and rent movies on your TV
+      visible: Buy and rent movies on your TV|Free live TV channels
     commands:
-      - tapOn: Dismiss
+      - tapOn: Dismiss|Continue
       - launchApp

@@ -1,6 +1,7 @@
 import { THEME_TONES, themeOf } from '@raven/core'
 import { useState } from 'react'
 import { LOGO_TONES, type LogoTone, logoTone } from '@/lib/logoTone'
+import { usePictureMemory } from '@/stores/pictureMemory'
 import { useTheme } from '@/stores/theme'
 import styles from '@/components/LogoImage/LogoImage.module.scss'
 
@@ -16,10 +17,14 @@ type LogoImageProps = {
  * A title's logo, the art TMDB keeps on a clear ground. Once it has loaded,
  * one that would vanish on the theme's ground is redrawn in one colour: a
  * dark logo in white on a dark theme, a light one in ink on a light theme.
+ * How it reads is remembered, so on the next visit it is right from the first.
  * A caller's className sizes and places it.
  */
 export const LogoImage = ({ src, alt, className, loading, onError }: LogoImageProps) => {
-  const [tone, setTone] = useState<LogoTone>(LOGO_TONES.mixed)
+  const [tone, setTone] = useState<LogoTone>(
+    () =>
+      usePictureMemory.getState().tones.find((kept) => kept.src === src)?.tone ?? LOGO_TONES.mixed,
+  )
   const ground = themeOf(useTheme((state) => state.theme)).tone
   const recolour =
     (tone === LOGO_TONES.dark && ground === THEME_TONES.dark && styles.whitened) ||
@@ -33,7 +38,11 @@ export const LogoImage = ({ src, alt, className, loading, onError }: LogoImagePr
       alt={alt}
       loading={loading}
       decoding="async"
-      onLoad={(event) => setTone(logoTone(event.currentTarget))}
+      onLoad={(event) => {
+        const read = logoTone(event.currentTarget)
+        setTone(read)
+        usePictureMemory.getState().noteTone({ src, tone: read })
+      }}
       onError={onError}
     />
   )

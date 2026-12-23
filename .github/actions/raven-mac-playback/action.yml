@@ -3,7 +3,7 @@ description: >-
   Runs one of the desktop's playback checks on a macOS arm64 runner against the native handoff
   of whichever run holds it: `bunx nx run @raven/desktop:<target>`. The caller checks out the commit first.
 
-# Shared by 🧪 Test Raven Mac player (pull-request-checks.yml) and by main's
+# Shared by the 🎬 Build Raven Mac job's 🧪 Test Raven Mac player step (pull-request-checks.yml) and main's
 # Playwright suite (e2e-tests.yml). It selects the native build's Xcode, which the cached
 # results are keyed on; the job's nx-remote-cache step sets Nx's cache.
 inputs:

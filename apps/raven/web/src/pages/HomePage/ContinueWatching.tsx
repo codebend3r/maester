@@ -1,6 +1,5 @@
 import {
   ITEM_IMAGE_KINDS,
-  type ItemDetails,
   type MediaItem,
   type PosterEntry,
   artItemIdOf,
@@ -13,7 +12,7 @@ import {
 } from '@raven/core'
 import { BUTTON_TONES, ButtonLink, Icon, FactParts, classNames } from '@raven/ui'
 import { useQuery } from '@tanstack/react-query'
-import { type ComponentType, useId } from 'react'
+import { type ComponentType, useEffect, useId } from 'react'
 import { CardLink } from '@/components/CardLink/CardLink'
 import { MENU_PLACEMENTS } from '@/components/MediaMenu/MediaMenu'
 import { useCardMenu } from '@/components/MediaMenu/useCardMenu'
@@ -21,12 +20,15 @@ import { ResumeBar } from '@/components/ResumeBar/ResumeBar'
 import { SectionHeading } from '@/components/SectionHeading/SectionHeading'
 import { api } from '@/lib/api'
 import { HOME_CONTINUE_COUNT } from '@/lib/homeContinue'
+import { notesPainted } from '@/lib/homePictures'
+import { type ItemPicture, itemPicture, pictureOrFrame } from '@/lib/itemPicture'
 import { itemQuery } from '@/lib/queries'
 import { NEAR_SCREEN, useSeenOnScreen } from '@/lib/useOnScreen'
 import { HOME_COPY } from '@/pages/HomePage/copy'
 import styles from '@/pages/HomePage/ContinueWatching.module.scss'
 import frames from '@/pages/HomePage/HomeFrames.module.scss'
 import { APP_PATHS } from '@/lib/appPaths'
+import { HOME_PICTURE_SECTIONS, type TitleArt, usePictureMemory } from '@/stores/pictureMemory'
 
 // "23m left", "1h 12m left"; null until the video's length is known.
 export const timeLeft = (media: MediaItem): string | null => {
@@ -38,25 +40,11 @@ export const timeLeft = (media: MediaItem): string | null => {
 // A tile's backdrop: half the page across the two columns, all of it under 48rem.
 export const TILE_BACKDROP_SIZES = 'auto, (max-width: 48rem) 100vw, 50vw'
 
-type TileBackdrop = { src: string | null; srcSet: string | null }
+const noteContinue = notesPainted(HOME_PICTURE_SECTIONS.continueWatching)
 
-type TileBackdropOfProps = {
-  media: MediaItem
-  art: Pick<ItemDetails, 'id' | 'backdropVersion'> | undefined
-}
-
-/**
- * The show's or film's backdrop, with the image CDN's narrower copies so a
- * tile half the page wide never fetches the full one, else the video's frame grab.
- */
-const tileBackdropOf = ({ media, art }: TileBackdropOfProps): TileBackdrop => {
-  if (art?.backdropVersion == null) return { src: api.thumbnailUrl(media), srcSet: null }
-  const picture = { id: art.id, version: art.backdropVersion }
-  return {
-    src: api.itemImageUrl({ ...picture, kind: ITEM_IMAGE_KINDS.backdrop }),
-    srcSet: api.backdropSrcSet(picture),
-  }
-}
+// The show's or film's backdrop at every width it comes in.
+const backdropOf = ({ id, backdropVersion }: TitleArt): ItemPicture =>
+  itemPicture({ id, kind: ITEM_IMAGE_KINDS.backdrop, version: backdropVersion })
 
 type TileArtProps = {
   entry: PosterEntry
@@ -67,20 +55,21 @@ type TileArtProps = {
 /**
  * The art a tile wears: its backdrop and the title's logo for the corner.
  * An episode's summary carries neither version, so the show's page is read
- * once through the query cache every page shares.
+ * once through the query cache every page shares; until it is, the tile wears
+ * what it wore on the last visit.
  */
 const useTileArt = ({ entry: { media }, isNear }: TileArtProps) => {
   const artId = media.item === null ? null : artItemIdOf(media.item)
   const { data } = useQuery({ ...itemQuery(artId ?? 0), enabled: artId !== null && isNear })
-  const logo =
-    data?.logoVersion == null
-      ? null
-      : api.itemImageUrl({
-          id: data.id,
-          kind: ITEM_IMAGE_KINDS.logo,
-          version: data.logoVersion,
-        })
-  return { backdrop: tileBackdropOf({ media, art: data }), logo }
+  const remembered = usePictureMemory(({ art }) => art.find(({ id }) => id === artId))
+  useEffect(() => {
+    if (data !== undefined) usePictureMemory.getState().noteArt(data)
+  }, [data])
+  const art = data ?? remembered
+  return {
+    backdrop: pictureOrFrame({ picture: art && backdropOf(art), media }),
+    logo: art === undefined ? null : api.logoUrl({ id: art.id, version: art.logoVersion }),
+  }
 }
 
 const TITLE_KINDS = { linked: 'linked', plain: 'plain' } as const
@@ -104,7 +93,11 @@ const LinkedTitle = ({ page, title, label, logo, onContextMenu }: LinkedTitlePro
     aria-label={label}
     onContextMenu={onContextMenu}
   >
-    {logo ? <img className={styles.logo} src={logo} alt="" decoding="async" /> : title}
+    {logo ? (
+      <img className={styles.logo} src={logo} alt="" decoding="async" onLoad={noteContinue} />
+    ) : (
+      title
+    )}
   </CardLink>
 )
 
@@ -113,7 +106,7 @@ type PlainTitleProps = TileTitleProps
 const PlainTitle = ({ title, logo }: PlainTitleProps) =>
   logo ? (
     <span className={styles.logoSlot}>
-      <img className={styles.logo} src={logo} alt={title} decoding="async" />
+      <img className={styles.logo} src={logo} alt={title} decoding="async" onLoad={noteContinue} />
     </span>
   ) : (
     <span className={styles.title}>{title}</span>
@@ -190,15 +183,17 @@ const ContinueTile = ({ entry }: ContinueTileProps) => {
         )}
       </span>
       <span className={styles.backdrop}>
-        {art.backdrop.src && (
+        {art.backdrop.url && (
           <img
             className={styles.picture}
-            src={art.backdrop.src}
+            src={art.backdrop.url}
             srcSet={art.backdrop.srcSet ?? undefined}
             sizes={TILE_BACKDROP_SIZES}
             alt=""
             loading="lazy"
             decoding="async"
+            // A frame grab is the account's alone, so it is not asked for ahead.
+            onLoad={art.backdrop.srcSet === null ? undefined : noteContinue}
           />
         )}
       </span>

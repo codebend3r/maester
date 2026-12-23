@@ -16,7 +16,6 @@ import {
   artistNames,
   heroQualityFile,
   isMusicLibrary,
-  isSameVersion,
   isSamePick,
   listsShows,
   resolutionLabel,
@@ -55,25 +54,13 @@ const qualityOf = (entry: HeroEntry): Resolution | null => {
   return file ? resolutionLabel(file) : null
 }
 
-type SameQualityProps = { a: HeroEntry; b: HeroEntry }
-
-/**
- * Whether two entries of one title are the same choice to the admin: the
- * same quality, or, where a show's is unknown, the same library.
- */
-const isSameQuality = ({ a, b }: SameQualityProps): boolean => {
-  const quality = qualityOf(a)
-  if (quality !== qualityOf(b)) return false
-  return quality !== null || a.type !== HERO_TYPES.shows || a.libraryId === b.libraryId
-}
-
-// `candidates` with each title kept once for each quality it comes in, the first of each.
+// One library's `candidates` with each title kept once for each quality it comes in, the first of each.
 const aQuality = (candidates: readonly Candidate[]): Candidate[] =>
   candidates.filter(
     ({ pick, entry }, index) =>
       candidates.findIndex(
         (other) =>
-          isSamePick({ a: other.pick, b: pick }) && isSameQuality({ a: other.entry, b: entry }),
+          isSamePick({ a: other.pick, b: pick }) && qualityOf(other.entry) === qualityOf(entry),
       ) === index,
   )
 
@@ -216,7 +203,7 @@ export class HeroSelection {
       (files.get(id) ?? [])
         .filter((media) => media.libraryId === library.id && hasArtwork(media.item))
         .map((media): Candidate => ({
-          pick: { kind: HERO_PICK_KINDS.item, id, mediaId: media.id },
+          pick: { kind: HERO_PICK_KINDS.item, id, mediaId: media.id, libraryId: library.id },
           entry: { libraryId: library.id, type: HERO_TYPES.media, media, line: null },
         })),
     )
@@ -312,10 +299,10 @@ export class HeroSelection {
 
   /**
    * The picks among `picks` the caller's hero libraries hold and the hero can
-   * lay out, in their order. A movie picked by a file shows that file, and a
-   * show picked by a library that library's; one picked by neither, or by
-   * what is gone, shows its best in the first library holding it, and is a
-   * pick of neither from then on.
+   * lay out, in their order. A movie picked by a file shows that file, else
+   * the best in the library it was picked from, and a show that library's; one
+   * picked by neither, or by what is gone, shows its best in the first library
+   * holding it, and is a pick of neither from then on.
    */
   private resolve({ picks, viewer, account }: HeroSelectionPicksProps): Candidate[] {
     if (picks.length === 0) return []
@@ -328,7 +315,9 @@ export class HeroSelection {
     ])
     return picks.flatMap((pick): Candidate[] => {
       const held = found.filter((candidate) => isSamePick({ a: candidate.pick, b: pick }))
-      const chosen = held.find((candidate) => isSameVersion({ a: candidate.pick, b: pick }))
+      const chosen =
+        held.find(({ pick: { mediaId } }) => mediaId != null && mediaId === pick.mediaId) ??
+        held.find(({ pick: { libraryId } }) => libraryId != null && libraryId === pick.libraryId)
       if (chosen) return [chosen]
       return held
         .slice(0, 1)
@@ -379,15 +368,14 @@ export class HeroSelection {
 
   /**
    * What `search` finds across the hero libraries for the admin to add, a
-   * library at a time: a movie or a show held in more than one quality once
-   * for each, so the admin chooses which to showcase.
+   * library at a time: a movie or a show once for each library holding it and
+   * each quality it has there, so the admin chooses which to showcase, and
+   * with it the cover the hero wears and the library it opens.
    */
   search({ search, viewer, account }: HeroSelectionSearchProps): Hero {
     if (search === '') return []
-    return aQuality(
-      this.heroLibrariesFor(viewer).flatMap((library) =>
-        this.searchIn({ library, search, account }),
-      ),
-    ).map(({ entry }) => entry)
+    return this.heroLibrariesFor(viewer)
+      .flatMap((library) => this.searchIn({ library, search, account }))
+      .map(({ entry }) => entry)
   }
 }
