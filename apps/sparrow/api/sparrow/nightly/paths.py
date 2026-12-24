@@ -17,6 +17,7 @@ class Outcome(enum.StrEnum):
     WOULD_REPOINT = "would repoint"
     NOWHERE = "no folder of that name exists anywhere else, fix by hand"
     SEVERAL = "folders of that name exist in several places, fix by hand"
+    SCATTERED = "its movies share no one root folder, fix by hand"
 
 
 @dataclass(frozen=True)
