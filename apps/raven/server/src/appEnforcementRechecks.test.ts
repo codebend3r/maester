@@ -17,6 +17,7 @@ import {
   createEnforcedApp,
   headersFor,
   mintedTicket,
+  permitHeaderFor,
   pathOf,
   pinMoves,
   withTicket,
@@ -38,6 +39,8 @@ describe('open responses once access goes', () => {
   const QUIET_IDS = {
     cut: '20000000-0000-4000-8000-000000000011',
     kept: '20000000-0000-4000-8000-000000000012',
+    asleep: '20000000-0000-4000-8000-000000000013',
+    released: '20000000-0000-4000-8000-000000000014',
   } as const
 
   let live: Awaited<ReturnType<typeof authFixture>>
@@ -313,6 +316,73 @@ describe('open responses once access goes', () => {
       expect(await drainWithin({ reader: opened.reader, ms: CUT_WITHIN_MS })).toMatchObject({
         isCut: true,
       })
+    } finally {
+      aborter.abort()
+      await pin.setLocked({ isLocked: false })
+    }
+  })
+
+  type PermittedShortTicketProps = { id: string }
+
+  // `shortTicket`, minted with the permit a download of the file carries.
+  const permittedShortTicket = async ({ id }: PermittedShortTicketProps) => {
+    const token = await live.mint({ id, expiresIn: SHORT_TOKEN_SECONDS })
+    const bearer = bearerHeaders({ token })
+    const permit = await permitHeaderFor({
+      app: open.app,
+      mediaId: open.ids.video,
+      headers: bearer,
+    })
+    return {
+      ticket: await ticketFor({ headers: { ...bearer, ...permit } }),
+      expiresAt: (decodeJwt(token).exp ?? 0) * 1000,
+    }
+  }
+
+  it('keeps a permitted download open past the token expiry with no fresher token, as its app sleeps', async () => {
+    const { ticket, expiresAt } = await permittedShortTicket({ id: QUIET_IDS.asleep })
+    const aborter = new AbortController()
+    try {
+      const opened = await openBody({ path: fileWith({ ticket }), signal: aborter.signal })
+      await pause({ ms: expiresAt + CUT_WITHIN_MS - Date.now() })
+      expect(await drain(opened)).toEqual({ received: LARGE_FILE_BYTES, isCut: false })
+    } finally {
+      aborter.abort()
+    }
+  })
+
+  it('ends that download as its account is removed, though no token is left to check', async () => {
+    const id = QUIET_IDS.released
+    const { ticket, expiresAt } = await permittedShortTicket({ id })
+    const aborter = new AbortController()
+    try {
+      const opened = await openBody({ path: fileWith({ ticket }), signal: aborter.signal })
+      await pause({ ms: expiresAt + 2 * RECHECK_MS - Date.now() })
+      await open.ownerApi.setMemberStatus({ id, change: { status: MEMBER_STATUSES.revoked } })
+      expect(await drain(opened)).toMatchObject({ isCut: true })
+    } finally {
+      aborter.abort()
+    }
+  })
+
+  it('finishes a permitted download on a locked library though the PIN locks again', async () => {
+    await pin.setLocked({ isLocked: true })
+    const aborter = new AbortController()
+    try {
+      const owner = await headersFor({
+        fixture: live,
+        caller: CALLER_KINDS.owner,
+        via: TOKEN_CARRIERS.bearer,
+      })
+      const { headers } = await pin.unlock({ headers: owner })
+      const permit = await permitHeaderFor({ app: open.app, mediaId: open.ids.video, headers })
+      const opened = await openBody({
+        path: fileWith({ ticket: await ticketFor({ headers: { ...headers, ...permit } }) }),
+        signal: aborter.signal,
+      })
+      await pin.relock({ headers })
+      await pause({ ms: 2 * RECHECK_MS })
+      expect(await drain(opened)).toEqual({ received: LARGE_FILE_BYTES, isCut: false })
     } finally {
       aborter.abort()
       await pin.setLocked({ isLocked: false })

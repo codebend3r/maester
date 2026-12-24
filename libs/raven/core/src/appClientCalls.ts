@@ -41,7 +41,8 @@ export const APP_OWNER_CALLS = {
  * favourites, the account's playlists, their sharing and copies, scrobbling links, the binge
  * list and a Coming soon title's request), the mixes and radio, the admin lock's unlock, the PIN's unlock and lock (only the owner
  * unlocks; the server answers anyone else's PIN with its refusal), the media ticket, the MP4 copy
- * a download asks for when the device cannot play the original, and the media plane.
+ * a download asks for when the device cannot play the original, the permits that let downloads
+ * finish past the PIN's relock, and the media plane.
  * A call the `ApiClient` makes is named after its method; the rest are the URLs the native
  * players, pictures and the event stream fetch. The only entries the server keeps for the owner
  * (`@AdminOnly()`, or the account gate's owner) are `APP_OWNER_CALLS`'s: the server's
@@ -133,6 +134,7 @@ export const APP_CLIENT_CALLS = {
   thumbnail: ROUTES.thumbnail,
   getMediaOrigins: ROUTES.getMediaOrigins,
   getDeviceDownload: ROUTES.getDeviceDownload,
+  issueDownloadPermits: ROUTES.issueDownloadPermits,
 
   saveProgress: ROUTES.saveProgress,
   recordPlay: ROUTES.recordPlay,

@@ -7,9 +7,9 @@ import {
   type EntryUpdate,
   isQueued,
 } from '@/downloads/downloadEntries'
-import type { DownloadDevice } from '@/downloads/downloadRun'
+import { type DownloadDevice, serverFor } from '@/downloads/runContext'
 
-// How often the queued copies behind the one downloading are asked for, so the server converts them ahead.
+// How often the queued copies behind the one downloading are asked for again, so the server converts them ahead.
 const PREPARE_AHEAD_POLL_MS = 5000
 
 /**
@@ -50,7 +50,7 @@ type AskAheadProps = { entry: DownloadEntry; context: AheadContext }
 
 // Asks the server about one queued copy and writes its progress onto the queued status.
 const askAhead = async ({ entry, context }: AskAheadProps): Promise<void> => {
-  const server = context.device.serverOf(entry.serverId)
+  const server = serverFor({ device: context.device, entry })
   if (server === null) return
   const answer = await server.prepare(entry.mediaId).catch(() => null)
   const now = context.current(entry)
@@ -61,23 +61,18 @@ const askAhead = async ({ entry, context }: AskAheadProps): Promise<void> => {
   })
 }
 
-// One round of asking, then the next after the poll, until nothing is queued.
-const askAheadRound = async (context: AheadContext): Promise<void> => {
+/**
+ * Asks the server for the first `PREPARE_AHEAD` queued copies at once, then again every
+ * `PREPARE_AHEAD_POLL_MS` while anything is queued, so their MP4s are made before their turn and
+ * the queue says where each stands. Asking is not fetching: the entries stay in the queue and
+ * move with it. Started once the queue has claimed its first, whose copy is the running fetch's
+ * own to ask about. Resolves once the queue is empty.
+ */
+export const prepareAhead = async (context: AheadContext): Promise<void> => {
   const line = context.queued()
   if (line.length === 0) return
   const ahead = line.filter((entry) => entry.way === DOWNLOAD_WAYS.copy).slice(0, PREPARE_AHEAD)
   await Promise.all(ahead.map((entry) => askAhead({ entry, context })))
   await context.device.wait(PREPARE_AHEAD_POLL_MS)
-  return askAheadRound(context)
-}
-
-/**
- * Asks the server for the first `PREPARE_AHEAD` queued copies every `PREPARE_AHEAD_POLL_MS`
- * while anything is queued, so their MP4s are made before their turn. Asking is not fetching:
- * the entries stay in the queue and move with it. Waits first, since the first copy in the
- * line is the running fetch's own to ask about. Resolves once the queue is empty.
- */
-export const prepareAhead = async (context: AheadContext): Promise<void> => {
-  await context.device.wait(PREPARE_AHEAD_POLL_MS)
-  return askAheadRound(context)
+  return prepareAhead(context)
 }

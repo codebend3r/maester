@@ -6,6 +6,11 @@ export type DiskSource = { uri: string; headers: Record<string, string> }
 
 export type DiskFetchProps = {
   source: DiskSource
+  /**
+   * Asked for the source again each time the fetch starts over, since the ticket in the first
+   * one's address may have ended by then.
+   */
+  renew: () => Promise<DiskSource>
   path: string
   // Aborted when the download is cancelled; null for one that is never cancelled mid-file.
   signal: AbortSignal | null
@@ -13,10 +18,14 @@ export type DiskFetchProps = {
   onProgress: ((reading: DownloadReading) => void) | null
 }
 
+export type PictureFetchProps = Pick<DiskFetchProps, 'source' | 'path'>
+
 // Where the bytes go: `expo-file-system` on the device, memory in the tests.
 export type DownloadDisk = {
   // Fetches `source` into a `.part` beside `path`, then moves it there; resolves its bytes. Leaves no file when it fails.
   fetch: (props: DiskFetchProps) => Promise<number>
+  // Fetches a picture as `fetch` does a file, but in one short try, so nothing waits on it for long.
+  fetchPicture: (props: PictureFetchProps) => Promise<void>
   // The `file://` address `path` is at now.
   uriOf: (path: string) => string
   // Whether a file is at `path`.
@@ -31,10 +40,15 @@ export type DownloadDisk = {
   freeBytes: () => number | null
 }
 
+const UNCONFIGURED = 'Downloads are not configured.'
+
 // Holds the place of the device's disk until a store is configured: every fetch fails, and nothing is on disk.
 export const UNCONFIGURED_DISK: DownloadDisk = {
   fetch: async () => {
-    throw new Error('Downloads are not configured.')
+    throw new Error(UNCONFIGURED)
+  },
+  fetchPicture: async () => {
+    throw new Error(UNCONFIGURED)
   },
   uriOf: (path) => path,
   exists: () => false,

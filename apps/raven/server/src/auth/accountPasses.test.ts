@@ -46,6 +46,7 @@ const opened = ({
     access: {
       account: FRIEND,
       unlockedUntil,
+      isPermitted: false,
       ended,
       relocked,
       needsUnlock: () => state.library === LIBRARIES.locked,
@@ -67,6 +68,7 @@ describe('an account pass', () => {
     expect(pass.grantFor({ given: SECRET, mediaId: MEDIA })).toEqual({
       account: FRIEND,
       unlockedUntil: 42,
+      isPermitted: false,
     })
     expect(
       [
@@ -147,6 +149,7 @@ describe('an account pass', () => {
       access: {
         account: FRIEND,
         unlockedUntil: null,
+        isPermitted: false,
         ended: of(undefined),
         relocked: NEVER,
         needsUnlock: () => false,
@@ -180,7 +183,7 @@ describe('an account pass', () => {
     const { pass, relocked, onEnd } = opened({ clock, unlockedUntil: HOUR_MS })
     relocked.next()
 
-    expect(grantOf(pass)).toEqual({ account: FRIEND, unlockedUntil: null })
+    expect(grantOf(pass)).toEqual({ account: FRIEND, unlockedUntil: null, isPermitted: false })
     expect(onEnd).not.toHaveBeenCalled()
     expect(relocked.observed).toBe(true)
   })
@@ -195,7 +198,11 @@ describe('an account pass', () => {
     openedSince.relocked.next()
 
     expect(grantOf(lockedSince.pass)).toBeNull()
-    expect(grantOf(openedSince.pass)).toEqual({ account: FRIEND, unlockedUntil: null })
+    expect(grantOf(openedSince.pass)).toEqual({
+      account: FRIEND,
+      unlockedUntil: null,
+      isPermitted: false,
+    })
   })
 
   it('takes no notice of a relock when it holds no unlock, whatever its library', () => {
@@ -207,7 +214,7 @@ describe('an account pass', () => {
     })
     relocked.next()
 
-    expect(grantOf(pass)).toEqual({ account: FRIEND, unlockedUntil: null })
+    expect(grantOf(pass)).toEqual({ account: FRIEND, unlockedUntil: null, isPermitted: false })
     expect(onEnd).not.toHaveBeenCalled()
   })
 
@@ -233,7 +240,7 @@ describe('an account pass', () => {
     const { pass, onEnd } = opened({ clock, unlockedUntil: HOUR_MS })
     advance(HOUR_MS)
 
-    expect(grantOf(pass)).toEqual({ account: FRIEND, unlockedUntil: null })
+    expect(grantOf(pass)).toEqual({ account: FRIEND, unlockedUntil: null, isPermitted: false })
     expect(onEnd).not.toHaveBeenCalled()
   })
 

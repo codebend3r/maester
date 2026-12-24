@@ -29,6 +29,7 @@ export class TicketAccesses {
     return {
       account,
       unlockedUntil: caller.unlockedUntil,
+      isPermitted: caller.isPermitted,
       ended: this.rechecks.ended({ request }),
       relocked: this.lock.relocks.pipe(
         filter((accountId) => accountId === account.id),

@@ -1,9 +1,11 @@
 import type { Track } from '@raven/core'
 import {
+  DOWNLOAD_SOURCES,
   type DiskSource,
+  type DownloadAsk,
   type DownloadDisk,
-  type MediaSources,
   type QueueFetchProps,
+  type SourceOutcome,
   UNCONFIGURED_DISK,
   createDownloadQueue,
   folderOfPath,
@@ -22,8 +24,11 @@ import {
 // How many tracks download at once, each its own file.
 const DOWNLOADS_AT_ONCE = 2
 
+// Where one track's bytes come from, by a ticket asked for anew each time.
+type SourceOf = (ask: DownloadAsk) => Promise<SourceOutcome>
+
 // Where a server's tracks download from; null for a server this device no longer holds.
-type SourcesOf = (serverId: string) => Pick<MediaSources, 'trackSource'> | null
+type SourceFrom = (serverId: string) => SourceOf | null
 
 type CoverOfProps = { serverId: string; track: Track }
 
@@ -32,14 +37,14 @@ type CoverOf = (props: CoverOfProps) => Promise<DiskSource | null>
 
 export type DownloadDevice = {
   disk: DownloadDisk
-  sourcesOf: SourcesOf
+  sourceFrom: SourceFrom
   coverOf: CoverOf
 }
 
 // Holds the place of the device until `configureDownloads`: every fetch fails, and nothing is on disk.
 const UNCONFIGURED_DEVICE: DownloadDevice = {
   disk: UNCONFIGURED_DISK,
-  sourcesOf: () => null,
+  sourceFrom: () => null,
   coverOf: async () => null,
 }
 
@@ -88,9 +93,7 @@ export const createDownloadEngine = ({ entries, put }: DownloadEngineProps) => {
     if (underway !== undefined) return underway
     const fetching = coverOf({ serverId: entry.serverId, track: entry.track })
       .then((source) =>
-        source === null
-          ? null
-          : disk.fetch({ source, path, signal: null, onProgress: null }).then(() => path),
+        source === null ? null : disk.fetchPicture({ source, path }).then(() => path),
       )
       .catch(() => null)
       .finally(() => coversUnderway.delete(path))
@@ -99,20 +102,29 @@ export const createDownloadEngine = ({ entries, put }: DownloadEngineProps) => {
   }
 
   const fetchOne = async ({ entry, device }: FetchQueuedProps): Promise<Fetched> => {
-    const { disk, sourcesOf } = device
+    const { disk, sourceFrom } = device
     try {
-      const sources = sourcesOf(entry.serverId)
-      if (sources === null) throw new Error(DOWNLOAD_COPY.unreachable)
-      // The track's own file, never a transcode: a download keeps every bit of the original.
-      const outcome = await sources.trackSource({ mediaId: entry.mediaId, kbps: null })
+      const sourceOf = sourceFrom(entry.serverId)
+      if (sourceOf === null) throw new Error(DOWNLOAD_COPY.unreachable)
+      const askForSource = async (): Promise<DiskSource> => {
+        // The track's own file, never a transcode: a download keeps every bit of the original.
+        const outcome = await sourceOf({
+          kind: DOWNLOAD_SOURCES.track,
+          mediaId: entry.mediaId,
+          kbps: null,
+        })
+        if (!outcome.ok) throw new Error(outcome.message)
+        return outcome.source
+      }
+      const source = await askForSource()
       /**
        * A transcode an earlier version saved in the folder goes before its file replaces it,
        * unless the track was let go of or queued again meanwhile, and the folder is no longer this fetch's.
        */
       if (currentOf(entry) !== undefined) await disk.remove(folderOfPath(entry.path))
-      if (!outcome.ok) throw new Error(outcome.message)
       const bytes = await disk.fetch({
-        source: outcome.source,
+        source,
+        renew: askForSource,
         path: entry.path,
         signal: null,
         onProgress: null,

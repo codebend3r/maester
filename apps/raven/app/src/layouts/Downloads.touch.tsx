@@ -88,15 +88,17 @@ const FINISHED_VIEWS = {
 } as const satisfies Record<DownloadsGrouping, ComponentType<FinishedViewProps>>
 
 /**
- * Downloads under the thumb: the space left on the device and what the downloads take, then
- * those on their way with their bars, bytes and speed, the queue dragged into another order by
- * its handles, then what is on the device by group, all in one list or under each library,
- * each with its picture, Play and Delete, and Delete all at the end.
+ * Downloads under the thumb: the space left on the device and what the downloads take, a quiet
+ * line for what comes in from a locked library, then those on their way with their bars, bytes
+ * and speed, the queue dragged into another order by its handles, then what is on the device by
+ * group, all in one list or under each library, each with its picture, Play and Delete, and
+ * Delete all at the end.
  */
 const DownloadsLayout = ({
   available,
   used,
   speed,
+  hidden,
   underway,
   finished,
   finishedByLibrary,
@@ -145,8 +147,9 @@ const DownloadsLayout = ({
         <Text style={styles.space}>
           {[available, used].filter((part) => part !== null).join(DOWNLOAD_COPY.separator)}
         </Text>
+        {hidden !== null && <Text style={[styles.muted, styles.figures]}>{hidden}</Text>}
       </View>
-      {isEmpty && <Text style={styles.muted}>{DOWNLOAD_COPY.none}</Text>}
+      {isEmpty && hidden === null && <Text style={styles.muted}>{DOWNLOAD_COPY.none}</Text>}
       {underway.length > 0 && (
         <View style={styles.section}>
           <View style={styles.headingRow}>
@@ -219,6 +222,7 @@ const useStyles = themedStyles((colours) =>
     heading: { color: colours.text, fontSize: SIZES.textLg, fontWeight: '600' },
     speed: { color: colours.accent, fontSize: SIZES.text, fontWeight: '600' },
     muted: { color: colours.muted, fontSize: SIZES.textSm, lineHeight: SIZES.textSm * LINE_RATIO },
+    figures: { fontVariant: ['tabular-nums'] },
     libraryHeading: { flexDirection: 'row', alignItems: 'center', gap: SIZES.space2 },
     libraryName: { flex: 1, color: colours.text, fontSize: SIZES.text },
     deleteAll: {

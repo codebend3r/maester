@@ -110,6 +110,9 @@ export type UnderwayStatus = StatusOf<
 // How a download ends: whole on the disk, or failed with why.
 export type SettledStatus = StatusOf<typeof DOWNLOAD_STATES.done | typeof DOWNLOAD_STATES.failed>
 
+// The server's leave to finish a download after its library locks, as core's `DownloadPermit` says it.
+const isSavedPermit = object({ token: isString, expiresAt: isNumber, isLocked: isBoolean })
+
 // What every download keeps, whatever it is.
 const ENTRY_SHAPE = {
   serverId: isString,
@@ -139,6 +142,8 @@ const ENTRY_SHAPE = {
   stamp: isNumber,
   // Its place in the queue, lowest first; missing on a download saved before the queue had an order.
   place: optional(isNumber),
+  // Its permit; null until the server gives one, missing on a download from before.
+  permit: optional(nullable(isSavedPermit)),
 }
 
 const isVideoEntry = object({
@@ -181,7 +186,7 @@ type FailedEntry = WithStatus<StatusOf<typeof DOWNLOAD_STATES.failed>>
 
 // What a run writes back onto its entry as it goes: its status, its pictures and a video's tracks.
 export type EntryChange = Partial<
-  Pick<VideoEntry, 'status' | 'artPath' | 'logoPath' | 'logoUri' | 'tracks'>
+  Pick<VideoEntry, 'status' | 'artPath' | 'logoPath' | 'logoUri' | 'tracks' | 'permit'>
 >
 
 // A change to write onto `entry`, which lands only while `entry` is still the current queuing.
@@ -199,6 +204,17 @@ export const isQueued = (entry: DownloadEntry): boolean =>
 // The library a download is filed under; null when none was recorded.
 export const libraryOfEntry = (entry: DownloadEntry): DownloadLibrary | null =>
   entry.group.library ?? null
+
+/**
+ * Whether a download is behind the PIN: its library's lock, or what the server said as it gave
+ * the permit while the page that asked did not know the library.
+ */
+export const isLockedEntry = (entry: DownloadEntry): boolean =>
+  libraryOfEntry(entry)?.isLocked ?? entry.permit?.isLocked ?? false
+
+// The queue in its order: what is waiting its turn, first place first.
+export const queueOf = (entries: readonly DownloadEntry[]): DownloadEntry[] =>
+  entries.filter(isQueued).toSorted((a, b) => a.place - b.place)
 
 type GroupKeyOfProps = { serverId: string; group: DownloadGroup }
 
@@ -361,6 +377,7 @@ export const entryOf = ({
     addedAt,
     stamp,
     place,
+    permit: null,
   }
   const folder = folderOf({ serverId, mediaId })
   switch (item.kind) {

@@ -10,7 +10,12 @@ import {
 } from 'expo-file-system'
 
 import { byteCountOf } from '@/downloads/byteCount'
-import type { DiskFetchProps, DownloadDisk } from '@/downloads/downloadDisk'
+import type {
+  DiskFetchProps,
+  DiskSource,
+  DownloadDisk,
+  PictureFetchProps,
+} from '@/downloads/downloadDisk'
 import { DOWNLOADS_FOLDER, PART_SUFFIX, inFolder } from '@/downloads/downloadPaths'
 import type { AppActivity } from '@/servers/eventSource'
 
@@ -44,6 +49,11 @@ type TransferProps = Omit<DiskFetchProps, 'path'> & { part: File }
 // How a file's bytes come into its `.part`.
 type Transfer = (props: TransferProps) => Promise<void>
 
+type PictureTransferProps = Pick<PictureFetchProps, 'source'> & { part: File }
+
+// How a picture's bytes come into its `.part`.
+type PictureTransfer = (props: PictureTransferProps) => Promise<void>
+
 type LaterProps = { run: () => void; ms: number }
 
 // The app being in front or not, and a timer: what a hand-off transfer watches.
@@ -60,6 +70,8 @@ const ACTIVE_TASK = 'active' as const satisfies DownloadTaskState
 // How many times a download that failed outright starts over before it gives up.
 const RESTARTS = 2
 
+const CANCELLED = 'The download was cancelled.'
+
 // How a leg of a download ended: whole, paused by a hand-off, or failed outright.
 const LEG_ENDS = { done: 'done', paused: 'paused', failed: 'failed' } as const
 
@@ -68,7 +80,7 @@ type LegEnd =
   | { kind: typeof LEG_ENDS.paused }
   | { kind: typeof LEG_ENDS.failed; error: unknown }
 
-type CarriedOnProps = { paused: DownloadTask; session: DownloadSession }
+type FreshProps = { from: DiskSource; session: DownloadSession }
 
 // One leg of a download: its task, the session it runs in, and how it ends.
 type Leg = { task: DownloadTask; session: DownloadSession; end: Promise<LegEnd> }
@@ -86,13 +98,15 @@ const endOf = (outcome: Promise<File | null>): Promise<LegEnd> =>
  * app was open. Once the app is put away or the screen locks, it is paused and carried on from
  * the bytes it has in iOS's background session, which keeps going while the app is suspended,
  * and back again when the app returns. A download that cannot carry on (no resume data) starts
- * over in the new session. Force quitting the app cancels its background tasks: iOS's rule.
+ * over in the new session. Starting over asks for the source again (`renew`), since by then the
+ * first one's ticket may open nothing. Force quitting the app cancels its background tasks:
+ * iOS's rule.
  */
 export const handOffTransferFor =
   ({ app, hasBackgroundSession, later }: HandOffDevice): Transfer =>
-  async ({ source, part, signal, onProgress }) => {
-    const optionsFor = (session: DownloadSession): DownloadTaskOptions => ({
-      headers: source.headers,
+  async ({ source, renew, part, signal, onProgress }) => {
+    const optionsFor = ({ from, session }: FreshProps): DownloadTaskOptions => ({
+      headers: from.headers,
       sessionType: session,
       deferBackgroundSessionCompletion: session === DOWNLOAD_SESSIONS.background,
       ...(signal === null ? {} : { signal }),
@@ -109,29 +123,37 @@ export const handOffTransferFor =
     const sessionNow = (): DownloadSession =>
       sessionWanted({ hasBackgroundSession, isForeground: app.isForeground() })
 
-    const fresh = (session: DownloadSession): Leg => {
-      const task = File.createDownloadTask(source.uri, part, optionsFor(session))
+    const isCancelled = (): boolean => signal?.aborted ?? false
+
+    const fresh = ({ from, session }: FreshProps): Leg => {
+      const task = File.createDownloadTask(from.uri, part, optionsFor({ from, session }))
       return { task, session, end: endOf(task.downloadAsync()) }
     }
 
-    // The paused leg carried on in `session` from its resume data, or started over without any.
-    const carriedOn = ({ paused, session }: CarriedOnProps): Leg => {
+    // The download from its first byte, from a source asked for again, in the session wanted by then.
+    const startedOver = async (): Promise<Leg> => {
+      const from = await renew()
+      if (isCancelled()) throw new Error(CANCELLED)
+      return fresh({ from, session: sessionNow() })
+    }
+
+    // The paused leg carried on in the session wanted now from its resume data, or started over without any.
+    const carriedOn = async (paused: DownloadTask): Promise<Leg> => {
       const saved = paused.savable()
-      if (saved.resumeData === undefined) return fresh(session)
-      const task = DownloadTask.fromSavable(saved, optionsFor(session))
+      if (saved.resumeData === undefined) return startedOver()
+      const session = sessionNow()
+      const task = DownloadTask.fromSavable(saved, optionsFor({ from: source, session }))
       return { task, session, end: endOf(task.resumeAsync()) }
     }
 
     // The leg running now, which a hand-off replaces.
-    let current = fresh(sessionNow())
+    let current = fresh({ from: source, session: sessionNow() })
     const stopWatching = app.watch((isForeground) => {
       const isWhereWanted =
         current.session === sessionWanted({ hasBackgroundSession, isForeground })
       if (isWhereWanted || current.task.state !== ACTIVE_TASK) return
       current.task.pause()
     })
-
-    const isCancelled = (): boolean => signal?.aborted ?? false
 
     /**
      * Waits the leg out: done, it is the last; paused by a hand-off, the next carries on in the
@@ -143,14 +165,14 @@ export const handOffTransferFor =
       const end = await leg.end
       if (end.kind === LEG_ENDS.done) return leg
       if (isCancelled()) {
-        throw end.kind === LEG_ENDS.failed ? end.error : new Error('The download was cancelled.')
+        throw end.kind === LEG_ENDS.failed ? end.error : new Error(CANCELLED)
       }
       if (end.kind === LEG_ENDS.paused) {
-        current = carriedOn({ paused: leg.task, session: sessionNow() })
+        current = await carriedOn(leg.task)
         return settle(restarts)
       }
       if (restarts >= RESTARTS) throw end.error
-      current = fresh(sessionNow())
+      current = await startedOver()
       return settle(restarts + 1)
     }
 
@@ -165,6 +187,28 @@ export const handOffTransferFor =
     } finally {
       stopWatching()
     }
+  }
+
+// How long a picture may take before it is let go of.
+const PICTURE_WAIT_MS = 10_000
+
+type PictureTransferForProps = Pick<HandOffDevice, 'later'>
+
+/**
+ * A picture's transfer: one try in the app's own session, cut after `PICTURE_WAIT_MS`. Never the
+ * background session, where iOS holds back each request a suspended app makes, a minute for the
+ * first and minutes more for those after, so a picture there would hold up the films behind it.
+ */
+export const pictureTransferFor =
+  ({ later }: PictureTransferForProps): PictureTransfer =>
+  async ({ source, part }) => {
+    const controller = new AbortController()
+    later({ run: () => controller.abort(), ms: PICTURE_WAIT_MS })
+    await File.createDownloadTask(source.uri, part, {
+      headers: source.headers,
+      sessionType: DOWNLOAD_SESSIONS.foreground,
+      signal: controller.signal,
+    }).downloadAsync()
   }
 
 const fileOf = (path: string): File => new File(Paths.document, path)
@@ -187,7 +231,25 @@ const subfoldersOf = (folder: string): string[] => {
     )
 }
 
-type DeviceDiskForProps = { transfer: Transfer }
+type LandProps = { path: string; bring: (part: File) => Promise<void> }
+
+// Brings a file in as a `.part` beside `path`, then moves it there; on failure the part is deleted.
+const land = async ({ path, bring }: LandProps): Promise<void> => {
+  const file = fileOf(path)
+  const part = fileOf(`${path}${PART_SUFFIX}`)
+  file.parentDirectory.create({ intermediates: true, idempotent: true })
+  try {
+    deleteIfThere(part)
+    await bring(part)
+    deleteIfThere(file)
+    part.moveSync(file)
+  } catch (error) {
+    deleteIfThere(part)
+    throw error
+  }
+}
+
+type DeviceDiskForProps = { transfer: Transfer; pictureTransfer: PictureTransfer }
 
 /**
  * The downloads' disk, through `expo-file-system`'s `File` and `Directory` (its current API, not
@@ -196,22 +258,16 @@ type DeviceDiskForProps = { transfer: Transfer }
  * cancel the part is deleted. Every size is read through `byteCountOf`, since iOS hands one over
  * as a BigInt.
  */
-export const deviceDiskFor = ({ transfer }: DeviceDiskForProps): DownloadDisk => ({
-  fetch: async ({ source, path, signal, onProgress }) => {
-    const file = fileOf(path)
-    const part = fileOf(`${path}${PART_SUFFIX}`)
-    file.parentDirectory.create({ intermediates: true, idempotent: true })
-    try {
-      deleteIfThere(part)
-      await transfer({ source, part, signal, onProgress })
-      deleteIfThere(file)
-      part.moveSync(file)
-      return byteCountOf(fileOf(path).size) ?? 0
-    } catch (error) {
-      deleteIfThere(part)
-      throw error
-    }
+export const deviceDiskFor = ({ transfer, pictureTransfer }: DeviceDiskForProps): DownloadDisk => ({
+  fetch: async ({ source, renew, path, signal, onProgress }) => {
+    await land({
+      path,
+      bring: (part) => transfer({ source, renew, part, signal, onProgress }),
+    })
+    return byteCountOf(fileOf(path).size) ?? 0
   },
+  fetchPicture: ({ source, path }) =>
+    land({ path, bring: (part) => pictureTransfer({ source, part }) }),
   uriOf: (path) => fileOf(path).uri,
   exists: (path) => fileOf(path).exists,
   folders: () => subfoldersOf(DOWNLOADS_FOLDER).flatMap(subfoldersOf),

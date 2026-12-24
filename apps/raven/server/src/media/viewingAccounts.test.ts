@@ -48,6 +48,7 @@ const ticketOf = (account: Account): Caller => ({
   kind: CALLERS.ticket,
   session: { account },
   unlockedUntil: null,
+  isPermitted: false,
 })
 
 type CallerOfProps = { request: object }

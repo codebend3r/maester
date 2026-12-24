@@ -18,10 +18,16 @@ export const useCookieSnapshots = create<CookieSnapshots>()(() => ({ byServer: {
 export const noteCookies = ({ serverId, cookies }: KnownCookies): void =>
   useCookieSnapshots.setState((state) => ({ byServer: { ...state.byServer, [serverId]: cookies } }))
 
-// Whether these cookies hold the server's PIN unlock, which shows a locked library's downloads.
-export const isUnlockedBy = (cookies: ServerCookies | null): boolean =>
-  (cookies?.[SERVER_COOKIES.unlock] ?? '') !== ''
+/**
+ * When the PIN unlock these cookies hold ends, in milliseconds; 0, long past, for none. The server
+ * signs the unlock as `<expiry>.<account>.<signature>`, and the jar keeps the cookie past that
+ * expiry, so only the expiry says whether it still opens anything.
+ */
+export const unlockEndOf = (cookies: ServerCookies | null): number => {
+  const [expiry = ''] = (cookies?.[SERVER_COOKIES.unlock] ?? '').split('.')
+  return /^\d+$/.test(expiry) ? Number(expiry) : 0
+}
 
-// Whether this device holds `serverId`'s PIN unlock, as last read; false until the jar answers.
+// Whether this device holds `serverId`'s live PIN unlock, as last read; false until the jar answers.
 export const unlockNow = (serverId: string): boolean =>
-  isUnlockedBy(useCookieSnapshots.getState().byServer[serverId] ?? null)
+  unlockEndOf(useCookieSnapshots.getState().byServer[serverId] ?? null) > Date.now()

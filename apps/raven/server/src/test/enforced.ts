@@ -6,6 +6,9 @@ import {
   AUTH_PATHS,
   BUG_REPORT_PATHS,
   DEVICE_DOWNLOAD_PATHS,
+  DOWNLOAD_PERMITS_PATH,
+  DOWNLOAD_PERMIT_HEADER,
+  type DownloadPermit,
   type ApiClient,
   HLS_PARAMS,
   HLS_PATHS,
@@ -22,6 +25,7 @@ import {
   DISCOVERY_PATHS,
   createApiClient,
   isAuthRefusal,
+  isDownloadPermits,
   isMediaTicket,
 } from '@raven/core'
 import { CACHE_POLICIES, CONTENT_TYPES, HEADERS } from '@shared/server'
@@ -67,6 +71,7 @@ export const ROUTES = {
   accountTicket: { method: POST, path: AUTH_PATHS.ticket, account: approved },
   members: { method: GET, path: AUTH_PATHS.members, account: owner },
   memberStatus: { method: POST, path: AUTH_PATHS.memberStatus, account: owner },
+  downloadPermits: { method: POST, path: DOWNLOAD_PERMITS_PATH, account: approved },
   events: { method: GET, path: '/api/events', account: approved },
   binge: { method: GET, path: '/api/binge', account: approved },
   bingeTip: { method: PUT, path: '/api/binge/tip', account: approved },
@@ -297,6 +302,7 @@ export const RATE_ROUTES = {
     ROUTES.nightlyScan,
     ROUTES.accountTicket,
     ROUTES.mediaTicket,
+    ROUTES.downloadPermits,
   ],
   [RATE_TIERS.media]: [
     ROUTES.ping,
@@ -706,6 +712,46 @@ export const mintedTicket = async ({
   const body: unknown = response.json()
   if (!isMediaTicket(body)) throw new Error('No ticket was minted')
   return body.ticket
+}
+
+type DownloadPermitsForProps = {
+  app: NestFastifyApplication
+  mediaIds: readonly number[]
+  headers: Record<string, string>
+}
+
+// The download permits `headers` are given for `mediaIds`.
+export const downloadPermitsFor = async ({
+  app,
+  mediaIds,
+  headers,
+}: DownloadPermitsForProps): Promise<DownloadPermit[]> => {
+  const response = await app.inject({
+    method: ROUTES.downloadPermits.method,
+    url: ROUTES.downloadPermits.path,
+    headers,
+    payload: { mediaIds },
+  })
+  const body: unknown = response.json()
+  if (!isDownloadPermits(body)) throw new Error('No permits were answered')
+  return body.permits
+}
+
+type PermitHeaderForProps = {
+  app: NestFastifyApplication
+  mediaId: number
+  headers: Record<string, string>
+}
+
+// The one header a download of `mediaId` adds to its calls: a permit asked for with `headers`.
+export const permitHeaderFor = async ({
+  app,
+  mediaId,
+  headers,
+}: PermitHeaderForProps): Promise<Record<string, string>> => {
+  const [permit] = await downloadPermitsFor({ app, mediaIds: [mediaId], headers })
+  if (permit === undefined) throw new Error('No permit was given')
+  return { [DOWNLOAD_PERMIT_HEADER]: permit.token }
 }
 
 type PinMovesProps = {

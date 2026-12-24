@@ -11,7 +11,13 @@ export { QrCode } from '@/account/QrCode'
 export { deviceDisk } from '@/downloads/deviceTransfer'
 export { secretStore } from '@/servers/deviceSecretStore'
 export { isOnCellular, watchNetwork } from '@/servers/networkChanges'
-export { type ApiForProps, apiFor, cookieJar, openEventsFor } from '@/servers/serverClient'
+export {
+  type ApiForProps,
+  apiFor,
+  cookieJar,
+  deviceActivity,
+  openEventsFor,
+} from '@/servers/serverClient'
 export { openFetch } from '@/servers/serverFetch'
 export { followAccountServers } from '@/servers/followAccountServers'
 export { useServerUnlock } from '@/servers/serverUnlock'

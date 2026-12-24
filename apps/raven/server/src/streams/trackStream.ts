@@ -10,6 +10,12 @@ import { HEADERS } from '@shared/server'
 // The events of a Node response that raven listens for.
 export const RESPONSE_EVENTS = { close: 'close' } as const
 
+// Resolves as the response closes: sent whole, or its client gone.
+export const untilClosed = ({ raw }: Pick<FastifyReply, 'raw'>): Promise<void> =>
+  new Promise((resolve) => {
+    raw.once(RESPONSE_EVENTS.close, () => resolve())
+  })
+
 type ClientOfProps = {
   request: FastifyRequest
   auth: Pick<AuthSessions, 'callerOf'>

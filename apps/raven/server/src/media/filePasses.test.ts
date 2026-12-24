@@ -61,19 +61,27 @@ const setup = ({ clock = manualClock().clock }: SetupProps = {}) => {
         mediaId === LOCKED_MEDIA,
   }
   const passes = new FilePasses(clock, new TicketAccesses(callers, rechecks, lock))
-  type TicketRequestProps = { account?: Account; unlockedUntil?: number | null }
+  type TicketRequestProps = {
+    account?: Account
+    unlockedUntil?: number | null
+    isPermitted?: boolean
+  }
 
   // A request the account gate bound to an account ticket of `account`'s, minted under `unlockedUntil`.
-  const ticketRequest = ({ account = FRIEND, unlockedUntil = null }: TicketRequestProps = {}) => {
+  const ticketRequest = ({
+    account = FRIEND,
+    unlockedUntil = null,
+    isPermitted = false,
+  }: TicketRequestProps = {}) => {
     const request = {}
-    callers.bindTicket({ request, grant: { account, unlockedUntil } })
+    callers.bindTicket({ request, grant: { account, unlockedUntil, isPermitted } })
     return request
   }
-  type HeldProps = { account?: Account; mediaId?: number; unlockedUntil?: number | null }
+  type HeldProps = TicketRequestProps & { mediaId?: number }
 
   // Holds a fresh ticket of `account`'s on `mediaId`, as its first `file` request does.
-  const held = ({ account = FRIEND, mediaId = MEDIA, unlockedUntil = null }: HeldProps = {}) => {
-    const request = ticketRequest({ account, unlockedUntil })
+  const held = ({ mediaId = MEDIA, ...grant }: HeldProps = {}) => {
+    const request = ticketRequest(grant)
     const ticket = newTicket()
     const told = { isEnded: false }
     passes.hold({ request, ticket, mediaId }).subscribe(() => {
@@ -103,6 +111,7 @@ describe('the passes account tickets earn on a direct file', () => {
     expect(passes.grantOf({ ticket, mediaId: MEDIA })).toEqual({
       account: FRIEND,
       unlockedUntil: 42,
+      isPermitted: false,
     })
 
     const bySession = {}
@@ -235,6 +244,20 @@ describe('the passes account tickets earn on a direct file', () => {
     expect([locked.isOpen(), locked.isWatched()]).toEqual([false, false])
     expect([unlocked.isOpen(), unlocked.isWatched()]).toEqual([true, true])
     expect(theirs.isOpen()).toBe(true)
+  })
+
+  it('keeps a permitted download on a locked library as the PIN locks again and as its unlock lapses', () => {
+    const { clock, advance } = manualClock()
+    const { held, relocks } = setup({ clock })
+    const unlockedUntil = clock.now() + 1_000
+    const permitted = held({ mediaId: LOCKED_MEDIA, unlockedUntil, isPermitted: true })
+    const plain = held({ mediaId: LOCKED_MEDIA, unlockedUntil })
+    advance(1_000)
+    expect([permitted.isOpen(), permitted.hasEnded(), plain.isOpen()]).toEqual([true, false, false])
+    relocks.next(FRIEND.id)
+    expect([permitted.isOpen(), permitted.hasEnded()]).toEqual([true, false])
+    permitted.end()
+    expect([permitted.isOpen(), permitted.hasEnded()]).toEqual([false, true])
   })
 
   it('tells the responses a pass opened as it ends, however it ends, and a caller with no pass never', () => {

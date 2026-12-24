@@ -35,7 +35,13 @@ const SOURCE = {
   uri: 'http://127.0.0.1:8490/api/media/4/file?t=ticket',
   headers: { Cookie: 'raven_unlock=fixture' },
 } as const
-const PATH = 'downloads/server/4/media.flac'
+const FETCH = {
+  source: SOURCE,
+  renew: async () => SOURCE,
+  path: 'downloads/server/4/media.flac',
+  signal: null,
+  onProgress: null,
+}
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -48,9 +54,7 @@ afterEach(() => {
 })
 
 it("downloads a track's own file through a download task in the app's session, asking the server to prepare nothing", async () => {
-  await expect(
-    deviceDisk.fetch({ source: SOURCE, path: PATH, signal: null, onProgress: null }),
-  ).resolves.toBe(123)
+  await expect(deviceDisk.fetch(FETCH)).resolves.toBe(123)
   expect(File.createDownloadTask).toHaveBeenCalledWith(
     SOURCE.uri,
     expect.any(File),
@@ -62,8 +66,6 @@ it("downloads a track's own file through a download task in the app's session, a
 
 it('fails a download the server refuses, after starting over a couple of times', async () => {
   mockDownloadAsync.mockRejectedValue(new Error('server returned HTTP 403'))
-  await expect(
-    deviceDisk.fetch({ source: SOURCE, path: PATH, signal: null, onProgress: null }),
-  ).rejects.toThrow('server returned HTTP 403')
+  await expect(deviceDisk.fetch(FETCH)).rejects.toThrow('server returned HTTP 403')
   expect(File.createDownloadTask).toHaveBeenCalledTimes(3)
 })

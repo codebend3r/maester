@@ -50,6 +50,7 @@ const ticketCaller = ({
   kind: CALLERS.ticket,
   session: { account },
   unlockedUntil,
+  isPermitted: false,
 })
 
 const REQUEST = { headers: {} }

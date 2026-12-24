@@ -12,6 +12,7 @@ import { LOCKED_STATUS, MEDIA_TICKET_PARAM, isString } from '@raven/core'
 import { HTTP_METHODS } from '@shared/server'
 import type { FastifyRequest } from 'fastify'
 import { Management } from '@/auth/management'
+import { DownloadPermits } from '@/lock/downloadPermits'
 import { LockService, PRIVACIES, type Privacy } from '@/lock/lockService'
 import { isMediaPlaneRoute } from '@/media/mediaPlaneMark'
 import { MediaTickets } from '@/media/mediaTickets'
@@ -98,7 +99,10 @@ export const lockMarkProblems = (routes: readonly RouteMark[]): string[] =>
  * locked after the mint shuts it at once. Without accounts, a media plane
  * route held by `PrivateBy('media')` also opens to a media ticket for its
  * id in `?t=`, for the origins a browser sends no cookie to; with them, that
- * legacy ticket opens nothing. `assertRoutesMarked` keeps every route with
+ * legacy ticket opens nothing. A download the owner asked for past the PIN
+ * carries on once it locks again: its permit, or the ticket minted with it,
+ * opens that one media on the routes a download uses
+ * (`DownloadPermits.opens`). `assertRoutesMarked` keeps every route with
  * a parameter marked, so the routes that pass unchecked take no id.
  */
 @Injectable()
@@ -107,6 +111,7 @@ export class LockGuard implements CanActivate {
     @Inject(LockService) private readonly lock: Pick<LockService, 'viewer'>,
     @Inject(Management) private readonly management: Pick<Management, 'canManage' | 'isLegacy'>,
     @Inject(MediaTickets) private readonly tickets: Pick<MediaTickets, 'verify'>,
+    @Inject(DownloadPermits) private readonly permits: Pick<DownloadPermits, 'opens'>,
   ) {}
 
   canActivate(context: ExecutionContext): boolean {
@@ -127,6 +132,8 @@ export class LockGuard implements CanActivate {
       return true
     }
     if (this.lock.viewer({ request }).sees({ privacy: mark, id })) return true
+    if (mark === PRIVACIES.media && this.permits.opens({ request, mediaId: id, targets }))
+      return true
     if (!this.management.canManage({ request }))
       throw new NotFoundException(`${NOT_FOUND[mark]} ${id}`)
     throw new HttpException('This library is locked.', LOCKED_STATUS)

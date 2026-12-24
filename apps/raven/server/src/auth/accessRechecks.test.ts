@@ -117,7 +117,7 @@ describe('rechecks of an open response', () => {
     const request = {}
     sessions.bindTicket({
       request,
-      grant: { account: (await signIn()).account, unlockedUntil: null },
+      grant: { account: (await signIn()).account, unlockedUntil: null, isPermitted: false },
     })
     const seen = { isEnded: false }
     rechecks.ended({ request }).subscribe(() => {
@@ -302,7 +302,10 @@ describe('an HLS session opened with an account ticket', () => {
     made.dirs = [...made.dirs, dataDir]
     const request = {}
     const session = await env.signIn()
-    env.sessions.bindTicket({ request, grant: { account: session.account, unlockedUntil: null } })
+    env.sessions.bindTicket({
+      request,
+      grant: { account: session.account, unlockedUntil: null, isPermitted: false },
+    })
     const opened = hls.mint({
       mediaId: 1,
       asked: null,
@@ -311,6 +314,7 @@ describe('an HLS session opened with an account ticket', () => {
       access: {
         account: session.account,
         unlockedUntil: null,
+        isPermitted: false,
         ended: env.rechecks.ended({ request }),
         relocked: NEVER,
         needsUnlock: () => false,
@@ -366,7 +370,7 @@ describe("a direct file's pass, held by the account ticket that opened it", () =
     const request = {}
     env.sessions.bindTicket({
       request,
-      grant: { account: (await env.signIn()).account, unlockedUntil: null },
+      grant: { account: (await env.signIn()).account, unlockedUntil: null, isPermitted: false },
     })
     passes.hold({ request, ticket: TICKET, mediaId: MEDIA })
     const isOpen = (): boolean => passes.grantOf({ ticket: TICKET, mediaId: MEDIA }) !== null

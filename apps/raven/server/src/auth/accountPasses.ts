@@ -14,8 +14,12 @@ import type { MarkTargets } from '@/routeMarks'
  */
 export const ACCOUNT_PASS_MS = 12 * 60 * 60 * 1000
 
-// What a pass lets a request through as: the account and the PIN unlock of the ticket that opened it.
-export type PassGrant = { account: Account; unlockedUntil: number | null }
+/**
+ * What a pass lets a request through as: the account and the PIN unlock of
+ * the ticket that opened it, and whether that ticket was minted with a
+ * download permit (`DownloadPermits`), which carries its download past them.
+ */
+export type PassGrant = { account: Account; unlockedUntil: number | null; isPermitted: boolean }
 
 // What opens a pass: its grant, when its account loses access, which ends it, and what its unlock rests on.
 export type PassAccess = PassGrant & {
@@ -107,7 +111,11 @@ export const openPass = ({ secret, mediaId, access, clock, onEnd }: OpenPassProp
       end()
       return null
     }
-    return { account: access.account, unlockedUntil: state.unlockedUntil }
+    return {
+      account: access.account,
+      unlockedUntil: state.unlockedUntil,
+      isPermitted: access.isPermitted,
+    }
   }
   return { grantFor, end }
 }

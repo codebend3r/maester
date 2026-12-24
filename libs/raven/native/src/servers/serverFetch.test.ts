@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test'
-import { ADMIN_LOCK_STATES, AUTH_HEADERS, SERVER_COOKIES, createApiClient } from '@raven/core'
+import {
+  ADMIN_LOCK_STATES,
+  AUTH_HEADERS,
+  DOWNLOAD_PERMIT_HEADER,
+  SERVER_COOKIES,
+  createApiClient,
+} from '@raven/core'
 
 import { type CookieJar, cookieKeyFor, createCookieJar } from '@/servers/cookieJar'
 import { FETCH_CREDENTIALS, type NativeFetch, serverFetchFor } from '@/servers/serverFetch'
@@ -90,6 +96,22 @@ describe('serverFetchFor', () => {
       { credentials: FETCH_CREDENTIALS.omit },
       { credentials: FETCH_CREDENTIALS.omit },
       { credentials: FETCH_CREDENTIALS.omit },
+    ])
+  })
+
+  it("sends a download's permit to the server's own API alone", async () => {
+    const { fetch, sent } = recordingFetch()
+    const serverFetch = serverFetchFor({
+      server: SERVER,
+      jar: jarWith(null),
+      fetch,
+      permit: '99.signed',
+    })
+    await serverFetch('http://nas:8080/api/media/1/ticket')
+    await serverFetch('https://media.example/api/media-origins/ping?bytes=1')
+    expect(sent.map(({ init }) => init.headers ?? null)).toEqual([
+      { [DOWNLOAD_PERMIT_HEADER]: '99.signed' },
+      null,
     ])
   })
 

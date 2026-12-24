@@ -1,6 +1,7 @@
 import { describe, expect, it, mock } from 'bun:test'
 
 import type { HandOffDevice } from '@/downloads/deviceDisk'
+import { SIGNAL_EVENTS } from '@/servers/mediaProbe'
 
 // The files the fake disk holds, by path, each with its size as iOS reports one: a BigInt.
 const files = new Map<string, bigint>()
@@ -98,6 +99,7 @@ class FakeTask {
   constructor(props: FakeTaskProps) {
     this.props = props
     tasks.push(this)
+    props.options.signal?.addEventListener(SIGNAL_EVENTS.abort, () => this.fail())
   }
   get session(): string {
     return this.props.options.sessionType
@@ -162,8 +164,14 @@ mock.module('expo-file-system', () => ({
   Paths: { document: DOCUMENTS, availableDiskSpace: BigInt(64_000_000_000) },
 }))
 
-const { DOWNLOAD_SESSIONS, deviceDiskFor, handOffTransferFor } =
+const { DOWNLOAD_SESSIONS, deviceDiskFor, handOffTransferFor, pictureTransferFor } =
   await import('@/downloads/deviceDisk')
+
+const diskFor = (device: HandOffDevice) =>
+  deviceDiskFor({
+    transfer: handOffTransferFor(device),
+    pictureTransfer: pictureTransferFor(device),
+  })
 
 // An app the test puts away and brings back, and the timers it was asked to run later.
 const appFake = () => {
@@ -197,6 +205,15 @@ const SOURCE = { uri: 'https://raven.test/media/7/file', headers: { cookie: 'a=1
 
 const PATH = 'downloads/s1/7/media.flac'
 
+// One plain fetch of the file: a source asked for again answers as it did.
+const FETCH = {
+  source: SOURCE,
+  renew: async () => SOURCE,
+  path: PATH,
+  signal: null,
+  onProgress: null,
+}
+
 // Lets the transfer's awaits run.
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -215,13 +232,8 @@ const reset = () => {
 describe('deviceDiskFor', () => {
   it('hands back a BigInt size as a number, so the bytes add up and persist', async () => {
     reset()
-    const disk = deviceDiskFor({ transfer: handOffTransferFor(appFake().device) })
-    const fetching = disk.fetch({
-      source: SOURCE,
-      path: 'downloads/s1/7/media.m4a',
-      signal: null,
-      onProgress: null,
-    })
+    const disk = diskFor(appFake().device)
+    const fetching = disk.fetch({ ...FETCH, path: 'downloads/s1/7/media.m4a' })
     await settled()
     lastTask().finish()
     const bytes = await fetching
@@ -238,8 +250,8 @@ describe('handOffTransferFor', () => {
   it('keeps downloading in the background session once the app is put away or the screen locks', async () => {
     reset()
     const app = appFake()
-    const disk = deviceDiskFor({ transfer: handOffTransferFor(app.device) })
-    const fetching = disk.fetch({ source: SOURCE, path: PATH, signal: null, onProgress: null })
+    const disk = diskFor(app.device)
+    const fetching = disk.fetch(FETCH)
     await settled()
     app.set(false)
     await settled()
@@ -256,8 +268,8 @@ describe('handOffTransferFor', () => {
   it('carries on in the app again from where it got to once the app comes back', async () => {
     reset()
     const app = appFake()
-    const disk = deviceDiskFor({ transfer: handOffTransferFor(app.device) })
-    const fetching = disk.fetch({ source: SOURCE, path: PATH, signal: null, onProgress: null })
+    const disk = diskFor(app.device)
+    const fetching = disk.fetch(FETCH)
     await settled()
     app.set(false)
     await settled()
@@ -280,8 +292,8 @@ describe('handOffTransferFor', () => {
     reset()
     const app = appFake()
     app.set(false)
-    const disk = deviceDiskFor({ transfer: handOffTransferFor(app.device) })
-    const fetching = disk.fetch({ source: SOURCE, path: PATH, signal: null, onProgress: null })
+    const disk = diskFor(app.device)
+    const fetching = disk.fetch(FETCH)
     await settled()
     const task = lastTask()
     task.finish()
@@ -298,8 +310,8 @@ describe('handOffTransferFor', () => {
   it('starts over in the new session when the server gave nothing to resume from', async () => {
     reset()
     const app = appFake()
-    const disk = deviceDiskFor({ transfer: handOffTransferFor(app.device) })
-    const fetching = disk.fetch({ source: SOURCE, path: PATH, signal: null, onProgress: null })
+    const disk = diskFor(app.device)
+    const fetching = disk.fetch(FETCH)
     await settled()
     lastTask().canResume = false
     app.set(false)
@@ -316,8 +328,8 @@ describe('handOffTransferFor', () => {
   it('starts over when the system cuts the connection, and gives up after a few', async () => {
     reset()
     const app = appFake()
-    const disk = deviceDiskFor({ transfer: handOffTransferFor(app.device) })
-    const fetching = disk.fetch({ source: SOURCE, path: PATH, signal: null, onProgress: null })
+    const disk = diskFor(app.device)
+    const fetching = disk.fetch(FETCH)
     const failed = fetching.then(
       () => null,
       (error: unknown) => error,
@@ -333,13 +345,56 @@ describe('handOffTransferFor', () => {
     expect(files.has(`${PATH}.part`)).toBe(false)
   })
 
+  it('starts over from a source asked for again, since the first ticket may have ended', async () => {
+    reset()
+    const renewed = ['t=2', 't=3'].map((query) => ({
+      uri: `${SOURCE.uri}?${query}`,
+      headers: {},
+    }))
+    const left = [...renewed]
+    const app = appFake()
+    const disk = diskFor(app.device)
+    const fetching = disk.fetch({ ...FETCH, renew: async () => left.shift() ?? SOURCE })
+    await settled()
+    lastTask().fail()
+    await settled()
+    lastTask().canResume = false
+    app.set(false)
+    await settled()
+    lastTask().finish()
+    expect(await fetching).toBe(4_200_000)
+    expect(tasks.map(({ props }) => props.uri)).toEqual([
+      SOURCE.uri,
+      ...renewed.map(({ uri }) => uri),
+    ])
+  })
+
+  it('gives up, leaving no file, when no source comes for it to start over from', async () => {
+    reset()
+    const app = appFake()
+    const disk = diskFor(app.device)
+    const fetching = disk.fetch({
+      ...FETCH,
+      renew: async () => {
+        throw new Error('Refused.')
+      },
+    })
+    const failed = fetching.then(
+      () => null,
+      (error: unknown) => error,
+    )
+    await settled()
+    lastTask().fail()
+    expect(await failed).toEqual(new Error('Refused.'))
+    expect(files.has(`${PATH}.part`)).toBe(false)
+    expect(app.watching()).toBe(0)
+  })
+
   it('never hands a download off where the system has no background session', async () => {
     reset()
     const app = appFake()
-    const disk = deviceDiskFor({
-      transfer: handOffTransferFor({ ...app.device, hasBackgroundSession: false }),
-    })
-    const fetching = disk.fetch({ source: SOURCE, path: PATH, signal: null, onProgress: null })
+    const disk = diskFor({ ...app.device, hasBackgroundSession: false })
+    const fetching = disk.fetch(FETCH)
     await settled()
     app.set(false)
     await settled()
@@ -348,5 +403,39 @@ describe('handOffTransferFor', () => {
     expect(legs).toEqual([
       { how: 'start', session: DOWNLOAD_SESSIONS.foreground, resumeData: null },
     ])
+  })
+})
+
+describe('pictureTransferFor', () => {
+  const PICTURE = 'downloads/s1/7/art.jpg'
+
+  it("fetches a picture in the app's own session even while the app is away", async () => {
+    reset()
+    const app = appFake()
+    app.set(false)
+    const fetching = diskFor(app.device).fetchPicture({ source: SOURCE, path: PICTURE })
+    await settled()
+    lastTask().finish()
+    await fetching
+    expect(legs).toEqual([
+      { how: 'start', session: DOWNLOAD_SESSIONS.foreground, resumeData: null },
+    ])
+    expect(files.has(PICTURE)).toBe(true)
+  })
+
+  it('gives a picture one try, and lets go of one that never comes', async () => {
+    reset()
+    const app = appFake()
+    const disk = diskFor(app.device)
+    const refused = disk.fetchPicture({ source: SOURCE, path: PICTURE }).catch(() => 'refused')
+    await settled()
+    lastTask().fail()
+    expect(await refused).toBe('refused')
+    const silent = disk.fetchPicture({ source: SOURCE, path: PICTURE }).catch(() => 'let go of')
+    await settled()
+    app.timers.forEach((run) => run())
+    expect(await silent).toBe('let go of')
+    expect(legs).toHaveLength(2)
+    expect(files.has(`${PICTURE}.part`)).toBe(false)
   })
 })

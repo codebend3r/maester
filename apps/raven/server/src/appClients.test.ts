@@ -38,7 +38,8 @@ const routeOf = ({ method, path }: AppClientCall) =>
  * and the account's playlists and its album and artist favourites, by the audio spec's PR 7;
  * and the account's scrobbling links, a playlist's sharing and its copies, by the music spec's
  * PR 10; and the account's binge list, by the device Home's binge cards; and a Coming soon
- * title's request, by the app's Coming soon page; and the owner's own,
+ * title's request, by the app's Coming soon page; and the downloads' permits, which only let a
+ * download already asked for finish past the PIN's relock; and the owner's own,
  * which only `APP_OWNER_CALLS` lists, by the app's admin settings and Edit images.
  */
 const WRITES = [
@@ -65,6 +66,7 @@ const WRITES = [
   APP_CLIENT_CALLS.startLastFm,
   APP_CLIENT_CALLS.unlinkScrobbling,
   APP_CLIENT_CALLS.unlockAdmin,
+  APP_CLIENT_CALLS.issueDownloadPermits,
   APP_CLIENT_CALLS.unlock,
   APP_CLIENT_CALLS.lock,
   APP_OWNER_CALLS.setPlaybackSettings,
@@ -184,6 +186,7 @@ describe('the calls raven’s app may make', () => {
       api.startLastFm({ returnTo: SCROBBLE_RETURNS.wren }),
       api.unlinkScrobbling(SCROBBLE_SERVICES.lastFm),
       api.unlockAdmin('password'),
+      api.issueDownloadPermits({ mediaIds: [1] }),
       api.unlock('1234'),
       api.lock(),
       api.setPlaybackSettings({ transcoding: TRANSCODINGS.remuxOnly }),

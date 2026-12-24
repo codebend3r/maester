@@ -12,9 +12,14 @@ export const DOWNLOAD_COPY = {
   download: 'Download',
   downloadAll: (what: string) => `Download ${what}`,
   queued: 'Queued',
-  preparing: (percent: number) => `Preparing on server ${percent}%`,
-  // A queued copy the server has finished making, waiting only for its turn.
-  readyOnServer: 'Ready on server',
+  // The first in the queue, before it can start and once nothing but its turn is left.
+  next: 'Next',
+  readyNext: 'Ready next',
+  // Where the server stands with a download: the file goes as it is, or its MP4 copy is made first.
+  noConversion: 'No conversion needed',
+  needsConversion: 'Needs conversion',
+  converting: (percent: number) => `Converting on server ${percent}%`,
+  converted: 'Converted',
   downloading: (percent: number) => `${percent}%`,
   downloadingSome: ({ done, total }: CountProps) => `Downloading ${done} of ${total}`,
   downloaded: 'Downloaded',
@@ -25,7 +30,7 @@ export const DOWNLOAD_COPY = {
   playTitle: (title: string) => `Play ${title}`,
   deleteTitle: (title: string) => `Delete ${title}`,
   deleteAll: 'Delete all',
-  deleteAllAsk: 'Delete every download on this device?',
+  deleteAllAsk: 'Delete every download shown here?',
   keep: 'Keep',
   available: (bytes: number) => `${formatBytes(bytes)} available`,
   used: (bytes: number) => `Downloads use ${formatBytes(bytes)}`,
@@ -34,6 +39,8 @@ export const DOWNLOAD_COPY = {
   progress: ({ done, total }: CountProps) =>
     total > 0 ? `${formatBytes(done)} of ${formatBytes(total)}` : formatBytes(done),
   underway: 'Downloading',
+  // All that is said of what comes in from a locked library: never its name, its picture or a count.
+  inProgress: 'Downloads in progress',
   finished: 'On this device',
   // The picker over the finished downloads: everything, or by library.
   show: 'Show',

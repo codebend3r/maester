@@ -24,7 +24,7 @@ const SOURCES: MediaSources = {
     source: { uri: `http://nas:8080/${mode}`, headers: {} },
   }),
   trackSource: async () => ({ ok: true, source: { uri: 'http://nas:8080/track', headers: {} } }),
-  copySource: async () => ({ ok: true, source: { uri: 'http://nas:8080/copy', headers: {} } }),
+  downloadSource: async () => ({ ok: true, source: { uri: 'http://nas:8080/copy', headers: {} } }),
   sidecars: async ({ mediaId, trackIds }) =>
     trackIds.map((trackId) => ({ trackId, uri: `http://nas:8080/${mediaId}/${trackId}` })),
   subtitleAccess: async () => null,

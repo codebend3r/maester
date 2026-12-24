@@ -175,6 +175,7 @@ describe('the lock guard and a media ticket', () => {
       },
       { canManage: () => !isAdminLocked, isLegacy: () => isLegacy },
       { verify: ({ ticket, id }) => ticket === VALID && id === 7 },
+      { opens: () => false },
     )
 
   type ContextOfProps = {

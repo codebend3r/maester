@@ -315,6 +315,26 @@ describe('device downloads', () => {
     }
   })
 
+  it('holds a request that waits until the copy being made is whole, then sends it', async () => {
+    await rm(join(copies(), String(state.spare)), { recursive: true, force: true })
+    const { ticket } = await api().getMediaTicket(state.spare)
+    const url = apiFor({ app: app() }).deviceDownloadFileUrl({
+      id: state.spare,
+      access: ownAddress(ticket),
+      shouldWait: true,
+    })
+    // With no copy being made there is nothing to wait for.
+    expect((await app().inject({ url })).statusCode).toBe(409)
+    const asked = await api().getDeviceDownload({ id: state.spare })
+    expect(asked.state).toBe(DEVICE_DOWNLOAD_STATES.preparing)
+    const sent = await app().inject({ url })
+    expect(sent.statusCode).toBe(200)
+    expect(await api().getDeviceDownload({ id: state.spare })).toEqual({
+      state: DEVICE_DOWNLOAD_STATES.ready,
+      bytes: sent.rawPayload.length,
+    })
+  })
+
   it('evicts to the cap, keeping the most recently served copy and any being sent', async () => {
     // Each new copy sweeps first, so the one held is the one a later copy would take.
     await prepared({ id: state.rich })
