@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common'
-import { ITEM_IMAGE_KINDS, type ItemImageKind, POSTER_WIDTHS, posterWidthFrom } from '@raven/core'
+import { ITEM_IMAGE_WIDTHS, type ItemImageKind, itemImageWidthFrom } from '@raven/core'
 import { IMAGE_WIDTHS, type ImageWidth, ImageCache } from '@/metadata/imageCache'
 import {
   type ImageRef,
@@ -13,17 +13,19 @@ type PictureWidthProps = {
 }
 
 /**
- * The width a picture of `kind` is served at: its own, or for a poster a
- * narrower one `asked` names in `?w=`, so a card fetches one no wider than
- * it shows. A width that is not a poster's, or one asked of another kind, is
- * refused.
+ * The width a picture of `kind` is served at: its own, or another of its few
+ * that `asked` names in `?w=`, so a card fetches one no wider than it shows
+ * and a page that shows it large one wide enough. Any other width is refused.
  */
 export const pictureWidth = ({ kind, asked }: PictureWidthProps): ImageWidth => {
-  const posterWidth = asked === undefined ? undefined : posterWidthFrom(asked)
-  if (posterWidth === null || (posterWidth !== undefined && kind !== ITEM_IMAGE_KINDS.poster)) {
-    throw new BadRequestException(`w must be one of ${POSTER_WIDTHS.join(', ')}, for a poster`)
+  if (asked === undefined) return IMAGE_WIDTHS[kind]
+  const width = itemImageWidthFrom({ kind, param: asked })
+  if (width === null) {
+    throw new BadRequestException(
+      `w must be one of ${ITEM_IMAGE_WIDTHS[kind].join(', ')}, for a ${kind}`,
+    )
   }
-  return posterWidth ?? IMAGE_WIDTHS[kind]
+  return width
 }
 
 type ItemPictureFilesPathOfProps = {

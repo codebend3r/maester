@@ -175,10 +175,10 @@ export const isHeroPickKind = oneOf(Object.values(HERO_PICK_KINDS))
 
 /**
  * One title the admin curated for the hero, and the quality of it the admin
- * chose to showcase where it is held in more than one: `mediaId` is a movie's
- * file, and `libraryId` the library whose copy of a show the hero shows.
- * Without either, or once what it names is gone, the hero shows the movie's
- * best file, or the show from the first library holding it.
+ * chose to showcase where it is held in more than one: `libraryId` is the
+ * library whose copy the hero shows, and `mediaId` a movie's file in it. Once
+ * that file is gone the hero shows the library's best, and with neither, or
+ * once both are gone, the best in the first library holding the title.
  */
 export const isHeroPick = object({
   kind: isHeroPickKind,
@@ -200,14 +200,19 @@ export const isSameVersion = ({ a, b }: SamePickProps): boolean =>
   (a.mediaId ?? null) === (b.mediaId ?? null) &&
   (a.libraryId ?? null) === (b.libraryId ?? null)
 
-// The pick an entry stands for, a movie's with the file it shows and a show's with its library; null for a file matched to no item, which the hero never holds.
+// The pick an entry stands for, with its library and a movie's with the file it shows; null for a file matched to no item, which the hero never holds.
 export const heroPickOf = (entry: HeroEntry): HeroPick | null => {
   switch (entry.type) {
     case HERO_TYPES.shows:
       return { kind: HERO_PICK_KINDS.item, id: entry.entry.show.id, libraryId: entry.libraryId }
     case HERO_TYPES.media:
       return entry.media.item
-        ? { kind: HERO_PICK_KINDS.item, id: entry.media.item.id, mediaId: entry.media.id }
+        ? {
+            kind: HERO_PICK_KINDS.item,
+            id: entry.media.item.id,
+            mediaId: entry.media.id,
+            libraryId: entry.libraryId,
+          }
         : null
     case HERO_TYPES.albums:
       return { kind: HERO_PICK_KINDS.album, id: entry.album.id }

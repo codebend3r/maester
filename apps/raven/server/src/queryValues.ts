@@ -1,5 +1,12 @@
 import { BadRequestException } from '@nestjs/common'
-import { HLS_PARAMS, HOME_SEARCH_PARAM, PING_BYTES_PARAM, isString } from '@raven/core'
+import {
+  HLS_PARAMS,
+  HOME_SEARCH_PARAM,
+  PICTURE_VERSION_PARAM,
+  PICTURE_WIDTH_PARAM,
+  PING_BYTES_PARAM,
+  isString,
+} from '@raven/core'
 
 // The query keys the server reads that core names nowhere else, beside the ones it does.
 export const QUERY_PARAMS = {
@@ -13,8 +20,8 @@ export const QUERY_PARAMS = {
   prepare: HLS_PARAMS.prepare,
   prepared: HLS_PARAMS.prepared,
   window: 'window',
-  version: 'v',
-  width: 'w',
+  version: PICTURE_VERSION_PARAM,
+  width: PICTURE_WIDTH_PARAM,
   limit: 'limit',
   watched: 'watched',
   path: 'path',

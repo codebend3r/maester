@@ -10,6 +10,8 @@ import {
 import { WEB_HOST_ERRORS } from '@/desktop/webHost'
 import {
   BACKDROP_OWN_WIDTH,
+  ITEM_IMAGE_KINDS,
+  ITEM_IMAGE_LARGE_WIDTHS,
   BUG_REPORT_STATUSES,
   CDN_BACKDROP_WIDTHS,
   CDN_POSTER_WIDTHS,
@@ -746,7 +748,13 @@ describe('the metadata calls', () => {
       ].join(', '),
     )
     expect(client.posterSrcSet({ id: 2, version: null })).toBeNull()
-    expect(client.backdropSrcSet({ id: 2, version: 'abc' })).toBeNull()
+    expect(client.itemImageSrcSet({ id: 2, kind: ITEM_IMAGE_KINDS.backdrop, version: 'abc' })).toBe(
+      [
+        'http://nas:8484/api/pictures/items/2/backdrop/abc?w=780 780w',
+        'http://nas:8484/api/pictures/items/2/backdrop/abc 1280w',
+        'http://nas:8484/api/pictures/items/2/backdrop/abc?w=1920 1920w',
+      ].join(', '),
+    )
   })
 
   describe('through an image CDN', () => {
@@ -785,14 +793,19 @@ describe('the metadata calls', () => {
       )
     })
 
-    it('lists a backdrop at each width, the widest at its own URL', () => {
+    it('lists a backdrop at each width, one past its own read from the wide copy', () => {
       const path = '/api/pictures/items/3/backdrop/def'
-      expect(client.backdropSrcSet({ id: 3, version: 'def' })).toBe(
-        CDN_BACKDROP_WIDTHS.map(
-          (width) => `${at(width === BACKDROP_OWN_WIDTH ? { path } : { path, width })} ${width}w`,
-        ).join(', '),
-      )
-      expect(client.backdropSrcSet({ id: 3, version: null })).toBeNull()
+      const wide = `${path}?w=${ITEM_IMAGE_LARGE_WIDTHS.backdrop}`
+      const sourceOf = (width: number): AtProps => {
+        if (width === BACKDROP_OWN_WIDTH) return { path }
+        return { path: width > BACKDROP_OWN_WIDTH ? wide : path, width }
+      }
+      expect(
+        client.itemImageSrcSet({ id: 3, kind: ITEM_IMAGE_KINDS.backdrop, version: 'def' }),
+      ).toBe(CDN_BACKDROP_WIDTHS.map((width) => `${at(sourceOf(width))} ${width}w`).join(', '))
+      expect(
+        client.itemImageSrcSet({ id: 3, kind: ITEM_IMAGE_KINDS.backdrop, version: null }),
+      ).toBeNull()
     })
   })
 
@@ -828,7 +841,9 @@ describe('the metadata calls', () => {
         'https://meleys.example:8443/api/pictures/items/2/poster/abc',
       )
       expect(client.posterWidths()).not.toEqual(CDN_POSTER_WIDTHS)
-      expect(client.backdropSrcSet({ id: 3, version: 'def' })).toBeNull()
+      expect(
+        client.itemImageSrcSet({ id: 3, kind: ITEM_IMAGE_KINDS.backdrop, version: 'def' }),
+      ).toStartWith('https://meleys.example:8443/api/pictures/items/3/backdrop/def?w=780 780w')
     })
   })
 })

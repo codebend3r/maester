@@ -8,16 +8,17 @@ description: >-
 
 # node_modules holds each OS's own binaries (oxlint, esbuild, rollup, better-sqlite3, Nx), so the
 # key names the OS and the architecture, and a Linux install never lands on macOS or Windows.
-# pull-request-checks.yml installs once per OS in a job of its own, and every other job there
-# restores that one. A workflow with no install job installs in its first job to miss, and the
-# rest restore it. A cache hit skips lefthook's postinstall, which CI never needs.
+# pull-request-checks.yml installs once for Linux and once for Windows in a job of its own, and every
+# other job on that OS restores that one. A Mac has no install job there, since a job of its own
+# would wait in line for a Mac before any build could. Where no job installs first, each job that
+# misses installs for itself, and the runs after restore what the first of them saved. A cache hit skips lefthook's postinstall, which CI never needs.
 #
 # Windows is the exception: Bun links each package's dependencies with junctions, which the
 # cache's tar restores as links Node cannot follow (`EPERM: operation not permitted, stat` on
 # the first `require`). So a Windows job keeps Bun's downloaded packages, which hold no links,
 # and installs from them every time.
 #
-# An install job (pull-request-checks.yml's three) exists only to fill the cache before the jobs
+# An install job (pull-request-checks.yml's two) exists only to fill the cache before the jobs
 # that restore it start, so it primes: a lockfile an earlier run installed costs it a lookup,
 # not a download, and on Windows not a two minute install either.
 inputs:

@@ -121,7 +121,7 @@ describe('featuredOf', () => {
     expect(featuredOf({ hero, libraries: LIBRARIES })).toEqual([])
   })
 
-  it("says what a movie is, plays it and opens its page in the movie's library", () => {
+  it("says what a movie is, plays it and opens its page on that file in the movie's library", () => {
     const movie = arrival({ id: 5, addedAt: '2026-10-10T00:00:00.000Z' })
     const hdr = { ...movie, width: 3840, height: 2160, hdr: true, duration: 9960 }
     const [featured] = featuredOf({ hero: [movieEntry({ media: hdr })], libraries: LIBRARIES })
@@ -137,7 +137,7 @@ describe('featuredOf', () => {
         { kind: FACT_PART_KINDS.range, text: PICTURE_RANGES.hdr },
         { kind: FACT_PART_KINDS.codec, text: codecLabel(VIDEO_CODECS.hevc) },
       ],
-      details: '/movies/105?library=2',
+      details: '/movies/105?library=2&file=5',
     })
     expect(featured?.play).toEqual({
       to: '/watch/5',
@@ -174,15 +174,14 @@ describe('featuredOf', () => {
     ).toBeNull()
   })
 
-  it("offers the image CDN's narrower copies of the backdrop, and none without one", () => {
+  it('offers the backdrop and the poster at every width they come in', () => {
     const movie = arrival({ id: 5, addedAt: '2026-10-10T00:00:00.000Z' })
-    const [plain] = featuredOf({ hero: [movieEntry({ media: movie })], libraries: LIBRARIES })
-    expect(plain?.backdropSrcSet).toBeNull()
-    const srcSet = '/.netlify/images?w=480 480w, /.netlify/images 1280w'
-    const widths = spyOn(api, 'backdropSrcSet').mockReturnValue(srcSet)
+    const widths = spyOn(api, 'itemImageSrcSet').mockImplementation(
+      ({ id, kind, version }) => `/${id}/${kind}/${version} 480w`,
+    )
     const [featured] = featuredOf({ hero: [movieEntry({ media: movie })], libraries: LIBRARIES })
-    expect(widths).toHaveBeenCalledWith({ id: 105, version: 'b5' })
-    expect(featured?.backdropSrcSet).toBe(srcSet)
+    expect(featured?.backdropSrcSet).toBe('/105/backdrop/b5 480w')
+    expect(featured?.posterSrcSet).toStartWith('/105/poster/')
     widths.mockRestore()
   })
 

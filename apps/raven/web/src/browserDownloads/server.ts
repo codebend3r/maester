@@ -1,5 +1,6 @@
 import {
   type ApiClient,
+  ITEM_IMAGE_KINDS,
   type ItemImageKind,
   MEDIA_PURPOSE_PARAM,
   type MediaAccess,
@@ -125,7 +126,10 @@ export const mediaServerFor = ({ api, fetch, origin, clock }: MediaServerProps):
       })
     },
     picture: async ({ itemId, kind, version }) => {
-      const url = api.itemImageUrl({ id: itemId, kind, version })
+      const url =
+        kind === ITEM_IMAGE_KINDS.logo
+          ? api.logoUrl({ id: itemId, version })
+          : api.itemImageUrl({ id: itemId, kind, version })
       if (url === null) return null
       const response = await fetch(url)
       return response.ok ? response.blob() : null

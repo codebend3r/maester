@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  ITEM_IMAGE_KINDS,
   KINDS,
   LIBRARY_BACKDROP_TYPES,
   type Library,
@@ -105,7 +106,11 @@ export const LIBRARY_BACKDROP_SIZES = 'auto, 55vw'
 // A movie's or show's backdrop at the image CDN's narrower widths; a frame grab has none.
 const libraryBackdropSrcSet = (backdrop: LibraryBackdrop): string | null =>
   backdrop.type === LIBRARY_BACKDROP_TYPES.item
-    ? api.backdropSrcSet({ id: backdrop.id, version: backdrop.version })
+    ? api.itemImageSrcSet({
+        id: backdrop.id,
+        kind: ITEM_IMAGE_KINDS.backdrop,
+        version: backdrop.version,
+      })
     : null
 
 type LibraryRowProps = {

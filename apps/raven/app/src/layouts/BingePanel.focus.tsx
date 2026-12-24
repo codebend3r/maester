@@ -5,7 +5,7 @@ import { useTvCard } from '@/cardMenu/useTvCard'
 import { FocusFactChips } from '@/layouts/FactChips'
 import { AreaTitleArt } from '@/layouts/AreaTitleArt'
 import { backdropFitOf } from '@/layouts/backdropFit'
-import { useFocusOnMount } from '@/layouts/focus'
+import { useOpeningCard } from '@/layouts/focus'
 import { panelWidthsOf } from '@/layouts/bingePanels'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { LINE_RATIO } from '@/layouts/textHeights'
@@ -183,7 +183,7 @@ const BingePanel = ({
   const pressable = useRef<ComponentRef<typeof Pressable>>(null)
   const place = `${HOME_BANDS.binge}/${card.key}`
   const tvCard = useTvCard({ card, place, shelf: HOME_BANDS.binge, view: pressable, onPress })
-  useFocusOnMount({ view: pressable, isAsked: isPreferred })
+  useOpeningCard({ view: pressable, isAsked: isPreferred, place, shelf: HOME_BANDS.binge })
   const styles = usePictureStyles()
   const shade = useTheme((theme) => theme.overPicture.ground)
   const ring = useTheme((theme) => theme.palette.text)

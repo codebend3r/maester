@@ -6,6 +6,7 @@ import type { AdminLock, ItemDetails } from '@raven/core'
 import { Route, Routes, useParams } from 'react-router-dom'
 import { api } from '@/lib/api'
 import { ravenPlayer } from '@/lib/ravenPlayer'
+import { PICTURE_SHAPES, PICTURE_SIZES } from '@/components/ItemHeader/ItemHeader'
 import { POSTER_SIZES } from '@/lib/posters'
 import { ShowPage } from '@/pages/ShowPage/ShowPage'
 import { itemDetails, library } from '@/test/fixtures'
@@ -289,7 +290,10 @@ describe('ShowPage', () => {
     expect(season).toHaveAttribute('sizes', POSTER_SIZES.season)
     const own = document.querySelector('img[src="/api/pictures/items/4/poster/s4"]')
     expect(own).toBeInTheDocument()
-    expect(own).not.toHaveAttribute('srcset')
+    expect(own?.getAttribute('srcset')).toEndWith(
+      '/api/pictures/items/4/poster/s4 500w, /api/pictures/items/4/poster/s4?w=780 780w',
+    )
+    expect(own).toHaveAttribute('sizes', PICTURE_SIZES[PICTURE_SHAPES.poster])
   })
 
   it('re-points the whole show from Fix match', async () => {

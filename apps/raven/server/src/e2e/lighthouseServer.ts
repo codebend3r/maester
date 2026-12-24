@@ -104,8 +104,8 @@ const PALETTES = [
 type EncodeProps = { path: string; colours: (typeof PALETTES)[number] }
 
 /**
- * Each picture Raven asks TMDB for, at the size it asks for (`IMAGE_WIDTHS`), so each arrives as
- * heavy as TMDB's. Logos are flat, as TMDB's transparent PNG files nearly are.
+ * Each picture Raven asks TMDB for, at its own size (`IMAGE_WIDTHS`) whatever width it is asked
+ * at, so each arrives about as heavy as TMDB's. Logos are flat, as TMDB's transparent PNG files nearly are.
  */
 const PICTURES = {
   poster: {

@@ -6,12 +6,11 @@ import { join, resolve, sep } from 'node:path'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import {
   type AlbumCoverWidth,
-  BACKDROP_OWN_WIDTH,
   isMbid,
+  ITEM_IMAGE_OWN_WIDTHS,
+  ITEM_IMAGE_WIDTHS,
   type ItemImageKind,
-  POSTER_OWN_WIDTH,
-  POSTER_WIDTHS,
-  type PosterWidth,
+  type ItemImageWidth,
 } from '@raven/core'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { temporary } from '@/fileNames'
@@ -35,23 +34,23 @@ import { removeFiles } from '@/fileSweep'
 export type ImageUse = ItemImageKind | 'photo'
 
 /**
- * The width each use is served at unless a narrower poster is asked for.
+ * The width each use is served at unless another of its widths is asked for.
  * TMDB names its sizes by width (`w500`), and pictures beside the media are
  * scaled to the same widths, so both look alike.
  */
 export const IMAGE_WIDTHS = {
-  poster: POSTER_OWN_WIDTH,
-  backdrop: BACKDROP_OWN_WIDTH,
+  ...ITEM_IMAGE_OWN_WIDTHS,
   photo: 185,
-  still: 300,
-  logo: 500,
 } as const satisfies Record<ImageUse, number>
 
-// Every width a picture is kept at: each use's own, and the narrower ones a poster comes in.
-export type ImageWidth = (typeof IMAGE_WIDTHS)[ImageUse] | PosterWidth
+// Every width a picture is kept at: each use's own, and the others an item's picture comes in.
+export type ImageWidth = (typeof IMAGE_WIDTHS)[ImageUse] | ItemImageWidth
 
 const KEPT_WIDTHS: readonly ImageWidth[] = [
-  ...new Set<ImageWidth>([...Object.values(IMAGE_WIDTHS), ...POSTER_WIDTHS]),
+  ...new Set<ImageWidth>([
+    ...Object.values(IMAGE_WIDTHS),
+    ...Object.values(ITEM_IMAGE_WIDTHS).flat(),
+  ]),
 ]
 
 const TIMEOUT_MS = 10_000

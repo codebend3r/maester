@@ -7,6 +7,8 @@ import {
   HOME_SHELF_TYPES,
   type Hero,
   type HeroPick,
+  ITEM_IMAGE_KINDS,
+  type Library,
   RESOLUTIONS,
   type Resolution,
   isHero,
@@ -16,6 +18,7 @@ import {
 } from '@raven/core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from '@/app'
+import { ItemImagesRepository } from '@/metadata/itemImagesRepository'
 import { MetadataService } from '@/metadata/metadataService'
 import { ScannerService } from '@/scanner/scannerService'
 import { ThumbnailService } from '@/thumbnails/thumbnailService'
@@ -417,6 +420,96 @@ describe('home hero', () => {
       })
       expect(library.settings).toMatchObject({ locked: true, inHero: false })
       expect(await heroFor(as({ isAdmin: true, pin }))).not.toContain('Vault Thing')
+    })
+  })
+
+  describe('a movie held in the same quality by two libraries', () => {
+    const FOUR_K = '4K Films'
+    const found: { other: Library | null } = { other: null }
+    const other = (): Library => {
+      if (!found.other) throw new Error('no second library')
+      return found.other
+    }
+
+    beforeAll(async () => {
+      const paths = [join(state.root, FOUR_K)]
+      await encodeClip({
+        path: join(state.root, FOUR_K, 'Pulp Fiction (1994)', 'Pulp Fiction (1994).mp4'),
+        seconds: 1,
+        size: '1920x1080',
+      })
+      found.other = shape({
+        response: await injectAs({ app: app(), cookie: state.admin })({
+          method: 'POST',
+          url: '/api/libraries',
+          payload: { name: FOUR_K, paths, settings: { kind: 'movies' } },
+        }),
+        guard: isLibrary,
+      })
+      await app().get(ScannerService).whenIdle(other().id)
+      await app().get(MetadataService).whenIdle()
+    })
+
+    // The copy picked: its file, its library or both.
+    type CopyPicked = Omit<HeroPick, 'kind' | 'id'>
+
+    const pick = async (choice: CopyPicked): Promise<Hero> => {
+      const id = await idOf('Pulp Fiction')
+      await injectAs({ app: app(), cookie: state.admin })({
+        method: 'PUT',
+        url: '/api/hero/curation',
+        payload: { picks: [{ kind: HERO_PICK_KINDS.item, id, ...choice }] },
+      })
+      return hero()
+    }
+
+    it("offers each library's copy", async () => {
+      const copies = (await candidates('pulp')).map((entry) => ({
+        libraryId: entry.libraryId,
+        quality: entry.type === HOME_SHELF_TYPES.media ? resolutionLabel(entry.media) : null,
+      }))
+      expect(copies).toHaveLength(3)
+      expect(copies).toEqual(
+        expect.arrayContaining([
+          { libraryId: state.library, quality: RESOLUTIONS.p1080 },
+          { libraryId: state.library, quality: RESOLUTIONS.sd },
+          { libraryId: other().id, quality: RESOLUTIONS.p1080 },
+        ]),
+      )
+    })
+
+    it("shows the copy picked, in its own library's poster", async () => {
+      const id = await idOf('Pulp Fiction')
+      const images = app().get(ItemImagesRepository)
+      const kind = ITEM_IMAGE_KINDS.poster
+      images.chooseImage({ itemId: id, kind, libraryId: other().id, ref: '/four.jpg' })
+      const posterIn = (libraryId: number) =>
+        images.versions({ ids: [id], kind, libraryId }).get(id) ?? null
+      expect(posterIn(other().id)).not.toBe(posterIn(state.library))
+
+      const copies = await candidates('pulp')
+      // The first file the search offers from a library.
+      const fileIn = (libraryId: number) =>
+        filesOf(copies.filter((entry) => entry.libraryId === libraryId))[0]?.id
+      const shown = async (mediaId: number | undefined) =>
+        (await pick({ mediaId })).map((entry) => ({
+          libraryId: entry.libraryId,
+          poster:
+            entry.type === HOME_SHELF_TYPES.media
+              ? (entry.media.item?.posterVersion ?? null)
+              : null,
+        }))
+      expect(await shown(fileIn(other().id))).toEqual([
+        { libraryId: other().id, poster: posterIn(other().id) },
+      ])
+      expect(await shown(fileIn(state.library))).toEqual([
+        { libraryId: state.library, poster: posterIn(state.library) },
+      ])
+    })
+
+    it('stays in the library picked once the file picked is gone', async () => {
+      const [entry] = await pick({ mediaId: 987654, libraryId: other().id })
+      expect(entry?.libraryId).toBe(other().id)
     })
   })
 })

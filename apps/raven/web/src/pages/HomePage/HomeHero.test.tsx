@@ -19,6 +19,7 @@ const arrival = (id: number): Featured => ({
   poster: `/poster-${id}.jpg`,
   shape: FEATURED_SHAPES.poster,
   backdrop: `/backdrop-${id}.jpg`,
+  posterSrcSet: null,
   backdropSrcSet: null,
   eyebrow: 'Featured in Films',
   title: `Movie ${id}`,

@@ -4,9 +4,8 @@ description: >-
   toolchain, the install, the Nx cached libmpv and MoltenVK source build and the N-API
   addon. The caller audits them.
 
-# Shared by the 🎬 Build Raven Mac native job (the raven-mac-native action, on pull requests and
-# main) and the release build (desktop-release.yml), so a release builds exactly as the checks
-# did. It selects Xcode for the rest of the job. A composite action reads no secrets: the calling
+# Shared by the 🎬 Build Raven Mac job (the raven-mac-native action, on pull requests) and the
+# release build (desktop-release.yml), so a release builds exactly as the checks did. It selects Xcode for the rest of the job. A composite action reads no secrets: the calling
 # job's nx-remote-cache step points Nx at the cache for every step here.
 runs:
   using: composite

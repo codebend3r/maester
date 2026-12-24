@@ -8,15 +8,17 @@ import '@fontsource-variable/instrument-sans/wdth.css'
 // Shared primitives load before host components that override them.
 import '@raven/ui/styles.css'
 import { followActiveServer } from '@raven/ui'
-import { configureStorage } from '@raven/ui/headless'
+import { activeServerId, configureStorage } from '@raven/ui/headless'
 import { AppRoutes } from '@/AppRoutes'
 import { API_ORIGIN } from '@/lib/apiOrigin'
 import { api } from '@/lib/api'
 import { applyStylesheets } from '@/lib/applyStylesheets'
+import { APP_PATHS } from '@/lib/appPaths'
 import { clearServerState } from '@/lib/clearAccountState'
 import { CardLinks } from '@/components/CardLink/CardLink'
 import { startBrowserDownloads } from '@/browserDownloads/start'
 import { startDesktop } from '@/desktop/startDesktop'
+import { fetchHomePictures } from '@/lib/homePictures'
 import { startServiceWorker } from '@/lib/serviceWorker'
 import { KeepActiveServer } from '@/lib/keepActiveServer'
 import { KeepLibraryListings } from '@/lib/keepLibraryListings'
@@ -24,6 +26,7 @@ import { queryClient } from '@/lib/queryClient'
 import { keepAuthConfigSaved, restoreAuthConfig } from '@/lib/savedAuthConfig'
 import { PrefetchPlaybackSettings } from '@/lib/prefetchPlaybackSettings'
 import { StartAuthSession } from '@/lib/startAuthSession'
+import { usePictureMemory } from '@/stores/pictureMemory'
 import { followTheme } from '@/stores/theme'
 import { APP_HOSTS, appHostOf, useAppHostStore } from '@/stores/appHost'
 
@@ -48,6 +51,8 @@ await Promise.all([
   configureStorage({ storage: window.localStorage }),
   applyStylesheets({ root: document }),
 ])
+usePictureMemory.getState().followServer({ serverId: activeServerId() })
+if (window.location.pathname === APP_PATHS.home) fetchHomePictures()
 const rootElement = document.getElementById('root')
 
 if (rootElement) {

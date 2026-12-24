@@ -36,6 +36,43 @@ describe('proxyPicture', () => {
     expect(response.headers.get('netlify-cache-id')).toBe('raven-pictures')
   })
 
+  it('hands on the width an address names, and nothing else of its query', async () => {
+    const fetchUpstream = upstream()
+    await proxyPicture({
+      request: new Request(`${PICTURE}?w=1920&utm=1`),
+      origin: ORIGIN,
+      fetchUpstream,
+    })
+    await proxyPicture({
+      request: new Request(`${PICTURE}?w=wide`),
+      origin: ORIGIN,
+      fetchUpstream,
+    })
+    expect(fetchUpstream.mock.calls.map(([url]) => String(url))).toEqual([
+      `${ORIGIN}/api/pictures/items/4/backdrop/abc?w=1920`,
+      `${ORIGIN}/api/pictures/items/4/backdrop/abc`,
+    ])
+  })
+
+  it('shows the picture at its own width, kept by no cache, where the server refuses the width', async () => {
+    const fetchUpstream = mock(
+      async (url: URL) =>
+        new Response('bytes', {
+          status: url.search === '' ? 200 : 400,
+          headers: { 'content-type': 'image/png' },
+        }),
+    )
+    const response = await proxyPicture({
+      request: new Request(`${PICTURE}?w=1920`),
+      origin: ORIGIN,
+      fetchUpstream,
+    })
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toBe('image/png')
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(response.headers.get('netlify-cdn-cache-control')).toBe('no-store')
+  })
+
   it('passes a refusal on with its status, kept by no cache', async () => {
     const response = await proxyPicture({
       request: new Request(PICTURE),

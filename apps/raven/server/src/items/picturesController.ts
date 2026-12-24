@@ -63,7 +63,7 @@ export class PicturesController {
     @Inject(ArtistBackgroundOptions) private readonly backgrounds: ArtistBackgroundOptions,
   ) {}
 
-  // An item's poster, backdrop, logo or still; a poster comes narrower when `w` asks.
+  // An item's poster, backdrop, logo or still; at another of its widths when `w` asks.
   @OpenToAnyone()
   @Get(PICTURE_PATHS.item)
   async item(

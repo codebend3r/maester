@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
-import { mediaLabel } from '@raven/core'
+import { ITEM_IMAGE_KINDS, mediaLabel } from '@raven/core'
 import { QueryClient } from '@tanstack/react-query'
 import { KEY_PREFIXES } from '@raven/ui/headless'
 import { api } from '@/lib/api'
 import { ContinueWatching, TILE_BACKDROP_SIZES, timeLeft } from '@/pages/HomePage/ContinueWatching'
+import { usePictureMemory } from '@/stores/pictureMemory'
 import { RELEASED_LABEL, itemDetails, itemSummary, matchedMovie, mediaItem } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
 import { EPISODE_TWO, SEASON_ONE_CARD } from '@/test/tv'
@@ -33,7 +34,10 @@ describe('timeLeft', () => {
 })
 
 describe('ContinueWatching', () => {
-  afterEach(cleanup)
+  afterEach(() => {
+    cleanup()
+    usePictureMemory.getState().forget()
+  })
 
   it('shows each video in progress as a tile under its heading, the most recent first', () => {
     renderWithProviders({
@@ -97,9 +101,23 @@ describe('ContinueWatching', () => {
     expect(page.textContent).toBe('')
   })
 
+  it('wears what it wore last time while its show is read, and remembers the files it drew', async () => {
+    const read = spyOn(api, 'getItem').mockReturnValue(new Promise(() => undefined))
+    usePictureMemory.getState().noteArt({ id: 40, backdropVersion: 'b9', logoVersion: 'l9' })
+    renderWithProviders({ ui: <ContinueWatching entries={[{ media: MOVIE, poster: null }]} /> })
+    await reported()
+    const logo = section().querySelector('img[src*="/items/40/logo/l9"]')
+    expect(section().querySelector('img[src*="/items/40/backdrop/b9"]')).not.toBeNull()
+    fireEvent.load(logo!)
+    expect(usePictureMemory.getState().painted.continueWatching).toEqual([
+      expect.stringContaining('/items/40/logo/l9'),
+    ])
+    read.mockRestore()
+  })
+
   it("offers the image CDN's narrower backdrops, sized to the tile", async () => {
     const srcSet = '/.netlify/images?w=480 480w, /.netlify/images 1280w'
-    const widths = spyOn(api, 'backdropSrcSet').mockReturnValue(srcSet)
+    const widths = spyOn(api, 'itemImageSrcSet').mockReturnValue(srcSet)
     const client = new QueryClient()
     client.setQueryData(KEY_PREFIXES.item(40), itemDetails({ id: 40, backdropVersion: 'b9' }))
     renderWithProviders({
@@ -108,7 +126,7 @@ describe('ContinueWatching', () => {
     })
     await reported()
     const backdrop = section().querySelector('img[src*="/backdrop"]')
-    expect(widths).toHaveBeenCalledWith({ id: 40, version: 'b9' })
+    expect(widths).toHaveBeenCalledWith({ id: 40, kind: ITEM_IMAGE_KINDS.backdrop, version: 'b9' })
     expect(backdrop).toHaveAttribute('srcset', srcSet)
     expect(backdrop).toHaveAttribute('sizes', TILE_BACKDROP_SIZES)
     widths.mockRestore()

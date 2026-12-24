@@ -64,6 +64,7 @@ import { WatchedMark } from '@/components/WatchedMark/WatchedMark'
 import { WATCHED_VALUES } from '@raven/ui/headless'
 import { WatchedToggle } from '@/components/WatchedToggle/WatchedToggle'
 import { api } from '@/lib/api'
+import { itemPicture } from '@/lib/itemPicture'
 import { itemQuery } from '@/lib/queries'
 import { usePageLibrary, useRouteId } from '@/lib/routeQuery'
 import { UserRatingButton } from '@/components/UserRating/UserRatingButton'
@@ -234,7 +235,7 @@ const SeasonView = ({ show, season }: SeasonViewProps) => {
           progress={count > 0 ? { fraction: watchedCount / count, label: watchedWords } : undefined}
           picture={{
             shape: PICTURE_SHAPES.poster,
-            url: api.itemImageUrl({
+            ...itemPicture({
               id: season.id,
               kind: ITEM_IMAGE_KINDS.poster,
               version: pictures.posterVersion,

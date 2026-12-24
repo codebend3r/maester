@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
+  ITEM_IMAGE_KINDS,
   SAGA_BACKDROP_TYPES,
   SLIDESHOW_MOTIONS,
   type Saga,
@@ -130,7 +131,10 @@ export const SagaBackdropDialog = ({ libraryId, saga, onClose }: SagaBackdropDia
                   <label htmlFor={`${ids.cover}-${picture.id}`}>
                     <img
                       src={api.sagaPictureUrl(picture)}
-                      srcSet={api.backdropSrcSet(picture) ?? undefined}
+                      srcSet={
+                        api.itemImageSrcSet({ ...picture, kind: ITEM_IMAGE_KINDS.backdrop }) ??
+                        undefined
+                      }
                       sizes={SAGA_PICTURE_SIZES}
                       alt=""
                       loading="lazy"

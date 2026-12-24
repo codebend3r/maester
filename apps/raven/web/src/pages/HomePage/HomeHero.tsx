@@ -12,6 +12,8 @@ import { FEATURED_SHAPES, type Featured, type FeaturedShape } from '@/pages/Home
 import { HOME_COPY } from '@/pages/HomePage/copy'
 import styles from '@/pages/HomePage/HomeHero.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
+import { notesPainted } from '@/lib/homePictures'
+import { HOME_PICTURE_SECTIONS } from '@/stores/pictureMemory'
 
 // How long each arrival holds before the next takes its place.
 export const HERO_MS = 7000
@@ -90,6 +92,17 @@ const isInWash = ({ index, at, from, count }: IsInWashProps): boolean =>
  * fold, so `auto` would not apply.
  */
 export const WASH_SIZES = '(max-width: 47.5rem) 100vw, 47.5rem'
+
+/**
+ * A fan poster's width: `--widest`, 56% of its column, which is the hero's narrower one past 64rem
+ * and the whole hero under it. The posters behind are the same file scaled down.
+ */
+const FAN_SIZES = '(max-width: 64rem) 56vw, 24vw'
+
+// The posters noted for the next visit, which opens on the first title with the second beside it.
+const FAN_NOTED = 2
+
+const noteHero = notesPainted(HOME_PICTURE_SECTIONS.hero)
 
 const STEPS: Readonly<Partial<Record<string, number>>> = { ArrowLeft: -1, ArrowRight: 1 }
 
@@ -281,6 +294,7 @@ export const HomeHero = ({ featured }: HomeHeroProps) => {
               alt=""
               decoding="async"
               fetchPriority={index === at ? 'high' : 'auto'}
+              onLoad={index === 0 ? noteHero : undefined}
             />
           ))}
       </div>
@@ -325,10 +339,10 @@ export const HomeHero = ({ featured }: HomeHeroProps) => {
       <div className={styles.stack} aria-hidden="true">
         <div className={styles.fan}>
           {featured
-            .map((entry, index) => ({ entry, offset: (index - at + count) % count }))
+            .map((entry, index) => ({ entry, index, offset: (index - at + count) % count }))
             // Only the posters in view, and the one the next turn brings in, are fetched.
             .filter(({ offset }) => offset <= FAN_LOADED || offset === count - 1)
-            .map(({ entry: { key, poster, shape }, offset }) => (
+            .map(({ entry: { key, poster, posterSrcSet, shape }, index, offset }) => (
               <img
                 key={key}
                 className={classNames([
@@ -337,9 +351,12 @@ export const HomeHero = ({ featured }: HomeHeroProps) => {
                   FAN[fanPlace({ offset, count })],
                 ])}
                 src={poster}
+                srcSet={posterSrcSet ?? undefined}
+                sizes={posterSrcSet === null ? undefined : FAN_SIZES}
                 alt=""
                 decoding="async"
                 fetchPriority={offset === 0 ? 'high' : 'auto'}
+                onLoad={index < FAN_NOTED ? noteHero : undefined}
               />
             ))}
         </div>

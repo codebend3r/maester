@@ -221,7 +221,7 @@ describe('SagaPage', () => {
   })
 
   it("offers the image CDN's narrower copies of each slide, as wide as the screen", async () => {
-    const widths = spyOn(api, 'backdropSrcSet').mockImplementation(
+    const widths = spyOn(api, 'itemImageSrcSet').mockImplementation(
       ({ id }) => `/.netlify/images?w=480&id=${id} 480w`,
     )
     open({ backdrop: { type: 'slideshow', motion: 'fade' } })
@@ -276,7 +276,7 @@ describe('SagaPage', () => {
   })
 
   it("offers the image CDN's narrower copies of each movie's tile in Edit backdrop", async () => {
-    const widths = spyOn(api, 'backdropSrcSet').mockImplementation(
+    const widths = spyOn(api, 'itemImageSrcSet').mockImplementation(
       ({ id }) => `/.netlify/images?w=480&id=${id} 480w`,
     )
     open({ backdrop: { type: 'still', itemId: 90 } })

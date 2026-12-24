@@ -129,7 +129,7 @@ type CandidateSearchProps = {
 
 /**
  * The search for titles to add: movies, shows and albums the hero can lay
- * out, by title, a movie or a show once for each quality it is held in. What it finds
+ * out, by title, a movie or a show once for each library and quality it is held in. What it finds
  * lies over the page under the field (`useSearchPopover`), so the lineup
  * never moves.
  */

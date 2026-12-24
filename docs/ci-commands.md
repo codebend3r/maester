@@ -15,15 +15,15 @@ Each device's command runs its build job and its end to end job, which CI runs o
 
 | Command | Steps | Needs | What it runs |
 | --- | --- | --- | --- |
-| `bun ci:raven:ios` | `tools` `simulator` `build` `pods` `install` `e2e` | macOS and Xcode | The 🎬 Build Raven iPhone job and its end to end job: the iPhone simulator, the Release build, the pods check and the Maestro flows. |
+| `bun ci:raven:ios` | `tools` `simulator` `build` `pods` `install` `e2e` | macOS and Xcode | The 🎬 Build Raven iPhone step and its end to end job: the iPhone simulator, the Release build, the pods check and the Maestro flows. |
 | `bun ci:raven:ipad` | `tools` `simulator` `build` `pods` `install` `e2e` | macOS and Xcode | The 🎬 E2E Raven iPad job: the iPhone job's build on an iPad simulator, `raven-pad`, with the same touch flows under a target of their own. |
-| `bun ci:raven:tvos` | `tools` `build` `pods` `simulator` `install` `e2e` | macOS and Xcode | The 🎬 Build Raven Apple TV job and its end to end job: the Release build for the Apple TV simulator, the pods check and the XCUITest driven by the Siri Remote. |
+| `bun ci:raven:tvos` | `tools` `build` `pods` `simulator` `install` `e2e` | macOS and Xcode | The 🎬 Build Raven Apple TV step and its end to end job: the Release build for the Apple TV simulator, the pods check and the XCUITest driven by the Siri Remote. |
 | `bun ci:raven:android-tv` | `tools` `emulator` `build` `emulator_wait` `install` `e2e` | The Android SDK and its emulator | The 🎬 Build Raven Android TV job and its end to end job: the Android TV emulator `raven_tv` (arm64), the Release APK and the Maestro flows the remote drives. It leaves the emulator running so the next run skips the boot. |
 | `bun ci:raven:android` | `tools` `emulator` `build` `emulator_wait` `install` `e2e` | The Android SDK and its emulator | The 🎬 Build Raven Android phone job and its end to end job: the Android phone emulator `raven_phone` (arm64), the Release APK and the touch Maestro flows. It always drives that emulator, never an attached phone, and leaves it running. |
-| `bun ci:wren:ios` | `tools` `simulator` `build` `pods` `install` `e2e` | macOS and Xcode | The 🎵 Build Wren iPhone job and its end to end job: the iPhone simulator `wren-phone`, Wren's Release build, the pods check and the Maestro flows. |
+| `bun ci:wren:ios` | `tools` `simulator` `build` `pods` `install` `e2e` | macOS and Xcode | The 🎵 Build Wren iPhone step and its end to end job: the iPhone simulator `wren-phone`, Wren's Release build, the pods check and the Maestro flows. |
 | `bun ci:wren:ipad` | `tools` `simulator` `build` `pods` `install` `e2e` | macOS and Xcode | The 🎵 E2E Wren iPad job: the iPhone job's build and flows on an iPad simulator, `wren-pad`. |
 | `bun ci:wren:android` | `tools` `emulator` `build` `emulator_wait` `install` `e2e` | The Android SDK and its emulator | The 🎵 Build Wren Android job and its end to end job: the Android phone emulator `wren_phone` (arm64), Wren's Release APK and its Maestro flows. It leaves the emulator running. |
-| `bun ci:wren:tv:tvos` | `tools` `build` `pods` `simulator` `install` `e2e` | macOS and Xcode | The 🎵 Build Wren Apple TV job and its end to end job: Wren on TV's Release build for the Apple TV simulator, the pods check and the XCUITest driven by the Siri Remote. |
+| `bun ci:wren:tv:tvos` | `tools` `build` `pods` `simulator` `install` `e2e` | macOS and Xcode | The 🎵 Build Wren Apple TV step and its end to end job: Wren on TV's Release build for the Apple TV simulator, the pods check and the XCUITest driven by the Siri Remote. |
 | `bun ci:wren:tv:android-tv` | `tools` `emulator` `build` `emulator_wait` `install` `e2e` | The Android SDK and its emulator | The 🎵 Build Wren Android TV job and its end to end job: the same `raven_tv` emulator (arm64), Wren on TV's Release APK and the Maestro flows the remote drives. It leaves the emulator running. |
 
 <!-- /devices -->

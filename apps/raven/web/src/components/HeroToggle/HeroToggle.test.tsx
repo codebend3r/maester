@@ -21,15 +21,13 @@ const curationOf = ({
   limit,
 })
 
-// The switch's own title, picked by no file, so the hero shows its best.
-const TOGGLED = 7
+// The switch's own title, as the page shows it: a file of one library.
+const PICK = { kind: HERO_PICK_KINDS.item, id: 7, mediaId: 70, libraryId: 5 } as const
 
-// The picks the switch sends: the lineup's titles with the files they show, and its own by title alone.
+// The picks the switch sends: the lineup's titles with the files they show, and its own as the page has it.
 const picksOf = (itemIds: readonly number[]) =>
   itemIds.map((id) =>
-    id === TOGGLED
-      ? { kind: HERO_PICK_KINDS.item, id, libraryId: null }
-      : { kind: HERO_PICK_KINDS.item, id, mediaId: id + 1000 },
+    id === PICK.id ? PICK : { kind: HERO_PICK_KINDS.item, id, mediaId: id + 1000, libraryId: 2 },
   )
 
 describe('HeroToggle', () => {
@@ -39,7 +37,7 @@ describe('HeroToggle', () => {
 
   const open = (curation: HeroCuration) => {
     spies.read.mockImplementation(async () => curation)
-    renderWithProviders({ ui: <HeroToggle itemId={TOGGLED} libraryId={null} />, client })
+    renderWithProviders({ ui: <HeroToggle pick={PICK} />, client })
   }
 
   /**
@@ -57,7 +55,7 @@ describe('HeroToggle', () => {
 
   it('shows nothing until the curation is read', () => {
     spies.read.mockImplementation(() => held<HeroCuration>().promise)
-    renderWithProviders({ ui: <HeroToggle itemId={TOGGLED} libraryId={null} /> })
+    renderWithProviders({ ui: <HeroToggle pick={PICK} /> })
     expect(screen.queryByRole('button')).toBeNull()
   })
 

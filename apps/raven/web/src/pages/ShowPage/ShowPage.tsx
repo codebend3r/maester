@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import {
   DOWNLOAD_TARGET_KINDS,
+  HERO_PICK_KINDS,
   type ItemDetails,
   TITLE_DISPLAYS,
   createdBy,
@@ -52,6 +53,7 @@ import { WatchedToggle } from '@/components/WatchedToggle/WatchedToggle'
 import { HeroToggle } from '@/components/HeroToggle/HeroToggle'
 import { RefreshButton } from '@/components/RefreshButton/RefreshButton'
 import { api } from '@/lib/api'
+import { itemPicture } from '@/lib/itemPicture'
 import { displaySettingsQuery, librariesQuery, nextEpisodeInLibraryQuery } from '@/lib/queries'
 import { useWatchWarmUp } from '@/lib/warmUp'
 import { usePageLibrary, useRouteItem } from '@/lib/routeQuery'
@@ -130,22 +132,14 @@ const ShowView = ({ details }: ShowViewProps) => {
           titleId={ids.title}
           eyebrow={[SHOW_COPY.eyebrow]}
           title={details.title}
-          logo={
-            showsLogo
-              ? api.itemImageUrl({
-                  id: details.id,
-                  kind: ITEM_IMAGE_KINDS.logo,
-                  version: pictures.logoVersion,
-                })
-              : null
-          }
+          logo={showsLogo ? api.logoUrl({ id: details.id, version: pictures.logoVersion }) : null}
           byline={createdBy(details)}
           contentRating={details.contentRating}
           facts={showFacts(details)}
           ratings={details.ratings}
           picture={{
             shape: PICTURE_SHAPES.poster,
-            url: api.itemImageUrl({
+            ...itemPicture({
               id: details.id,
               kind: ITEM_IMAGE_KINDS.poster,
               version: pictures.posterVersion,
@@ -177,7 +171,7 @@ const ShowView = ({ details }: ShowViewProps) => {
                 {COMMON_COPY.fixMatch}
               </Button>
               <RefreshButton itemId={details.id} />
-              <HeroToggle itemId={details.id} libraryId={libraryId} />
+              <HeroToggle pick={{ kind: HERO_PICK_KINDS.item, id: details.id, libraryId }} />
             </AdminOnly>
           }
         >

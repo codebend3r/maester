@@ -2,14 +2,18 @@ import type { Transport } from '@/apiClient/transport'
 import {
   ALBUM_COVER_LARGE_WIDTH,
   ALBUM_COVER_WIDTHS,
-  BACKDROP_OWN_WIDTH,
   CDN_ALBUM_COVER_WIDTHS,
   CDN_BACKDROP_WIDTHS,
+  CDN_LARGE_POSTER_WIDTHS,
   CDN_POSTER_WIDTHS,
+  CDN_STILL_WIDTHS,
   type ChoosableImageKind,
   IMAGE_SOURCES,
   type ImageOption,
   ITEM_IMAGE_KINDS,
+  ITEM_IMAGE_LARGE_WIDTHS,
+  ITEM_IMAGE_OWN_WIDTHS,
+  ITEM_IMAGE_WIDTHS,
   ITEM_QUERY_PARAMS,
   type ItemImageKind,
   LIBRARY_BACKDROP_TYPES,
@@ -19,6 +23,7 @@ import {
   PICTURE_PATHS,
   IMAGE_CACHE_PATH,
   PICTURE_VERSION_PARAM,
+  PICTURE_WIDTH_PARAM,
   POSTER_OWN_WIDTH,
   POSTER_WIDTHS,
   type PosterWidth,
@@ -60,9 +65,40 @@ type ItemImageUrlProps = {
   version: string | null
 }
 
-type PosterSrcSetProps = { id: number; version: string | null }
+// The pictures listed at several widths; a logo comes at one, since its own shape sizes it.
+type ScaledImageKind = Exclude<ItemImageKind, typeof ITEM_IMAGE_KINDS.logo>
 
-type BackdropSrcSetProps = { id: number; version: string | null }
+type ItemImageSrcSetProps = { id: number; kind: ScaledImageKind; version: string | null }
+
+type LogoUrlProps = { id: number; version: string | null }
+
+// The widths each picture is asked of an image CDN at.
+const CDN_IMAGE_WIDTHS = {
+  [ITEM_IMAGE_KINDS.poster]: CDN_LARGE_POSTER_WIDTHS,
+  [ITEM_IMAGE_KINDS.backdrop]: CDN_BACKDROP_WIDTHS,
+  [ITEM_IMAGE_KINDS.still]: CDN_STILL_WIDTHS,
+} as const satisfies Record<ScaledImageKind, readonly number[]>
+
+// What Netlify's image CDN calls the picture to read, the width to narrow it to and how much of it to keep.
+const CDN_PARAMS = { source: 'url', width: 'w', quality: 'q' } as const
+
+// How little an image CDN may squeeze a logo, whose hard edges show the marks its usual 75 leaves.
+const LOGO_QUALITY = 90
+
+// A picture that comes at several widths: `own` when none is asked, and up to `large`.
+type ScaledPicture = { path: string; own: number; large: number }
+
+// An item's picture as one that comes at several widths.
+const scaledItemPicture = (picture: ItemPicturePathProps): ScaledPicture => ({
+  path: itemPicturePath(picture),
+  own: ITEM_IMAGE_OWN_WIDTHS[picture.kind],
+  large: ITEM_IMAGE_LARGE_WIDTHS[picture.kind],
+})
+
+const widthQuery = (width: number): string =>
+  toQueryString({ [PICTURE_WIDTH_PARAM]: String(width) })
+
+type PosterSrcSetProps = { id: number; version: string | null }
 
 type ReviewAvatarUrlProps = {
   reviewId: number
@@ -88,14 +124,17 @@ type AlbumCoverUrlProps = {
 
 type AlbumCoverSrcSetProps = AlbumCoverUrlProps
 
-type AlbumCoverPathProps = { albumId: number; coverVersion: string }
+type ScaledAlbumCoverProps = { albumId: number; coverVersion: string }
 
-// The capability address of an album's cover at `coverVersion`, which it changes with.
-const albumCoverPath = ({ albumId, coverVersion }: AlbumCoverPathProps): string =>
-  fillPath({
+// An album's cover at its capability address, which changes with `coverVersion`.
+const scaledAlbumCover = ({ albumId, coverVersion }: ScaledAlbumCoverProps): ScaledPicture => ({
+  path: fillPath({
     path: PICTURE_PATHS.album,
     params: { [PICTURE_PARAMS.id]: albumId, [PICTURE_PARAMS.version]: coverVersion },
-  })
+  }),
+  own: POSTER_OWN_WIDTH,
+  large: ALBUM_COVER_LARGE_WIDTH,
+})
 
 type ArtistBackgroundUrlProps = { artistId: number; key: string }
 
@@ -121,47 +160,66 @@ type PictureCallsProps = {
 /**
  * The addresses of every picture: capability pictures through the image CDN
  * when there is one, which resizes them to the width asked and re-encodes
- * them at the edge, else straight from the server, which keeps a poster at
- * the fixed few `POSTER_WIDTHS`. The CDN fetches only the page's own site's
+ * them at the edge, else straight from the server, which keeps each picture
+ * at the fixed few `ITEM_IMAGE_WIDTHS`. The CDN fetches only the page's own site's
  * `/api`, so while the client talks to another server's origin its pictures
  * come straight from that server.
  */
 export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: PictureCallsProps) => {
-  type PictureAtProps = { path: string; width?: number }
-
   // The CDN pictures go through now: none while the API is another server's.
   const cdn = (): string | null => (isOwnSite() ? pictureCdn : null)
 
-  // A capability picture at `path`, narrowed to `width` when one is given.
-  const pictureAt = ({ path, width }: PictureAtProps): string => {
+  type ServerPictureAtProps = { path: string; width?: number }
+
+  // The server's own address of the picture at `path`, at `width` when one is given.
+  const serverPictureAt = ({ path, width }: ServerPictureAtProps): string =>
+    width === undefined ? url(path) : `${url(path)}?${widthQuery(width)}`
+
+  // A capability picture at `path`, at its own width.
+  const pictureAt = (path: string): string => {
     const through = cdn()
-    if (through !== null) {
-      const query: Record<string, string> =
-        width === undefined ? { url: url(path) } : { url: url(path), w: String(width) }
-      return `${through}?${toQueryString(query)}`
-    }
-    return width === undefined ? url(path) : `${url(path)}?${toQueryString({ w: String(width) })}`
+    return through === null
+      ? url(path)
+      : `${through}?${toQueryString({ [CDN_PARAMS.source]: url(path) })}`
   }
 
-  type PictureSrcSetProps = {
-    path: string
-    widths: readonly number[]
-    own: number
+  type ScaledPictureAtProps = ScaledPicture & {
+    width: number
+    // How much the CDN keeps of it, out of 100; the CDN's own choice when left out.
+    quality?: number
   }
 
-  // `widths` as an `img`'s `srcset` of `path`, the widest, the picture's own, asked with no width.
-  const pictureSrcSet = ({ path, widths, own }: PictureSrcSetProps): string =>
-    widths
-      .map((width) => `${pictureAt(width === own ? { path } : { path, width })} ${width}w`)
-      .join(', ')
+  /**
+   * A capability picture at `width`, its own asked with no width so every page shares that address.
+   * The CDN only narrows what it reads, so for a width past the picture's own it reads the large one.
+   */
+  const scaledPictureAt = ({ path, own, large, width, quality }: ScaledPictureAtProps): string => {
+    if (width === own) return pictureAt(path)
+    const through = cdn()
+    if (through === null) return serverPictureAt({ path, width })
+    return `${through}?${toQueryString({
+      [CDN_PARAMS.source]: serverPictureAt({ path, width: width > own ? large : undefined }),
+      [CDN_PARAMS.width]: String(width),
+      ...(quality !== undefined && { [CDN_PARAMS.quality]: String(quality) }),
+    })}`
+  }
+
+  type PictureSrcSetProps = ScaledPicture & { widths: readonly number[] }
+
+  // `widths` as an `img`'s `srcset` of the picture.
+  const pictureSrcSet = ({ widths, ...picture }: PictureSrcSetProps): string =>
+    widths.map((width) => `${scaledPictureAt({ ...picture, width })} ${width}w`).join(', ')
 
   // A video's thumbnail at its server's address.
   const thumbnailAt = (thumbnail: ThumbnailPathProps): string => url(thumbnailPath(thumbnail))
 
-  const itemImageAt = (picture: ItemPicturePathProps): string =>
-    pictureAt({ path: itemPicturePath(picture) })
+  const itemImageAt = (picture: ItemPicturePathProps): string => pictureAt(itemPicturePath(picture))
 
   const posterWidths = (): readonly number[] => (cdn() === null ? POSTER_WIDTHS : CDN_POSTER_WIDTHS)
+
+  // The widths an item's picture is listed at: what the server keeps, or finer through an image CDN.
+  const itemImageWidths = (kind: ScaledImageKind): readonly number[] =>
+    cdn() === null ? ITEM_IMAGE_WIDTHS[kind] : CDN_IMAGE_WIDTHS[kind]
 
   // The widths a large album cover is listed at: what the server keeps, or finer through an image CDN.
   const albumCoverWidths = (): readonly number[] =>
@@ -182,7 +240,33 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
       version == null ? null : itemImageAt({ id, kind, version }),
 
     /**
-     * An item's poster at each width it comes in, for an `img`'s `srcset`;
+     * An item's poster, backdrop or still at every width it comes in, for the `srcset` of an
+     * `img` that shows it large; null when it has none.
+     */
+    itemImageSrcSet: ({ id, kind, version }: ItemImageSrcSetProps): string | null =>
+      version == null
+        ? null
+        : pictureSrcSet({
+            ...scaledItemPicture({ id, kind, version }),
+            widths: itemImageWidths(kind),
+          }),
+
+    /**
+     * A movie's or show's logo at its large width, the one address for every place that draws it,
+     * so they share one download; null when it has none. It has no `srcset`: a logo is laid out by
+     * its own size, which a `srcset`'s widths would misstate for one narrower than they say.
+     */
+    logoUrl: ({ id, version }: LogoUrlProps): string | null =>
+      version == null
+        ? null
+        : scaledPictureAt({
+            ...scaledItemPicture({ id, kind: ITEM_IMAGE_KINDS.logo, version }),
+            width: ITEM_IMAGE_LARGE_WIDTHS.logo,
+            quality: LOGO_QUALITY,
+          }),
+
+    /**
+     * An item's poster at each width a card shows it, for an `img`'s `srcset`;
      * null when it has none. The widest is `itemImageUrl`'s own URL, so a
      * card that shows it and the item's page share one download.
      */
@@ -190,27 +274,12 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
       version == null
         ? null
         : pictureSrcSet({
-            path: itemPicturePath({ id, kind: ITEM_IMAGE_KINDS.poster, version }),
+            ...scaledItemPicture({ id, kind: ITEM_IMAGE_KINDS.poster, version }),
             widths: posterWidths(),
-            own: POSTER_OWN_WIDTH,
           }),
 
     // The widths `posterSrcSet` lists now, narrowest first: finer through an image CDN.
     posterWidths,
-
-    /**
-     * An item's backdrop at each width an image CDN makes of it, for an
-     * `img`'s `srcset` beside `itemImageUrl`'s; null with no CDN, where the
-     * server keeps a backdrop at its own width alone, or with no backdrop.
-     */
-    backdropSrcSet: ({ id, version }: BackdropSrcSetProps): string | null =>
-      version == null || cdn() === null
-        ? null
-        : pictureSrcSet({
-            path: itemPicturePath({ id, kind: ITEM_IMAGE_KINDS.backdrop, version }),
-            widths: CDN_BACKDROP_WIDTHS,
-            own: BACKDROP_OWN_WIDTH,
-          }),
 
     // One of a saga's movies' backdrops; versioned, so cached for good.
     sagaPictureUrl: (picture: SagaPicture): string =>
@@ -246,32 +315,32 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
     photoUrl: ({ personId, photoVersion }: PhotoUrlProps): string | null =>
       photoVersion == null
         ? null
-        : pictureAt({
-            path: fillPath({
+        : pictureAt(
+            fillPath({
               path: PICTURE_PATHS.photo,
               params: { [PICTURE_PARAMS.id]: personId, [PICTURE_PARAMS.version]: photoVersion },
             }),
-          }),
+          ),
 
     // An artist's Wikimedia Commons photo; null while none has been found.
     artistPhotoUrl: ({ artistId, photoVersion }: ArtistPhotoUrlProps): string | null =>
       photoVersion == null
         ? null
-        : pictureAt({
-            path: fillPath({
+        : pictureAt(
+            fillPath({
               path: PICTURE_PATHS.artist,
               params: { [PICTURE_PARAMS.id]: artistId, [PICTURE_PARAMS.version]: photoVersion },
             }),
-          }),
+          ),
 
     // One option for an artist's background, by its key.
     artistBackgroundUrl: ({ artistId, key }: ArtistBackgroundUrlProps): string =>
-      pictureAt({
-        path: fillPath({
+      pictureAt(
+        fillPath({
           path: PICTURE_PATHS.artistBackground,
           params: { [PICTURE_PARAMS.id]: artistId, [PICTURE_PARAMS.key]: key },
         }),
-      }),
+      ),
 
     /**
      * An album's cover at its own width, or at its large one for a page that shows it large; null
@@ -283,8 +352,8 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
       isLarge = false,
     }: AlbumCoverUrlProps): string | null => {
       if (coverVersion == null) return null
-      const path = albumCoverPath({ albumId, coverVersion })
-      return isLarge ? pictureAt({ path, width: ALBUM_COVER_LARGE_WIDTH }) : pictureAt({ path })
+      const cover = scaledAlbumCover({ albumId, coverVersion })
+      return scaledPictureAt({ ...cover, width: isLarge ? cover.large : cover.own })
     },
 
     /**
@@ -298,20 +367,19 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
     }: AlbumCoverSrcSetProps): string | null => {
       if (coverVersion == null) return null
       return pictureSrcSet({
-        path: albumCoverPath({ albumId, coverVersion }),
+        ...scaledAlbumCover({ albumId, coverVersion }),
         widths: isLarge ? albumCoverWidths() : posterWidths(),
-        own: POSTER_OWN_WIDTH,
       })
     },
 
     // One option for an album's cover, by its key.
     albumCoverOptionUrl: ({ albumId, key }: AlbumCoverOptionUrlProps): string =>
-      pictureAt({
-        path: fillPath({
+      pictureAt(
+        fillPath({
           path: PICTURE_PATHS.albumCoverOption,
           params: { [PICTURE_PARAMS.id]: albumId, [PICTURE_PARAMS.key]: key },
         }),
-      }),
+      ),
 
     // A Fix match result's poster, through the server's image cache.
     candidatePosterUrl: (poster: string | null): string | null =>
@@ -326,7 +394,7 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
     tmdbPosterSources: (poster: string): PictureSources => {
       const own = url(`${IMAGE_CACHE_PATH}/${ITEM_IMAGE_KINDS.poster}${poster}`)
       const at = (width: PosterWidth): string =>
-        width === POSTER_OWN_WIDTH ? own : `${own}?${toQueryString({ w: String(width) })}`
+        width === POSTER_OWN_WIDTH ? own : `${own}?${widthQuery(width)}`
       return {
         src: at(POSTER_WIDTHS[1]),
         srcSet: POSTER_WIDTHS.map((width) => `${at(width)} ${width}w`).join(', '),

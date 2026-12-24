@@ -12,9 +12,11 @@ import { createTaskGraph } from 'nx/src/tasks-runner/create-task-graph'
 
 /**
  * The key each job of a workflow is remembered under once it passes, so a job that already
- * passed on exactly what this commit holds does not do its work again. The workflow's own
- * lookup job runs it with the workflow's file name (the job-passes action), which prints one
- * `<job> <key>` line per job and asks the Nx remote cache whether an entry sits under each.
+ * passed on exactly what this commit holds does not do its work again. A Mac job that holds
+ * several builds has a key for each, so one of them can be skipped while the others run. The
+ * workflow's own lookup job runs it with the workflow's file name (the job-passes action), which
+ * prints one `<job> <key>` line per job and asks the Nx remote cache whether an entry sits under
+ * each.
  *
  * A job's key is a fingerprint of everything its result depends on: the Nx hash of every
  * task it runs, the tasks they build on included, and the CI files that set the job up. A
@@ -30,7 +32,7 @@ import { createTaskGraph } from 'nx/src/tasks-runner/create-task-graph'
  */
 type Suite = { projects?: string[]; targets: string[] }
 
-// Each workflow's file name, and each of its job ids with what the job runs.
+// Each workflow's file name, and each of its job ids, or a Mac job's builds, with what it runs.
 type Workflows = Record<string, Record<string, Suite>>
 
 /**

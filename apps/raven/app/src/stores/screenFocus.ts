@@ -3,6 +3,7 @@ import { create } from 'zustand'
 // The phases of taking the focus back to the card a screen was opened from.
 export const RESTORE_PHASES = {
   none: 'none',
+  opening: 'opening',
   opener: 'opener',
   returning: 'returning',
   asked: 'asked',
@@ -16,6 +17,9 @@ type RestoredCard = { card: string; shelf: string | null }
 /**
  * Where a screen stands in taking the focus back, as a TV screen comes back to the front:
  * - `none`: nothing to take it back to.
+ * - `opening`: the card taking the screen's opening focus was drawn and asked for it, and asks
+ *   again when the transition that reveals the screen ends. A Home drawn afresh under a sign-in
+ *   that is leaving asks mid-transition, when tvOS can refuse and pick a control of its own.
  * - `opener`: a card opened another screen. It lasts through the screen being covered once,
  *   so the card can take the focus back as the screen returns; `isDrawn` says whether its view
  *   is still there, since its shelf can go while the screen is covered; `hasTransitionEnded`
@@ -29,6 +33,7 @@ type RestoredCard = { card: string; shelf: string | null }
  */
 type Restore =
   | { kind: typeof RESTORE_PHASES.none }
+  | (RestoredCard & { kind: typeof RESTORE_PHASES.opening })
   | (RestoredCard & {
       kind: typeof RESTORE_PHASES.opener
       isDrawn: boolean
@@ -87,6 +92,14 @@ export const settleScreen = ({ screen }: SettleScreenProps): void => {
     change({ screen, to: { hasSettled: true } })
 }
 
+type OpenOnProps = { screen: string } & RestoredCard
+
+// The card at `card` takes the screen's opening focus: it is asked again as the transition ends.
+export const openOn = ({ screen, card, shelf }: OpenOnProps): void => {
+  if (restoreNow({ screen }).kind === RESTORE_PHASES.none)
+    change({ screen, to: { restore: { kind: RESTORE_PHASES.opening, card, shelf } } })
+}
+
 type RememberOpenerProps = { screen: string } & RestoredCard
 
 // The card at `card` opens another screen; it takes the focus back when this one returns.
@@ -112,9 +125,13 @@ type DrawCardProps = {
   isDrawn: boolean
 }
 
-// The card at `card` is drawn, or goes (`isDrawn`); only the opener's own card counts.
+// The card at `card` is drawn, or goes (`isDrawn`); only the opener's or the opening card counts.
 export const drawCard = ({ screen, card, isDrawn }: DrawCardProps): void => {
   const restore = restoreNow({ screen })
+  if (restore.kind === RESTORE_PHASES.opening && restore.card === card && !isDrawn) {
+    change({ screen, to: { restore: NOTHING } })
+    return
+  }
   if (restore.kind !== RESTORE_PHASES.opener || restore.card !== card) return
   if (restore.isDrawn === isDrawn) return
   change({ screen, to: { restore: { ...restore, isDrawn } } })
@@ -146,7 +163,7 @@ type CoverScreenProps = { screen: string }
 /**
  * Another screen covers this one. The opener just remembered lasts through it; one that has
  * lasted through a cover already, which no card took as the screen came back, goes, so a
- * return from a screen no card opened asks for nothing. A card returning or asked is done.
+ * return from a screen no card opened asks for nothing. A card opening, returning or asked is done.
  */
 export const coverScreen = ({ screen }: CoverScreenProps): void => {
   const restore = restoreNow({ screen })
@@ -163,6 +180,7 @@ export const coverScreen = ({ screen }: CoverScreenProps): void => {
         },
       })
       return
+    case RESTORE_PHASES.opening:
     case RESTORE_PHASES.returning:
     case RESTORE_PHASES.asked:
       change({ screen, to: { restore: NOTHING } })
@@ -178,8 +196,9 @@ type ReturnScreenProps = { screen: string }
 
 /**
  * The transition that brings the screen back to the front has ended (the navigator's
- * `transitionEnd`, which `AppRoot` hears). The card returning is asked to take the focus again
- * now, since on Android TV the transition takes the focus from anything asked for before then.
+ * `transitionEnd`, which `AppRoot` hears). The card opening or returning is asked to take the
+ * focus again now, since on Android TV the transition takes the focus from anything asked for
+ * before then.
  * An opener no card has taken yet keeps that the transition has ended, so the card asks as it
  * takes it. An opener whose card is no longer drawn (its shelf went while the screen was
  * covered) has nothing to take the focus back to, so the screen gives its opening focus again
@@ -191,6 +210,7 @@ export const returnScreen = ({ screen }: ReturnScreenProps): void => {
     case RESTORE_PHASES.none:
     case RESTORE_PHASES.asked:
       return
+    case RESTORE_PHASES.opening:
     case RESTORE_PHASES.returning:
       change({
         screen,

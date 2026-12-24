@@ -10,6 +10,7 @@ import {
   isCardInPhase,
   isOpeningIn,
   leaveScreen,
+  openOn,
   rememberOpener,
   settleScreen,
   spendAsk,
@@ -161,6 +162,31 @@ export const useReturnAsks = ({ screen, card, view, isInFront }: UseReturnAsksPr
       if (isInFront({ screen })) requestTVFocus(view.current)
     }, LAST_ASK_MS)
   }, [isAsked, isInFront, screen, view])
+}
+
+type UseOpeningCardProps = UseFocusOnMountProps & {
+  // The card's place on its screen, as `useOpenerFocus` has it.
+  place: string
+  shelf: string
+}
+
+/**
+ * The card that takes its screen's opening focus, when `isAsked` was true as it was drawn: it asks
+ * as it is drawn, and again as the transition that reveals its screen ends. Call it after
+ * `useOpenerFocus`, which makes the second ask.
+ */
+export const useOpeningCard = ({
+  view,
+  isAsked = true,
+  place,
+  shelf,
+}: UseOpeningCardProps): void => {
+  const screen = useRoute().key
+  const isAskedOnMount = useRef(isAsked)
+  useFocusOnMount({ view, isAsked })
+  useEffect(() => {
+    if (isAskedOnMount.current) openOn({ screen, card: place, shelf })
+  }, [screen, place, shelf])
 }
 
 type UseOpenerFocusProps = {

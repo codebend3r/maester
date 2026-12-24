@@ -16,7 +16,7 @@ import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
 
 import type { BingeCard } from '@/queries/bingeCards'
 import type { Pictures, ShelfCard } from '@/queries/cards'
-import { type HeroSlide, heroArtIdsOf, heroSlidesOf } from '@/queries/heroSlides'
+import { type HeroSlide, heroArtLibrariesOf, heroSlidesOf } from '@/queries/heroSlides'
 import {
   type ShelfView,
   continueShelvesOf,
@@ -264,9 +264,14 @@ const ServerHome = ({ session }: ServerHomeProps) => {
       })),
     [libraries.data, orders, pinnedHere],
   )
+  const heroLibraries = useMemo(
+    () => heroArtLibrariesOf(hasTitleArt ? (hero.data ?? NO_HERO) : NO_HERO),
+    [hero.data],
+  )
   const heroArts = useShowArts({
     queries,
-    ids: heroArtIdsOf(hasTitleArt ? (hero.data ?? NO_HERO) : NO_HERO),
+    ids: [...heroLibraries.keys()],
+    libraries: heroLibraries,
     pictures,
   })
   const slides = useMemo(
