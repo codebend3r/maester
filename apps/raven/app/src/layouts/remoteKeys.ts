@@ -5,44 +5,44 @@ import {
   REMOTE_KEYS,
   type RemoteKey,
   isLongPress,
+  pressedKeyOf,
 } from '@raven/native/headless'
 
 // Which way a held key carries the playhead: left back, right on, the rest not at all.
-const SEEK_DIRECTIONS: Partial<Record<RemoteKey, -1 | 1>> = {
+const SEEK_DIRECTIONS: Partial<Record<RemoteKey, SkipStep['direction']>> = {
   [REMOTE_KEYS.left]: -1,
   [REMOTE_KEYS.right]: 1,
 }
 
 // A held left or right: which way it goes, and whether the key is going down or coming up.
-export type HeldSeek = { direction: -1 | 1; isDown: boolean }
+type HeldSeek = { direction: SkipStep['direction']; isDown: boolean }
 
-type HeldSeekOfProps = {
+type RemoteEventProps = {
   eventType: string
   eventKeyAction?: unknown
 }
 
 /**
  * A held left or right, going down or coming up; null for any other event. The fork names a held
- * key once as it goes down and once as it comes up, so the player runs the playhead between.
+ * key once as it goes down and once as it comes up, so what it drives runs between.
  */
-export const heldSeekOf = ({ eventType, eventKeyAction }: HeldSeekOfProps): HeldSeek | null => {
+export const heldSeekOf = ({ eventType, eventKeyAction }: RemoteEventProps): HeldSeek | null => {
   const direction = isLongPress(eventType) ? SEEK_DIRECTIONS[LONG_PRESSES[eventType]] : undefined
   return direction === undefined
     ? null
     : { direction, isDown: Number(eventKeyAction) === KEY_ACTIONS.down }
 }
 
+// Which way a left or right goes as it comes up, held or not; null for any other event.
+export const releasedWayOf = (event: RemoteEventProps): SkipStep['direction'] | null => {
+  const key = pressedKeyOf(event)
+  return key === null ? null : (SEEK_DIRECTIONS[key] ?? null)
+}
+
 // What a press does beyond bringing the controls back: a skip one way, and a play or pause.
 type RemoteAnswer = { skip: SkipStep['direction'] | null; shouldTogglePlay: boolean }
 
 const NO_ANSWER: RemoteAnswer = { skip: null, shouldTogglePlay: false }
-
-type RemoteAnswerOfProps = {
-  key: RemoteKey
-  isShown: boolean
-  isScrubbing: boolean
-  isPaused: boolean
-}
 
 // What on the player the remote's focus is on.
 export const REMOTE_HOLDERS = {
@@ -77,25 +77,56 @@ export const remoteHolderOf = ({
   return isVisible ? REMOTE_HOLDERS.controls : REMOTE_HOLDERS.catcher
 }
 
-type IsSeekingWithProps = Pick<RemoteAnswerOfProps, 'isShown' | 'isScrubbing'>
+// Where on the controls the remote is, by what left and right do there.
+export const REMOTE_SPOTS = {
+  // The line, where they seek.
+  line: 'line',
+  // The buttons, where they move the focus.
+  buttons: 'buttons',
+  // The chapters, opened, whose cards they move along.
+  chapters: 'chapters',
+} as const
 
-// Whether left and right seek: from the scrubber, or while the controls are hidden.
-export const isSeekingWith = ({ isShown, isScrubbing }: IsSeekingWithProps): boolean =>
-  isScrubbing || !isShown
+export type RemoteSpot = (typeof REMOTE_SPOTS)[keyof typeof REMOTE_SPOTS]
+
+// Where the remote is: who has it, and which spot of the controls it is on while they do.
+type RemotePlace = { holder: RemoteHolder; spot: RemoteSpot }
+
+type CanHoldAtProps = RemotePlace & {
+  // Whether a picker's list is open over the player.
+  isPicking: boolean
+}
+
+/**
+ * Whether a held left or right runs the playhead. It does with the controls hidden and from
+ * anywhere on them, Play or Pause included, where a press moves the focus instead: a paused video
+ * has the remote there. The chapters, an open list and a card's buttons keep the key.
+ */
+export const canHoldAt = ({ holder, spot, isPicking }: CanHoldAtProps): boolean =>
+  holder === REMOTE_HOLDERS.catcher ||
+  (holder === REMOTE_HOLDERS.controls && spot !== REMOTE_SPOTS.chapters && !isPicking)
+
+// Whether a press of left or right seeks: from the line, or while the controls are hidden.
+const isSeekingAt = ({ holder, spot }: RemotePlace): boolean =>
+  holder === REMOTE_HOLDERS.catcher ||
+  (holder === REMOTE_HOLDERS.controls && spot === REMOTE_SPOTS.line)
+
+type RemoteAnswerOfProps = RemotePlace & { key: RemoteKey; isPaused: boolean }
 
 /**
  * What the d-pad player does with a press. Left and right skip (how far is the chrome's skip
- * ladder's to say) from the scrubber, or while the controls are hidden, as the press brings them
- * back; on the buttons they move the focus instead. Rewind and fast forward skip wherever the focus is, and the play keys play and
- * pause. Every press brings the controls back, which the chrome does for any key.
+ * ladder's to say) from the line, or while the controls are hidden, as the press brings them back;
+ * on the buttons they move the focus instead, and only a hold seeks (`canHoldAt`). Rewind and fast
+ * forward skip wherever the focus is, and the play keys play and pause. Every press brings the
+ * controls back, which the chrome does for any key.
  */
 export const remoteAnswerOf = ({
   key,
-  isShown,
-  isScrubbing,
+  holder,
+  spot,
   isPaused,
 }: RemoteAnswerOfProps): RemoteAnswer => {
-  const isSeeking = isSeekingWith({ isShown, isScrubbing })
+  const isSeeking = isSeekingAt({ holder, spot })
   switch (key) {
     case REMOTE_KEYS.left:
       return isSeeking ? { ...NO_ANSWER, skip: -1 } : NO_ANSWER

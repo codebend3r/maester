@@ -52,7 +52,7 @@ Each topic has a file of its own in [`docs/`](docs).
 | [Libraries](docs/libraries.md) | Library settings, scanning and views, tabs, history, marking watched, favourites and deleting |
 | [Music albums](docs/music.md) | How album folders, artwork, release dates and sorts work |
 | [Metadata](docs/metadata.md) | TMDB matching, pictures, Fix match, the AI lookup, scores (TMDB, IMDb, Metacritic, Letterboxd), scans, reviews and people |
-| [Thumbnails](docs/thumbnails.md) | How each video's thumbnail is made, and what it costs |
+| [Thumbnails](docs/thumbnails.md) | How each video's thumbnail and its film strip frames are made, and what they cost |
 | [Streams](docs/streams.md) | The live list of what the server is sending |
 
 ### The apps

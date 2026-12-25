@@ -1,5 +1,5 @@
 import { type Chapter, formatDuration, chapterAt } from '@raven/core'
-import { type ComponentRef, useRef } from 'react'
+import { type ComponentRef, type ComponentType, useRef } from 'react'
 import { Pressable, ScrollView, StyleSheet } from 'react-native'
 
 import { Icon } from '@raven/native'
@@ -62,57 +62,71 @@ type ChaptersBandProps = {
   onChoose: (start: number) => void
 }
 
+type ChaptersViewProps = Omit<ChaptersBandProps, 'isOpen'>
+
+// The chapters side by side, once the remote has reached them.
+const ChaptersRow = ({ chapters, position, onChoose }: ChaptersViewProps) => {
+  const styles = usePictureStyles()
+  const current = chapterAt({ chapters, at: position })
+  return (
+    <ScrollView
+      accessibilityLabel={PLAYER_COPY.chapters}
+      contentContainerStyle={styles.row}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+    >
+      {chapters.map((chapter, place) => (
+        <ChapterTile
+          key={`${chapter.start}`}
+          chapter={chapter}
+          isCurrent={place === (current ?? 0)}
+          onChoose={onChoose}
+          place={place}
+        />
+      ))}
+    </ScrollView>
+  )
+}
+
+// The slim strip that says they are there, and opens them as the remote lands on it.
+const ChaptersStrip = ({ onOpen }: ChaptersViewProps) => {
+  const styles = usePictureStyles()
+  const text = useTheme((theme) => theme.overPicture.muted)
+  return (
+    <Pressable
+      accessibilityLabel={PLAYER_COPY.chapters}
+      accessibilityRole="button"
+      onFocus={onOpen}
+      onPress={onOpen}
+      style={styles.strip}
+    >
+      <Icon colour={text} name={APP_ICONS.down} size={TV_SIZES.text} />
+      <Text style={styles.stripLabel}>{PLAYER_COPY.chapters}</Text>
+    </Pressable>
+  )
+}
+
+const CHAPTERS_LOOKS = { open: 'open', folded: 'folded' } as const
+
+type ChaptersLook = (typeof CHAPTERS_LOOKS)[keyof typeof CHAPTERS_LOOKS]
+
+const CHAPTERS_VIEWS = {
+  [CHAPTERS_LOOKS.open]: ChaptersRow,
+  [CHAPTERS_LOOKS.folded]: ChaptersStrip,
+} as const satisfies Record<ChaptersLook, ComponentType<ChaptersViewProps>>
+
 /**
  * The chapters below the player's buttons on a TV. Folded, a slim Chapters strip, which Down from
  * the buttons reaches through the focus engine; reached, it opens into the row of chapters with
  * the remote on the one playing, left and right to move along them and select to jump there.
- * Nothing is drawn for a file without chapters.
+ * The controls draw it only for a file with chapters.
  */
-export const ChaptersBand = ({
-  chapters,
-  position,
-  isOpen,
-  onOpen,
-  onChoose,
-}: ChaptersBandProps) => {
-  const styles = usePictureStyles()
-  const text = useTheme((theme) => theme.overPicture.muted)
-  const current = chapterAt({ chapters, at: position })
+export const ChaptersBand = ({ isOpen, ...view }: ChaptersBandProps) => {
+  const ChaptersView = CHAPTERS_VIEWS[isOpen ? CHAPTERS_LOOKS.open : CHAPTERS_LOOKS.folded]
   return (
-    chapters.length > 0 && (
-      <FocusBand>
-        {isOpen && (
-          <ScrollView
-            accessibilityLabel={PLAYER_COPY.chapters}
-            contentContainerStyle={styles.row}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-          >
-            {chapters.map((chapter, place) => (
-              <ChapterTile
-                key={`${chapter.start}`}
-                chapter={chapter}
-                isCurrent={place === (current ?? 0)}
-                onChoose={onChoose}
-                place={place}
-              />
-            ))}
-          </ScrollView>
-        )}
-        {!isOpen && (
-          <Pressable
-            accessibilityLabel={PLAYER_COPY.chapters}
-            accessibilityRole="button"
-            onFocus={onOpen}
-            onPress={onOpen}
-            style={styles.strip}
-          >
-            <Icon colour={text} name={APP_ICONS.down} size={TV_SIZES.text} />
-            <Text style={styles.stripLabel}>{PLAYER_COPY.chapters}</Text>
-          </Pressable>
-        )}
-      </FocusBand>
-    )
+    <FocusBand>
+      <ChaptersView {...view} />
+    </FocusBand>
   )
 }
 

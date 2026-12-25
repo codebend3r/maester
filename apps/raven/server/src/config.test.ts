@@ -18,6 +18,14 @@ describe('readServerConfig', () => {
     })
   })
 
+  it('keeps 20 GiB of film strip frames unless FRAMES_CACHE_GB says otherwise', () => {
+    const gib = 1024 ** 3
+    expect(readServerConfig({})).toMatchObject({ framesCacheBytes: 20 * gib })
+    expect(readServerConfig({ [RAVEN_ENV.framesCacheGb]: '5' })).toMatchObject({
+      framesCacheBytes: 5 * gib,
+    })
+  })
+
   it('keeps 300 GiB of device download copies unless DEVICE_DOWNLOAD_CACHE_GB says otherwise', () => {
     const gib = 1024 ** 3
     expect(readServerConfig({})).toMatchObject({ deviceDownloadCacheBytes: 300 * gib })

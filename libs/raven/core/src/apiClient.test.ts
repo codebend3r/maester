@@ -294,6 +294,13 @@ describe('createApiClient', () => {
     )
   })
 
+  it("addresses a video's frame by its place and the file it is of", () => {
+    const { client } = clientReturning(respond({}))
+    expect(client.videoFrameUrl({ id: 6, version: '17', index: 40 })).toBe(
+      'http://nas:8484/api/media/6/frames/40?v=17',
+    )
+  })
+
   it('points a player at the original file', () => {
     const { client } = clientReturning(respond({}))
     expect(client.fileUrl({ id: 5 })).toBe('http://nas:8484/api/media/5/file')

@@ -2,7 +2,7 @@
 
 Which features each Raven app's end to end suite exercises, so the gaps show at a glance. A row is a feature some suite tests, or one the apps have that no suite tests yet; a column is an app. It covers Raven's video apps only: Wren, Raven's music app, has a table of its own, [Wren's end to end coverage](../../wren/docs/e2e-coverage.md), and Sparrow has none. It lists what the suites run, not what unit tests cover.
 
-Read on 2026-12-24 from the suites themselves. A new end to end test, or a new app, changes this table: update it in the same change.
+Read on 2026-12-26 from the suites themselves. A new end to end test, or a new app, changes this table: update it in the same change.
 
 | Mark | Meaning |
 | :-: | --- |
@@ -101,9 +101,12 @@ These suites last ran on 2026-12-24, from the working tree of the branch that ad
 | **Video playback** | | | | | | | | | |
 | A title's page readies the video its Play opens, and Play starts on the readied session | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Play a film | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 17 |
-| Pause and play | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 5 | ⚠️ 17 |
+| Pause and play | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ 47 | ⚠️ 17 |
 | On a touch screen a tap on the picture brings back the controls once they have gone, and under them plays or pauses | ❌ | ➖ | ❌ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |
 | Skip back and forward ten seconds | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 5 | ⚠️ 17 |
+| A skip shows how far it went, +10 or -10, and quick presses the same way go further | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Left or Right held on a TV's remote runs the video back or on, and it then plays on or stays paused as it was | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ❌ | ✅ 47 | ❌ |
+| A held key shows its speed, 2× to 6×, and a strip of the video's own frames | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ❌ | ❌ | ❌ |
 | Back to the start | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 5 | ⚠️ 18 |
 | Resume from where it stopped | ⚠️ 19 | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 19 | ⚠️ 5 | ⚠️ 17 |
 | From the credits on, the player readies the next episode or film | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
@@ -166,13 +169,13 @@ These suites last ran on 2026-12-24, from the working tree of the branch that ad
 ## Notes
 
 1. Sign-in and a TV's code are tested against a stand-in Supabase project, never the real one: the fixture server's own (`@raven/server`'s `e2e/fixtureAccounts.ts`) for the web, the device app and the Apple TV, and the desktop suite's fake Auth on the loopback (`fixtureAuth.ts`). The fixture is accountless until a test asks it to offer its account, and each test puts it back. The server's fixture makes that account the owner's where the offer asks for it, which only the streaming tests do. No test runs a TV and its approver together: a TV's test approves its code through the stand-in's own route, as a phone would, and an approver's test asks the stand-in, as the TV would, whether the approval reached it.
-5. Apple TV tests pausing, the ten second skips, starting over and resuming only in `DevicePlaybackTests.swift`, which needs a real Apple TV, a real server and `RAVEN_DEVICE_MEDIA_IDS`. The CI run on the simulator skips it, so of these CI covers only that the film's page offers Resume once it was played.
+5. Apple TV tests the ten second skips, starting over and resuming only in `DevicePlaybackTests.swift`, which needs a real Apple TV, a real server and `RAVEN_DEVICE_MEDIA_IDS`. The CI run on the simulator skips it, so of these CI covers only that the film's page offers Resume once it was played.
 9. The device app and Raven on Vega OS have no Queue menu and no shuffle inside their players yet, so here the gap is the feature as well as its test. The device app's player has had a Previous since a library's Shuffle became a queue; no flow presses it.
 10. mpv plays the original file, so Raven offers no other quality. The desktop suite asserts exactly that: the Playback menu names direct play and holds no choice.
 12. A simulator has no camera, so on the iPhone and the iPad `scanTvCode.yaml` checks only that the camera's view opens once allowed and that the typed code is offered once refused. The Android phone emulator's camera faces a TV's QR code on its virtual scene's wall, so there `approveTvCode.yaml` reads the code, approves it and checks the TV's claim.
 13. The security spec checks the page is granted the camera and refused the microphone; nothing scans a code there. `account.e2e.ts` approves a typed code only.
 17. The Vega Virtual Device decodes no AC-3 and the fixture's film carries it, so Raven on Vega OS plays an episode, High Water. What it plays, where it pauses, how far a skip moves it and where it resumes are all read from the spot the server saved, never from the player's screen, which is only checked to hold no page's words and no failure. The cards on the way to the episode are pressed through Appium, not with the remote's Select.
-18. Raven on Vega OS has only Home, the title pages, Requests with its sections' own pages, a Streams that waits for an owner (note 37) and a player that plays, pauses and skips ten seconds, with a placeholder where sign-in will be: no Studios among the rest. The feature is missing as well as its test. With no sign-in, no test of a TV's QR code is possible there yet.
+18. Raven on Vega OS has only Home, the title pages, Requests with its sections' own pages, a Streams that waits for an owner (note 37) and a player that plays, pauses, skips and runs on or back while Left or Right is held, with a placeholder where sign-in will be: no Studios among the rest. The feature is missing as well as its test. With no sign-in, no test of a TV's QR code is possible there yet.
 19. The test checks that the title's page, and Home, offer to resume from the spot; nothing presses Resume and reads where the video then starts.
 20. Android TV checks what the subtitle picker says, Off, then English, then Off again; it reads no line off the picture, which ExoPlayer draws there.
 21. The flow lists Requests and opens a title's page on its request button, greyed out for a title the downloader already holds. It never requests one: a request cannot be taken back and every lane shares the one fixture. Raven on Vega OS's test reads Requested on the held title's card, and finds the request button on two other titles' pages without pressing it; its mark stands on the code (note 34).
@@ -200,9 +203,12 @@ These suites last ran on 2026-12-24, from the working tree of the branch that ad
 44. The Apple TV plays an album's track, finds the strip with the remote on it and stops the music with the strip's X. It walks past Pause without pressing it, and never opens Now Playing.
 45. `studios.yaml` presses Next studio and sees the next one take the page, then leaves by a title and by All studios. It never goes Back straight after a step, nor swipes from one studio to the next.
 46. The Studios tests were added on 2026-12-22 and none has run in CI yet; the device app's two flows and the Apple TV's test passed on simulators and emulators that day. The fixture has two studios with one title each. The web's accessibility check (`accessibility.axe.ts`, which a pull request runs beside the suite) scans the wall too, never a studio's own page.
+47. The Apple TV's `testHoldingRightAndLeftRunsTheFilm` passed in CI on 2026-12-26, in a run started by hand on its branch. It pauses the film and holds Right, then plays it and holds Left, and reads only the time the player's line says: further on and still there once paused, then further back and moving on once playing. It never reads the speed or its climb from 2× to 6×, nor looks for the strip of frames.
 
 ## The widest gaps
 
+- **Holding Left or Right is tested on the Apple TV alone, and the strip of frames nowhere.** Android TV shares the Apple TV's controls but hears a held key its own way, and Raven on Vega OS has code of its own for it; neither suite holds a key, since each only sends whole presses (Maestro's `pressKey`, and `inputd-cli button_press`). No suite asks the server for a video's frames (`GET /api/media/:id/frames`) or sees one on a TV: the strip is hidden from the screen reader and has no test id, so a test cannot yet tell it from the speed and time that stand in until the frames are ready.
+- **How far a skip went is read on the web alone.** Its test reads +10, then +20 on a quick second press, then -10 the other way, and never the third step, +30. Every other suite skips ten seconds at a time and reads only where the video is.
 - **Studios is walked through everywhere but Raven on the desktop, and its smaller ways only on the web.** The web, the device app and the Apple TV open a studio and step to the next. Only the web searches and sorts the wall, goes from a title to its studio and opens a library's Studios tab. The Apple TV's test does not press Play something. No suite sees the Also from row (each of the fixture's studios has one title, so there is nothing more to show), reopens the wall on the sort it was left in or steps back with Previous studio. Raven on the desktop's fixture server answers no studios and gives its titles none, so its suite needs both before it can open the wall. Raven on Vega OS has no Studios.
 - **Stop on Streams is pressed on a stream, never on a player.** The web and the device app's suites press it on a stream that only Stop can have ended so soon (note 39). None has Stop cut off somebody who is really watching, so what their player does next is unseen.
 - **Who is streaming is untested inside Raven on the desktop, and on Raven on Vega OS from the owner's side.** The desktop's window has the count, Streams and Stop as the web does and opens none of them; Raven on Vega OS has them too, for an owner it cannot sign in yet. On the web the count is seen by a browser that turned the admin lock off, never by a signed-in owner.
@@ -218,7 +224,7 @@ These suites last ran on 2026-12-24, from the working tree of the branch that ad
 - **The scores panel is seen full or not at all.** One Requests title has all four scores, and the web, the touch flows, Android TV and Raven on Vega OS read them; no title has two or three, no library title has four, and Raven on the desktop and the Apple TV read no panel.
 - **Signing a TV in by its QR code is tested on each side, never across.** Both TVs show a code and sign in once the stand-in approves it; the web, Raven on the desktop and the phones approve a code the stand-in made up. No run has a real TV's code approved by a real phone or page, and only the Android phone reads a QR code with a camera.
 - **Only Raven on the desktop and the touch flows' `staysSignedIn.yaml` stay signed in.** The web and both TVs sign in, and none relaunches to see the account still there. Sign-up, password reset and the pending page are tested nowhere, and neither TV types an email and a password.
-- **Apple TV's player is untested in CI past starting a film.** Pause, the skips and resuming need a real Apple TV; subtitles, audio and next have no test at all, though Android TV, which shares the chrome, has them.
+- **Apple TV's player is thinly tested in CI.** Pausing and holding Left or Right have a test there (note 47); the ten second skips, starting over and resuming need a real Apple TV; subtitles, audio and next have no test at all, though Android TV, which shares the chrome, has them.
 - **Resuming is only offered, not done, on the web and Android TV.** Both check the Resume button and its spot. Only Raven on the desktop and the touch flows press it and read where the video starts.
 - **Previous, skip intro, autoplay at the end, quality and a remembered track pick are web and desktop only.** Every device app has all five.
 - **A phone's downloads are thin.** One film downloads, plays with the server up, comes back whole from a trip away from the app, is still there after a relaunch, and is deleted. A season, an album, a pause, a position saved offline and playing with no network are untested on the iPhone, the iPad and the Android phone, and the trip away never shows the download moving while the app is put away.

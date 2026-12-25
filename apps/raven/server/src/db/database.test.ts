@@ -839,6 +839,56 @@ describe('migrations', () => {
     database.onModuleDestroy()
   })
 
+  it('dates again the videos a version-76 database added in bulk, and no other', () => {
+    const FIRST_SCAN = '2026-10-11T22:25:12.245Z'
+    const SECOND_SCAN = '2026-12-22T01:07:41.000Z'
+    const LATER = '2026-12-23T09:10:00.000Z'
+    const before = new Sqlite(join(state.dir, 'raven.db'))
+    MIGRATIONS.slice(0, 76).forEach((sql) => before.exec(sql))
+    before.pragma('user_version = 76')
+    before.exec(
+      `INSERT INTO libraries (id, name, created_at, kind)
+       VALUES (1, 'Films', '2026-10-01', 'movies'), (2, 'Music', '2026-10-01', 'music');`,
+    )
+    const add = before.prepare(
+      `INSERT INTO media (library_id, path, file_name, folder, title, container, size, mtime_ms, added_at, changed_at)
+       VALUES (@library, @name, @name, '', @name, 'mkv', 1, @mtime, @added, @changed)`,
+    )
+    type Row = { library: number; name: string; mtime: string; added: string; changed?: string }
+    const insert = ({ mtime, added, changed = added, ...row }: Row) =>
+      add.run({ ...row, mtime: Date.parse(mtime), added, changed })
+    const OLD = '2020-05-01T00:00:00.000Z'
+    insert({ library: 1, name: 'Alien', mtime: OLD, added: FIRST_SCAN })
+    // Fifty at once: the scan after a share dropped.
+    Array.from({ length: 47 }, (_, at) =>
+      insert({ library: 1, name: `Zodiac ${at}`, mtime: OLD, added: SECOND_SCAN }),
+    )
+    insert({ library: 1, name: 'Ran', mtime: '2026-12-01T10:00:00.250Z', added: SECOND_SCAN })
+    insert({ library: 1, name: 'Up', mtime: '2027-01-01T00:00:00.000Z', added: SECOND_SCAN })
+    insert({ library: 1, name: 'Tar', mtime: OLD, added: SECOND_SCAN, changed: LATER })
+    // One on its own, and a run of albums, came when they say.
+    insert({ library: 1, name: 'Hope', mtime: OLD, added: LATER })
+    insert({ library: 2, name: 'Song', mtime: OLD, added: FIRST_SCAN })
+    Array.from({ length: 50 }, (_, at) =>
+      insert({ library: 2, name: `Track ${at}`, mtime: OLD, added: SECOND_SCAN }),
+    )
+    before.close()
+
+    const database = new DatabaseService({ ...readServerConfig({}), dataDir: state.dir })
+    const datesOf = (name: string) =>
+      database.db.prepare('SELECT added_at, changed_at FROM media WHERE file_name = ?').get(name)
+    expect(datesOf('Zodiac 0')).toEqual({ added_at: FIRST_SCAN, changed_at: FIRST_SCAN })
+    expect(datesOf('Ran')).toEqual({
+      added_at: '2026-12-01T10:00:00.250Z',
+      changed_at: '2026-12-01T10:00:00.250Z',
+    })
+    expect(datesOf('Up')).toEqual({ added_at: SECOND_SCAN, changed_at: SECOND_SCAN })
+    expect(datesOf('Tar')).toEqual({ added_at: FIRST_SCAN, changed_at: LATER })
+    expect(datesOf('Hope')).toEqual({ added_at: LATER, changed_at: LATER })
+    expect(datesOf('Track 0')).toEqual({ added_at: SECOND_SCAN, changed_at: SECOND_SCAN })
+    database.onModuleDestroy()
+  })
+
   it('says every album of a version-71 database came by its cover from its files, and remembers no archive sizes', () => {
     const before = new Sqlite(join(state.dir, 'raven.db'))
     MIGRATIONS.slice(0, 71).forEach((sql) => before.exec(sql))

@@ -14,6 +14,8 @@ import {
   THEMES,
   type PlaybackSettings,
   formatDuration,
+  isRecord,
+  isString,
   SESSION_COPY,
 } from '@raven/core'
 import type { ApiForProps } from '@raven/native'
@@ -38,6 +40,7 @@ import { AUDIO_SETTLE_SECONDS } from '@/player/droppedAudio'
 import { NAS } from '@/test/homeServer'
 import {
   BUSBOYS_DUAL,
+  DUAL_FRAMES,
   BUSBOYS_MP4,
   BUSBOYS_PICTURES,
   BUSBOYS_UNSUBTITLED,
@@ -624,6 +627,115 @@ describe('Player on Android TV', () => {
         ),
       ),
     ).toBe(false)
+  })
+
+  // Longer than the hold's first step, so its speed has climbed to 3×.
+  const HOLD_CLIMB_MS = 1_800
+
+  it('shows the speed and the time of a held right over a still picture, and plays on from there', async () => {
+    const props = await playing({ id: BUSBOYS_UNSUBTITLED.id })
+    await moveVideoTo({ props, seconds: 100 })
+    await fireEvent(scrubber(), NATIVE_EVENTS.focus)
+    // The hold goes by the clock, which the test turns, so a slow machine never runs it on further.
+    const pressedAt = Date.now()
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(pressedAt)
+    await holdRemote({ key: LONG_PRESS_NAMES.longRight, eventKeyAction: KEY_ACTIONS.down })
+    expect(screen.getByLabelText(PLAYER_COPY.runForward(2))).toBeTruthy()
+    expect(videoProps().paused).toBe(true)
+    clock.mockReturnValue(pressedAt + HOLD_CLIMB_MS)
+    expect(await screen.findByLabelText(PLAYER_COPY.runForward(3))).toBeTruthy()
+    expect(screen.getByText(PLAYER_COPY.rate(3))).toBeTruthy()
+    expect(drawnVideo.seek).not.toHaveBeenCalled()
+    const held = scrubber().props.accessibilityValue.now
+    expect(held).toBeGreaterThan(130)
+    // The time over the thumb and the one at the line's start say the same spot.
+    expect(screen.getAllByText(formatDuration(held)).length).toBeGreaterThan(0)
+    await holdRemote({ key: LONG_PRESS_NAMES.longRight, eventKeyAction: KEY_ACTIONS.up })
+    expect(drawnVideo.seek).toHaveBeenCalledTimes(1)
+    expect(videoProps().paused).toBe(false)
+    expect(screen.queryByText(PLAYER_COPY.rate(3))).toBeNull()
+    clock.mockRestore()
+  })
+
+  // Which of a video's frames a picture's address names.
+  const FRAME_INDEX = /\/frames\/(\d+)/u
+
+  const isFramePicture = (source: unknown): source is { uri: string } =>
+    isRecord(source) && isString(source.uri) && FRAME_INDEX.test(source.uri)
+
+  it("runs a held right along the video's own frames once the server has them, and nothing else", async () => {
+    const props = await playing({ id: BUSBOYS_DUAL.id })
+    await moveVideoTo({ props, seconds: 100 })
+    await untilIdle(shown.client)
+    await fireEvent(scrubber(), NATIVE_EVENTS.focus)
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.now())
+    await holdRemote({ key: LONG_PRESS_NAMES.longRight, eventKeyAction: KEY_ACTIONS.down })
+    const frames = screen.container
+      .queryAll(({ props: { source } }) => isFramePicture(source))
+      .map(({ props: { source } }) => (isFramePicture(source) ? source.uri : ''))
+    // The one at 1:40 in the middle, two either side, and two more past each end read ahead.
+    expect(frames.map((uri) => Number(FRAME_INDEX.exec(uri)?.[1]))).toEqual([
+      6, 7, 8, 9, 10, 11, 12, 13, 14,
+    ])
+    expect(frames[0]).toContain(DUAL_FRAMES.version)
+    expect(screen.getAllByLabelText(PLAYER_COPY.runForward(2))).toHaveLength(1)
+    await holdRemote({ key: LONG_PRESS_NAMES.longRight, eventKeyAction: KEY_ACTIONS.up })
+    expect(drawnVideo.seek).toHaveBeenCalledTimes(1)
+    expect(screen.queryByLabelText(PLAYER_COPY.runForward(2))).toBeNull()
+    clock.mockRestore()
+  })
+
+  it('stays paused on the new spot when the video was paused before the hold', async () => {
+    const props = await playing({ id: BUSBOYS_UNSUBTITLED.id })
+    await moveVideoTo({ props, seconds: 100 })
+    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.pause }))
+    await fireEvent(scrubber(), NATIVE_EVENTS.focus)
+    await holdRemote({ key: LONG_PRESS_NAMES.longLeft, eventKeyAction: KEY_ACTIONS.down })
+    expect(screen.getByLabelText(PLAYER_COPY.holdBack(2))).toBeTruthy()
+    await holdRemote({ key: LONG_PRESS_NAMES.longLeft, eventKeyAction: KEY_ACTIONS.up })
+    expect(drawnVideo.seek).toHaveBeenCalledTimes(1)
+    expect(videoProps().paused).toBe(true)
+  })
+
+  it('runs from Pause, where a paused video has the remote, and stays paused', async () => {
+    const props = await playing({ id: BUSBOYS_UNSUBTITLED.id })
+    await moveVideoTo({ props, seconds: 100 })
+    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.pause }))
+    await holdRemote({ key: LONG_PRESS_NAMES.longRight, eventKeyAction: KEY_ACTIONS.down })
+    expect(screen.getByLabelText(PLAYER_COPY.runForward(2))).toBeTruthy()
+    await holdRemote({ key: LONG_PRESS_NAMES.longRight, eventKeyAction: KEY_ACTIONS.up })
+    expect(drawnVideo.seek).toHaveBeenCalledTimes(1)
+    expect(videoProps().paused).toBe(true)
+  })
+
+  it('leaves every other key alone while one is held, and seeks once', async () => {
+    const props = await playing({ id: BUSBOYS_UNSUBTITLED.id })
+    await moveVideoTo({ props, seconds: 100 })
+    await fireEvent(scrubber(), NATIVE_EVENTS.focus)
+    await holdRemote({ key: LONG_PRESS_NAMES.longRight, eventKeyAction: KEY_ACTIONS.down })
+    await pressRemote({ key: REMOTE_KEYS.playPause })
+    await fireEvent.press(scrubber())
+    await pressRemote({ key: REMOTE_KEYS.rewind })
+    await holdRemote({ key: LONG_PRESS_NAMES.longLeft, eventKeyAction: KEY_ACTIONS.down })
+    await holdRemote({ key: LONG_PRESS_NAMES.longLeft, eventKeyAction: KEY_ACTIONS.up })
+    expect(screen.getByLabelText(PLAYER_COPY.runForward(2))).toBeTruthy()
+    expect(drawnVideo.seek).not.toHaveBeenCalled()
+    await holdRemote({ key: LONG_PRESS_NAMES.longRight, eventKeyAction: KEY_ACTIONS.up })
+    expect(drawnVideo.seek).toHaveBeenCalledTimes(1)
+    expect(videoProps().paused).toBe(false)
+  })
+
+  it('says how far each skip went as it climbs, +10, +20 and back -10', async () => {
+    const props = await playing({ id: BUSBOYS_UNSUBTITLED.id })
+    await moveVideoTo({ props, seconds: 100 })
+    await fireEvent(scrubber(), NATIVE_EVENTS.focus)
+    await pressRemote({ key: REMOTE_KEYS.right })
+    expect(screen.getByText('+10')).toBeTruthy()
+    await pressRemote({ key: REMOTE_KEYS.right })
+    expect(screen.getByText('+20')).toBeTruthy()
+    expect(screen.queryByText('+10')).toBeNull()
+    await pressRemote({ key: REMOTE_KEYS.left })
+    expect(screen.getByText('-10')).toBeTruthy()
   })
 
   it('keeps the controls up while right is held, and lets them linger once it comes up', async () => {

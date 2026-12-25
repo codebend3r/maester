@@ -31,6 +31,7 @@ export const KEY_ROOTS = {
   duplicates: 'duplicates',
   everyone: 'everyone',
   favourites: 'favourites',
+  frames: 'frames',
   health: 'health',
   hero: 'hero',
   history: 'history',

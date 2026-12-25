@@ -11,6 +11,7 @@ import {
   MARKER_SOURCES,
   MATCH_STATES,
   type MediaMarkers,
+  type VideoFrames,
   type MediaTracks,
   type PlaybackSettings,
   SUBTITLE_SOURCES,
@@ -178,6 +179,7 @@ const {
   getTracks,
   getPlaybackSettings,
   getMarkers,
+  getVideoFrames,
   getMediaOrigins,
   listLibraries,
   nextInSession,
@@ -203,7 +205,17 @@ export const GOOD_NEWS_INTRO = {
 
 const GOOD_NEWS_MARKERS: MediaMarkers = { intro: GOOD_NEWS_INTRO, credits: null, chapters: [] }
 
+// The film with two audio tracks has every frame of its strip made, one every ten seconds; no other video has any.
+export const DUAL_FRAMES: VideoFrames = {
+  version: '1700000000000',
+  interval: 10,
+  count: 600,
+  step: 1,
+  isDone: true,
+}
+
 const READS: Record<string, unknown> = {
+  [pathWithId({ path: getVideoFrames.path, id: BUSBOYS_DUAL.id })]: DUAL_FRAMES,
   ...Object.fromEntries(
     FILES.flatMap(({ media, tracks }) => [
       [pathWithId({ path: getMedia.path, id: media.id }), media],

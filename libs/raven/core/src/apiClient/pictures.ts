@@ -45,6 +45,12 @@ type ThumbnailPathProps = { id: number; version: number }
 export const thumbnailPath = ({ id, version }: ThumbnailPathProps): string =>
   `${pathFor({ path: ROUTES.thumbnail.path, params: { id } })}?${toQueryString({ [PICTURE_VERSION_PARAM]: String(version) })}`
 
+type VideoFrameUrlProps = { id: number; version: string; index: number }
+
+// The server's path of one of a video's small frames, of the file `version` names, so it can be cached for good.
+const videoFramePath = ({ id, version, index }: VideoFrameUrlProps): string =>
+  `${pathFor({ path: ROUTES.videoFrame.path, params: { id, index } })}?${toQueryString({ [PICTURE_VERSION_PARAM]: version })}`
+
 /**
  * The capability address of an item's picture of `kind` at `version`,
  * which it changes with, so it can be cached for good, by anyone.
@@ -236,6 +242,9 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
 
     // A video's thumbnail by its id and version alone, as a download keeps it with no `MediaItem`.
     thumbnailAt,
+
+    // One of a video's small frames, as a TV's film strip shows them.
+    videoFrameUrl: (frame: VideoFrameUrlProps): string => url(videoFramePath(frame)),
 
     // An item's poster, backdrop or still; null when it has none. Versioned, so cached for good.
     itemImageUrl: ({ id, kind, version }: ItemImageUrlProps): string | null =>

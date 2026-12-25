@@ -3,15 +3,7 @@ import { Icon } from '@raven/native'
 import { BUTTON_TONES, REMOTE_KEYS, type RemoteKey, pressedKeyOf } from '@raven/native/headless'
 import type { IconName } from '@raven/ui/iconDrawings'
 import { type ComponentRef, useEffect, useRef, useState } from 'react'
-import {
-  Modal,
-  Pressable,
-  StyleSheet,
-  TVFocusGuideView,
-  type TVRemoteEvent,
-  View,
-  useTVEventHandler,
-} from 'react-native'
+import { Modal, Pressable, StyleSheet, TVFocusGuideView, View } from 'react-native'
 
 import { ITEM_RATING_COPY, RATING_SHEET_COPY } from '@/layouts/copy'
 import { useFocusOnMount } from '@/layouts/focus'
@@ -19,6 +11,7 @@ import { useToneStyles } from '@/layouts/formStyles'
 import type { ItemRating } from '@/layouts/itemKit'
 import { ratingHoldStepOf } from '@/layouts/ratingPicker'
 import { heldSeekOf } from '@/layouts/remoteKeys'
+import { useRemote } from '@/layouts/useRemote'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { useSheetStyles } from '@/layouts/TvSheet.focus'
 import { LINE_RATIO } from '@/layouts/textHeights'
@@ -53,22 +46,6 @@ const ADJUST_ACTIONS = { increment: 'increment', decrement: 'decrement' } as con
 const ADJUST_STEPS: Record<string, StepWay | undefined> = {
   [ADJUST_ACTIONS.increment]: 1,
   [ADJUST_ACTIONS.decrement]: -1,
-}
-
-// What hears each of the remote's presses.
-type RemoteResponder = (event: TVRemoteEvent) => void
-
-/**
- * Hears the remote through the fork's `useTVEventHandler`, which subscribes again whenever its
- * listener changes; one listener for the sheet's life reads the latest answer instead.
- */
-const useRemote = (respond: RemoteResponder) => {
-  const latest = useRef(respond)
-  useEffect(() => {
-    latest.current = respond
-  })
-  const [listener] = useState(() => (event: TVRemoteEvent) => latest.current(event))
-  useTVEventHandler(listener)
 }
 
 type UseRatingStepsProps = {

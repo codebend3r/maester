@@ -212,7 +212,9 @@ export const PLAYER_ACTIONS_COPY = {
   pause: 'Pause',
   percent: (percent: number) => `${percent}%`,
   subtitleSize: (size: string) => `Subtitle size: ${size}`,
-  skip: ({ isBack, seconds }: SkipFlashProps) => `${isBack ? 'Back' : 'Forward'} ${seconds}s`,
+  // A skip said aloud; on screen it is core's `skipLabelOf`, "+10".
+  skip: ({ isBack, seconds }: SkipFlashProps) =>
+    `${isBack ? 'Back' : 'Forward'} ${seconds} seconds`,
   repeat: {
     [PLAY_REPEATS.off]: 'Repeat off',
     [PLAY_REPEATS.once]: 'Repeat once',

@@ -1,6 +1,4 @@
-import { type Chapter, chapterAt } from '@raven/core'
-
-import { playedShareOf } from '@/layouts/playerKit'
+import { type Chapter, chapterAt, playedShareOf } from '@raven/core'
 
 // Where a share of the line starts and how much of it it takes, as offsets and widths: `'40%'`.
 type LineSpan = { left: `${number}%`; width: `${number}%` }

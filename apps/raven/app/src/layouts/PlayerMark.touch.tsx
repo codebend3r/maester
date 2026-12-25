@@ -1,9 +1,10 @@
-import { type SkipStep, TOUCH_HOLD_RATE, type TouchSide } from '@raven/core'
+import { type SkipStep, TOUCH_HOLD_RATE, type TouchSide, skipLabelOf } from '@raven/core'
 import { Icon } from '@raven/native'
 import type { IconName } from '@raven/ui/iconDrawings'
 import { Animated, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
 
 import { PLAYER_COPY } from '@/layouts/playerKit'
+import { SIDE_LOOKS } from '@/layouts/sideLooks'
 import { Text } from '@/layouts/Text'
 import { MARK_TIMINGS, useMarkFade } from '@/layouts/useMarkFade'
 import { SIZES } from '@/theme/appTheme'
@@ -21,28 +22,6 @@ const PLAY_STATE_ICON = 40
 const MARK_PLACES = { centre: 'centre', left: 'left', right: 'right', top: 'top' } as const
 
 type MarkPlace = (typeof MARK_PLACES)[keyof typeof MARK_PLACES]
-
-type SideLook = {
-  icon: IconName
-  // What a skip that way is called aloud, by its seconds.
-  skipped: (seconds: number) => string
-  // What a finger held on that side is called aloud, by its speed.
-  held: (rate: number) => string
-}
-
-// Each side of the picture as its marks show it: back on the left, forward on the right.
-const SIDE_LOOKS = {
-  [-1]: {
-    icon: APP_ICONS.rewind,
-    skipped: PLAYER_COPY.back,
-    held: PLAYER_COPY.holdBack,
-  },
-  [1]: {
-    icon: APP_ICONS.forward,
-    skipped: PLAYER_COPY.forward,
-    held: PLAYER_COPY.holdForward,
-  },
-} as const satisfies Record<TouchSide, SideLook>
 
 // The half of the picture a skip's mark stands in, by its way.
 const SIDE_PLACES = {
@@ -95,7 +74,7 @@ type SkipMarkProps = Pick<PictureMarkProps, 'sides'> & {
 }
 
 /**
- * How far a skip went, "10s" beside its way's icon, standing a moment and fading: in the middle
+ * How far a skip went, "+10" beside its way's icon, standing a moment and fading: in the middle
  * of Now Playing's cover, or over the picture in the middle of the half its way points to. Key
  * it by the skip, so each starts afresh.
  */
@@ -108,7 +87,7 @@ export const SkipMark = ({ step, sides, isAtSide }: SkipMarkProps) => {
       label={look.skipped(step.seconds)}
       place={isAtSide ? SIDE_PLACES[step.direction] : MARK_PLACES.centre}
       sides={sides}
-      text={PLAYER_COPY.seconds(step.seconds)}
+      text={skipLabelOf(step)}
     />
   )
 }
@@ -120,7 +99,7 @@ export const HoldMark = ({ side, sides }: HoldMarkProps) => (
   <PictureMark
     icon={SIDE_LOOKS[side].icon}
     isFading={false}
-    label={SIDE_LOOKS[side].held(TOUCH_HOLD_RATE)}
+    label={SIDE_LOOKS[side].touched(TOUCH_HOLD_RATE)}
     place={MARK_PLACES.top}
     sides={sides}
     text={PLAYER_COPY.rate(TOUCH_HOLD_RATE)}

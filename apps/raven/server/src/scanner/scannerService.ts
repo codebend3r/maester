@@ -23,7 +23,14 @@ import { MusicRepository } from '@/music/musicRepository'
 import { mapWithConcurrency } from '@/work/concurrency'
 import { layoutsOf, withTitleRoots } from '@/scanner/layout'
 import { type Reconciled, changesAnything, reconcile } from '@/scanner/reconcile'
-import { type KnownStats, type WalkResult, isUnder, outermost, walkVideos } from '@/scanner/walk'
+import {
+  type KnownStats,
+  type WalkResult,
+  isUnder,
+  isWithin,
+  outermost,
+  walkVideos,
+} from '@/scanner/walk'
 import { ThumbnailService } from '@/thumbnails/thumbnailService'
 import { messageOf } from '@shared/server'
 
@@ -104,7 +111,7 @@ const knownOutside =
 type InScopeProps = {
   path: string
   scope: Scope
-  unreadable: readonly string[]
+  unreadable: ReadonlySet<string>
 }
 
 /**
@@ -116,7 +123,17 @@ type InScopeProps = {
 const inScope = ({ path, scope, unreadable }: InScopeProps): boolean =>
   (scope.kind !== SCOPE_KINDS.places ||
     scope.places.some((place) => isUnder({ path, root: place }))) &&
-  !unreadable.some((place) => isUnder({ path, root: place }))
+  !isWithin({ path, places: unreadable })
+
+// How many of the places a walk could not read its messages name.
+const PLACES_NAMED = 3
+
+// "/films/P, /films/Q and 9 more": the places a walk could not read, for a message.
+const placesNamed = (places: readonly string[]): string => {
+  const named = places.slice(0, PLACES_NAMED).join(', ')
+  const rest = places.length - PLACES_NAMED
+  return rest > 0 ? `${named} and ${rest} more` : named
+}
 
 type SummaryProps = {
   walk: WalkResult
@@ -533,10 +550,10 @@ export class ScannerService {
       finish: ({ walk, changes, toProbe }) => {
         // Thumbnails that timed out on an earlier pass get another go.
         this.thumbnails.retryPending()
-        const unreadable = walk.unreadable.map((place) => `Could not read ${place}.`)
         this.finishFullScan({
           library,
-          error: unreadable.length > 0 ? unreadable.join(' ') : null,
+          error:
+            walk.unreadable.length > 0 ? `Could not read ${placesNamed(walk.unreadable)}.` : null,
         })
         this.logger.log(`Scanned "${library.name}": ${summary({ walk, changes, toProbe })}`)
       },
@@ -623,10 +640,10 @@ export class ScannerService {
       },
       onProbed: () => report({ processed: this.status(libraryId).processed + 1 }),
       finish: async ({ walk, changes, toProbe, isNew }) => {
-        // A path it could not read (a share that is down) leaves the scan unfinished, so the time stands.
+        // A place it could not read (a share that is down) leaves the scan unfinished, so the time stands.
         if (walk.unreadable.length > 0) {
           this.logger.warn(
-            `Quick scan of "${library.name}" could not read ${walk.unreadable.join(', ')}`,
+            `Quick scan of "${library.name}" could not read ${placesNamed(walk.unreadable)}`,
           )
           return
         }
@@ -695,8 +712,9 @@ export class ScannerService {
           : undefined,
     })
     signal.throwIfAborted()
+    const unreadable = new Set(walk.unreadable)
     const known = new Map(
-      Array.from(indexed).filter(([path]) => inScope({ path, scope, unreadable: walk.unreadable })),
+      Array.from(indexed).filter(([path]) => inScope({ path, scope, unreadable })),
     )
     /**
      * A layout or type change can land during the walk; what follows is
@@ -715,7 +733,7 @@ export class ScannerService {
       this.libraries.saveLayouts({
         id: library.id,
         layouts: layoutsOf({
-          roots: library.paths.filter((path) => !walk.unreadable.includes(path)),
+          roots: library.paths.filter((path) => !unreadable.has(path)),
           files: walk.files,
           kind,
           layout: folderLayout,

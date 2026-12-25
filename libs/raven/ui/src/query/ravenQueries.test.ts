@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import {
   type FetchQueryOptions,
   QueryClient,
+  QueryObserver,
   type QueryKey,
   skipToken,
   useQuery,
@@ -112,6 +113,12 @@ const MATCH = {
 
 // Every query that asks the server for something.
 const QUERIES = [
+  asking({
+    name: 'videoFramesQuery',
+    key: ['media', 7, 'frames'],
+    pick: (queries) => queries.videoFramesQuery(7),
+    call: (api) => api.getVideoFrames(7),
+  }),
   asking({
     name: 'librariesQuery',
     key: ['libraries'],
@@ -590,6 +597,30 @@ describe('ravenQueriesFor', () => {
       expect(asked).toEqual(await requested(call))
     }),
   )
+
+  it("asks for a video's frames again only while the server makes more", async () => {
+    const frames = { version: '5', interval: 5, count: 12, step: 2, isDone: false }
+    const queries = ravenQueriesFor(recordingApi({ body: frames }).api)
+    const query = queries.videoFramesQuery(7)
+    const cache = new QueryClient()
+    const observer = new QueryObserver(cache, query)
+    const nextAsk = () => {
+      const { refetchInterval } = observer.options
+      return typeof refetchInterval === 'function'
+        ? refetchInterval(observer.getCurrentQuery())
+        : refetchInterval
+    }
+    expect(nextAsk()).toBe(false)
+    cache.setQueryData(query.queryKey, { ...frames, step: null })
+    expect(nextAsk()).toBe(2_000)
+    cache.setQueryData(query.queryKey, frames)
+    expect(nextAsk()).toBe(10_000)
+    cache.setQueryData(query.queryKey, { ...frames, step: 1, isDone: true })
+    expect(nextAsk()).toBe(false)
+    expect(queries.videoFramesQuery(null).queryFn).toBe(skipToken)
+    observer.destroy()
+    cache.clear()
+  })
 
   it("reads an audiobook's chapters from its markers, under their key, and asks nothing for no track", async () => {
     const chapters = [{ start: 0, end: 60, title: 'Opening' }]

@@ -30,7 +30,9 @@ export const COLOURS = {
   line: 'rgba(230, 225, 214, 0.16)',
   // What a bar or a ring is drawn on before it fills: --color-track.
   track: 'rgba(230, 225, 214, 0.14)',
-  // What dims the page behind the rating sheet: --color-scrim.
+  // The glass a mark over the picture stands on: --color-picture-scrim.
+  pictureGlass: 'rgba(10, 14, 13, 0.6)',
+  // What dims the page behind the rating sheet, and the picture's foot under a seek: --color-scrim.
   scrim: 'rgba(0, 0, 0, 0.55)',
 } as const
 
@@ -84,6 +86,17 @@ export const PAGE_PICTURES = {
 
 // The progress line along the foot of a title's picture.
 export const PICTURE_BAR = 8
+
+// The line the player draws while the remote seeks.
+export const SEEK_LINE = 8
+
+// A held key's film strip: the frame it is on, 16:9, its smaller neighbours and the space between.
+export const FILM_STRIP = {
+  middle: { width: 600, height: 338 },
+  side: { width: 312, height: 176 },
+  edge: 6,
+  gap: 24,
+} as const
 
 // The rating sheet: its width, and the round minus and plus beside its number.
 export const SHEET = { width: 820, stepper: 88, bar: 8 } as const

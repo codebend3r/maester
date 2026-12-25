@@ -217,8 +217,8 @@ const PLAYER_CHROMES = {
 } as const satisfies Record<AppPlatform, PlayerChromeKit>
 
 /**
- * The player's controls, whether raven draws the subtitles under them, and whether the player
- * draws a file's picture subtitles itself, for this device.
+ * The player's controls, whether raven draws the subtitles under them, whether the player draws a
+ * file's picture subtitles itself, and whether a held key shows a film strip, for this device.
  */
-export const { PlayerChrome, shouldDrawCaptions, canDrawPictureSubtitles } =
+export const { PlayerChrome, shouldDrawCaptions, canDrawPictureSubtitles, hasFilmStrip } =
   PLAYER_CHROMES[DEVICE_PLATFORM]

@@ -1,33 +1,20 @@
-import { type SkipStep, formatDuration } from '@raven/core'
 import { pressedKeyOf } from '@raven/native/headless'
 import { usePreventRemove } from 'expo-router'
-import { type ComponentType, useEffect, useRef, useState } from 'react'
-import {
-  Animated,
-  PixelRatio,
-  Pressable,
-  StyleSheet,
-  type TVRemoteEvent,
-  useTVEventHandler,
-  View,
-} from 'react-native'
+import { type ComponentType, useRef, useState } from 'react'
+import { Animated, PixelRatio, Pressable, StyleSheet, View } from 'react-native'
 import Video from 'react-native-video'
 
 import { Text } from '@/layouts/Text'
 import { useFocusOnMount } from '@/layouts/focus'
-import { FocusBand } from '@/layouts/FocusBand'
 import { CaptionText } from '@/layouts/PlayerCaption'
 import { PictureCaptions } from '@/layouts/PlayerPictureCaption'
 import { OpeningMark, PlayerNotice } from '@/layouts/PlayerNotice.focus'
-import { ChaptersBand } from '@/layouts/PlayerChapters.dpad'
+import { Controls } from '@/layouts/PlayerControls.dpad'
 import { IntroCard } from '@/layouts/PlayerIntro.dpad'
-import { type IntroOffer, useIntroOffer } from '@/layouts/introOffer'
+import { useIntroOffer } from '@/layouts/introOffer'
 import { UpNextCard, useUpNextOffer } from '@/layouts/PlayerUpNext.dpad'
 import {
   PLAYER_COPY,
-  SKIP_DIRECTIONS,
-  SKIP_ICONS,
-  SKIP_SECONDS,
   SURFACE_STATES,
   type PlayerChromeKit,
   type PlayerChromeProps,
@@ -40,269 +27,50 @@ import {
   type ControlsLanding,
   REMOTE_HOLDERS,
   controlsLandingOf,
-  isSeekingWith,
+  REMOTE_SPOTS,
+  type RemoteSpot,
+  canHoldAt,
   remoteAnswerOf,
   remoteHolderOf,
 } from '@/layouts/remoteKeys'
-import { type PlateView, PlateButton } from '@/layouts/tvControls'
-import { requestTVFocus } from '@/layouts/tvFocus'
 import { useControlsLinger } from '@/layouts/useControlsLinger'
 import { TV_CAPTION_BASE, TV_CAPTION_WIDTH } from '@/player/captionLook'
 import { useHeldSeek } from '@/layouts/useHeldSeek'
-import { useSkipLadder } from '@/layouts/useSkipLadder'
+import { useRemote } from '@/layouts/useRemote'
+import { useSkipMark } from '@/layouts/useSkipMark'
 import { TV_GUTTER, TV_SIZES } from '@/theme/tvSizes'
-import { APP_ICONS } from '@/theme/icons'
 import { useDpadChromeStyles } from '@/layouts/PlayerChromeStyles.dpad'
-import { type Focusable, Scrubber, TrackButton, Corner, Heading } from '@/layouts/PlayerParts.dpad'
+import { FilmStrip } from '@/layouts/PlayerFilmStrip.dpad'
+import { READOUT_HEIGHT, SkipMark } from '@/layouts/PlayerSeekMarks.dpad'
+import type { Focusable } from '@/layouts/PlayerParts.dpad'
 
 // The navigator actions a back press sends, which clear the controls before they leave.
 export const BACK_ACTIONS = { goBack: 'GO_BACK', pop: 'POP' } as const
-
-// What hears each of the remote's presses.
-type RemoteResponder = (event: TVRemoteEvent) => void
-
-/**
- * Hears the remote through the fork's `useTVEventHandler`, which subscribes again whenever its
- * listener changes; one listener for the chrome's life reads the latest answer instead.
- */
-const useRemote = (respond: RemoteResponder) => {
-  const latest = useRef(respond)
-  useEffect(() => {
-    latest.current = respond
-  })
-  const [listener] = useState(() => (event: TVRemoteEvent) => latest.current(event))
-  useTVEventHandler(listener)
-}
-
-type ControlsProps = Pick<
-  PlayerChromeProps,
-  | 'heading'
-  | 'transport'
-  | 'audio'
-  | 'subtitles'
-  | 'quality'
-  | 'next'
-  | 'previous'
-  | 'mode'
-  | 'channels'
-  | 'chapters'
-  | 'onBack'
-> & {
-  // Whether the remote is the controls': each time it comes to them, `landing` asks for the focus.
-  hasRemote: boolean
-  // Where the focus lands as they come up: the line after a seek, else Play or Pause.
-  landing: ControlsLanding
-  // Skip intro, after its card has prompted, while the video is still inside the intro; null otherwise.
-  intro: IntroOffer | null
-  // A skip either way, by the chrome's one ladder.
-  onSkip: (direction: SkipStep['direction']) => void
-  onScrubbing: (isScrubbing: boolean) => void
-  onPicking: (isPicking: boolean) => void
-  onBottomHeight: (height: number) => void
-}
 
 type LiftedSubtitleStyleOfProps = {
   style: VideoSurface['subtitleStyle']
   // How far the controls reach up from the bottom of the screen, in points; 0 while hidden.
   lift: number
+  // Whether they give way for now, as to the film strip.
+  isUnseen: boolean
 }
 
 /**
  * The player's own subtitles, where it draws them, raised clear of the controls while they
- * show. The player takes its padding in pixels; a platform whose player draws none has no style.
+ * show, and out of sight under the film strip. The player takes its padding in pixels; a platform
+ * whose player draws none has no style.
  */
 const liftedSubtitleStyleOf = ({
   style,
   lift,
-}: LiftedSubtitleStyleOfProps): VideoSurface['subtitleStyle'] =>
-  style === undefined
-    ? undefined
-    : { ...style, paddingBottom: PixelRatio.getPixelSizeForLayoutSize(lift) }
-
-/**
- * The controls over the video, dark in every theme as the web's: Back at the top left, then the
- * title; along the bottom the time and the line, under it the transport centred in a row of its
- * own (back to the start, skip back, Play or Pause half again as large in the middle, skip
- * forward, the next episode or film), and under that the audio, subtitle and quality pickers,
- * centred and named, with the lists they open. Play or Pause takes the remote's focus as they
- * appear, and until it has had it, unless a seek brought them, when the line does; Up from Play
- * reaches the line, where left and right skip, and
- * Down the pickers. Each row is a band, and Back is a band of its own, so Up from anywhere below
- * reaches it.
- */
-const Controls = ({
-  heading,
-  transport,
-  audio,
-  subtitles,
-  quality,
-  next,
-  previous,
-  mode,
-  channels,
-  chapters,
-  intro,
-  onBack,
-  onScrubbing,
-  onPicking,
-  onBottomHeight,
-  onSkip,
-  hasRemote,
-  landing,
-}: ControlsProps) => {
-  const scrubber: Focusable = useRef(null)
-  const play: PlateView = useRef(null)
-  // On the player's first appearance the screen is still sliding in, when only the preferred focus takes.
-  const [isOpening, setOpening] = useState(true)
-  const styles = useDpadChromeStyles()
-  // The chapters open as the remote reaches their strip below the buttons, and fold as it goes back up.
-  const [isChaptersOpen, setChaptersOpen] = useState(false)
-  /**
-   * Brought back while they fade out, the controls are still drawn, and the hidden state's
-   * catcher, which had the focus, goes: the landing asks again. While the up next card is
-   * offered its Play now has the remote, and the landing takes it back as the card goes. A seek
-   * lands on the line, so left and right keep seeking; nothing moves the focus while they show.
-   */
-  useEffect(() => {
-    if (!hasRemote) return
-    const views = {
-      [CONTROLS_LANDINGS.play]: play,
-      [CONTROLS_LANDINGS.scrubber]: scrubber,
-    } as const
-    requestTVFocus(views[landing].current)
-  }, [hasRemote, landing])
-  return (
-    <View style={styles.frame}>
-      <View style={styles.top}>
-        <View style={styles.topStart}>
-          <FocusBand>
-            <PlateButton
-              icon={APP_ICONS.back}
-              isOverPicture
-              label={PLAYER_COPY.leave}
-              onPress={onBack}
-            />
-          </FocusBand>
-          <Heading heading={heading} />
-        </View>
-        <Corner channels={channels} heading={heading} mode={mode} />
-      </View>
-      <View
-        onLayout={({ nativeEvent }) => onBottomHeight(nativeEvent.layout.height)}
-        style={styles.bottom}
-      >
-        {transport !== null && (
-          <View onFocus={() => setChaptersOpen(false)} style={styles.timeline}>
-            <Text style={styles.time}>{formatDuration(transport.position)}</Text>
-            <View style={styles.scrubberSlot}>
-              <Scrubber
-                chapters={chapters}
-                onScrubbing={onScrubbing}
-                transport={transport}
-                view={scrubber}
-              />
-            </View>
-            <Text style={styles.time}>{formatDuration(transport.duration)}</Text>
-          </View>
-        )}
-        <FocusBand>
-          <View onFocus={() => setChaptersOpen(false)} style={styles.buttons}>
-            {transport !== null && (
-              <>
-                <PlateButton
-                  icon={APP_ICONS.skipPrevious}
-                  isOverPicture
-                  label={previous?.label ?? PLAYER_COPY.restart}
-                  onPress={previous?.onPlay ?? (() => transport.onSeek(0))}
-                />
-                <PlateButton
-                  icon={SKIP_ICONS[SKIP_DIRECTIONS.back]}
-                  isOverPicture
-                  label={PLAYER_COPY.back(SKIP_SECONDS)}
-                  onPress={() => onSkip(-1)}
-                  text={String(SKIP_SECONDS)}
-                />
-                <PlateButton
-                  icon={transport.isPaused ? APP_ICONS.play : APP_ICONS.pause}
-                  isLarge
-                  isOverPicture
-                  isPreferred={isOpening && landing === CONTROLS_LANDINGS.play}
-                  label={transport.isPaused ? PLAYER_COPY.play : PLAYER_COPY.pause}
-                  onFocused={() => setOpening(false)}
-                  onPress={transport.onTogglePlay}
-                  view={play}
-                />
-                <PlateButton
-                  icon={SKIP_ICONS[SKIP_DIRECTIONS.forward]}
-                  isOverPicture
-                  label={PLAYER_COPY.forward(SKIP_SECONDS)}
-                  onPress={() => onSkip(1)}
-                  text={String(SKIP_SECONDS)}
-                />
-              </>
-            )}
-            {next !== null && (
-              <PlateButton
-                icon={APP_ICONS.skipNext}
-                isOverPicture
-                label={next.label}
-                onPress={next.onPlay}
-              />
-            )}
-            {intro !== null && (
-              <PlateButton
-                isOverPicture
-                label={intro.label}
-                onPress={intro.onPress}
-                text={intro.label}
-              />
-            )}
-          </View>
-        </FocusBand>
-        <FocusBand>
-          <View onFocus={() => setChaptersOpen(false)} style={styles.buttons}>
-            {audio !== null && (
-              <TrackButton
-                icon={APP_ICONS.volume}
-                label={PLAYER_COPY.audio}
-                onPicking={onPicking}
-                picker={audio}
-              />
-            )}
-            {subtitles !== null && (
-              <TrackButton
-                icon={APP_ICONS.captions}
-                label={PLAYER_COPY.subtitles}
-                onPicking={onPicking}
-                picker={subtitles}
-              />
-            )}
-            {quality !== null && (
-              <TrackButton
-                icon={APP_ICONS.settings}
-                label={PLAYER_COPY.quality}
-                onPicking={onPicking}
-                picker={quality}
-              />
-            )}
-          </View>
-        </FocusBand>
-        {transport !== null && (
-          <ChaptersBand
-            chapters={chapters}
-            isOpen={isChaptersOpen}
-            onChoose={(start) => {
-              transport.onSeek(start)
-              setChaptersOpen(false)
-              requestTVFocus(scrubber.current)
-            }}
-            onOpen={() => setChaptersOpen(true)}
-            position={transport.position}
-          />
-        )}
-      </View>
-    </View>
-  )
+  isUnseen,
+}: LiftedSubtitleStyleOfProps): VideoSurface['subtitleStyle'] => {
+  if (style === undefined) return undefined
+  return {
+    ...style,
+    paddingBottom: PixelRatio.getPixelSizeForLayoutSize(lift),
+    opacity: isUnseen ? 0 : 1,
+  }
 }
 
 type ControlsCatcherProps = { onPress: () => void }
@@ -325,10 +93,15 @@ const ControlsCatcher = ({ onPress }: ControlsCatcherProps) => {
 type DpadPlayerProps = PlayerChromeProps
 
 /**
- * raven's own controls over ExoPlayer, driven by the d-pad. They fade once the video has played
- * untouched for the viewer's linger, and any key brings them back; they stay up while it is
- * paused, opening or ended, while a picker's list is open, and while left or right is held,
- * until the key comes up and the video plays on. Hidden, left and right still skip ten seconds, and the remote's play, rewind and fast forward keys work wherever the focus is.
+ * raven's own controls over ExoPlayer, driven by the d-pad. They fade once left untouched for the
+ * viewer's linger, paused or playing, and any key brings them back; they stay up until there is a
+ * video to drive, while a picker's list is open, and while left or right is held, until the key
+ * comes up and the video plays on if it was playing. A hold stands the picture still under a strip
+ * of the video's frames with its speed and time (`FilmStrip`), or, until the server has made any,
+ * with both riding the line, and a skip says how far it went over the half of the picture its way
+ * points to. Hidden, left and right still skip ten seconds; a hold runs from the buttons too; and
+ * the remote's play, rewind and fast forward keys work wherever the focus is.
+ *
  * The subtitles stand over the video whether or not the controls are, clear of them while they
  * show: raven's own cues on Apple TV, the player's on Android TV. From the credits on, the up
  * next card stands at the bottom right, hidden controls or not, with the remote on its Play now;
@@ -354,39 +127,29 @@ const DpadPlayer = ({
   intro,
   credits,
   chapters,
+  film,
   onBack,
 }: DpadPlayerProps) => {
-  // Only the remote's handler reads whether the line has the focus, so it is no render's concern.
-  const isScrubbing = useRef(false)
+  const [spot, setSpot] = useState<RemoteSpot>(REMOTE_SPOTS.buttons)
   const [isPicking, setPicking] = useState(false)
   const [bottomHeight, setBottomHeight] = useState(0)
   const styles = useDpadChromeStyles()
-  // Every skip, the remote's keys and the plates alike, climbs one ladder: 10, then 20 and 30.
-  const skip = useSkipLadder({ transport })
-  // Whether the remote is on drawn buttons, as its handler reads it when a key goes down.
-  const isOnButtonsNow = useRef(false)
-  const held = useHeldSeek({
-    transport,
-    isSeeking: () =>
-      isSeekingWith({ isShown: isOnButtonsNow.current, isScrubbing: isScrubbing.current }),
-  })
+  /**
+   * Every skip, the remote's keys and the plates alike, climbs one ladder: 10, then 20 and 30. A
+   * seek while the video opens is not taken, so it shows no mark and starts no hold.
+   */
+  const { skipped, skipBy } = useSkipMark({ transport: isOpening ? null : transport })
+  const held = useHeldSeek({ transport })
   // Paused or playing, the TV's controls go after the linger, so a paused picture clears.
   const { isVisible, isDrawn, opacity, show, hide } = useControlsLinger({
     canFade: transport !== null,
-    isHeld: isPicking || held.isHolding,
+    isHeld: isPicking || held.hold !== null,
   })
   const offer = useUpNextOffer({ next, transport, credits })
   const introOffer = useIntroOffer({ intro, transport })
   const isIntroPrompting = !!introOffer?.isPrompting
   // On a card's buttons, as on the controls', left and right move the focus rather than seek.
   const holder = remoteHolderOf({ isVisible, isUpNextOffered: offer !== null, isIntroPrompting })
-  const isOnButtons = holder !== REMOTE_HOLDERS.catcher
-
-  // The line goes with the controls, and its blur may not be heard as it does.
-  useEffect(() => {
-    isOnButtonsNow.current = isOnButtons
-    if (!isVisible) isScrubbing.current = false
-  }, [isVisible, isOnButtons])
 
   /**
    * Back clears the controls first, for an unobstructed picture, and only a second press leaves.
@@ -415,12 +178,15 @@ const DpadPlayer = ({
   // Where the focus lands as the controls next come up, set by the press that brings them.
   const [landing, setLanding] = useState<ControlsLanding>(CONTROLS_LANDINGS.play)
   const showFrom = (isSeek: boolean) => {
-    if (!isOnButtons) setLanding(controlsLandingOf({ isSeek }))
+    if (holder === REMOTE_HOLDERS.catcher) setLanding(controlsLandingOf({ isSeek }))
+    // Where the remote was as they went is not where it is as they come back, until the focus lands.
+    if (!isVisible) setSpot(REMOTE_SPOTS.buttons)
     show()
   }
 
   useRemote((event) => {
-    if (held.respond(event)) {
+    const canHold = !isOpening && canHoldAt({ holder, spot, isPicking })
+    if (held.respond({ event, canHold })) {
       showFrom(true)
       return
     }
@@ -432,17 +198,23 @@ const DpadPlayer = ({
     }
     const { skip: way, shouldTogglePlay } = remoteAnswerOf({
       key,
-      isShown: isOnButtons,
-      isScrubbing: isScrubbing.current,
+      holder,
+      spot,
       isPaused: transport.isPaused,
     })
     showFrom(way !== null)
-    if (way !== null) skip(way)
+    if (way !== null) skipBy(way)
     if (shouldTogglePlay) transport.onTogglePlay()
   })
 
+  // A held key's film strip, once the server has made some of the video's frames.
+  const strip = held.hold === null || film === null ? null : { ...film, hold: held.hold }
+  const isStripShown = strip !== null
+
   // How far the subtitles, raven's cues or the player's own, rise to stand clear of the controls.
   const lift = isVisible ? bottomHeight + TV_SIZES.space4 : 0
+  // And over the time a held key runs along the line, while it does.
+  const captionLift = held.hold === null ? lift : lift + READOUT_HEIGHT
 
   return (
     <View style={styles.root}>
@@ -450,15 +222,17 @@ const DpadPlayer = ({
         <Video
           {...surface}
           controls={false}
+          paused={surface.paused || held.hold !== null}
           resizeMode="contain"
           style={StyleSheet.absoluteFill}
           subtitleStyle={liftedSubtitleStyleOf({
             style: surface.subtitleStyle,
-            lift,
+            lift: captionLift,
+            isUnseen: isStripShown,
           })}
         />
       )}
-      <PictureCaptions cues={pictures} />
+      {!isStripShown && <PictureCaptions cues={pictures} />}
       {isOpening && (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <OpeningMark />
@@ -478,7 +252,10 @@ const DpadPlayer = ({
           importantForAccessibility={isVisible ? 'auto' : 'no-hide-descendants'}
           style={[StyleSheet.absoluteFill, { opacity }]}
         >
-          <View pointerEvents="none" style={styles.scrim} />
+          <View
+            pointerEvents="none"
+            style={[styles.scrim, isStripShown && styles.scrimUnderStrip]}
+          />
           <Controls
             audio={audio}
             channels={channels}
@@ -489,28 +266,31 @@ const DpadPlayer = ({
             onBack={leave}
             onBottomHeight={setBottomHeight}
             onPicking={setPicking}
-            onSkip={skip}
+            onSkip={skipBy}
             quality={quality}
             hasRemote={holder === REMOTE_HOLDERS.controls}
             landing={landing}
-            onScrubbing={(isOnLine) => {
-              isScrubbing.current = isOnLine
-            }}
+            spot={spot}
+            onSpot={setSpot}
             subtitles={subtitles}
             transport={held.transport}
+            isStripShown={isStripShown}
+            hold={held.hold}
             chapters={chapters}
             intro={isIntroPrompting ? null : introOffer}
           />
         </Animated.View>
       )}
+      {strip !== null && <FilmStrip {...strip} foot={bottomHeight + TV_GUTTER} />}
+      {skipped !== null && !isStripShown && <SkipMark key={skipped.count} step={skipped.step} />}
       {offer !== null && <UpNextCard lift={lift} offer={offer} />}
       {holder === REMOTE_HOLDERS.intro && introOffer !== null && (
         <IntroCard lift={lift} offer={introOffer} />
       )}
-      {caption !== null && (
+      {caption !== null && !isStripShown && (
         <View
           pointerEvents="none"
-          style={[styles.captionSlot, { paddingBottom: TV_GUTTER + lift }]}
+          style={[styles.captionSlot, { paddingBottom: TV_GUTTER + captionLift }]}
         >
           <CaptionText
             baseSize={TV_CAPTION_BASE}
@@ -544,6 +324,7 @@ export const dpadPlayerChrome: PlayerChromeKit = {
   PlayerChrome,
   shouldDrawCaptions: false,
   canDrawPictureSubtitles: true,
+  hasFilmStrip: true,
 }
 
 /**
@@ -555,4 +336,5 @@ export const tvosPlayerChrome: PlayerChromeKit = {
   PlayerChrome,
   shouldDrawCaptions: true,
   canDrawPictureSubtitles: false,
+  hasFilmStrip: true,
 }

@@ -87,6 +87,43 @@ export const thumbnailArgs = ({
   output,
 ]
 
+// How wide a film strip's frame is: a TV shows the one in the middle at under a third of its screen.
+const FRAME_WIDTH = 480
+
+type FrameArgsProps = { input: string; seconds: number; shouldTonemap: boolean }
+
+/**
+ * One small JPEG on stdout from the keyframe at or before `seconds`. Decoding that one alone,
+ * rather than on from it to the exact spot, takes a seventh of the CPU, and a frame a few
+ * seconds out is as good to find a scene by.
+ */
+export const frameArgs = ({ input, seconds, shouldTonemap }: FrameArgsProps): string[] => [
+  ...QUIET,
+  '-skip_frame',
+  'nokey',
+  '-noaccurate_seek',
+  '-ss',
+  secondsArg(seconds),
+  '-i',
+  input,
+  '-map',
+  VIDEO_STREAM,
+  '-an',
+  '-sn',
+  '-dn',
+  '-frames:v',
+  '1',
+  '-vf',
+  [`scale=w=${FRAME_WIDTH}:h=-2`, ...(shouldTonemap ? [TONEMAP_FILTER] : [])].join(','),
+  '-q:v',
+  '5',
+  '-f',
+  'image2pipe',
+  '-c:v',
+  'mjpeg',
+  '-',
+]
+
 // Seconds as ffmpeg's arguments take them, to the millisecond like the plan.
 export const secondsArg = (seconds: number): string => seconds.toFixed(3)
 

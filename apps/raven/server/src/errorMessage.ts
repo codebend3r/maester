@@ -6,6 +6,7 @@ export const ERROR_CODES = {
   emfile: 'EMFILE',
   enoent: 'ENOENT',
   enospc: 'ENOSPC',
+  enotdir: 'ENOTDIR',
   eperm: 'EPERM',
   erofs: 'EROFS',
 } as const

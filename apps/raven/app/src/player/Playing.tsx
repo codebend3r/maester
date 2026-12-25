@@ -37,7 +37,7 @@ import { useKeepAwake } from 'expo-keep-awake'
 import { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from 'react'
 import { SelectedTrackType, type VideoRef } from 'react-native-video'
 
-import { PlayerChrome, canDrawPictureSubtitles, shouldDrawCaptions } from '@/layouts'
+import { PlayerChrome, canDrawPictureSubtitles, hasFilmStrip, shouldDrawCaptions } from '@/layouts'
 import { PLAYER_COPY, type VideoSurface } from '@/layouts/playerKit'
 import { DEVICE_TRAITS } from '@/platform/devicePlatform'
 import { captionsFor, sidecarIdsOf } from '@/player/captions'
@@ -67,6 +67,7 @@ import { imageOf } from '@/queries/cards'
 import { present } from '@/queries/lines'
 import { usePlayerHeading } from '@/queries/usePlayerHeading'
 import type { AppQueries } from '@/queries/useAppQueries'
+import { useVideoFrames } from '@/queries/useVideoFrames'
 import { queueNeighbourOf, useVideoQueue } from '@/stores/videoQueue'
 import { useWatching } from '@/stores/watching'
 
@@ -229,6 +230,11 @@ export const Playing = ({
     isServed: isStillServed,
   })
   const [duration, setDuration] = useState(media.duration)
+  // Asked for once the video is open, so making them never holds its start back.
+  const film = useVideoFrames({
+    mediaId: hasFilmStrip && !isOpeningOf(state) ? media.id : null,
+    session,
+  })
   // From the credits on, what plays next is readied, so it starts at once.
   const isAtCredits = isAtCreditsOf({
     time: video.time,
@@ -420,6 +426,7 @@ export const Playing = ({
         mode={mode}
         channels={playingChannelsOf({ mode, tracks, audio: audioPlaying })}
         chapters={markers.data?.chapters ?? NO_CHAPTERS}
+        film={film}
         intro={markers.data?.intro ?? null}
         credits={markers.data?.credits ?? null}
         next={

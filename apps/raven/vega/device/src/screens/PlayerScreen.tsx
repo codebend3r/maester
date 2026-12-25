@@ -12,18 +12,21 @@ import {
 import { KeplerVideoSurfaceView, VideoPlayer } from '@amazon-devices/react-native-w3cmedia'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { StyleSheet, useTVEventHandler, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { QueryBody } from '@/components/QueryBody'
+import { SeekOverlay } from '@/components/SeekOverlay'
 import { Message } from '@/components/StatusViews'
 import { VEGA_COPY } from '@/copy'
 import { type Screen, SCREEN_KINDS } from '@/navigation/screens'
 import { planFor } from '@/playback/plan'
-import { PROGRESS_EVERY_MS, remoteAnswerOf } from '@/player/remote'
+import { PROGRESS_EVERY_MS } from '@/player/remote'
+import { lengthOf } from '@/player/remoteSeek'
 import { sourceFor } from '@/player/sources'
 import { type Playhead, useUpNext } from '@/player/upNext'
+import { useRemoteSeek } from '@/player/useRemoteSeek'
 import { vegaWarmUps } from '@/player/warmUp'
-import { usePlaybackSettings } from '@/queries/queries'
+import { useFilm, usePlaybackSettings } from '@/queries/queries'
 import { type Api, api } from '@/server/server'
 import { COLOURS } from '@/theme/tokens'
 
@@ -46,10 +49,9 @@ const VIDEO_EVENTS = {
 // Where a video stands before it has played: at its start, its length not yet known.
 const PLAYHEAD_AT_START: Playhead = { time: 0, duration: null }
 
-// Where `video` stands now; a length the player does not know yet (NaN, or a live stream's Infinity) is null.
 const playheadOf = (video: VideoPlayer): Playhead => ({
   time: video.currentTime,
-  duration: Number.isFinite(video.duration) ? video.duration : null,
+  duration: lengthOf(video),
 })
 
 /**
@@ -59,10 +61,13 @@ const playheadOf = (video: VideoPlayer): Playhead => ({
  * As the device app's player does, nothing is saved until frames flow, so a way that never
  * played leaves the resume spot alone; then the play is counted once, and the spot is saved
  * every ten seconds, on a pause and as the screen closes, after which every answer is read again.
+ * Left and Right skip, and run the playhead while held (`useRemoteSeek`); `SeekOverlay` shows both.
  * An episode's next is readied from its credits and played in its place once it ends (`useUpNext`).
  */
 const PlayerSurface = ({ media, plan }: SurfaceProps) => {
   const player = useRef<VideoPlayer | null>(null)
+  // The same player once it has loaded and stands at its spot: a seek before then would lose the spot.
+  const loaded = useRef<VideoPlayer | null>(null)
   const surface = useRef<string | null>(null)
   // The way being tried, as a step down the plan's ladder, core's as every Raven walks it.
   const [session, dispatch] = useReducer(
@@ -78,6 +83,9 @@ const PlayerSurface = ({ media, plan }: SurfaceProps) => {
   const [playhead, setPlayhead] = useState(PLAYHEAD_AT_START)
   const [hasEnded, setHasEnded] = useState(false)
   useUpNext({ media, playhead, hasEnded })
+  // Asked for once the video is open, so making them never holds its start back.
+  const film = useFilm(playhead.duration === null ? null : media.id)
+  const seekShown = useRemoteSeek({ video: loaded })
 
   useEffect(() => {
     if (mode === null || attempt === null) return undefined
@@ -87,6 +95,8 @@ const PlayerSurface = ({ media, plan }: SurfaceProps) => {
     const stepDown = () => dispatch({ type: SESSION_EVENTS.failed, attempt, at: 0 })
     video.addEventListener(VIDEO_EVENTS.loadedMetadata, () => {
       if (start > 0) video.currentTime = start
+      loaded.current = video
+      setPlayhead(playheadOf(video))
     })
     video.addEventListener(VIDEO_EVENTS.error, stepDown)
     let hasPlayed = false
@@ -124,6 +134,7 @@ const PlayerSurface = ({ media, plan }: SurfaceProps) => {
     return () => {
       clearInterval(progress)
       player.current = null
+      loaded.current = null
       void opened
         .then(save)
         .then(() => queryClient.invalidateQueries())
@@ -131,13 +142,6 @@ const PlayerSurface = ({ media, plan }: SurfaceProps) => {
         .catch(() => undefined)
     }
   }, [media, queryClient, mode, attempt])
-
-  useTVEventHandler(({ eventType, eventKeyAction }) => {
-    const video = player.current
-    // A press reports going down and coming up; only the release acts.
-    if (video === null || eventKeyAction === 0) return
-    remoteAnswerOf(eventType)(video)
-  })
 
   return (
     <View style={styles.root}>
@@ -153,6 +157,7 @@ const PlayerSurface = ({ media, plan }: SurfaceProps) => {
           player.current?.clearSurfaceHandle(handle)
         }}
       />
+      {seekShown !== null && <SeekOverlay film={film} shown={seekShown} />}
       {hasNoWay && (
         <Message
           message={plan.modes.length > 0 ? VEGA_COPY.playbackFailed : VEGA_COPY.noWayToPlay}

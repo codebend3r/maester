@@ -322,7 +322,7 @@ export const PlayerChrome = ({
           <Icon name="play" size={PAUSED_ICON_SIZE} />
         </span>
       )}
-      {!!bezel && <Bezel key={bezel.id} bezel={bezel} />}
+      {!!bezel && isFlashing && <Bezel key={bezel.id} bezel={bezel} />}
       {gestures.hold !== null && <HoldMark side={gestures.hold} />}
       <p className="visually-hidden" aria-live="polite">
         {gestures.hold === null ? (bezel?.text ?? null) : HOLD_LOOKS[gestures.hold].label}

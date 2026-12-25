@@ -4,19 +4,27 @@ import type { IconName } from '@raven/ui'
 import styles from '@/player/Bezel.module.scss'
 import { PLAYER_ACTIONS_COPY } from '@/player/copy'
 
-export type BezelState = { id: number; icon: IconName; text: string }
+export type BezelState = {
+  id: number
+  icon: IconName
+  text: string
+  // A figure drawn large in the words' place, a skip's "+10", which would read badly aloud.
+  figure?: string
+}
 
 type BezelProps = { bezel: BezelState }
 
 /**
  * The flash in the middle of the picture after a key or click: what just
  * happened, fading as it grows. Render it keyed by `id`, so a repeat restarts it.
- * Decorative: the player announces the same text in a live region.
+ * Decorative: the player announces the text in a live region.
  */
 export const Bezel = ({ bezel }: BezelProps) => (
   <div className={styles.bezel} aria-hidden="true">
     <Icon name={bezel.icon} size={36} />
-    <span className={styles.text}>{bezel.text}</span>
+    <span className={bezel.figure === undefined ? styles.text : styles.figure}>
+      {bezel.figure ?? bezel.text}
+    </span>
   </div>
 )
 

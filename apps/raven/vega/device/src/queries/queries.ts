@@ -1,6 +1,7 @@
 import {
   type TitleRequestAsk,
   type UpcomingShelf,
+  type VideoFrames,
   type WatchTarget,
   isApprovedOwner,
 } from '@raven/core'
@@ -93,6 +94,22 @@ export const useSetBinge = (id: number) => {
     mutationFn: (binge: boolean) => api.setBinge({ id, binge }),
     onSuccess: (state) => queryClient.setQueryData(queryKey, state),
   })
+}
+
+// A video's frames as the film strip draws them: which are ready, and where each one's picture is.
+export type Film = { frames: VideoFrames; urlOf: (index: number) => string }
+
+/**
+ * A video's small frames for a held key's film strip, which asking has the server make; null for
+ * no video, and until some are ready.
+ */
+export const useFilm = (id: number | null): Film | null => {
+  const frames = useQuery(queries.videoFramesQuery(id)).data
+  if (id === null || frames === undefined || frames.step === null) return null
+  return {
+    frames,
+    urlOf: (index) => api.videoFrameUrl({ id, version: frames.version, index }),
+  }
 }
 
 export const usePlaybackSettings = () => useQuery(queries.playbackSettingsQuery)
