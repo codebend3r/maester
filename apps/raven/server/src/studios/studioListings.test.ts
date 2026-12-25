@@ -120,6 +120,19 @@ describe('studios', () => {
     expect(counts([])).toEqual([])
   })
 
+  it('shows the copy of the library that got a movie first, whichever library is older', () => {
+    addMovie({
+      title: 'Roma',
+      year: 2018,
+      studios: ['Netflix'],
+      libraryIds: [state.moreMovies, state.movies],
+    })
+    const libraryIds = [state.movies, state.moreMovies]
+    const page = listings().titles({ key: 'netflix', libraryIds, account: TEST_ACCOUNTS.a })
+
+    expect(page?.movies.map((movie) => movie.libraryId)).toEqual([state.moreMovies])
+  })
+
   it('counts and lists a movie two libraries hold once', () => {
     addMovie({
       title: 'Roma',

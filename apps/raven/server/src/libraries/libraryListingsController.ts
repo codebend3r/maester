@@ -129,13 +129,11 @@ export class LibraryListingsController {
   mediaIndex(
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
     @Query() query: unknown,
-    @ViewingAccount() account: AccountKey,
   ): ListingIndex {
     return this.pages.mediaIndex({
       libraryId: library.id,
       ...listParams(query),
       source: library.settings.ratingsSource,
-      account,
     })
   }
 

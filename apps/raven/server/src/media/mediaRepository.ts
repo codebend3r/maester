@@ -26,17 +26,17 @@ import {
   SELECT_COLUMNS,
   SELECT_MEDIA,
   SHOWS_SEARCHED,
+  SHOW_FILES,
   SHOW_ORDER_BY,
   SHOW_SORT_COLUMNS,
   type ShowRow,
   mediaListingSql,
   showListingSql,
-  sqlLimit,
   toItem,
 } from '@/media/mediaRows'
 import { BEST_FIRST, FIRST_ITEM, fileWatched } from '@/media/mediaSql'
+import { pageRows } from '@/media/pageRows'
 import { SagaBackdrops } from '@/media/sagaBackdrops'
-import { shuffle } from '@/media/shuffle'
 import type { AccountKey, ByAccount } from '@/media/viewingAccountKeys'
 import { type CardPlace, cardKeyOf } from '@/metadata/cardImages'
 import { ItemImagesRepository } from '@/metadata/itemImagesRepository'
@@ -97,6 +97,7 @@ type MediaRepositoryListProps = {
   search?: string
   sort?: MediaSort
   seed?: number
+  offset?: number
   limit?: number
   account: AccountKey
 }
@@ -117,6 +118,9 @@ type MediaRepositoryListShowsProps = {
   showIds?: readonly number[] | null
   account: AccountKey
 }
+
+// `showIds` fills the `@showIds` that `SHOW_FILES.picked` reads; a whole library's listing ignores it.
+type PickedShows = { showIds: string }
 
 type MediaRepositoryNewestReleasedProps = {
   libraryId: number
@@ -296,7 +300,7 @@ export class MediaRepository {
 
   /**
    * A library's videos in `sort` order; `seed` decides a random one, and
-   * `limit` keeps the first that many. A movie kept as several files is one
+   * `limit` keeps that many from `offset`. A movie kept as several files is one
    * entry, its best file, with `versions` saying how many there are, unless
    * its files were split apart into a card each or one for each cut. Search
    * matches the file's title and its movie's.
@@ -306,21 +310,26 @@ export class MediaRepository {
     search = '',
     sort = MEDIA_SORTS.title,
     seed = 0,
+    offset = 0,
     limit,
     account,
   }: MediaRepositoryListProps): MediaItem[] {
     const words = wordsSearchOf(search)
-    const rows = this.db
-      .prepare<[ByAccount & SearchWordParams, number, number], MediaRow>(
-        mediaListingSql({
-          columns: '*',
-          matching: words.matching(MEDIA_SEARCHED),
-          tail: `ORDER BY ${ORDER_BY[sort]} LIMIT ?`,
-        }),
-      )
-      .all({ account, ...words.params }, libraryId, sqlLimit({ sort, limit }))
-    const items = this.items(rows)
-    return sort === MEDIA_SORTS.random ? shuffle({ items, seed }).slice(0, limit) : items
+    const statement = this.db.prepare<[SearchWordParams, number, number, number], { id: number }>(
+      mediaListingSql({
+        columns: 'id',
+        matching: words.matching(MEDIA_SEARCHED),
+        tail: `ORDER BY ${ORDER_BY[sort]} LIMIT ? OFFSET ?`,
+      }),
+    )
+    const rows = pageRows({
+      sort,
+      seed,
+      offset,
+      limit,
+      read: (window) => statement.all(words.params, libraryId, window.limit, window.offset),
+    })
+    return this.getMany({ ids: rows.map((row) => row.id), account })
   }
 
   /**
@@ -381,31 +390,37 @@ export class MediaRepository {
     account,
   }: MediaRepositoryListShowsProps): ShowEntry[] {
     const words = wordsSearchOf(search)
-    const only = showIds == null ? null : JSON.stringify(showIds)
-    const rows = this.db
-      .prepare<
-        [ByAccount & SearchWordParams, number, string | null, string | null, number],
-        ShowRow
-      >(
-        showListingSql({
-          columns: `sh.id, sh.ended, COUNT(DISTINCT f.episode_id) AS episodes,
+    const statement = this.db.prepare<
+      [ByAccount & SearchWordParams & PickedShows, number, number, number],
+      ShowRow
+    >(
+      showListingSql({
+        files: showIds === null ? SHOW_FILES.library : SHOW_FILES.picked,
+        columns: `sh.id, sh.ended, COUNT(DISTINCT f.episode_id) AS episodes,
                 (SELECT COUNT(*) FROM items s WHERE s.parent_id = sh.id AND s.type = '${ITEM_TYPES.season}') AS seasons,
                 (SELECT COUNT(*) FROM items e JOIN items s ON s.id = e.parent_id
                   WHERE s.parent_id = sh.id AND s.type = '${ITEM_TYPES.season}' AND e.type = '${ITEM_TYPES.episode}') AS total_episodes,
                 COUNT(DISTINCT CASE WHEN f.watched = 1 THEN f.episode_id END) AS watched_episodes,
                 ${SHOW_SORT_COLUMNS}`,
-          matching: words.matching(SHOWS_SEARCHED),
-          tail: `GROUP BY sh.id ORDER BY ${SHOW_ORDER_BY[sort]} LIMIT ?`,
-        }),
-      )
-      .all({ account, ...words.params }, libraryId, only, only, sqlLimit({ sort, limit }))
+        matching: words.matching(SHOWS_SEARCHED),
+        tail: `GROUP BY sh.id ORDER BY ${SHOW_ORDER_BY[sort]} LIMIT ? OFFSET ?`,
+      }),
+    )
+    const params = { account, ...words.params, showIds: JSON.stringify(showIds) }
+    const rows = pageRows({
+      sort,
+      seed,
+      offset: 0,
+      limit,
+      read: (window) => statement.all(params, libraryId, window.limit, window.offset),
+    })
     const listedIds = rows.map((row) => row.id)
     const summaries = this.metadata.summaries({ ids: listedIds, libraryId })
     const next = this.nextUnwatched({ showIds: listedIds, libraryIds: [libraryId], account })
     const episodes = new Map(
       this.getMany({ ids: [...next.values()], account }).map((item) => [item.id, item]),
     )
-    const entries = rows.flatMap((row): ShowEntry[] => {
+    return rows.flatMap((row): ShowEntry[] => {
       const show = summaries.get(row.id)
       if (!show) return []
       const nextId = next.get(row.id)
@@ -425,7 +440,6 @@ export class MediaRepository {
         },
       ]
     })
-    return sort === MEDIA_SORTS.random ? shuffle({ items: entries, seed }).slice(0, limit) : entries
   }
 
   /**
@@ -500,7 +514,12 @@ export class MediaRepository {
       .map((row) => ({ episodeId: row.episode_id, libraryId: row.library_id }))
   }
 
-  // A library's files no show or movie was found for, pending ones included, by title.
+  /**
+   * A library's files no show or movie was found for, pending ones included, by title. They are
+   * found by their state first, each through the index kept for it: the few there are lie among
+   * every file of the library, whose rows were all read to pick them out. The unary `+` keeps
+   * SQLite off the library's own index for the pending ones.
+   */
   listUnmatched({
     libraryId,
     search = '',
@@ -509,13 +528,16 @@ export class MediaRepository {
     const words = wordsSearchOf(search)
     return this.items(
       this.db
-        .prepare<[ByAccount & SearchWordParams, number], MediaRow>(
+        .prepare<[ByAccount & SearchWordParams, number, number], MediaRow>(
           `${SELECT_MEDIA}
-            WHERE m.library_id = ? AND m.match IN ('${MATCH_STATES.pending}', '${MATCH_STATES.unmatched}')
+            WHERE m.id IN (
+                    SELECT id FROM media WHERE library_id = ? AND match = '${MATCH_STATES.unmatched}'
+                    UNION ALL
+                    SELECT id FROM media WHERE +library_id = ? AND match = '${MATCH_STATES.pending}')
               AND ${words.matching(['m.title'])}
             ORDER BY m.title COLLATE NOCASE, m.id`,
         )
-        .all({ account, ...words.params }, libraryId),
+        .all({ account, ...words.params }, libraryId, libraryId),
     )
   }
 

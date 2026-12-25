@@ -46,9 +46,13 @@ export const SHOWN_TRACK = `NOT EXISTS (
      AND (COALESCE(copy.bit_depth, 0) * 10000000 + COALESCE(copy.sample_rate, 0), -copy.media_id)
        > (COALESCE(t.bit_depth, 0) * 10000000 + COALESCE(t.sample_rate, 0), -t.media_id))`
 
-// The account's plays of album `a`'s tracks, each found by the account's key.
+/**
+ * The account's plays of album `a`'s tracks, each found by the account's key. The CROSS JOIN
+ * starts from the album's tracks: left to choose, SQLite read every play the account has, once
+ * for each album listed.
+ */
 const ALBUM_PLAYS = `FROM tracks listened
-  JOIN plays pl INDEXED BY plays_account ON pl.account_id = @account AND pl.media_id = listened.media_id
+  CROSS JOIN plays pl INDEXED BY plays_account ON pl.account_id = @account AND pl.media_id = listened.media_id
   WHERE listened.album_id = a.id`
 const LAST_PLAY = `(SELECT MAX(pl.played_at) ${ALBUM_PLAYS})`
 const PLAY_COUNT = `(SELECT COUNT(*) ${ALBUM_PLAYS})`

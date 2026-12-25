@@ -1,7 +1,8 @@
-import { MEDIA_SORTS } from '@raven/core'
+import { MEDIA_SORTS, RATING_SOURCES } from '@raven/core'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { DatabaseService } from '@/db/database'
 import { LibrariesRepository } from '@/libraries/librariesRepository'
+import { ListingPages } from '@/media/listingPages'
 import { MediaIndex } from '@/media/mediaIndex'
 import { MovieSplits } from '@/media/movieSplits'
 import { ViewingRepository } from '@/media/viewingRepository'
@@ -46,6 +47,8 @@ const VIEWING_READS = {
     repositories(database).media.list({ libraryId, account }),
   'its shows': ({ database, libraryId }) =>
     repositories(database).media.listShows({ libraryId, account }),
+  'a few of its shows': ({ database, libraryId, itemIds }) =>
+    repositories(database).media.listShows({ libraryId, showIds: itemIds, account }),
   'its videos in progress': ({ database, libraryId }) =>
     repositories(database).media.listInProgress({ libraryId, account }),
   'its history': ({ database, libraryId }) =>
@@ -78,6 +81,27 @@ const WHOLE_LIBRARY_READS = {
   'where its files sit': ({ database, libraryId }) =>
     new MatchFiles(database, repositories(database).metadata).layoutRows(libraryId),
   'its shows': VIEWING_READS['its shows'],
+  'a page of its videos': ({ database, libraryId }) => {
+    const { media } = repositories(database)
+    return new ListingPages(database, media).mediaPage({
+      libraryId,
+      search: '',
+      sort: MEDIA_SORTS.ratingHigh,
+      seed: 0,
+      offset: 0,
+      limit: 2,
+      account,
+    })
+  },
+  'the index of its videos': ({ database, libraryId }) =>
+    new ListingPages(database, repositories(database).media).mediaIndex({
+      libraryId,
+      search: '',
+      sort: MEDIA_SORTS.ratingHigh,
+      source: RATING_SOURCES.tmdb,
+    }),
+  'its newest cards': READS['its newest cards'],
+  'its studios': ({ database, libraryId }) => repositories(database).studios.held([libraryId]),
 } as const satisfies Record<string, Read>
 
 // A step that walks a library's files, by `media`'s own name or its alias in the listings.
@@ -189,6 +213,36 @@ describe.each([
 
     expect(details).toContain('SEARCH i USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN')
     expect(details.filter((detail) => detail.startsWith('MATERIALIZE shown_items'))).toEqual([])
+  })
+
+  it('lists the shows it is asked for from their own episodes, never walking the whole library', () => {
+    const details = stepsOf(VIEWING_READS['a few of its shows']).map((step) => step.detail)
+
+    expect(details).toContainEqual(expect.stringMatching(/^SEARCH m USING INTEGER PRIMARY KEY/))
+    expect(details.filter((detail) => LIBRARY_WALK.test(detail))).toEqual([])
+  })
+
+  it('finds the files with no match by their state, never walking the whole library', () => {
+    const details = stepsOf(({ database: from, libraryId }) =>
+      repositories(from).media.listUnmatched({ libraryId, account }),
+    ).map((step) => step.detail)
+
+    expect(details).toContainEqual(
+      expect.stringMatching(/^SEARCH media USING (COVERING )?INDEX media_library_unmatched/),
+    )
+    expect(details).toContainEqual(
+      expect.stringMatching(/^SEARCH media USING INDEX media_match_pending/),
+    )
+    expect(details).toContainEqual(expect.stringMatching(/^SEARCH m USING INTEGER PRIMARY KEY/))
+  })
+
+  it('places its videos under their shows and seasons from an index, never from the titles themselves', () => {
+    const titles = stepsOf(WHOLE_LIBRARY_READS['its studios'])
+      .map((step) => step.detail)
+      .filter((detail) => /^SEARCH (i|s|t) /.test(detail))
+
+    expect(titles).toHaveLength(3)
+    expect(titles.filter((detail) => !detail.includes('COVERING INDEX items_lineage'))).toEqual([])
   })
 
   it('counts each card’s versions from its movie’s files, never walking the whole library', () => {

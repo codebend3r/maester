@@ -35,7 +35,7 @@ const REDISCOVER_PLAYS = 3
  */
 const LISTENS = `FROM plays pl INDEXED BY plays_account
                  JOIN tracks t ON t.media_id = pl.media_id
-                 JOIN media m ON m.id = pl.media_id
+                 JOIN albums a ON a.id = t.album_id
                 WHERE pl.account_id = @account AND pl.kind = @played AND ${LISTENABLE}`
 
 // Heavy rotation's most played in its window, most first.
@@ -47,7 +47,8 @@ const MOST_PLAYED = `SELECT pl.media_id AS id ${LISTENS} AND pl.played_at >= @si
 // The tracks the account never played by the artists of `@ids`.
 const UNPLAYED_BY = `SELECT DISTINCT ta.media_id AS id
                        FROM track_artists ta
-                       JOIN media m ON m.id = ta.media_id
+                       JOIN tracks t ON t.media_id = ta.media_id
+                       JOIN albums a ON a.id = t.album_id
                       WHERE ta.artist_id IN (SELECT artist_id FROM track_artists
                                               WHERE media_id IN (SELECT value FROM json_each(@ids)))
                         AND ${LISTENABLE}
@@ -69,7 +70,6 @@ const ON_THIS_DAY = `SELECT DISTINCT pl.media_id AS id ${LISTENS}
 const RECENTLY_ADDED = `SELECT t.media_id AS id
                           FROM albums a
                           JOIN tracks t ON t.album_id = a.id
-                          JOIN media m ON m.id = t.media_id
                          WHERE a.added_at >= @since AND ${LISTENABLE}
                          ORDER BY t.media_id`
 
@@ -79,8 +79,7 @@ const PLAYED_ALBUMS = `SELECT t.album_id AS id ${LISTENS}
                         LIMIT ${MIX_LIMITS.recent}`
 
 const ADDED_ALBUMS = `SELECT a.id FROM albums a
-                       WHERE a.library_id IN (SELECT id FROM libraries WHERE kind = @music)
-                         AND a.library_id NOT IN (SELECT value FROM json_each(@hidden))
+                       WHERE ${LISTENABLE}
                        ORDER BY a.added_at DESC, a.id DESC
                        LIMIT ${MIX_LIMITS.recent}`
 

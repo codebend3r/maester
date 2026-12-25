@@ -59,22 +59,31 @@ export class ItemStudios {
     )
   }
 
-  // Every matched movie and show with a file in `libraryIds`, once for each library holding it.
+  /**
+   * Every matched movie and show with a file in `libraryIds`, once for each library holding it,
+   * the library that got its first file first: a page showing a title once shows that copy.
+   * The CROSS JOIN starts from the libraries' files, by index: left to choose, SQLite walked every
+   * file's items and read each file's own row for its library. `INDEXED BY` keeps the climb from
+   * an episode to its show off the titles' rows, which carry their summaries.
+   */
   held(libraryIds: readonly number[]): HeldTitle[] {
     if (libraryIds.length === 0) return []
     const rows = this.db
       .prepare<[string], HeldRow>(
         `WITH linked AS (
-           SELECT DISTINCT m.library_id, mi.item_id
-             FROM media m JOIN media_items mi ON mi.media_id = m.id
+           SELECT m.library_id, mi.item_id, MIN(m.id) AS first_file
+             FROM media m CROSS JOIN media_items mi ON mi.media_id = m.id
             WHERE m.library_id IN (SELECT value FROM json_each(?))
+            GROUP BY m.library_id, mi.item_id
          )
-         SELECT DISTINCT t.id, t.type, k.library_id
+         SELECT t.id, t.type, k.library_id
            FROM linked k
-           JOIN items i ON i.id = k.item_id
-           LEFT JOIN items s ON s.id = i.parent_id
-           JOIN items t ON t.id = COALESCE(s.parent_id, s.id, i.id)
-          WHERE t.type IN ('${ITEM_TYPES.movie}', '${ITEM_TYPES.show}')`,
+           JOIN items i INDEXED BY items_lineage ON i.id = k.item_id
+           LEFT JOIN items s INDEXED BY items_lineage ON s.id = i.parent_id
+           JOIN items t INDEXED BY items_lineage ON t.id = COALESCE(s.parent_id, s.id, i.id)
+          WHERE t.type IN ('${ITEM_TYPES.movie}', '${ITEM_TYPES.show}')
+          GROUP BY t.id, k.library_id
+          ORDER BY MIN(k.first_file), t.id`,
       )
       .all(JSON.stringify(libraryIds))
     const names = this.names(rows.map((row) => row.id))
