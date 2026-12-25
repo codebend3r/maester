@@ -245,6 +245,7 @@ export const LIBRARY_PAGE_COPY = {
   title: 'Library',
   albums: 'Albums',
   artists: 'Artists',
+  genres: 'Genres',
   songs: 'Songs',
   playlists: 'Playlists',
   // raven's music tabs past Playlists, in raven's own words.
@@ -258,6 +259,7 @@ export const LIBRARY_PAGE_COPY = {
   noneYet: 'None yet',
   noAlbums: 'No albums yet.',
   noArtists: 'No artists yet.',
+  noGenres: 'No genres yet.',
   noSongs: 'No songs yet.',
   noUnmatchedAlbums: 'Every album has a MusicBrainz match.',
   noInProgress: 'Nothing in progress. A song left partway through waits here.',
@@ -267,6 +269,7 @@ export const LIBRARY_PAGE_COPY = {
   noMatches: 'Nothing matches that search.',
   searchAlbums: 'Search albums',
   searchArtists: 'Search artists',
+  searchGenres: 'Search genres',
   searchSongs: 'Search songs',
   sortBy: 'Sort by',
   // The sort button read out: "Sort by, Title".

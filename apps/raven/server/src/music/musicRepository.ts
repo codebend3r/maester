@@ -73,21 +73,27 @@ type AlbumRow = {
   mbid: string | null
   match: string
   added_at: string
+  // The tags' genres, a JSON list of strings.
+  genres: string
   artists: string
   track_count: number
   duration: number | null
   // The newest `mtime_ms` among its tracks' files; null when it has none.
   modified_ms: number | null
+  // The bytes its shown tracks' files take; null when it has none.
+  size: number | null
   // The account's last play of one of its tracks, null for never; left out where no account is bound.
   played_at?: string | null
   // How many times the account played its tracks; left out where no account is bound.
   play_count?: number
 }
 
+// An album's genres off its row; none when the column cannot be read.
+const genresOf = ({ genres }: Pick<AlbumRow, 'genres'>): string[] =>
+  parseJsonAs({ json: genres, guard: isStringArray }) ?? []
+
 type AlbumDetailsRow = AlbumRow & {
   label: string | null
-  genres: string
-  mbid: string | null
   disc_count: number
 }
 
@@ -254,6 +260,8 @@ export class MusicRepository {
       match: enumColumn({ value: row.match, guard: isMatchState, unknownAs: MATCH_STATES.pending }),
       addedAt: row.added_at,
       ...(row.modified_ms !== null && { modifiedAt: new Date(row.modified_ms).toISOString() }),
+      ...(row.size !== null && { size: row.size }),
+      genres: genresOf(row),
       ...(row.play_count !== undefined && {
         playedAt: row.played_at ?? null,
         plays: row.play_count,
@@ -831,7 +839,7 @@ export class MusicRepository {
     return {
       album: this.toAlbum(row),
       label: row.label,
-      genres: parseJsonAs({ json: row.genres, guard: isStringArray }) ?? [],
+      genres: genresOf(row),
       mbid: row.mbid,
       discCount: Math.max(row.disc_count, 1),
       tracks,

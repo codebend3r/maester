@@ -9,6 +9,7 @@ import { AlbumsCollection } from '@/screens/library/AlbumsCollection'
 import { ArtistsCollection } from '@/screens/library/ArtistsCollection'
 import type { CollectionPageProps } from '@/screens/library/CollectionPage'
 import { FavouritesCollection } from '@/screens/library/FavouritesCollection'
+import { GenresCollection } from '@/screens/library/GenresCollection'
 import { PlaylistsCollection } from '@/screens/library/PlaylistsCollection'
 import { SongsCollection } from '@/screens/library/SongsCollection'
 import { FinishedCollection, InProgressCollection } from '@/screens/library/TracksCollection'
@@ -18,6 +19,7 @@ import { UnmatchedAlbumsCollection } from '@/screens/library/UnmatchedAlbumsColl
 const COLLECTION_PAGES = {
   [LIBRARY_SEGMENTS.albums]: AlbumsCollection,
   [LIBRARY_SEGMENTS.artists]: ArtistsCollection,
+  [LIBRARY_SEGMENTS.genres]: GenresCollection,
   [LIBRARY_SEGMENTS.playlists]: PlaylistsCollection,
   [LIBRARY_SEGMENTS.unmatchedAlbums]: UnmatchedAlbumsCollection,
   [LIBRARY_SEGMENTS.inProgress]: InProgressCollection,

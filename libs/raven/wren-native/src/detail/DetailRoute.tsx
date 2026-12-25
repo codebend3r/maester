@@ -42,6 +42,11 @@ type DetailViewsProps = {
 // What a detail page is handed: the session it reads through, and the thing it shows.
 type DetailPageProps<T> = { session: WrenSession; details: T }
 
+type SavedOfProps = { serverId: string; id: number }
+
+// A thing as this device keeps it, or null when it keeps none.
+export type SavedOf<T> = (props: SavedOfProps) => T | null
+
 type DetailRouteProps<T, Key extends QueryKey> = {
   // The page itself, drawn once the thing it shows is read.
   Page: ComponentType<DetailPageProps<T>>
@@ -50,6 +55,8 @@ type DetailRouteProps<T, Key extends QueryKey> = {
   queryOf: (
     queries: WrenSession['queries'],
   ) => (id: number | null) => UseQueryOptions<T, Error, T, Key>
+  // What the device keeps of the thing, shown until the server answers.
+  savedOf?: SavedOf<T>
 }
 
 type DetailViewOfProps<T> = {
@@ -71,6 +78,20 @@ const detailViewOf = <T,>({
   }
 }
 
+type PageOrSavedProps<T> = {
+  read: DetailPage<T>
+  id: number | null
+  serverId: string
+  savedOf: SavedOf<T> | undefined
+}
+
+// The page as the server gave it, or, until it does, the one the device keeps, when it keeps one.
+const pageOrSaved = <T,>({ read, id, serverId, savedOf }: PageOrSavedProps<T>): DetailPage<T> => {
+  if (read.kind === DETAIL_PAGE_KINDS.ready || id === null) return read
+  const details = savedOf?.({ serverId, id }) ?? null
+  return details === null ? read : { kind: DETAIL_PAGE_KINDS.ready, details }
+}
+
 type SessionDetailProps<T, Key extends QueryKey> = DetailRouteProps<T, Key> & {
   session: WrenSession
   views: DetailViews
@@ -80,11 +101,13 @@ function SessionDetail<T, Key extends QueryKey>({
   Page,
   copy,
   queryOf,
+  savedOf,
   views,
   session,
 }: SessionDetailProps<T, Key>) {
   const id = routeIdOf(useLocalSearchParams()[WREN_ROUTE_PARAMS.id])
-  const page = useDetailPage({ id, query: queryOf(session.queries)(id), copy })
+  const read = useDetailPage({ id, query: queryOf(session.queries)(id), copy })
+  const page = pageOrSaved({ read, id, serverId: session.server.id, savedOf })
   const keyedViews = {
     [DETAIL_PAGE_KINDS.loading]: views.loading,
     [DETAIL_PAGE_KINDS.notice]: views.notice,
@@ -103,7 +126,8 @@ type DetailRouteWithProps = {
 /**
  * An app's `DetailRoute`, every Wren's on React Native, in the app's own stand-ins: a page
  * reading one thing from its address once a server is active, drawn when it is read, else the
- * stand-in saying that it is opening, missing from the server, or could not be read.
+ * stand-in saying that it is opening, missing from the server, or could not be read. A page the
+ * device keeps (`savedOf`) shows from there until the server answers.
  */
 export const detailRouteWith = ({ views }: DetailRouteWithProps) =>
   function DetailRoute<T, Key extends QueryKey>(props: DetailRouteProps<T, Key>) {

@@ -110,6 +110,11 @@ export const WREN_ICONS = {
     'M4.8 20c1.1-3.6 4-5.3 7.2-5.3s6.1 1.7 7.2 5.3',
   ),
   album: lines(RING, circle({ cx: 12, cy: 12, r: 2.4 })),
+  // A tag on its string, for what music is called.
+  genre: lines(
+    'M12.6 3.5H19A1.5 1.5 0 0 1 20.5 5v6.4L12 19.9a1.6 1.6 0 0 1-2.3 0l-5.6-5.6a1.6 1.6 0 0 1 0-2.3z',
+    circle({ cx: 16, cy: 8, r: 1.4 }),
+  ),
   song: lines(
     'M9 17.5V5.5l10-2v12',
     circle({ cx: 6.5, cy: 17.5, r: 2.5 }),

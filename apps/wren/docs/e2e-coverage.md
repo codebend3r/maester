@@ -18,9 +18,9 @@ Every suite opens on `@raven/server`'s `serve:fixture`, whose open music library
 | App | Suite | Driven by | Runs in CI, on main once a pull request merges |
 | --- | --- | --- | --- |
 | Web | `apps/wren/wren-web/e2e`, every `*.e2e.ts` | Playwright in Google Chrome, wide and at phone width | 🎵 E2E Wren web, which a pull request runs too |
-| iPhone | `apps/wren/wren-app/e2e`, all seven flows | Maestro on an iPhone simulator | 🎵 E2E Wren iPhone |
-| iPad | The iPhone's seven flows (`e2e:ipad` runs `e2e`) | Maestro on an iPad simulator, by the tablet's sidebar and player bar | 🎵 E2E Wren iPad |
-| Android phone | The iPhone's seven flows | Maestro on an Android phone emulator, whose camera faces a TV's QR code on its virtual scene | 🎵 E2E Wren Android |
+| iPhone | `apps/wren/wren-app/e2e`, all eight flows | Maestro on an iPhone simulator | 🎵 E2E Wren iPhone |
+| iPad | The iPhone's eight flows (`e2e:ipad` runs `e2e`) | Maestro on an iPad simulator, by the tablet's sidebar and player bar | 🎵 E2E Wren iPad |
+| Android phone | The iPhone's eight flows | Maestro on an Android phone emulator, whose camera faces a TV's QR code on its virtual scene | 🎵 E2E Wren Android |
 | Mac | `apps/wren/wren-desktop/e2e` | Playwright driving Electron: the window, the menu, the loopback host's security and the window's state, and one walk from Home to a playing track | 🎵 E2E Wren Mac desktop |
 | Apple TV | `apps/wren/wren-tv/tvos-e2e`, one test | An XCUITest the Siri Remote drives, on an Apple TV simulator | 🎵 E2E Wren Apple TV |
 | Android TV | `apps/wren/wren-tv/e2e`, all four flows | Maestro on the Android TV emulator, by the remote's keys alone | 🎵 E2E Wren Android TV |
@@ -47,6 +47,8 @@ Every suite opens on `@raven/server`'s `serve:fixture`, whose open music library
 | Albums opens the album's page | ✅ | ✅ | ✅ | ✅ | ❌ | ⚠️ 8 | ⚠️ 8 |
 | An album's page lists its tracks in order under its artist | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Artists opens the artist, whose page leads to the album | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Genres opens the albums of the genre pressed | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Holding the A to Z rail and sliding along it | ❌ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ |
 | Songs lists every song, and its search box narrows them | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | A list's sort and cover size | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | An artist's albums, the latest released first, and their sort | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -55,6 +57,7 @@ Every suite opens on `@raven/server`'s `serve:fixture`, whose open music library
 | Back from an album to Albums, and from Albums to Library | ❌ | ✅ | ⚠️ 17 | ✅ | ❌ | ❌ | ⚠️ 8 |
 | **Holding a cover** | | | | | | | |
 | An album tile's cover opens what the album is, and its Go to artist and Go to album | ✅ | ✅ | ✅ | ✅ | ❌ | ➖ | ➖ |
+| An album downloads from its held cover, and is removed there | ➖ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |
 | A short tap on the cover still opens the album | ✅ | ⚠️ 6 | ⚠️ 6 | ⚠️ 6 | ➖ | ➖ | ➖ |
 | The playing song's cover opens what the song is | ⚠️ 12 | ⚠️ 13 | ⚠️ 13 | ⚠️ 13 | ❌ | ➖ | ➖ |
 | A song row's art opens the song's menu, the screen reader's long press too | ❌ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ |
@@ -152,7 +155,7 @@ Every suite opens on `@raven/server`'s `serve:fixture`, whose open music library
 
 - **Wren signs in nowhere.** Every suite opens on the accountless fixture, so the sign-in page, a refused account, staying signed in and sign out are never driven, on any of the seven apps.
 - **Signing a TV in by its QR code is tested end to end nowhere.** Neither TV suite shows a code, since both open accountless. The web's `/link` is never opened. The phones and the tablet open the camera, only the Android phone reads a code, and no account then approves it. Wren for Mac checks the camera's permission and scans nothing.
-- **The phones and the tablet are tested far less than the web.** Their seven flows open Home, play, step, download one album (once with a trip away from the app), hold two covers and search (not yet run); favourites, playlists, Up next, lyrics and Settings are driven on the web alone, though every app has them.
+- **The phones and the tablet are tested far less than the web.** Their eight flows open Home, list a genre's albums, play, step, download one album (once with a trip away from the app), hold two covers and search (not yet run); favourites, playlists, Up next, lyrics and Settings are driven on the web alone, though every app has them.
 - **The TVs play one album and stop.** Now Playing, Up next, lyrics, favourites, playlists and Settings are never opened by the remote; the Apple TV's one test never presses Next, never searches and never reaches the sidebar's Stop, which the Android TV flow presses.
 - **Wren for Mac is the web's pages, and its suite drives almost none of them.** It opens the album from Home, plays it and opens Now Playing; search, Library, favourites, playlists, Up next, the theme and the bar's X, which stops the music, are never driven inside its window.
 - **Pause is asserted on the web alone.** Every other suite presses it, or sees its button, and checks nothing after.

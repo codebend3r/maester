@@ -1,16 +1,17 @@
-import { type Artist, type Letter, LETTERS, plural } from '@raven/core'
+import { type Artist, type Letter, plural } from '@raven/core'
 import { COUNTS_COPY, firstAtLetter, LIBRARY_PAGE_COPY, matchingArtists } from '@raven/wren'
 import { useRef, useState } from 'react'
-import { FlatList, Pressable, Text, View } from 'react-native'
+import { FlatList, View } from 'react-native'
 
 import { useCovers, useAllArtists, useCollectionSearch } from '@raven/wren-native'
 import { CollectionHeader } from '@/screens/library/CollectionHeader'
 import type { CollectionPageProps } from '@/screens/library/CollectionPage'
 import { LIST_SHAPES } from '@/components/ListSkeleton'
+import { IndexRail } from '@/screens/library/IndexRail'
 import { ListNotice } from '@/screens/library/ListNotice'
 import { usePageInsets } from '@/shell/useShell'
 import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
-import { SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
+import { SIZE, SPACE } from '@/theme/wrenTokens'
 import { ARTIST_CARD_HEIGHT, ArtistCard } from '@/ui/ArtistCard'
 import { GRID_GAP, GRID_WINDOW, useGrid } from '@/ui/TileGrid'
 
@@ -22,43 +23,12 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   header: { paddingBottom: SPACE.s2 },
   row: { height: ROW_HEIGHT },
   columns: { gap: GRID_GAP },
-  rail: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'absolute',
-    right: 0,
-    width: SIZE.gutter,
-  },
-  letter: { alignItems: 'center', flexGrow: 1, flexShrink: 1, justifyContent: 'center' },
-  letterText: { ...TYPE.small, color: colors.accentText, fontFamily: TYPE.metaStrong.fontFamily },
 }))
-
-type IndexRailProps = { onLetter: (letter: Letter) => void; top: number; bottom: number }
-
-// The A to Z rail down the right edge: a letter jumps the list to the first artist under it.
-function IndexRail({ onLetter, top, bottom }: IndexRailProps) {
-  const styles = useStyles()
-  return (
-    <View style={[styles.rail, { top, bottom }]}>
-      {LETTERS.map((letter) => (
-        <Pressable
-          accessibilityLabel={LIBRARY_PAGE_COPY.jumpTo(letter)}
-          accessibilityRole="button"
-          hitSlop={{ left: SPACE.s3 }}
-          key={letter}
-          onPress={() => onLetter(letter)}
-          style={styles.letter}
-        >
-          <Text style={styles.letterText}>{letter}</Text>
-        </Pressable>
-      ))}
-    </View>
-  )
-}
 
 /**
  * Artists: every music library's, each once, by name, as a grid of cards like raven's Artists
- * tab, with an A to Z rail to jump the grid to the row of the first card under a letter.
+ * tab, with an A to Z rail to jump the grid to the row of the first card under a letter, a press
+ * or a slide along it at a time.
  */
 export function ArtistsCollection({ session, onBack }: CollectionPageProps) {
   const styles = useStyles()

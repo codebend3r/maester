@@ -1,11 +1,8 @@
 import {
   DEVICE_CATEGORIES,
-  HOME_COPY,
   type LibraryCategory,
   LIBRARY_PAGE_COPY,
-  SEARCH_COPY,
   SETTINGS_COPY,
-  WREN_ICONS,
   type WrenIconName,
 } from '@raven/wren'
 import { type Href, usePathname, useRouter } from 'expo-router'
@@ -16,7 +13,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { wrenVersion } from '@/about/version'
 import { WrenLockup, WrenMark } from '@/components/WrenLockup'
 import { useWren } from '@raven/wren-native'
-import { WREN_ROUTES, collectionPathOf, libraryHref } from '@raven/wren-native/headless'
+import { WREN_TABS, collectionPathOf, libraryHref } from '@raven/wren-native/headless'
+import { TAB_PLACES } from '@/shell/places'
 import {
   type WrenTheme,
   themedStyles,
@@ -100,18 +98,14 @@ const collectionPlace = ({ kind, label, icon }: LibraryCategory): SidebarPlace =
 
 // Home and Search, at the sidebar's top.
 const TOP_PLACES = [
-  tabPlace({ label: HOME_COPY.title, icon: WREN_ICONS.home, path: WREN_ROUTES.home }),
-  tabPlace({ label: SEARCH_COPY.title, icon: WREN_ICONS.search, path: WREN_ROUTES.search }),
+  tabPlace(TAB_PLACES[WREN_TABS.home]),
+  tabPlace(TAB_PLACES[WREN_TABS.search]),
 ] as const
 
 // Library's categories, under its overline, in Library's order.
 const LIBRARY_PLACES = DEVICE_CATEGORIES.map(collectionPlace)
 
-const SETTINGS_PLACE = tabPlace({
-  label: SETTINGS_COPY.title,
-  icon: WREN_ICONS.settings,
-  path: WREN_ROUTES.settings,
-})
+const SETTINGS_PLACE = tabPlace(TAB_PLACES[WREN_TABS.settings])
 
 const LOGO_VIEWS = { lockup: 'lockup', mark: 'mark' } as const
 

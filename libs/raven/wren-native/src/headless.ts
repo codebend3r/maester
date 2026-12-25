@@ -9,6 +9,7 @@ export {
   WREN_TABS,
   albumsInOrderHref,
   collectionPathOf,
+  genreHref,
   libraryHref,
   pageHref,
 } from '@/routes'

@@ -5,6 +5,9 @@ import { COUNTS_COPY, countsLineOf, factsLineOf } from '@raven/wren'
 import { type DownloadsValues, usedBytesOf } from '@/downloads/downloadEntries'
 import { downloadedLibraryOf } from '@/downloads/downloadViews'
 
+// What a row stands for: an album or a playlist, never a lone song.
+export type DownloadedTarget = Exclude<BrowseTarget, { kind: typeof BROWSE_KINDS.track }>
+
 // One downloaded album or playlist as its row shows it, and what it plays.
 export type DownloadedRow = {
   key: string
@@ -12,7 +15,7 @@ export type DownloadedRow = {
   line: string
   // The bytes its tracks take on the device.
   bytes: number
-  target: BrowseTarget
+  target: DownloadedTarget
   tracks: readonly Track[]
   // The cover saved with it, or null.
   artworkUri: string | null
@@ -34,7 +37,7 @@ const albumLineOf = ({ artists, done, total }: AlbumLineOfProps): string =>
   ])
 
 type RowOfProps = {
-  target: BrowseTarget
+  target: DownloadedTarget
   title: string
   lineOf: (tracks: readonly Track[]) => string
 }

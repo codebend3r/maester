@@ -373,11 +373,12 @@ describe('albumJumpScale', () => {
     expect(strip(scale)).toEqual(['2024', '(2025)', '(2026)'])
   })
 
-  it('has no strip for plays or a random order', () => {
+  it("has no strip for plays, a random order or the files' size", () => {
     const input = { direction: SORT_DIRECTIONS.ascending, albums, thisYear: THIS_YEAR }
     expect(albumJumpScale({ ...input, sort: MUSIC_SORTS.random })).toBeNull()
     expect(albumJumpScale({ ...input, sort: MUSIC_SORTS.plays })).toBeNull()
     expect(albumJumpScale({ ...input, sort: MUSIC_SORTS.played })).toBeNull()
+    expect(albumJumpScale({ ...input, sort: MUSIC_SORTS.size })).toBeNull()
   })
 })
 

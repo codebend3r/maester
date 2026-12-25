@@ -7,8 +7,10 @@ import { BackLink } from '@/ui/BackLink'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   header: { gap: SPACE.s1 },
-  titleRow: { alignItems: 'center', flexDirection: 'row', gap: SPACE.s3 },
-  title: { ...TYPE.largeTitle, color: colors.text, flex: 1 },
+  // The actions go under a title too long to sit beside them, such as a genre's name.
+  titleRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.s3 },
+  // Grows without shrinking: Yoga measures a row's one child that does both as 0 wide, so the row never wraps.
+  title: { ...TYPE.largeTitle, color: colors.text, flexGrow: 1 },
   actions: { alignItems: 'center', flexDirection: 'row', gap: SPACE.s1 },
 }))
 

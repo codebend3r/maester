@@ -6,7 +6,7 @@ import {
   MUSIC_SORT_LABELS,
   type MusicSort,
   QUEUE_SOURCE_KINDS,
-  albumCardDate,
+  albumCardDetail,
 } from '@raven/core'
 import type * as NativeTest from '@/test/nativeWithFakeDisk'
 import { useAudioQueue } from '@raven/ui/headless'
@@ -204,7 +204,7 @@ describe('Artist', () => {
       expect(await tileOf('2 Oct 2000')).toBeTruthy()
 
       await pick({ from: MUSIC_SORTS.release, to: MUSIC_SORTS.added })
-      const added = albumCardDate({ album: KID_A, sort: MUSIC_SORTS.added, format }) ?? ''
+      const added = albumCardDetail({ album: KID_A, sort: MUSIC_SORTS.added, format }) ?? ''
       expect(await tileOf(added)).toBeTruthy()
       expect(screen.queryByText('2 Oct 2000')).toBeNull()
       read.mockRestore()

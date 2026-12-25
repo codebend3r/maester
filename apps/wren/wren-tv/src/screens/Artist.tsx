@@ -2,7 +2,7 @@ import {
   type AlbumSummary,
   type ArtistDetails,
   QUEUE_SOURCE_KINDS,
-  albumCardDate,
+  albumCardDetail,
 } from '@raven/core'
 import { useServerArtistFavourite } from '@raven/ui/headless'
 import {
@@ -54,7 +54,7 @@ function ArtistPage({ session, details }: ArtistPageProps) {
     <AlbumTileOf
       album={album}
       coverOf={coverOf}
-      detail={albumCardDate({ album, sort: order.sort, format })}
+      detail={albumCardDetail({ album, sort: order.sort, format })}
     />
   )
   const favourite = useServerArtistFavourite({ api: session.api, artistId: artist.id })

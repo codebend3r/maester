@@ -3,11 +3,12 @@ import { WREN_ICONS, type WrenIconName } from '@/icons'
 
 /**
  * Library's lists, each a category page of its own and named in its path: Raven's music tabs,
- * under the names Raven's own addresses give them, then Songs and Downloads.
+ * under the names Raven's own addresses give them, with Genres among them, then Songs and Downloads.
  */
 export const LIBRARY_SEGMENTS = {
   albums: 'albums',
   artists: 'artists',
+  genres: 'genres',
   playlists: 'playlists',
   unmatchedAlbums: 'unmatched-albums',
   inProgress: 'in-progress',
@@ -27,11 +28,12 @@ export type SharedSegment = Exclude<LibrarySegment, DeviceSegment>
 
 /**
  * The order Library and the sidebars list the categories in: Raven's seven music tabs in Raven's
- * order, then Songs, then Downloads where the device keeps any.
+ * order, with Wren's own Genres after Artists, then Songs, then Downloads where the device keeps any.
  */
 export const LIBRARY_ORDER = [
   LIBRARY_SEGMENTS.albums,
   LIBRARY_SEGMENTS.artists,
+  LIBRARY_SEGMENTS.genres,
   LIBRARY_SEGMENTS.playlists,
   LIBRARY_SEGMENTS.unmatchedAlbums,
   LIBRARY_SEGMENTS.inProgress,
@@ -45,6 +47,7 @@ export const LIBRARY_ORDER = [
 export const LIBRARY_LABELS = {
   [LIBRARY_SEGMENTS.albums]: LIBRARY_PAGE_COPY.albums,
   [LIBRARY_SEGMENTS.artists]: LIBRARY_PAGE_COPY.artists,
+  [LIBRARY_SEGMENTS.genres]: LIBRARY_PAGE_COPY.genres,
   [LIBRARY_SEGMENTS.playlists]: LIBRARY_PAGE_COPY.playlists,
   [LIBRARY_SEGMENTS.unmatchedAlbums]: LIBRARY_PAGE_COPY.unmatchedAlbums,
   [LIBRARY_SEGMENTS.inProgress]: LIBRARY_PAGE_COPY.inProgress,
@@ -58,6 +61,7 @@ export const LIBRARY_LABELS = {
 export const LIBRARY_ICONS = {
   [LIBRARY_SEGMENTS.albums]: WREN_ICONS.album,
   [LIBRARY_SEGMENTS.artists]: WREN_ICONS.artist,
+  [LIBRARY_SEGMENTS.genres]: WREN_ICONS.genre,
   [LIBRARY_SEGMENTS.playlists]: WREN_ICONS.playlist,
   [LIBRARY_SEGMENTS.unmatchedAlbums]: WREN_ICONS.alert,
   [LIBRARY_SEGMENTS.inProgress]: WREN_ICONS.recent,

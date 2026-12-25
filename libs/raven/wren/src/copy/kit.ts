@@ -59,6 +59,7 @@ export const factsLineOf = (facts: readonly (string | null)[]): string =>
 export const COUNTS_COPY = {
   albums: { one: 'album', many: 'albums' },
   artists: { one: 'artist', many: 'artists' },
+  genres: { one: 'genre', many: 'genres' },
   tracks: { one: 'track', many: 'tracks' },
   songs: { one: 'song', many: 'songs' },
   playlists: { one: 'playlist', many: 'playlists' },

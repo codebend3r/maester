@@ -21,6 +21,7 @@ export {
   toastFailure,
   useAddToPlaylist,
   useAlbumTracks,
+  useAlbumsPage,
   useAllAlbums,
   useAllArtists,
   useAllSongs,
@@ -29,12 +30,14 @@ export {
   useFavouriteArtists,
   useFavouriteTracks,
   useFinishedTracks,
+  useGenresPage,
   useInProgressTracks,
   useKeepSongProgress,
   useLibraryValues,
   useListPlays,
   useMusicLibraries,
   usePlaylists,
+  useRailScrub,
   useRecentAlbums,
   useRecentSearches,
   useSearchResults,
@@ -64,7 +67,12 @@ export { type SignInFlow, useSignInFlow } from '@/signIn/useSignInFlow'
 export { useAccountProfile } from '@/settings/useAccountProfile'
 export { useDateFormat, useDateFormatSetting } from '@/settings/useDateFormat'
 export { AccountDisc } from '@/settings/AccountDisc'
-export { type DetailStandInProps, type DetailViews, detailRouteWith } from '@/detail/DetailRoute'
+export {
+  type DetailStandInProps,
+  type DetailViews,
+  type SavedOf,
+  detailRouteWith,
+} from '@/detail/DetailRoute'
 export { type WrenTheme, createWrenTheming } from '@/theme/wrenTheming'
 export type { WrenKitTokens } from '@/theme/kitTokens'
 export { wrenVersionOf } from '@/about/version'

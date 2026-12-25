@@ -1,38 +1,17 @@
-import { type Letter, LETTERS, plural } from '@raven/core'
+import { type Letter, plural } from '@raven/core'
 import { COUNTS_COPY, LIBRARY_PAGE_COPY, firstAtLetter, matchingArtists } from '@raven/wren'
 import { useRef } from 'react'
 import { ArtistGrid } from '@/components/ArtistGrid/ArtistGrid'
 import { ListNotice } from '@/components/ListNotice/ListNotice'
 import { LIST_SHAPES } from '@/components/ListSkeleton/ListSkeleton'
 import { CollectionHeader } from '@/screens/Collection/CollectionHeader'
+import { IndexRail } from '@/screens/Collection/IndexRail'
 import { useListStart } from '@/screens/Collection/useListStart'
 import { Page } from '@/shell/Page/Page'
 import collectionStyles from '@/screens/Collection/Collection.module.scss'
 import styles from '@/screens/Collection/ArtistsCollection.module.scss'
 import { useAllArtists, useCollectionSearch } from '@raven/wren-data'
 import { wrenClient } from '@/lib/wrenClient'
-
-type IndexRailProps = { onLetter: (letter: Letter) => void }
-
-// The A to Z rail down the right edge: a letter jumps the list to the first artist under it.
-function IndexRail({ onLetter }: IndexRailProps) {
-  return (
-    <ul className={styles.rail}>
-      {LETTERS.map((letter) => (
-        <li className={styles.entry} key={letter}>
-          <button
-            aria-label={LIBRARY_PAGE_COPY.jumpTo(letter)}
-            className={styles.letter}
-            onClick={() => onLetter(letter)}
-            type="button"
-          >
-            {letter}
-          </button>
-        </li>
-      ))}
-    </ul>
-  )
-}
 
 /**
  * Artists: every music library's, each once, by name, as a grid of cards like Raven's Artists

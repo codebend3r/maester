@@ -7,6 +7,7 @@ import {
   countsLineOf,
   DOWNLOAD_BUTTON_COPY,
   DOWNLOAD_COPY,
+  DOWNLOAD_QUEUE_COPY,
   factsLineOf,
   KIT_COPY,
   LIBRARY_PAGE_COPY,
@@ -14,7 +15,7 @@ import {
   OFFLINE_COPY,
   PLAYER_COPY,
 } from '@raven/wren'
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library'
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
 
 import {
   DOWNLOAD_OUTCOMES,
@@ -22,6 +23,7 @@ import {
   DOWNLOAD_STATUSES,
   type DownloadEntry,
 } from '@/downloads/downloadEntries'
+import { useDownloadProgress } from '@/downloads/downloadProgress'
 import { useDownloads } from '@/downloads/downloadStore'
 import { queryClient } from '@/queryClient'
 import { useWrenAccount } from '@raven/wren-native'
@@ -77,6 +79,9 @@ const entryFor = ({ track, album }: EntryForProps): DownloadEntry => ({
   queueStamp: 1,
 })
 
+// The parts of an entry that say which track it is.
+const onlyTrack = (track: typeof AIRBAG) => ({ mediaId: track.id, track })
+
 // OK Computer's first two tracks downloaded from its page, and Airbag again in the Mixtape.
 const DOWNLOADED = {
   entries: {
@@ -98,6 +103,8 @@ describe('Downloads', () => {
     downloadTracks.mockResolvedValue({ kind: DOWNLOAD_OUTCOMES.queued })
     remove.mockResolvedValue(undefined)
     removeAll.mockResolvedValue(undefined)
+    mockApi.getAlbum.mockResolvedValue(OK_COMPUTER_PAGE)
+    useDownloadProgress.setState({ readings: {} })
     useDownloads.setState({ entries: {}, playlists: {}, downloadTracks, remove, removeAll })
   })
 
@@ -131,9 +138,7 @@ describe('Downloads', () => {
       initialUrl: pagePathOf({ page: WREN_PAGES.album, id: OK_COMPUTER.id }),
     })
     const downloading = await screen.findByRole('button', { name: 'Downloading 2 of 3' })
-    expect(downloading.props.accessibilityState).toEqual({ disabled: true })
-    await fireEvent.press(downloading)
-    expect(downloadTracks).not.toHaveBeenCalled()
+    expect(downloading).toBeTruthy()
 
     useDownloads.setState({
       entries: Object.fromEntries(
@@ -153,7 +158,7 @@ describe('Downloads', () => {
     })
   })
 
-  it("lists what is downloaded under Library's Downloads and plays it, with the server out of reach", async () => {
+  it("lists what is downloaded under Library's Downloads and shuffles it, with the server out of reach", async () => {
     mockApi.listLibraries.mockRejectedValue(new Error("raven can't be reached."))
     useDownloads.setState(DOWNLOADED)
     await renderRouter(WREN_TREE, { initialUrl: WREN_ROUTES.library })
@@ -170,16 +175,83 @@ describe('Downloads', () => {
     await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.shuffle }))
     expect(playTracks).toHaveBeenCalledWith({ tracks: [AIRBAG, PARANOID], isShuffled: true })
 
-    await fireEvent.press(await screen.findByRole('button', { name: OK_COMPUTER.title }))
-    expect(playTracks).toHaveBeenCalledWith({
+    expect(playTracks).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    {
+      page: WREN_PAGES.album,
+      id: OK_COMPUTER.id,
+      title: OK_COMPUTER.title,
       tracks: [AIRBAG, PARANOID],
-      source: { kind: QUEUE_SOURCE_KINDS.album, id: OK_COMPUTER.id },
-    })
-    await fireEvent.press(screen.getByRole('button', { name: MIXTAPE.name }))
-    expect(playTracks).toHaveBeenLastCalledWith({
+      kind: QUEUE_SOURCE_KINDS.album,
+    },
+    {
+      page: WREN_PAGES.playlist,
+      id: MIXTAPE.id,
+      title: MIXTAPE.name,
       tracks: [AIRBAG],
-      source: { kind: QUEUE_SOURCE_KINDS.playlist, id: MIXTAPE.id },
+      kind: QUEUE_SOURCE_KINDS.playlist,
+    },
+  ])(
+    "opens $title's page from its row, playing nothing, with the server out of reach",
+    async ({ page, id, title, tracks, kind }) => {
+      mockApi.getAlbum.mockRejectedValue(new Error("raven can't be reached."))
+      mockApi.getPlaylist.mockRejectedValue(new Error("raven can't be reached."))
+      useDownloads.setState(DOWNLOADED)
+      const router = await renderRouter(WREN_TREE, {
+        initialUrl: collectionPathOf(LIBRARY_SEGMENTS.downloads),
+      })
+      await fireEvent.press(await screen.findByRole('button', { name: title }))
+      expect(router.getPathname()).toBe(pagePathOf({ page, id }))
+      expect(await screen.findByRole('header', { name: title })).toBeTruthy()
+      expect(playTracks).not.toHaveBeenCalled()
+
+      await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.play }))
+      expect(playTracks).toHaveBeenCalledWith({ tracks, source: { kind, id } })
+    },
+  )
+
+  it('lists every song on its way with how far it has come, opened from the album', async () => {
+    const [, , third] = OK_COMPUTER_PAGE.tracks
+    if (third === undefined) throw new Error('OK Computer has three songs')
+    const waiting = { ...entryFor({ track: PARANOID, album: OK_COMPUTER }), bytes: 0 }
+    useDownloads.setState({
+      entries: {
+        [keyOf(AIRBAG.id)]: {
+          ...waiting,
+          ...onlyTrack(AIRBAG),
+          status: DOWNLOAD_STATUSES.downloading,
+        },
+        [keyOf(PARANOID.id)]: { ...waiting, status: DOWNLOAD_STATUSES.queued },
+        [keyOf(third.id)]: { ...waiting, ...onlyTrack(third), status: DOWNLOAD_STATUSES.failed },
+      },
     })
+    useDownloadProgress.setState({
+      readings: {
+        [keyOf(AIRBAG.id)]: { bytes: 42, total: 100 },
+        [keyOf(PARANOID.id)]: { bytes: 0, total: 100 },
+      },
+    })
+    await renderRouter(WREN_TREE, {
+      initialUrl: pagePathOf({ page: WREN_PAGES.album, id: OK_COMPUTER.id }),
+    })
+    await fireEvent.press(await screen.findByRole('button', { name: 'Downloading 0 of 3' }))
+    expect(await screen.findByRole('header', { name: 'Downloading 0 of 2' })).toBeTruthy()
+    expect(screen.getByText('42 B of 200 B')).toBeTruthy()
+    const saidOf = (label: string, value: string) => KIT_COPY.labelled({ label, value })
+    expect(screen.getByRole('button', { name: saidOf(AIRBAG.title, '42%') })).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: saidOf(PARANOID.title, DOWNLOAD_QUEUE_COPY.waiting) }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: saidOf(third.title, DOWNLOAD_QUEUE_COPY.failed) }),
+    ).toBeTruthy()
+
+    await act(async () =>
+      useDownloadProgress.setState({ readings: { [keyOf(AIRBAG.id)]: { bytes: 77, total: 100 } } }),
+    )
+    expect(screen.getByRole('button', { name: saidOf(AIRBAG.title, '77%') })).toBeTruthy()
   })
 
   it("offers the downloads from Home when the server can't be reached, and opens on them", async () => {

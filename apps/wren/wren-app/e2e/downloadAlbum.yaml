@@ -46,4 +46,10 @@ name: An album downloads from its page and is listed under Library's Downloads
     timeout: 30000
 - assertVisible: Morning Chorus
 - assertNotVisible: Retry download
+# A downloaded album's row opens its page, tab bar and all, rather than playing it.
+- tapOn: Morning Chorus
+- extendedWaitUntil:
+    visible: '.*First Light.*'
+    timeout: 30000
+- assertVisible: Shuffle
 # Each flow signs in with `clearState`, which empties the downloads with the rest.

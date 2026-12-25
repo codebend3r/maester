@@ -1,5 +1,6 @@
 import {
   ALBUMS_ORDER_PARAM,
+  GENRE_PARAM,
   LIBRARY_SEGMENTS,
   type LibrarySegment,
   RECENT_KINDS,
@@ -31,13 +32,22 @@ export const libraryHref = (segment: LibrarySegment) => ({
   params: { [WREN_ROUTE_PARAMS.kind]: segment },
 })
 
+// What Albums is opened with: an order or a genre, by its query parameter.
+type AlbumsOpening = Readonly<Record<string, string>>
+
+const albumsHref = <Opening extends AlbumsOpening>(opening: Opening) => {
+  const { pathname, params } = libraryHref(LIBRARY_SEGMENTS.albums)
+  return { pathname, params: { ...params, ...opening } }
+}
+
 type AlbumsInOrderHrefProps = { sort: RecentSort }
 
 // Albums, opened in the order Home's albums were in, so See all keeps the order it showed.
-export const albumsInOrderHref = ({ sort }: AlbumsInOrderHrefProps) => {
-  const albums = libraryHref(LIBRARY_SEGMENTS.albums)
-  return { ...albums, params: { ...albums.params, [ALBUMS_ORDER_PARAM]: sort } }
-}
+export const albumsInOrderHref = ({ sort }: AlbumsInOrderHrefProps) =>
+  albumsHref({ [ALBUMS_ORDER_PARAM]: sort })
+
+// Albums, opened on one genre, by its name.
+export const genreHref = (genre: string) => albumsHref({ [GENRE_PARAM]: genre })
 
 // A category page's address as it shows in the path, for telling which one is open.
 export const collectionPathOf = (segment: LibrarySegment): string =>

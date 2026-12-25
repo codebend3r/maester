@@ -1,28 +1,25 @@
-import { albumCardDate, plural } from '@raven/core'
-import {
-  ALBUMS_ORDER_PARAM,
-  COUNTS_COPY,
-  LIBRARY_PAGE_COPY,
-  type ListOrder,
-  listOrderOf,
-  matchingAlbums,
-  openingAlbumsOrderOf,
-  sortedAlbums,
-} from '@raven/wren'
-import { useState } from 'react'
+import { albumCardDetail } from '@raven/core'
+import { LIBRARY_PAGE_COPY } from '@raven/wren'
 import { useSearchParams } from 'react-router-dom'
 import { AlbumGrid } from '@/components/AlbumGrid/AlbumGrid'
 import { ListNotice } from '@/components/ListNotice/ListNotice'
 import { LIST_SHAPES } from '@/components/ListSkeleton/ListSkeleton'
 import { useDateFormat } from '@/lib/dateFormat'
-import { CollectionHeader } from '@/screens/Collection/CollectionHeader'
+import { COLLECTION_KINDS, collectionPath } from '@/routes'
+import { type CollectionBack, CollectionHeader } from '@/screens/Collection/CollectionHeader'
 import { CoverSizeButton } from '@/screens/Collection/CoverSizeButton'
 import { SortButton } from '@/screens/Collection/SortButton'
 import { Page } from '@/shell/Page/Page'
 import { useWrenPrefs } from '@/stores/wrenPrefs'
 import styles from '@/screens/Collection/Collection.module.scss'
-import { useAllAlbums, useCollectionSearch } from '@raven/wren-data'
+import { useAlbumsPage } from '@raven/wren-data'
 import { wrenClient } from '@/lib/wrenClient'
+
+// The way back from a genre's albums.
+const GENRES_BACK = {
+  to: LIBRARY_PAGE_COPY.genres,
+  path: collectionPath(COLLECTION_KINDS.genres),
+} as const satisfies CollectionBack
 
 /**
  * Albums: every music library's, found by what is typed and put in Raven's order picked, both in
@@ -30,39 +27,33 @@ import { wrenClient } from '@/lib/wrenClient'
  * the date its order goes by, as the account writes dates.
  */
 export function AlbumsCollection() {
-  const search = useCollectionSearch({
-    placeholder: LIBRARY_PAGE_COPY.searchAlbums,
-    none: LIBRARY_PAGE_COPY.noAlbums,
-  })
-  // Opened from Home's See all, it starts in the order Home's albums were in.
   const [params] = useSearchParams()
-  const [order, setOrder] = useState<ListOrder>(() =>
-    openingAlbumsOrderOf(params.get(ALBUMS_ORDER_PARAM)),
-  )
+  const { albums, listing, search, count, title, isOneGenre, sort, onSort } = useAlbumsPage({
+    session: wrenClient,
+    params: Object.fromEntries(params),
+  })
   const coverSize = useWrenPrefs((state) => state.coverSize)
   const format = useDateFormat()
-  const { albums, listing } = useAllAlbums({ session: wrenClient, search: '' })
-  const shown = sortedAlbums({ albums: matchingAlbums({ albums, query: search.query }), order })
-  const count = listing.isRead ? plural({ n: shown.length, ...COUNTS_COPY.albums }) : null
   return (
     <Page className={styles.grid}>
       <CollectionHeader
+        back={isOneGenre ? GENRES_BACK : undefined}
         count={count}
         search={search.field}
-        title={LIBRARY_PAGE_COPY.albums}
+        title={title}
         tools={
           <>
-            <SortButton onSort={(sort) => setOrder(listOrderOf(sort))} sort={order.sort} />
+            <SortButton onSort={onSort} sort={sort} />
             <CoverSizeButton />
           </>
         }
       />
-      {shown.length === 0 && (
+      {albums.length === 0 && (
         <ListNotice empty={search.empty} listing={listing} shape={LIST_SHAPES.tiles} />
       )}
       <AlbumGrid
-        albums={shown}
-        detailOf={(album) => albumCardDate({ album, sort: order.sort, format })}
+        albums={albums}
+        detailOf={(album) => albumCardDetail({ album, sort, format })}
         tileSize={coverSize}
       />
     </Page>

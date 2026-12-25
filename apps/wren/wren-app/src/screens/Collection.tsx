@@ -7,6 +7,7 @@ import { DownloadsList } from '@/screens/Downloads'
 import { AlbumsCollection } from '@/screens/library/AlbumsCollection'
 import { ArtistsCollection } from '@/screens/library/ArtistsCollection'
 import type { CollectionPageProps } from '@/screens/library/CollectionPage'
+import { GenresCollection } from '@/screens/library/GenresCollection'
 import { PlaylistsCollection } from '@/screens/library/PlaylistsCollection'
 import { SongsCollection } from '@/screens/library/SongsCollection'
 import { FavouritesCollection } from '@/screens/library/FavouritesCollection'
@@ -24,6 +25,7 @@ function DownloadsCollection({ session, onBack }: CollectionPageProps) {
 const COLLECTION_PAGES = {
   [LIBRARY_SEGMENTS.albums]: AlbumsCollection,
   [LIBRARY_SEGMENTS.artists]: ArtistsCollection,
+  [LIBRARY_SEGMENTS.genres]: GenresCollection,
   [LIBRARY_SEGMENTS.playlists]: PlaylistsCollection,
   [LIBRARY_SEGMENTS.unmatchedAlbums]: UnmatchedAlbumsCollection,
   [LIBRARY_SEGMENTS.inProgress]: InProgressCollection,

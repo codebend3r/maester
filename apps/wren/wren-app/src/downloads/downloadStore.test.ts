@@ -1,17 +1,10 @@
 import { beforeEach, describe, expect, it } from 'bun:test'
-import {
-  ALBUM_TYPES,
-  AUDIO_BITRATES,
-  AUDIO_CODECS,
-  type AlbumSummary,
-  MATCH_STATES,
-  type PlaylistSummary,
-  type Track,
-} from '@raven/core'
+import { AUDIO_BITRATES, type PlaylistSummary } from '@raven/core'
 import {
   DOWNLOADS_FOLDER,
   DOWNLOAD_SOURCES as NATIVE_SOURCES,
   type DownloadDisk,
+  type DownloadReading,
   downloadKeyOf,
 } from '@raven/native/headless'
 import type { StateStorage } from 'zustand/middleware'
@@ -22,6 +15,7 @@ import {
   DOWNLOAD_STATUSES,
   isUnderway,
 } from '@/downloads/downloadEntries'
+import { useDownloadProgress } from '@/downloads/downloadProgress'
 import {
   DOWNLOADS_KEY,
   configureDownloads,
@@ -29,25 +23,7 @@ import {
   useDownloads,
 } from '@/downloads/downloadStore'
 import { DEFAULT_WREN_PREFS, useWrenPrefs } from '@/stores/wrenPrefs'
-
-const SERVER_ID = 'raven'
-
-const ALBUM: AlbumSummary = {
-  id: 7,
-  libraryId: 5,
-  title: 'Morning Chorus',
-  sortTitle: 'Morning Chorus',
-  year: 2026,
-  releaseDate: null,
-  type: ALBUM_TYPES.album,
-  artists: [{ id: 1, name: 'The Fixture Birds' }],
-  isCompilation: false,
-  trackCount: 2,
-  duration: 40,
-  coverVersion: 'v1',
-  match: MATCH_STATES.matched,
-  addedAt: '2026-10-01T00:00:00Z',
-}
+import { ALBUM, SERVER_ID, trackFor } from '@/test/downloadEntry'
 
 const PLAYLIST: PlaylistSummary = {
   id: 9,
@@ -59,29 +35,6 @@ const PLAYLIST: PlaylistSummary = {
   isShared: false,
   isOwn: true,
 }
-
-type TrackForProps = { id: number; number: number; duration: number }
-
-const trackFor = ({ id, number, duration }: TrackForProps): Track => ({
-  id,
-  libraryId: 5,
-  albumId: ALBUM.id,
-  title: `Track ${id}`,
-  disc: 1,
-  number,
-  duration,
-  artists: ALBUM.artists,
-  container: 'flac',
-  codec: AUDIO_CODECS.flac,
-  bitrate: 900_000,
-  sampleRate: 44_100,
-  bitDepth: 16,
-  isLossless: true,
-  mbid: null,
-  addedAt: ALBUM.addedAt,
-  album: { title: ALBUM.title, coverVersion: ALBUM.coverVersion },
-  gain: { track: null, album: null, trackPeak: null, albumPeak: null },
-})
 
 const FIRST = trackFor({ id: 31, number: 1, duration: 20 })
 const SECOND = trackFor({ id: 32, number: 2, duration: 20 })
@@ -162,6 +115,8 @@ type SetUpProps = {
   onDisk?: readonly string[]
   // What each fetch of a track waits on before it writes; resolved at once by default.
   writeHold?: (path: string) => Promise<void>
+  // What each fetch of a track says it has in before it waits; nothing by default.
+  reading?: DownloadReading
 }
 
 const setUp = async ({
@@ -170,12 +125,14 @@ const setUp = async ({
   storage = memoryStorage(),
   onDisk = [],
   writeHold = async () => undefined,
+  reading,
 }: SetUpProps = {}) => {
   const memory = memoryDisk(failing)
   const { files } = memory
   const disk: DownloadDisk = {
     ...memory.disk,
     fetch: async (props) => {
+      if (reading !== undefined) props.onProgress?.(reading)
       await writeHold(props.path)
       return memory.disk.fetch(props)
     },
@@ -289,6 +246,20 @@ describe('useDownloads', () => {
     await untilIdle()
     expect(useDownloads.getState().entries[keyOf(FIRST.id)]).toEqual(newer)
     expect(files.has(`${trackFolder(31)}/media.flac`)).toBe(true)
+  })
+
+  it('tells how far each song has come while it is fetched, and forgets it once all have landed', async () => {
+    const write = Promise.withResolvers<void>()
+    await setUp({ writeHold: () => write.promise, reading: { bytes: 250, total: BYTES } })
+    await useDownloads
+      .getState()
+      .downloadTracks({ serverId: SERVER_ID, tracks: [FIRST, SECOND], collection: albumOf })
+    const readings = () => useDownloadProgress.getState().readings
+    await until(() => Object.keys(readings()).length === 2)
+    expect(readings()[keyOf(FIRST.id)]).toEqual({ bytes: 250, total: BYTES })
+    write.resolve()
+    await untilIdle()
+    expect(readings()).toEqual({})
   })
 
   it("lets a stale fetch's failure land nowhere, keeping the newer download's file", async () => {

@@ -59,13 +59,14 @@ describe('musicCards', () => {
     expect(card.picture?.headers ?? null).toEqual({ cookie: 'raven_unlock=1' })
   })
 
-  it('draws the date its list is sorted by, and the release date in every other order', () => {
+  it('draws the date or the size its list is sorted by, and the release date in every other order', () => {
     const album = {
       ...ALBUM,
       releaseDate: '1997-05-21',
       addedAt: '2026-01-02T12:00:00',
       playedAt: '2026-03-04T12:00:00',
       modifiedAt: '2026-05-06T12:00:00',
+      size: 318_400_000,
     }
     const lineIn = (sort: MusicSort) => albumCard({ ...drawn, album, sort }).line
     expect(Object.values(MUSIC_SORTS).map((sort) => [sort, lineIn(sort)])).toEqual([
@@ -78,6 +79,7 @@ describe('musicCards', () => {
       [MUSIC_SORTS.plays, 'Radiohead, Guest · May 21, 1997'],
       [MUSIC_SORTS.random, 'Radiohead, Guest · May 21, 1997'],
       [MUSIC_SORTS.modified, 'Radiohead, Guest · May 6, 2026'],
+      [MUSIC_SORTS.size, 'Radiohead, Guest · 318.4 MB'],
     ])
   })
 

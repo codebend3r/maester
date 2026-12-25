@@ -209,6 +209,18 @@ describe('MusicRepository', () => {
     ])
   })
 
+  it("lists each album with its tags' genres, as its page does", () => {
+    const listed = repository().listAlbums({
+      libraryId: state.library,
+      ...LIST,
+      sort: MUSIC_SORTS.artist,
+    })
+    expect(listed.map(({ genres }) => genres)).toEqual(
+      listed.map(({ id }) => repository().album({ id })?.genres),
+    )
+    expect(listed.flatMap(({ genres = [] }) => genres)).toContain('Alternative Rock')
+  })
+
   it('sorts albums by artist, year and when they came, and searches titles and artists', () => {
     type TitlesProps = { sort: MusicSort; search?: string }
     const titles = ({ sort, search = '' }: TitlesProps) =>
@@ -223,6 +235,37 @@ describe('MusicRepository', () => {
     expect(titles({ sort: MUSIC_SORTS.title, search: 'computer ok' })).toEqual(['OK Computer'])
     // A word may match the title and another an artist.
     expect(titles({ sort: MUSIC_SORTS.title, search: 'radiohead kid' })).toEqual(['Kid A'])
+  })
+
+  it('sums what each album takes on disk, and sorts albums and tracks by it, the largest first', () => {
+    const weigh = database.get().db.prepare('UPDATE media SET size = ? WHERE id = ?')
+    const sizes = [
+      ['/music/Radiohead/OK Computer/01 Airbag.flac', 30],
+      ['/music/Radiohead/OK Computer/02 Paranoid Android.flac', 40],
+      ['/music/Radiohead/Kid A/CD 01/01 Everything.flac', 10],
+      ['/music/Radiohead/Kid A/CD 02/01 Guest.flac', 20],
+      ['/music/Unknown Band/Demo Tape/take 1.flac', 50],
+    ] as const
+    sizes.forEach(([path, size]) => weigh.run(size, state.ids.get(path) ?? 0))
+    const listed = { libraryId: state.library, ...LIST, sort: MUSIC_SORTS.size }
+    const albums = repository().listAlbums(listed)
+    expect(albums.map(({ title, size }) => ({ title, size }))).toEqual([
+      { title: 'OK Computer', size: 70 },
+      { title: 'Demo Tape', size: 50 },
+      { title: 'Kid A', size: 30 },
+    ])
+    const ascending = repository().listAlbums({ ...listed, order: SORT_DIRECTIONS.ascending })
+    expect(ascending.map(({ title }) => title)).toEqual(['Kid A', 'Demo Tape', 'OK Computer'])
+    const largestFirst = [4, 1, 0, 3, 2].map((at) => state.ids.get(sizes[at]?.[0] ?? '') ?? 0)
+    expect(
+      repository()
+        .listTracks(listed)
+        .tracks.map(({ id }) => id),
+    ).toEqual(largestFirst)
+    const queued = repository().listTracks({ ...listed, byAlbum: true })
+    expect([...new Set(queued.tracks.map(({ albumId }) => albumId))]).toEqual(
+      albums.map(({ id }) => id),
+    )
   })
 
   it('dates each album by its newest file on disk, sorts albums and tracks by it, and keeps undated albums last', () => {

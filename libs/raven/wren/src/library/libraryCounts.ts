@@ -70,6 +70,8 @@ export const libraryValuesOf = ({
   return {
     [LIBRARY_SEGMENTS.albums]: valueOf(TALLIES.albums),
     [LIBRARY_SEGMENTS.artists]: valueOf(TALLIES.artists),
+    // The server counts none: only the whole list of albums tells the genres apart.
+    [LIBRARY_SEGMENTS.genres]: undefined,
     [LIBRARY_SEGMENTS.playlists]: countValueOf({ n: playlists, none: LIBRARY_PAGE_COPY.noneYet }),
     [LIBRARY_SEGMENTS.unmatchedAlbums]: valueOf(TALLIES.unmatchedAlbums),
     [LIBRARY_SEGMENTS.inProgress]: countValueOf({ n: music.isRead ? progress.inProgress : null }),

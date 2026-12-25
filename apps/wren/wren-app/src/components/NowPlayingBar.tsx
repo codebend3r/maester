@@ -10,15 +10,10 @@ import { useNowPlaying, type WrenSession, useWren } from '@raven/wren-native'
 import { WREN_ROUTES } from '@raven/wren-native/headless'
 import { CHROMES } from '@/shell/chrome'
 import { useChrome } from '@/shell/useShell'
-import { type WrenTheme, themedStyles, useFormFactor } from '@/theme/wrenTheme'
-import { SIZE, SPACE, FORM_FACTORS, type FormFactor } from '@/theme/wrenTokens'
+import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
+import { SIZE, SPACE } from '@/theme/wrenTokens'
 import { TrackCoverMenu } from '@/ui/CoverMenu'
 import { MiniPlayer } from '@/ui/MiniPlayer'
-
-// Where a bar is drawn: above the tab bar on a tab, at the foot of a page the stack opened.
-export const BAR_PLACES = { tabs: CHROMES.tabs, page: CHROMES.page } as const
-
-type BarPlace = (typeof BAR_PLACES)[keyof typeof BAR_PLACES]
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   // The card floats on the ground, 10 in from the edges and 8 above what is under it.
@@ -29,24 +24,14 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   },
 }))
 
-// A tablet has its player bar instead.
-const HAS_MINI_PLAYER = {
-  [FORM_FACTORS.phone]: true,
-  [FORM_FACTORS.tablet]: false,
-} as const satisfies Record<FormFactor, boolean>
-
-/**
- * Whether the bar in `place` shows: on a phone, in the place the screen has; never on sign-in
- * or Now Playing, nor on a tablet, which has its player bar.
- */
-const useIsBarShown = (place: BarPlace): boolean => {
-  const chrome = useChrome()
-  return HAS_MINI_PLAYER[useFormFactor()] && chrome === place
+type TrackBarProps = {
+  session: WrenSession
+  track: Track
+  // Whether nothing is under the bar to count the home indicator, so the bar clears it itself.
+  isAtFoot: boolean
 }
 
-type TrackBarProps = { session: WrenSession; place: BarPlace; track: Track }
-
-function TrackBar({ session, place, track }: TrackBarProps) {
+function TrackBar({ session, track, isAtFoot }: TrackBarProps) {
   const styles = useStyles()
   const router = useRouter()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -58,7 +43,7 @@ function TrackBar({ session, place, track }: TrackBarProps) {
   const next = useAudioQueue((store) => store.next)
   const clear = useAudioQueue((store) => store.clear)
   return (
-    <View style={[styles.place, place === BAR_PLACES.page && { paddingBottom: bottom + SPACE.s2 }]}>
+    <View style={[styles.place, isAtFoot && { paddingBottom: bottom + SPACE.s2 }]}>
       <MiniPlayer
         artists={artists}
         cover={cover}
@@ -77,21 +62,21 @@ function TrackBar({ session, place, track }: TrackBarProps) {
   )
 }
 
-type NowPlayingBarProps = { place: BarPlace }
-
 /**
  * The phone's mini player while a track is queued: its cover, title and artists, play or
  * pause, next and an X that stops the music and empties the queue; tapped or swiped up, it opens
- * Now Playing, and its cover held, the song's cover menu. One sits above the tab bar and one at
- * the foot of the stack's pages, and only the one for the screen showing draws.
+ * Now Playing, and its cover held, the song's cover menu. It sits above the tab bar, or at the
+ * foot of a page without one; never on sign-in or Now Playing.
  */
-export function NowPlayingBar({ place }: NowPlayingBarProps) {
+export function NowPlayingBar() {
   const session = useWren()
-  const isShown = useIsBarShown(place)
+  const chrome = useChrome()
   const track = useAudioQueue(playingTrackOf)
   return (
     session !== null &&
-    isShown &&
-    track !== null && <TrackBar place={place} session={session} track={track} />
+    chrome !== CHROMES.bare &&
+    track !== null && (
+      <TrackBar isAtFoot={chrome === CHROMES.page} session={session} track={track} />
+    )
   )
 }

@@ -2,7 +2,7 @@ import {
   type AlbumSummary,
   type ArtistDetails,
   QUEUE_SOURCE_KINDS,
-  albumCardDate,
+  albumCardDetail,
 } from '@raven/core'
 import { useAudioQueue, useIsOwner, useServerArtistFavourite } from '@raven/ui/headless'
 import {
@@ -152,7 +152,7 @@ function ArtistPage({ session, details }: ArtistPageProps) {
   const [order, setOrder] = useState<ListOrder>(FIRST_ARTIST_ORDER)
   const shown = artistAlbumsOf({ details, order })
   const format = useDateFormat()
-  const dateOf = (album: AlbumSummary) => albumCardDate({ album, sort: order.sort, format })
+  const detailOf = (album: AlbumSummary) => albumCardDetail({ album, sort: order.sort, format })
   const favourite = useServerArtistFavourite({ api: session.api, artistId: artist.id })
   const photo = artistPhotoOf(artist)
   const about = useQuery(session.queries.artistAboutQuery(artist.id))
@@ -207,7 +207,7 @@ function ArtistPage({ session, details }: ArtistPageProps) {
               items={shown.albums}
               keyOf={(album) => album.id}
               renderTile={({ item, width }) => (
-                <AlbumTileOf album={item} coverOf={coverOf} detail={dateOf(item)} width={width} />
+                <AlbumTileOf album={item} coverOf={coverOf} detail={detailOf(item)} width={width} />
               )}
             />
           </View>
@@ -219,7 +219,7 @@ function ArtistPage({ session, details }: ArtistPageProps) {
               items={shown.appearsOn}
               keyOf={(album) => album.id}
               renderTile={({ item, width }) => (
-                <AlbumTileOf album={item} coverOf={coverOf} detail={dateOf(item)} width={width} />
+                <AlbumTileOf album={item} coverOf={coverOf} detail={detailOf(item)} width={width} />
               )}
             />
           </View>

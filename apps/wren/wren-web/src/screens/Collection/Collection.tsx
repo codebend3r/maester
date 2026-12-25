@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom'
 import { COLLECTION_KINDS, type CollectionKind, collectionKindOf } from '@/routes'
 import { AlbumsCollection } from '@/screens/Collection/AlbumsCollection'
 import { ArtistsCollection } from '@/screens/Collection/ArtistsCollection'
+import { GenresCollection } from '@/screens/Collection/GenresCollection'
 import { PlaylistsCollection } from '@/screens/Collection/PlaylistsCollection'
 import { SongsCollection } from '@/screens/Collection/SongsCollection'
 import { FavouritesCollection } from '@/screens/Collection/FavouritesCollection'
@@ -14,6 +15,7 @@ import { UnmatchedAlbumsCollection } from '@/screens/Collection/UnmatchedAlbumsC
 const COLLECTION_PAGES = {
   [COLLECTION_KINDS.albums]: AlbumsCollection,
   [COLLECTION_KINDS.artists]: ArtistsCollection,
+  [COLLECTION_KINDS.genres]: GenresCollection,
   [COLLECTION_KINDS.playlists]: PlaylistsCollection,
   [COLLECTION_KINDS.unmatchedAlbums]: UnmatchedAlbumsCollection,
   [COLLECTION_KINDS.inProgress]: InProgressCollection,

@@ -53,6 +53,7 @@ const ALBUM_KEYS = {
   [MUSIC_SORTS.plays]: ({ album }) => album.plays ?? 0,
   [MUSIC_SORTS.random]: shuffleRankOf,
   [MUSIC_SORTS.modified]: ({ album }) => album.modifiedAt ?? null,
+  [MUSIC_SORTS.size]: ({ album }) => album.size ?? null,
 } as const satisfies Record<MusicSort, (props: AlbumKeyProps) => AlbumKey>
 
 const SIGNS = {
@@ -80,7 +81,7 @@ type SortedAlbumsProps = Pick<AlbumOrdering, 'sort'> &
 
 /**
  * The albums in the order `sort` names, a new list each time. An album with nothing to order by
- * (no date, never played) comes last whichever way the sort runs; albums that tie fall back to
+ * (no date, no size, never played) comes last whichever way the sort runs; albums that tie fall back to
  * the discography's order, then their ids.
  */
 export const sortedAlbums = ({

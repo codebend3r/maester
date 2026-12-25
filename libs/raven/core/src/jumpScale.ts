@@ -469,6 +469,7 @@ export const jumpStripOf = ({ scale, order }: JumpStripOfProps): JumpStrip => {
   }
 }
 
+// How the strip runs under each sort; null for one with nothing to jump by.
 const ALBUM_SCALES = {
   [MUSIC_SORTS.title]: { field: SORT_FIELD_NAMES.title, by: 'title' },
   [MUSIC_SORTS.artist]: { field: SORT_FIELD_NAMES.title, by: 'artist' },
@@ -476,11 +477,15 @@ const ALBUM_SCALES = {
   [MUSIC_SORTS.release]: { field: SORT_FIELD_NAMES.release, by: 'release' },
   [MUSIC_SORTS.added]: { field: SORT_FIELD_NAMES.added, by: 'added' },
   [MUSIC_SORTS.modified]: { field: SORT_FIELD_NAMES.changed, by: 'modified' },
-} as const
+  [MUSIC_SORTS.played]: null,
+  [MUSIC_SORTS.plays]: null,
+  [MUSIC_SORTS.random]: null,
+  [MUSIC_SORTS.size]: null,
+} as const satisfies Record<MusicSort, object | null>
 
 type AlbumEntryProps = {
   album: AlbumSummary
-  by: (typeof ALBUM_SCALES)[keyof typeof ALBUM_SCALES]['by']
+  by: NonNullable<(typeof ALBUM_SCALES)[MusicSort]>['by']
 }
 
 const firstYear = (date: string | null): number | null => {
@@ -515,8 +520,8 @@ type AlbumJumpScaleProps = {
  * the first artist's sort name, whole years counted back from this year for
  * the year and the release date (a year no release can have counts as not
  * known), months or years for when albums came. None for the sorts
- * that run on the account's plays or at random, which have nothing to
- * jump by.
+ * that run on the account's plays, at random or on the files' size, which
+ * have nothing to jump by.
  */
 export const albumJumpScale = ({
   sort,
@@ -524,9 +529,9 @@ export const albumJumpScale = ({
   albums,
   thisYear,
 }: AlbumJumpScaleProps): JumpScale | null => {
-  if (sort === MUSIC_SORTS.played || sort === MUSIC_SORTS.plays || sort === MUSIC_SORTS.random)
-    return null
-  const { field, by } = ALBUM_SCALES[sort]
+  const scale = ALBUM_SCALES[sort]
+  if (scale === null) return null
+  const { field, by } = scale
   return scaleOf({
     field,
     direction,
