@@ -78,6 +78,10 @@ export const APP_CLIENT_CALLS = {
   getMediaIndex: ROUTES.getMediaIndex,
   getShowIndex: ROUTES.getShowIndex,
   listSagas: ROUTES.listSagas,
+  listStudios: ROUTES.listStudios,
+  getStudio: ROUTES.getStudio,
+  listLibraryStudios: ROUTES.listLibraryStudios,
+  getLibraryStudio: ROUTES.getLibraryStudio,
   listInProgress: ROUTES.listInProgress,
   listLibraryFavourites: ROUTES.listLibraryFavourites,
   listLibraryFavouriteTitles: ROUTES.listLibraryFavouriteTitles,
@@ -122,6 +126,7 @@ export const APP_CLIENT_CALLS = {
   personPicture: ROUTES.personPicture,
   artistPicture: ROUTES.artistPicture,
   artistBackgroundPicture: ROUTES.artistBackgroundPicture,
+  studioLogo: ROUTES.studioLogo,
   albumCover: ROUTES.albumCover,
   albumCoverOptionPicture: ROUTES.albumCoverOptionPicture,
 

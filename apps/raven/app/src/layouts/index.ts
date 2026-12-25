@@ -22,6 +22,8 @@ import { focusShelf } from '@/layouts/Shelf.focus'
 import { touchShelf } from '@/layouts/Shelf.touch'
 import { focusHero } from '@/layouts/HomeHero.focus'
 import { touchHero } from '@/layouts/HomeHero.touch'
+import { focusStudio } from '@/layouts/Studio.focus'
+import { touchStudio } from '@/layouts/Studio.touch'
 import { touchForm } from '@/layouts/Form.touch'
 import { focusLoading } from '@/layouts/Loading.focus'
 import { focusLock, touchLock } from '@/layouts/Lock'
@@ -127,6 +129,15 @@ export const { Picker, ToolButton, ToolFold } = byInput({
 export const { ItemLayout, ItemNotice } = byInput({
   [INPUT_KINDS.focus]: focusItem,
   [INPUT_KINDS.touch]: touchItem,
+})
+
+/**
+ * A studio's page: one the remote opens on Play something, on a TV; one a finger swipes from
+ * studio to studio everywhere else.
+ */
+export const { StudioLayout } = byInput({
+  [INPUT_KINDS.focus]: focusStudio,
+  [INPUT_KINDS.touch]: touchStudio,
 })
 
 /**

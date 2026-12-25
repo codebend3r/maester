@@ -24,6 +24,7 @@ import { type ArtistPicture, MusicCoverStore } from '@/music/musicCoverStore'
 import { WikimediaClient } from '@/music/wikimediaClient'
 import { PeopleRepository } from '@/people/peopleRepository'
 import { QUERY_PARAMS } from '@/queryValues'
+import { wellKnownStudio } from '@/studios/studioIdentity'
 
 type ArtistPhotoPathProps = { id: number; artist: ArtistPicture }
 
@@ -137,6 +138,25 @@ export class PicturesController {
     if (source === null) throw new NotFoundException('No picture')
     const path = await this.backgrounds.pathOf({ artistId: id, source })
     await sendImage({ reply, path, version: key, audience: IMAGE_AUDIENCES.everyone })
+  }
+
+  // A well-known studio's logo from TMDB.
+  @OpenToAnyone()
+  @Get(PICTURE_PATHS.studio)
+  async studio(
+    @Param(PICTURE_PARAMS.key) key: string,
+    @Param(PICTURE_PARAMS.version) version: string,
+    @Res() reply: FastifyReply,
+  ): Promise<void> {
+    const logo = wellKnownStudio(key)?.logo?.path ?? null
+    if (
+      logo === null ||
+      !isCurrent({ given: version, current: this.versions.studio({ key, logo }) })
+    ) {
+      throw new NotFoundException('No picture')
+    }
+    const path = await this.images.tmdb({ path: logo, width: IMAGE_WIDTHS.logo })
+    await sendImage({ reply, path, version, audience: IMAGE_AUDIENCES.everyone })
   }
 
   // A person's photo from TMDB.

@@ -58,8 +58,6 @@ export const DOWNLOAD_ROW_COPY = {
 export const WATCH_COPY = {
   sort: 'Sort by',
   shuffle: 'Shuffle',
-  order: 'Order: ',
-  sortInstead: (direction: string) => `Sort ${direction.toLowerCase()} instead`,
   playLabel: (label: string) => `Play ${label}`,
   notReady: 'Not ready to watch yet',
   gridLabel: 'Downloads to watch',

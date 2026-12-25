@@ -32,6 +32,7 @@ export const SEVERANCE: ItemDetails = itemDetails({
   ended: null,
   runtime: 45,
   studio: 'Apple TV+',
+  studios: [],
   genres: ['Drama', 'Mystery', 'Science Fiction', 'Thriller'],
   credits: [
     { personId: 10, name: 'Adam Scott', job: 'cast', role: 'Mark Scout', photoVersion: null },
@@ -99,6 +100,7 @@ export const SEASON_ONE: ItemDetails = itemDetails({
   released: '2022-02-18',
   runtime: null,
   studio: null,
+  studios: [],
   genres: [],
   backdropVersion: null,
   ratings: [],
@@ -117,6 +119,7 @@ export const episodeDetails = (media: typeof EPISODE_ONE): ItemDetails =>
     released: '2022-02-18',
     runtime: 55,
     studio: null,
+    studios: [],
     genres: [],
     backdropVersion: 'still1',
     ratings: [{ source: 'tmdb', kind: 'audience', value: 8.1, votes: 40 }],

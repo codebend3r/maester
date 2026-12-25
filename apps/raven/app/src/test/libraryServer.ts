@@ -39,6 +39,7 @@ import {
 } from '@raven/native/testing'
 
 import { FILMS, NAS, SERIES } from '@/test/homeServer'
+import { type StudioLists, studioAnswer } from '@/test/studioServer'
 
 type MovieForProps = {
   id: number
@@ -347,6 +348,8 @@ type LibraryApiProps = {
   favouriteTitles?: () => ItemSummary[]
   // What was finished in Films; nothing unless a test says.
   finished?: () => HistoryEntry[]
+  // The studios, every library's and Films' own; none unless a test says.
+  studios?: () => StudioLists
 }
 
 /**
@@ -362,6 +365,7 @@ export const libraryApi = ({
   favourites = () => [],
   favouriteTitles = () => [],
   finished = () => [],
+  studios = () => ({ every: [], films: [] }),
 }: LibraryApiProps = {}): ApiClient => {
   const bodyFor = (path: string): unknown => {
     if (path === libraryPath({ call: listInProgress, library: FILMS })) return inProgress()
@@ -371,7 +375,11 @@ export const libraryApi = ({
       return favouriteTitles()
     // The history is asked with a limit, which the answer here does not depend on.
     if (path.startsWith(`${libraryPath({ call: listHistory, library: FILMS })}?`)) return finished()
-    return ANSWERS[path] ?? pagedAnswer({ path, libraries: libraries() })
+    return (
+      ANSWERS[path] ??
+      studioAnswer({ path, lists: studios() }) ??
+      pagedAnswer({ path, libraries: libraries() })
+    )
   }
   return createApiClient({
     baseUrl: NAS.origin,

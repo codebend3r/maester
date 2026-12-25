@@ -40,6 +40,11 @@
   .layer {
     --tab-bar-room: calc(var(--tab-bar-height) + env(safe-area-inset-bottom));
   }
+
+  // A studio's page has no tab bar under it.
+  .layer:has([data-full-screen]) {
+    --tab-bar-room: env(safe-area-inset-bottom);
+  }
 }
 
 /*

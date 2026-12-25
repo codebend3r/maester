@@ -13,7 +13,7 @@ import { Icon } from '@raven/native'
 import { useTvCard } from '@/cardMenu/useTvCard'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { type CardShape, type ShelfCard, cardLabelOf } from '@/queries/cards'
-import { isReadCell } from '@/queries/libraryGrid'
+import { CARD_FACES, type SizedFace, isReadCell } from '@/queries/libraryGrid'
 import {
   type GridCellProps as ScaffoldCellProps,
   type GridRowPartProps as ScaffoldRowProps,
@@ -24,6 +24,7 @@ import { FocusCard, focusCaptionHeightOf, TV_WATCHED_BADGE } from '@/layouts/Foc
 import { useCardsReached, useRowSpan } from '@/layouts/cardsReached'
 import { FocusBand } from '@/layouts/FocusBand'
 import { PanelFace, type PanelScale, panelHeightOf } from '@/layouts/PanelCard'
+import { studioTileLabelOf, StudioTile, studioTileHeightOf } from '@/layouts/StudioTile'
 import { RowRatings, rowRatingsHeightOf } from '@/layouts/RatingPanel'
 import { HomePlate } from '@/layouts/HomePlate.focus'
 import { FocusLoadingLayer } from '@/layouts/Loading.focus'
@@ -58,6 +59,8 @@ import {
   TITLE_ICON,
   GAP,
   LEAST_ROW_WIDTH,
+  LEAST_STUDIO_WIDTH,
+  STUDIO_SCALE,
   TILE_WIDTHS,
   GROWTH_ROOM,
   headerHeightOf,
@@ -189,6 +192,8 @@ type GridRowContext = {
   heightOf: (row: GridRow) => number
   widthOf: (run: CardRun) => number
   panel: PanelScale
+  // How tall a studio's tile stands at the viewer's text size.
+  studioHeight: number
   hasCaption: (shape: CardShape) => boolean
   jumpOf: (card: ShelfCard) => JumpFocus | null
   toggle: ReturnType<typeof useGrid>['toggle']
@@ -255,7 +260,7 @@ const PanelCell = ({ card, width, grid }: PanelCellProps) => {
       style={[
         styles.panel,
         { borderRadius: grid.panel.radius },
-        tvCard.isFocused && styles.panelFocused,
+        tvCard.isFocused && styles.faceFocused,
       ]}
     >
       <PanelFace card={card} scale={grid.panel} width={width - 2 * TV_SIZES.tvFocusRing} />
@@ -264,10 +269,51 @@ const PanelCell = ({ card, width, grid }: PanelCellProps) => {
   )
 }
 
+// What a panel's or a studio's row keeps beside the face itself: its focus ring, and the room either side of it.
+const FACE_ROOM = 2 * TV_SIZES.tvFocusRing + 2 * TV_SIZES.space1
+
+type StudioCellProps = GridCellProps
+
+/**
+ * A studio's tile, the remote's to move to, ringed while focused. It takes the focus back when
+ * the studio's page goes back, as a `FocusCard` does.
+ */
+const StudioCell = ({ card, width, grid }: StudioCellProps) => {
+  const pressable = useRef<ComponentRef<typeof Pressable>>(null)
+  const styles = useStyles()
+  useJumpFocus({ jump: grid.jumpOf(card), view: pressable })
+  const tvCard = useTvCard({
+    card,
+    place: card.key,
+    view: pressable,
+    onPress: () => grid.onOpen(card),
+  })
+  return (
+    <Pressable
+      ref={pressable}
+      accessibilityLabel={studioTileLabelOf(card)}
+      accessibilityRole="button"
+      hasTVPreferredFocus={card.key === grid.preferred}
+      onBlur={tvCard.onBlur}
+      onFocus={tvCard.onFocus}
+      onPress={tvCard.onPress}
+      style={[styles.studio, tvCard.isFocused && styles.faceFocused]}
+    >
+      <StudioTile
+        card={card}
+        height={grid.studioHeight}
+        scale={STUDIO_SCALE}
+        width={width - 2 * TV_SIZES.tvFocusRing}
+      />
+    </Pressable>
+  )
+}
+
 const GRID_CELLS = {
   [CARD_LAYOUTS.rows]: RowCell,
   [CARD_LAYOUTS.cards]: CardCell,
   [CARD_LAYOUTS.panels]: PanelCell,
+  [CARD_LAYOUTS.studios]: StudioCell,
 } as const satisfies Record<CardLayout, ComponentType<GridCellProps>>
 
 type GridRowPartProps<K extends GridRowKind> = ScaffoldRowProps<K, GridRowContext>
@@ -314,8 +360,8 @@ const GridRowView = gridScaffoldFor<GridRowContext>({
  * A library on a TV: along the top Home and then the page's buttons, under them its name and what
  * it holds with the jump row beside them, and below them the cards in rows the remote moves
  * through, small enough for three rows to show, never the touch layout made larger. A library's
- * own search box is the touch layout's alone; a TV searches from Home. Focus starts on the first
- * card, and each jump moves it to the card jumped to.
+ * own search box is the touch layout's alone; a TV searches from Home, but for a page with a
+ * `finder`. Focus starts on the first card, and each jump moves it to the card jumped to.
  */
 const Grid = ({
   title,
@@ -323,11 +369,13 @@ const Grid = ({
   line,
   notice,
   toolbar,
+  finder = null,
   sections,
   view,
   jump,
   onOpen,
   hasPosterCaptions = false,
+  hasSizes = !isRowView(view),
   onCardsReached,
   onCardsShown,
 }: GridProps) => {
@@ -345,30 +393,35 @@ const Grid = ({
   const captionOf = (shape: CardShape): number =>
     hasPosterCaptions ? captionHeight : captionHeightOf({ shape, captionHeight })
   const panel = panelFitOf(size)
+  const leastFaces = {
+    [CARD_FACES.panels]: panel.least,
+    [CARD_FACES.studios]: LEAST_STUDIO_WIDTH,
+  } as const satisfies Record<SizedFace, number>
   const { columnsOf, widthOf } = gridColumnsOf({
     room: screen.width - 2 * TV_GUTTER,
     gap: GAP,
-    leastOf: ({ shape, hasPanels }) => {
-      if (hasPanels) return panel.least
+    leastOf: ({ shape, faces }) => {
+      if (faces !== CARD_FACES.cards) return leastFaces[faces]
       return isRows
         ? LEAST_ROW_WIDTH
         : cardWidthForRows({ shape, listHeight, captionHeight: captionOf(shape), size })
     },
   })
+  const studioHeight = studioTileHeightOf({ scale: STUDIO_SCALE, fontScale: screen.fontScale })
   const wordsHeight = linesHeightOf({
     sizes: [TV_SIZES.textLg, TV_SIZES.text],
     fontScale: screen.fontScale,
   })
+  const faceHeights = {
+    [CARD_FACES.panels]:
+      panelHeightOf({ scale: panel.scale, fontScale: screen.fontScale }) +
+      FACE_ROOM +
+      TV_SIZES.space2,
+    [CARD_FACES.studios]: studioHeight + FACE_ROOM,
+  } as const satisfies Record<SizedFace, number>
   const heightOf = (row: GridRow): number => {
     if (row.kind === GRID_ROWS.header) return headerHeightOf(screen.fontScale)
-    if (row.hasPanels) {
-      return (
-        panelHeightOf({ scale: panel.scale, fontScale: screen.fontScale }) +
-        2 * TV_SIZES.tvFocusRing +
-        2 * TV_SIZES.space1 +
-        TV_SIZES.space2
-      )
-    }
+    if (row.faces !== CARD_FACES.cards) return faceHeights[row.faces]
     if (isRows) {
       const picture = pictureHeightOf({ shape: row.shape, width: TILE_WIDTHS[row.shape] })
       const words =
@@ -433,6 +486,7 @@ const Grid = ({
     heightOf,
     widthOf,
     panel: panel.scale,
+    studioHeight,
     hasCaption,
     jumpOf,
     toggle,
@@ -447,12 +501,12 @@ const Grid = ({
       <View style={styles.top}>
         {/* Outside the header, whose controls spend the opening focus: the first card keeps it. */}
         <HomePlate />
-        {(toolbar !== null || !isRows) && (
+        {(toolbar !== null || hasSizes) && (
           <View onFocus={settle} style={styles.toolbarSlot}>
             <FocusBand>
               <View style={styles.toolbar}>
                 {toolbar}
-                {!isRows && (
+                {hasSizes && (
                   <SizePicker
                     icon={APP_ICONS.grid}
                     label={GRID_SIZE_COPY.label}
@@ -486,6 +540,11 @@ const Grid = ({
             />
           )}
         </View>
+        {finder !== null && (
+          <FocusBand>
+            <View style={styles.toolbar}>{finder}</View>
+          </FocusBand>
+        )}
         {noticeWords !== null && <Text style={styles.notice}>{noticeWords}</Text>}
       </View>
       {/* On a TV the fork wraps the list's ScrollView in a TVFocusGuideView that takes no
@@ -589,7 +648,12 @@ const useStyles = themedStyles((colours) =>
     cards: { flexDirection: 'row', gap: GAP, paddingVertical: GROWTH_ROOM },
     rowCards: { paddingVertical: TV_SIZES.space1 },
     panel: { borderWidth: TV_SIZES.tvFocusRing, borderColor: 'transparent' },
-    panelFocused: { borderColor: colours.text },
+    studio: {
+      borderWidth: TV_SIZES.tvFocusRing,
+      borderColor: 'transparent',
+      borderRadius: TV_SIZES.radiusLg + TV_SIZES.tvFocusRing,
+    },
+    faceFocused: { borderColor: colours.text },
     rowCard: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -42,6 +42,7 @@ import { MusicRepository } from '@/music/musicRepository'
 import { QUERY_FLAGS, QUERY_PARAMS, pageLimit } from '@/queryValues'
 import { ROUTE_PARAMS } from '@/requestParts'
 import { LIBRARY_ROUTES } from '@/libraries/libraryRoutes'
+import { StudioListings } from '@/studios/studioListings'
 
 // A listing's search, sort and seed, read as the client's `mediaListQuery.encode` wrote them.
 const listParams = (query: unknown): MediaListParams =>
@@ -69,6 +70,7 @@ export class LibraryListingsController {
     @Inject(MusicRepository) private readonly music: MusicRepository,
     @Inject(MusicMatchStore) private readonly matches: MusicMatchStore,
     @Inject(ListingPages) private readonly pages: ListingPages,
+    @Inject(StudioListings) private readonly studios: StudioListings,
   ) {}
 
   // The library's played videos, last played first; `watched=true` keeps the ones watched.
@@ -184,6 +186,7 @@ export class LibraryListingsController {
       duplicates: isMovies ? this.splits.count(libraryId) : 0,
       finished: this.viewing.finishedCount({ libraryId, account }),
       dolbyVision: this.dolbyVision.count(libraryId),
+      studios: this.studios.count([libraryId]),
       ...(listsShows(library.settings.kind) && {
         shows: this.pages.countShows({ libraryId, account }),
       }),

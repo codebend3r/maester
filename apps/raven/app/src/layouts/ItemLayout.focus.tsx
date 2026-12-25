@@ -1,8 +1,7 @@
 import { type ComponentRef, type ComponentType, type ReactNode, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
-import { ActionGlyph } from '@/layouts/ActionGlyph'
-import { BUTTON_TONES } from '@raven/native/headless'
+import { ItemActionFace, type ItemActionSizes } from '@/layouts/ItemActionFace'
 
 import { Text } from '@/layouts/Text'
 import { CARD_SHAPES, type ShelfCard } from '@/queries/cards'
@@ -17,6 +16,7 @@ import { HomePlate } from '@/layouts/HomePlate.focus'
 import { useOpenerFocus, useOpeningFocus, useScreenFocusScope } from '@/layouts/focus'
 import { useToneStyles } from '@/layouts/formStyles'
 import {
+  ITEM_ACTIONS,
   ITEM_HEADINGS,
   HERO_PICTURE_IDS,
   ITEM_TEST_IDS,
@@ -32,13 +32,14 @@ import {
   type ItemMark,
   type ItemRating,
 } from '@/layouts/itemKit'
+import { studioPlateOf } from '@/layouts/StudioActionFace'
 import { LINE_RATIO } from '@/layouts/textHeights'
 import { RATING_PANEL_SIZES, RatingPanel } from '@/layouts/RatingPanel'
 import { FocusStatusPanel } from '@/layouts/StatusPanel.focus'
 import { OPACITIES } from '@/theme/appTheme'
 import { TV_GUTTER, TV_SIZES, tvSize } from '@/theme/tvSizes'
 import { translucent } from '@/theme/translucent'
-import { themedStyles, useTheme } from '@/theme/useTheme'
+import { themedStyles } from '@/theme/useTheme'
 import { type ItemPartStyles, itemPartsFor } from '@/layouts/itemParts'
 import { Backdrop } from '@/layouts/ItemBackdrop.focus'
 
@@ -76,6 +77,20 @@ const HERO_WIDTHS = {
 // How wide the words beside the picture run: about seventy characters at the TV's size.
 const WORDS_WIDTH = tvSize(1040)
 
+// What an action's button holds: its icon and words, or the way to the title's studio, by its logo.
+const ACTION_SIZES = {
+  text: TV_SIZES.textLg,
+  icon: TV_SIZES.textXl,
+  studio: {
+    text: TV_SIZES.textLg,
+    icon: TV_SIZES.textLg,
+    logo: {
+      onward: { width: tvSize(140), height: tvSize(38) },
+      back: { width: tvSize(130), height: tvSize(36) },
+    },
+  },
+} as const satisfies ItemActionSizes
+
 const PHOTO_SIZE = tvSize(120)
 
 // A person's column: their photo, with room either side for a name under it.
@@ -86,18 +101,16 @@ type Opens = ItemLayoutProps['onOpen']
 type ActionButtonProps = { action: ItemAction; isFirst: boolean }
 
 /**
- * Play, filled as the one action the page is for, a mark, filled while it is on, or a link up,
- * each its icon with its few words, ringed while focused. The first takes the remote's focus
- * as the page opens, and lets go once anything on the page has had it, so a button that
- * changes after a mark leaves the viewer put.
+ * Play, filled as the one action the page is for, a mark, filled while it is on, a link up, or
+ * the title's studio on its own colour, each its icon with its few words, ringed while focused.
+ * The first takes the remote's focus as the page opens, and lets go once anything on the page has
+ * had it, so a button that changes after a mark leaves the viewer put.
  */
 const ActionButton = ({ action, isFirst }: ActionButtonProps) => {
   const { isOpening, settle } = useOpeningFocus()
   const styles = useStyles()
   const toneStyles = useToneStyles()
-  const palette = useTheme((theme) => theme.palette)
   const look = actionLookOf(action)
-  const colour = look.tone === BUTTON_TONES.primary ? palette.onAccent : palette.text
   return (
     <Pressable
       accessibilityLabel={action.label}
@@ -109,24 +122,12 @@ const ActionButton = ({ action, isFirst }: ActionButtonProps) => {
       style={({ focused }) => [
         styles.action,
         toneStyles[look.tone].button,
+        action.kind === ITEM_ACTIONS.studio && studioPlateOf(action),
         look.isDisabled && styles.disabled,
         focused && styles.focused,
       ]}
     >
-      {({ focused }) => (
-        <>
-          <ActionGlyph
-            colour={colour}
-            isBusy={!!action.isBusy}
-            isFocused={focused}
-            name={look.icon}
-            size={TV_SIZES.textXl}
-          />
-          {look.text !== null && (
-            <Text style={[styles.actionLabel, toneStyles[look.tone].label]}>{look.text}</Text>
-          )}
-        </>
-      )}
+      {({ focused }) => <ItemActionFace action={action} isFocused={focused} sizes={ACTION_SIZES} />}
     </Pressable>
   )
 }
@@ -441,8 +442,8 @@ const Person = ({ person, onOpen }: PersonProps) => {
 /**
  * An item on a TV, never the touch page made larger: the backdrop behind a heading the remote
  * opens on, its first action holding the focus until the viewer moves it, then rows to move
- * along for the episodes, a show's seasons or a person's runs of titles, the versions and the cast, each
- * of whom opens their page.
+ * along for the episodes, a show's seasons or a person's runs of titles, the versions, the cast, each
+ * of whom opens their page, and last more from its studio.
  */
 const ItemLayout = ({
   page,
@@ -506,6 +507,14 @@ const ItemLayout = ({
                   <Person key={person.key} onOpen={onOpen} person={person} />
                 ))}
               </Rail>
+            )}
+            {page.alsoFrom !== null && (
+              <CardRow
+                cards={page.alsoFrom.cards}
+                isFirstPreferred={false}
+                onOpen={onOpen}
+                title={page.alsoFrom.title}
+              />
             )}
           </>
         )}
@@ -618,7 +627,6 @@ const useStyles = themedStyles((colours) =>
       borderRadius: TV_SIZES.radius,
       borderWidth: TV_SIZES.tvFocusRing,
     },
-    actionLabel: { fontSize: TV_SIZES.textLg, fontWeight: 'bold' },
     timeLeft: { color: colours.text, fontSize: TV_SIZES.textLg, fontWeight: '600' },
     focused: { borderColor: colours.text },
     // The show's art or name over an episode's place, ringed as the actions are while the remote is on it.

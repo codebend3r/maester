@@ -1,0 +1,128 @@
+appId: tv.maester.raven
+name: Studios opens a studio, steps to the next in its place, leads into a title and back, closes, and plays something
+tags:
+  - touch
+---
+- runFlow: signIn.yaml
+- runFlow:
+    file: steps/openMorePage.touch.yaml
+    env:
+      PAGE: Studios
+# The wall: a tile for each studio, saying how much it holds. The fixture has two, with a
+# title each, so they stand by name: Network One, the show's, then Warner Bros., the film's.
+- extendedWaitUntil:
+    visible: Network One, 1 show
+    timeout: 30000
+- assertVisible: Warner Bros., 1 movie
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: Network One, 1 show
+      - extendedWaitUntil:
+          visible: Next studio, Warner Bros.
+          timeout: 30000
+# Its page is the whole screen, its show under the heading.
+- scrollUntilVisible:
+    element: Lantern Bay.*
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- scrollUntilVisible:
+    element: Next studio, Warner Bros.
+    direction: UP
+    timeout: 30000
+# The next studio takes this one's place.
+- tapOn: Next studio, Warner Bros.
+- extendedWaitUntil:
+    visible: Previous studio, Network One
+    timeout: 30000
+- scrollUntilVisible:
+    element: Kestrel Point.*
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+# An iPad lists the studios at the foot of the page, each in this one's place from its top; a phone
+# has no such row.
+- runFlow:
+    when:
+      true: ${output.isPhone === false}
+    commands:
+      - scrollUntilVisible:
+          element: Network One
+          direction: DOWN
+          timeout: 30000
+      - tapOn: Network One
+      - extendedWaitUntil:
+          visible: Next studio, Warner Bros.
+          timeout: 30000
+      - tapOn: Next studio, Warner Bros.
+      - extendedWaitUntil:
+          visible: Previous studio, Network One
+          timeout: 30000
+      - scrollUntilVisible:
+          element: Kestrel Point.*
+          direction: DOWN
+          centerElement: true
+          timeout: 30000
+# A title opened from a studio leads back to it by the studio's name.
+- tapOn: Kestrel Point.*
+- extendedWaitUntil:
+    visible: Back to Warner Bros.
+    timeout: 30000
+- tapOn: Back to Warner Bros.
+- extendedWaitUntil:
+    visible: All studios
+    timeout: 30000
+# All studios goes back to the wall, and a studio opened from there closes to Home, where the
+# studios were opened from.
+- tapOn: All studios
+- extendedWaitUntil:
+    visible: Network One, 1 show
+    timeout: 30000
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: Warner Bros., 1 movie
+      - extendedWaitUntil:
+          visible: Previous studio, Network One
+          timeout: 30000
+- tapOn: Close
+- extendedWaitUntil:
+    visible: 'Films|FEATURED IN .*|Featured in .*|Details for .*'
+    timeout: 60000
+# Play something plays one of the studio's titles, the film being all this one has. Last, since it
+# saves a spot, which the film's page then clears.
+- runFlow:
+    file: steps/openMorePage.touch.yaml
+    env:
+      PAGE: Studios
+- extendedWaitUntil:
+    visible: Warner Bros., 1 movie
+    timeout: 30000
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: Warner Bros., 1 movie
+      - extendedWaitUntil:
+          visible: Play something
+          timeout: 30000
+- runFlow:
+    file: steps/playAndPause.touch.yaml
+    env:
+      PLAY: Play something
+- runFlow: steps/back.yaml
+- extendedWaitUntil:
+    visible: Play something
+    timeout: 30000
+- scrollUntilVisible:
+    element: Kestrel Point.*
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- tapOn: Kestrel Point.*
+- runFlow:
+    file: steps/clearSpot.touch.yaml
+    env:
+      MARK: Mark watched
+      MARKED: Watched
+- assertVisible: Play

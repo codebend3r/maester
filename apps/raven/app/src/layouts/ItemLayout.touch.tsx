@@ -2,8 +2,7 @@ import type { ReactNode } from 'react'
 import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { ActionGlyph } from '@/layouts/ActionGlyph'
-import { BUTTON_TONES } from '@raven/native/headless'
+import { ItemActionFace, type ItemActionSizes } from '@/layouts/ItemActionFace'
 
 import { HomeScrollView } from '@/layouts/ScrollHome.touch'
 import { TouchFactChips } from '@/layouts/FactChips'
@@ -47,6 +46,7 @@ import {
 } from '@/layouts/itemKit'
 import { isTabletClass } from '@/layouts/screenSizes'
 import { useScreenClass } from '@/layouts/useScreenClass'
+import { studioPlateOf } from '@/layouts/StudioActionFace'
 import { LINE_RATIO } from '@/layouts/textHeights'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { translucent } from '@/theme/translucent'
@@ -110,6 +110,17 @@ const BACKDROP_FADE = [
 // How much of the theme's raised colour the synopsis plate keeps, so the backdrop shows faintly through.
 const PLATE_ALPHA = 0.75
 
+// What an action's button holds: its icon and words, or the way to the title's studio, by its logo.
+const ACTION_SIZES = {
+  text: SIZES.text,
+  icon: SIZES.textLg,
+  studio: {
+    text: SIZES.text,
+    icon: SIZES.textLg,
+    logo: { onward: { width: 84, height: 24 }, back: { width: 76, height: 22 } },
+  },
+} as const satisfies ItemActionSizes
+
 const useGutters = () => {
   const insets = useSafeAreaInsets()
   return { left: SIZES.space3 + insets.left, right: SIZES.space3 + insets.right }
@@ -117,13 +128,14 @@ const useGutters = () => {
 
 type ActionButtonProps = { action: ItemAction }
 
-// Play, filled as the one action the page is for, a mark, filled while it is on, or a link up: its icon with its few words.
+/**
+ * Play, filled as the one action the page is for, a mark, filled while it is on, a link up, or the
+ * title's studio on its own colour: its icon with its few words.
+ */
 const ActionButton = ({ action }: ActionButtonProps) => {
   const styles = useStyles()
   const toneStyles = useToneStyles()
-  const palette = useTheme((theme) => theme.palette)
   const look = actionLookOf(action)
-  const colour = look.tone === BUTTON_TONES.primary ? palette.onAccent : palette.text
   return (
     <Pressable
       accessibilityLabel={action.label}
@@ -134,14 +146,12 @@ const ActionButton = ({ action }: ActionButtonProps) => {
         styles.action,
         toneStyles[look.tone].button,
         action.kind === ITEM_ACTIONS.link && styles.outlined,
+        action.kind === ITEM_ACTIONS.studio && studioPlateOf(action),
         look.isDisabled && styles.disabled,
         pressed && styles.pressed,
       ]}
     >
-      <ActionGlyph colour={colour} isBusy={!!action.isBusy} name={look.icon} size={SIZES.textLg} />
-      {look.text !== null && (
-        <Text style={[styles.actionLabel, toneStyles[look.tone].label]}>{look.text}</Text>
-      )}
+      <ItemActionFace action={action} sizes={ACTION_SIZES} />
     </Pressable>
   )
 }
@@ -357,13 +367,13 @@ const Episodes = ({ episodes, onOpen }: EpisodesProps) => {
   )
 }
 
-type ShelvesProps = { shelves: ItemShelf[]; onOpen: Opens }
+type ShelfProps = { shelf: ItemShelf; onOpen: Opens }
 
-// Runs of posters under their own headings, each card opening its page: a show's seasons, a filmography.
-const Shelves = ({ shelves, onOpen }: ShelvesProps) => {
+// A run of posters under its own heading, each card opening its page: a show's seasons, a filmography, a studio's other titles.
+const Shelf = ({ shelf, onOpen }: ShelfProps) => {
   const isWide = isTabletClass(useScreenClass())
-  return shelves.map((shelf) => (
-    <Rail key={shelf.key} title={shelf.title}>
+  return (
+    <Rail title={shelf.title}>
       {shelf.cards.map((card) => (
         <TouchCard
           key={card.key}
@@ -373,7 +383,7 @@ const Shelves = ({ shelves, onOpen }: ShelvesProps) => {
         />
       ))}
     </Rail>
-  ))
+  )
 }
 
 type PersonProps = { person: PersonCard; onOpen: Opens }
@@ -455,7 +465,7 @@ const Backdrop = ({ backdrop }: BackdropProps) => {
  * An item on a phone or tablet: the backdrop behind the whole page, fixed while it scrolls, and
  * over it the way back, then the poster at the top left beside the names and facts, the
  * scores and the viewer's own marks, the actions, the summary and the file, then a movie's versions, a season's episodes, a show's
- * seasons or a person's runs of titles, and the cast, each of whom opens their page. It scrolls as one page, clear of the side insets held sideways. The
+ * seasons or a person's runs of titles, the cast, each of whom opens their page, and last more from its studio. It scrolls as one page, clear of the side insets held sideways. The
  * marks are drawn at once and Play once it is known, as on the web.
  */
 const ItemLayout = ({ page, actions, links, rating, marks, onOpen, onBack }: ItemLayoutProps) => {
@@ -496,8 +506,11 @@ const ItemLayout = ({ page, actions, links, rating, marks, onOpen, onBack }: Ite
             <Episodes episodes={page.episodes} onOpen={onOpen} />
           </View>
         )}
-        {page.shelves.length > 0 && <Shelves onOpen={onOpen} shelves={page.shelves} />}
+        {page.shelves.map((shelf) => (
+          <Shelf key={shelf.key} onOpen={onOpen} shelf={shelf} />
+        ))}
         {page.cast.length > 0 && <Cast cast={page.cast} onOpen={onOpen} title={page.castTitle} />}
+        {page.alsoFrom !== null && <Shelf onOpen={onOpen} shelf={page.alsoFrom} />}
       </HomeScrollView>
     </View>
   )
@@ -584,7 +597,6 @@ const useStyles = themedStyles((colours) =>
       borderRadius: SIZES.radius,
       borderWidth: SIZES.focusRing,
     },
-    actionLabel: { fontSize: SIZES.text, fontWeight: 'bold' },
     pressed: { opacity: OPACITIES.pressed },
     disabled: { opacity: OPACITIES.disabled },
     // The raised surface under the words, translucent so the backdrop shows faintly through.

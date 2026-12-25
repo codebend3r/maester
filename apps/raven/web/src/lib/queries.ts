@@ -21,6 +21,8 @@ export const {
   libraryFavouritesQuery,
   libraryFavouriteTitlesQuery,
   sagasQuery,
+  studiosQuery,
+  studioQuery,
   unmatchedQuery,
   duplicatesQuery,
   dolbyVisionQuery,

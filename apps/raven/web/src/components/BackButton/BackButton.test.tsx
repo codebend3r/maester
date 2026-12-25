@@ -3,6 +3,7 @@ import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { type BackFallback, BackButton } from '@/components/BackButton/BackButton'
+import { studio } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
 
 const Probe = () => <p>{`at ${useLocation().pathname}`}</p>
@@ -22,6 +23,17 @@ describe('BackButton', () => {
   it('steps back to the page behind it', async () => {
     renderWithProviders({ ui: app(FALLBACK), route: '/people/7', behind: ['/movies/3'] })
     await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(await screen.findByText('at /movies/3')).toBeInTheDocument()
+  })
+
+  it('names the studio a title was opened from', async () => {
+    renderWithProviders({
+      ui: app(FALLBACK),
+      route: '/people/7',
+      state: { fromStudio: studio() },
+      behind: ['/movies/3'],
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Netflix' }))
     expect(await screen.findByText('at /movies/3')).toBeInTheDocument()
   })
 

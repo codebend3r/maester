@@ -1,0 +1,83 @@
+/*
+ * The page wears its studio rather than the theme: the tokens everything on it draws from are set
+ * again here over the studio's own dark ground, with the text a picture has in every theme.
+ */
+.page {
+  --color-night: var(--color-studio-base);
+  --color-bark: var(--color-on-picture);
+  --color-lichen: var(--color-on-picture-soft);
+  --color-birch: var(--color-on-picture-soft);
+  --color-line: color-mix(in srgb, var(--color-bark) 14%, transparent);
+  --color-line-strong: color-mix(in srgb, var(--color-bark) 20%, transparent);
+  --color-hover: color-mix(in srgb, var(--color-bark) 9%, transparent);
+  --focus-ring: 2px solid var(--color-bark);
+
+  display: grid;
+  grid-template-areas: 'page';
+  min-height: 100svh;
+  background: var(--color-night);
+  color: var(--color-bark);
+}
+
+// The studio's own colour, drawn into the near black under every one.
+.studio {
+  --color-night: color-mix(
+    in srgb,
+    var(--studio-tint, var(--color-studio-tint)) 42%,
+    var(--color-studio-base)
+  );
+  --color-canopy: color-mix(in srgb, var(--color-bark) 8%, var(--color-night));
+  --color-canopy-hi: color-mix(in srgb, var(--color-bark) 14%, var(--color-night));
+  --color-moss: color-mix(in srgb, var(--color-bark) 16%, var(--color-night));
+  --color-moss-hi: color-mix(in srgb, var(--color-bark) 24%, var(--color-night));
+
+  position: relative;
+  z-index: 0;
+  grid-area: page;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-width: 0;
+  background: var(--color-night);
+}
+
+// Over the studio's top corners, clear of a window's own controls.
+.ways {
+  grid-area: page;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  align-self: start;
+  padding: calc(var(--space-4) + var(--titlebar-inset)) var(--gutter) 0;
+}
+
+.ways .way {
+  background: var(--color-picture-glass);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  padding: var(--space-4) var(--gutter) var(--section-gap);
+}
+
+// A phone's Close is its cross alone, still read aloud.
+@media (max-width: 40rem) {
+  .ways .way:has(.closeLabel) {
+    gap: 0;
+    min-width: var(--field-size);
+    padding: 0;
+  }
+
+  .closeLabel {
+    font-size: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .studio {
+    transition: background-color 400ms var(--ease-out);
+  }
+}

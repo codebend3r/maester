@@ -1,9 +1,12 @@
+import { STUDIOS_COPY, type StudioMark } from '@raven/core'
 import type { ComponentType } from 'react'
 import { BUTTON_TONES, Button, ButtonLink, useCanGoBack, classNames } from '@raven/ui'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { BACK_BUTTON_COPY } from '@/components/BackButton/copy'
 import styles from '@/components/BackButton/BackButton.module.scss'
+import { StudioLogo } from '@/components/StudioLogo/StudioLogo'
 import { COMMON_COPY } from '@/lib/copy'
+import { useStudioBehind } from '@/lib/studioVisit'
 import { APP_PATHS } from '@/lib/appPaths'
 import { MUSIC_PATHS } from '@/lib/musicPaths'
 
@@ -22,8 +25,21 @@ type BackWayProps = { fallback: BackFallback | null; classes: string }
 
 type HistoryBackProps = BackWayProps
 
+type BackLabelProps = { studio: StudioMark | null }
+
+// What the step back is called: the studio a title was opened from, by its logo, else plain Back.
+const BackLabel = ({ studio }: BackLabelProps) => (
+  <>
+    <span className={styles.backLabel}>
+      {studio === null ? BACK_BUTTON_COPY.back : STUDIOS_COPY.backTo}
+    </span>
+    {studio !== null && <StudioLogo studio={studio} className={styles.studio} isOnTheme />}
+  </>
+)
+
 const HistoryBack = ({ classes }: HistoryBackProps) => {
   const navigate = useNavigate()
+  const studio = useStudioBehind()
   return (
     <Button
       tone={BUTTON_TONES.pill}
@@ -31,7 +47,7 @@ const HistoryBack = ({ classes }: HistoryBackProps) => {
       className={classes}
       onClick={() => void navigate(-1)}
     >
-      <span className={styles.backLabel}>{BACK_BUTTON_COPY.back}</span>
+      <BackLabel studio={studio} />
     </Button>
   )
 }
@@ -81,7 +97,8 @@ const hasHomeButton = ({ way, fallback, pathname }: HasHomeButtonProps): boolean
  * A step back through the app's own history, as the browser's Back would, so
  * the page behind comes back scrolled where it was. A page opened straight
  * from its address has none: `fallback` names where it goes instead, and
- * with no fallback there is no button. On a phone it is the phone app's
+ * with no fallback there is no button. A title opened from a studio's page
+ * names that studio by its logo. On a phone it is the phone app's
  * plain Back, with a Home button beside it unless the way back already goes
  * Home. A page places the pair with `className`.
  */

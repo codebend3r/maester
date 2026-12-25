@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 
 import type { PageNotice } from '@/layouts/loadingKit'
 import type { ShelfCard } from '@/queries/cards'
-import type { GridCell, GridSection } from '@/queries/libraryGrid'
+import { CARD_FACES, type CardFaces, type GridCell, type GridSection } from '@/queries/libraryGrid'
 
 /**
  * One of a library's pages, as the touch grid draws its way there: a row of the rail, a pill or
@@ -50,6 +50,11 @@ export type GridProps = {
   // The pickers over the cards.
   toolbar: ReactNode
   /**
+   * A TV's own row under the name, for a page that searches and sorts there because its toolbar
+   * is full of a library's pages: the studios'. The touch grid has `search` and `toolbar`.
+   */
+  finder?: ReactNode
+  /**
    * The library's pages, which a screen hands only a grid that draws them itself (`canDrawPages`):
    * the touch grid lays them out, with the rest of the library's controls, by the window's
    * width (`libraryLayoutOf`). With none, the header is the plain one and the toolbar reaches them.
@@ -69,6 +74,11 @@ export type GridProps = {
    * request stands.
    */
   hasPosterCaptions?: boolean
+  /**
+   * Whether a TV offers its size picker over the cards; left out, wherever the view draws cards.
+   * The studios' tiles stand at one size.
+   */
+  hasSizes?: boolean
   // The strip that jumps through the order, as the web's; null for an order with none.
   jump: JumpScale | null
   onOpen: (card: ShelfCard) => void
@@ -101,16 +111,21 @@ const ROW_VIEWS: ReadonlySet<LibraryView> = new Set(ROW_VIEW_LIST)
 
 export const isRowView = (view: LibraryView): view is RowView => ROW_VIEWS.has(view)
 
-// How a grid draws each card: as a row of words, as a card, or as a panel, its poster beside its words.
-export const CARD_LAYOUTS = { rows: 'rows', cards: 'cards', panels: 'panels' } as const
+// How a grid draws each card: as a row of words, as a card, as a panel, its poster beside its words, or as a studio's tile.
+export const CARD_LAYOUTS = {
+  rows: 'rows',
+  cards: 'cards',
+  panels: 'panels',
+  studios: 'studios',
+} as const
 
 export type CardLayout = (typeof CARD_LAYOUTS)[keyof typeof CARD_LAYOUTS]
 
-type CardLayoutOfProps = { view: LibraryView; hasPanels: boolean }
+type CardLayoutOfProps = { view: LibraryView; faces: CardFaces }
 
-// How a run of cards is drawn: as panels where its section asks for them, else as its view lays cards out.
-export const cardLayoutOf = ({ view, hasPanels }: CardLayoutOfProps): CardLayout => {
-  if (hasPanels) return CARD_LAYOUTS.panels
+// How a run of cards is drawn: as the panels or tiles its section asks for, else as its view lays cards out.
+export const cardLayoutOf = ({ view, faces }: CardLayoutOfProps): CardLayout => {
+  if (faces !== CARD_FACES.cards) return CARD_LAYOUTS[faces]
   return isRowView(view) ? CARD_LAYOUTS.rows : CARD_LAYOUTS.cards
 }
 

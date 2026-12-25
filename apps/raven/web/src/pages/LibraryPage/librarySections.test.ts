@@ -14,12 +14,13 @@ import {
 } from '@/pages/LibraryPage/librarySections'
 
 describe('the tabs of a library', () => {
-  it('gives Sagas and Duplicates to a library matched to movies, and Not matched to any matched one', () => {
+  it('gives Sagas and Duplicates to a library matched to movies, and Studios and Not matched to any matched one', () => {
     const everything: LibrarySection[] = [
       'all',
       'in-progress',
       'favourites',
       'sagas',
+      'studios',
       'not-matched',
       'duplicates',
       'dolby-vision',
@@ -33,6 +34,7 @@ describe('the tabs of a library', () => {
       'all',
       'in-progress',
       'favourites',
+      'studios',
       'not-matched',
       'dolby-vision',
       'finished',
@@ -84,6 +86,7 @@ describe('the tabs of a library', () => {
       inProgress: 2,
       favourites: 5,
       sagas: 3,
+      studios: 18,
       duplicates: 4,
       dolbyVision: 6,
       finished: 31,
@@ -102,6 +105,7 @@ describe('the tabs of a library', () => {
       '2',
       '5',
       '3',
+      '18',
       '0',
       '4',
       '6',
@@ -110,6 +114,7 @@ describe('the tabs of a library', () => {
     const waiting = (section: LibrarySection) => countText({ section, tallies: library })
     expect(Object.values(LIBRARY_SECTIONS).map(waiting)).toEqual([
       '1,204',
+      null,
       null,
       null,
       null,
@@ -133,6 +138,14 @@ describe('the tabs of a library', () => {
     expect(listedCount({ library: tv, counts: undefined })).toBeUndefined()
     expect(listedCount({ library: tv, counts: libraryCounts({ shows: 1203 }) })).toBe(1203)
     expect(listedCount({ library: movies, counts: libraryCounts({ shows: 1203 }) })).toBe(812)
+  })
+
+  it('shows the Studios tab only once the library has any, and never on a server that says nothing of them', () => {
+    const isShown = (studios: number | undefined) =>
+      isListed({ section: 'studios', tallies: libraryCounts({ studios }) })
+    expect(isShown(4)).toBe(true)
+    expect(isShown(0)).toBe(false)
+    expect(isShown(undefined)).toBe(false)
   })
 
   it('shows the Dolby Vision tab only once the library holds any, and every other tab always', () => {

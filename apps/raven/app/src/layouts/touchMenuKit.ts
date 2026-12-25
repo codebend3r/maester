@@ -1,4 +1,4 @@
-import { REQUESTS_COPY } from '@raven/core'
+import { REQUESTS_COPY, STUDIOS_COPY } from '@raven/core'
 
 import { DOWNLOAD_COPY } from '@/downloads/copy'
 import { BINGE_COPY } from '@/queries/bingeCards'
@@ -15,6 +15,7 @@ export const TOUCH_NAV_COPY = {
   sideMenu: 'Menu',
   theme: 'Theme',
   runSearch: 'Search',
+  studios: STUDIOS_COPY.title,
   favourites: FAVOURITES_ENTRY.label,
   continueWatching: CONTINUE_WATCHING,
   binge: BINGE_COPY.title,
@@ -72,13 +73,16 @@ type MenuMoveOfProps = { pathname: string }
 export const menuMoveOf = ({ pathname }: MenuMoveOfProps): MenuMove =>
   pathname === APP_ROUTES.home ? MENU_MOVES.push : MENU_MOVES.replace
 
-const PLAYER_PREFIX = APP_ROUTES.play.slice(0, APP_ROUTES.play.indexOf('['))
+// The paths of the pages that are the whole screen: the video player's, and a studio's in its own colour.
+const FULL_SCREEN_PREFIXES = [APP_ROUTES.play, APP_ROUTES.studio].map((route) =>
+  route.slice(0, route.indexOf('[')),
+)
 
-type IsPlayerPathProps = { pathname: string }
+type IsFullScreenPathProps = { pathname: string }
 
-// Whether the screen is the video player, which the menu never draws over.
-export const isPlayerPath = ({ pathname }: IsPlayerPathProps): boolean =>
-  pathname.startsWith(PLAYER_PREFIX)
+// Whether the page is the whole screen, which neither the menu nor the tab bar ever draws over.
+export const isFullScreenPath = ({ pathname }: IsFullScreenPathProps): boolean =>
+  FULL_SCREEN_PREFIXES.some((prefix) => pathname.startsWith(prefix))
 
 type HasEdgeSwipeProps = { pathname: string }
 

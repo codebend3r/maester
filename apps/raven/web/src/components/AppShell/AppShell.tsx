@@ -192,7 +192,7 @@ const appPlacesFor = ({ isOffline, isPinnedOpen }: AppPlacesForProps): AppPlaces
   if (isOffline) return OFFLINE_PLACES
   const libraries = isPinnedOpen ? PINNED_LIBRARIES : NAV_PLACES.libraries
   return {
-    top: [NAV_PLACES.home],
+    top: [NAV_PLACES.home, NAV_PLACES.studios],
     libraries: [libraries],
     manage: MANAGE_PLACES,
     account: ACCOUNT_PLACES,
@@ -302,7 +302,7 @@ const PINNED_MARKS = {
 
 /**
  * The frame around every browsing page. Beside the page, the side menu
- * holds still as the page scrolls: the logo, Home, then under a Pinned
+ * holds still as the page scrolls: the logo, Home and Studios, then under a Pinned
  * heading the account's pinned libraries (the first four opened by 1 to 4 too)
  * on every server it keeps, each with its type's icon
  * (with a lock on it for a locked one, whatever its type) and, while the

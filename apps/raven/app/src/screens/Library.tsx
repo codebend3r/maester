@@ -4,6 +4,7 @@ import {
   type LibrarySettings,
   type MediaItem,
   type PosterEntry,
+  STUDIOS_COPY,
   LIBRARY_VIEWS,
   LISTING_PAGE,
   MEDIA_SORTS,
@@ -31,10 +32,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
+import { LIBRARY_PAGES, type LibraryPage, isLibraryPage } from '@/libraryPages'
 import { MusicPages } from '@/music/MusicPages'
 import { hasSagas } from '@/queries/sagaCards'
 import { FavouritesGrid, FinishedGrid, type MarksGridProps } from '@/screens/LibraryMarks'
 import { SagasGrid, type SagasGridProps } from '@/screens/LibrarySagas'
+import { StudiosGrid, type StudiosGridProps } from '@/screens/LibraryStudios'
 import type { ShelfCard } from '@/queries/cards'
 import { showArtIdsOf } from '@/queries/showArt'
 import { useShowArts } from '@/queries/useShowArts'
@@ -61,33 +64,37 @@ import { useLibraryListing } from '@/screens/useLibraryListing'
 import { dealSeed, useLibraryView } from '@/screens/useLibraryView'
 import { APP_ICONS } from '@/theme/icons'
 
-/**
- * A library's pages, the web's tabs: all of it, its listing sorted, laid out and searched, what
- * is being watched in it, for picking up where one left off, its favourites, in a movie library
- * its sagas, and what was finished in it most recently.
- */
-const LIBRARY_PAGES = {
-  library: 'library',
-  continue: 'continue',
-  favourites: 'favourites',
-  sagas: 'sagas',
-  finished: 'finished',
-} as const
-
-type LibraryPage = (typeof LIBRARY_PAGES)[keyof typeof LIBRARY_PAGES]
-
 // What each page's button says and draws: the web's names for its tabs.
 const PAGE_TABS = {
   [LIBRARY_PAGES.library]: { name: LIBRARY_COPY.all, icon: APP_ICONS.grid },
   [LIBRARY_PAGES.continue]: { name: LIBRARY_COPY.inProgressPage, icon: APP_ICONS.history },
   [LIBRARY_PAGES.favourites]: { name: LIBRARY_COPY.favourites, icon: APP_ICONS.heart },
   [LIBRARY_PAGES.sagas]: { name: LIBRARY_COPY.sagas, icon: APP_ICONS.covers },
+  [LIBRARY_PAGES.studios]: { name: STUDIOS_COPY.title, icon: APP_ICONS.studio },
   [LIBRARY_PAGES.finished]: { name: LIBRARY_COPY.finishedPage, icon: APP_ICONS.check },
 } as const satisfies Record<LibraryPage, PageTab>
 
-// The pages a library has, in the order the web's tabs stand: Sagas only where files are matched to movies.
-const pagesOf = (kind: LibraryKind): LibraryPage[] =>
-  Object.values(LIBRARY_PAGES).filter((page) => page !== LIBRARY_PAGES.sagas || hasSagas(kind))
+type PagesOfProps = {
+  kind: LibraryKind
+  // How many studios are behind what it holds; 0 until they are read, and on a server too old to list them.
+  studios: number
+}
+
+/**
+ * The pages a library has, in the order the web's tabs stand: Sagas only where files are
+ * matched to movies, and Studios only where it has any.
+ */
+const pagesOf = ({ kind, studios }: PagesOfProps): LibraryPage[] => {
+  const shouldOffer = {
+    [LIBRARY_PAGES.library]: true,
+    [LIBRARY_PAGES.continue]: true,
+    [LIBRARY_PAGES.favourites]: true,
+    [LIBRARY_PAGES.sagas]: hasSagas(kind),
+    [LIBRARY_PAGES.studios]: studios > 0,
+    [LIBRARY_PAGES.finished]: true,
+  } as const satisfies Record<LibraryPage, boolean>
+  return Object.values(LIBRARY_PAGES).filter((page) => shouldOffer[page])
+}
 
 type LineOfProps = { settings: LibrarySettings; library: LibraryRecord; entries: number | null }
 
@@ -263,6 +270,8 @@ type LibraryPagesProps = {
   session: AppQueries
   library: LibraryRecord
   asked: string
+  // The page the address names, as a studio's way back to its library's studios does; null for none.
+  askedPage: LibraryPage | null
 }
 
 // What a library's pages draw: the mark while its videos in progress are read, then a page.
@@ -272,6 +281,7 @@ type LibraryPagesViewProps = {
   [LIBRARY_PAGES_VIEW_KEYS.loading]: LoadingProps
   [LIBRARY_PAGES_VIEW_KEYS.continue]: ContinueGridProps
   [LIBRARY_PAGES_VIEW_KEYS.library]: LibraryGridProps
+  [LIBRARY_PAGES_VIEW_KEYS.studios]: StudiosGridProps<LibraryPage>
   [LIBRARY_PAGES_VIEW_KEYS.sagas]: SagasGridProps<LibraryPage>
   [LIBRARY_PAGES_VIEW_KEYS.favourites]: MarksGridProps<LibraryPage>
   [LIBRARY_PAGES_VIEW_KEYS.finished]: MarksGridProps<LibraryPage>
@@ -281,12 +291,13 @@ const LIBRARY_PAGES_VIEWS = {
   [LIBRARY_PAGES_VIEW_KEYS.loading]: Loading,
   [LIBRARY_PAGES_VIEW_KEYS.continue]: ContinueGrid,
   [LIBRARY_PAGES_VIEW_KEYS.library]: LibraryGrid,
+  [LIBRARY_PAGES_VIEW_KEYS.studios]: StudiosGrid,
   [LIBRARY_PAGES_VIEW_KEYS.sagas]: SagasGrid,
   [LIBRARY_PAGES_VIEW_KEYS.favourites]: FavouritesGrid,
   [LIBRARY_PAGES_VIEW_KEYS.finished]: FinishedGrid,
 } as const satisfies ViewsOf<LibraryPagesViewProps>
 
-type LibraryPagesViewOfProps = LibraryPagesProps & {
+type LibraryPagesViewOfProps = Omit<LibraryPagesProps, 'askedPage'> & {
   frame: LibraryFrame
   isWaiting: boolean
   entries: readonly PosterEntry[]
@@ -308,6 +319,11 @@ const libraryPagesViewOf = ({
       return { key: LIBRARY_PAGES_VIEW_KEYS.continue, props: { ...shown, entries, frame } }
     case LIBRARY_PAGES.library:
       return { key: LIBRARY_PAGES_VIEW_KEYS.library, props: { ...shown, frame } }
+    case LIBRARY_PAGES.studios:
+      return {
+        key: LIBRARY_PAGES_VIEW_KEYS.studios,
+        props: { session: shown.session, library: shown.library, frame },
+      }
     case LIBRARY_PAGES.sagas:
       return {
         key: LIBRARY_PAGES_VIEW_KEYS.sagas,
@@ -330,39 +346,58 @@ const libraryPagesViewOf = ({
   }
 }
 
-type CountsOfProps = { library: LibraryRecord; entries: readonly PosterEntry[] | null }
+type CountsOfProps = {
+  library: LibraryRecord
+  entries: readonly PosterEntry[] | null
+  studios: number
+}
 
-// How many the pages hold that the screen has read anyway: a library of videos' own count, and what is in progress.
-const countsOf = ({ library, entries }: CountsOfProps): LibraryFrame['counts'] => ({
+// How many the pages hold that the screen has read anyway: a library of videos' own count, its studios, and what is in progress.
+const countsOf = ({ library, entries, studios }: CountsOfProps): LibraryFrame['counts'] => ({
   ...(listsShows(library.settings.kind) ? {} : { [LIBRARY_PAGES.library]: library.itemCount }),
+  [LIBRARY_PAGES.studios]: studios,
   ...(entries === null ? {} : { [LIBRARY_PAGES.continue]: entries.length }),
 })
 
 /**
  * A library's pages, the web's tabs: All, In progress, Favourites, in a movie library its Sagas,
- * and Finished, with a press to each of the others. It opens on In progress while
- * anything in it is in progress, so a show is picked up in one press, and on All otherwise; a
- * search handed over opens All too.
+ * Studios while it has any, and Finished, with a press to each of the others. It opens on the page
+ * the address names; with none, on In progress while anything in it is in progress, so a show is
+ * picked up in one press, and on All otherwise. A search handed over opens All too.
  */
-const LibraryPages = (props: LibraryPagesProps) => {
+const LibraryPages = ({ askedPage, ...props }: LibraryPagesProps) => {
   const goBack = useGoBack()
+  const router = useRouter()
   const inProgress = useQuery(props.session.queries.inProgressQuery(props.library.id))
-  const [chosen, setChosen] = useState<LibraryPage | null>(null)
+  // The list its page draws; the app is not allowed the counts the web reads. A server too old to have it refuses, which is none.
+  const listed = useQuery(props.session.queries.studiosQuery(props.library.id))
+  const studios = listed.data?.length ?? 0
+  const [picked, setPicked] = useState<LibraryPage | null>(null)
+  // The address names a page until one is picked here, which then takes the name out of it.
+  const chosen = askedPage ?? picked
+  const choose = (next: LibraryPage) => {
+    setPicked(next)
+    if (askedPage !== null) router.setParams({ [APP_ROUTE_PARAMS.page]: '' })
+  }
   const entries = inProgress.data ?? null
   const isContinuing = props.asked === '' && entries !== null && entries.length > 0
-  const page = chosen ?? (isContinuing ? LIBRARY_PAGES.continue : LIBRARY_PAGES.library)
+  const pages = pagesOf({ kind: props.library.settings.kind, studios })
+  const isListing = chosen === LIBRARY_PAGES.studios && listed.isPending
+  const wanted = chosen ?? (isContinuing ? LIBRARY_PAGES.continue : LIBRARY_PAGES.library)
+  // A page the library turns out not to have, its last studio gone, opens All.
+  const page = pages.includes(wanted) ? wanted : LIBRARY_PAGES.library
   const view = libraryPagesViewOf({
     ...props,
     frame: {
       page,
-      pages: pagesOf(props.library.settings.kind),
+      pages,
       tabs: PAGE_TABS,
-      counts: countsOf({ library: props.library, entries }),
-      onChange: setChosen,
+      counts: countsOf({ library: props.library, entries, studios }),
+      onChange: choose,
       library: props.library,
       api: props.session.api,
     },
-    isWaiting: entries === null && inProgress.isPending && chosen === null,
+    isWaiting: isListing || (entries === null && inProgress.isPending && chosen === null),
     entries: entries ?? [],
     onBack: goBack,
   })
@@ -390,6 +425,7 @@ type ServerLibraryProps = {
   session: AppQueries
   id: number | null
   asked: string
+  askedPage: LibraryPage | null
 }
 
 type ReadyLibraryProps = LibraryPagesProps
@@ -399,7 +435,7 @@ const ReadyLibrary = (props: ReadyLibraryProps) => (
   <LibraryPages key={props.library.id} {...props} />
 )
 
-type ReadyMusicProps = LibraryPagesProps
+type ReadyMusicProps = Omit<LibraryPagesProps, 'askedPage'>
 
 // A music library once it is known, drawn afresh for each library.
 const ReadyMusic = (props: ReadyMusicProps) => <MusicPages key={props.library.id} {...props} />
@@ -442,6 +478,7 @@ const knownLibraryViewOf = ({
   lock,
   session,
   asked,
+  askedPage,
   onBack,
 }: KnownLibraryProps): ViewOf<KnownViewProps> => {
   switch (lock.state) {
@@ -456,7 +493,7 @@ const knownLibraryViewOf = ({
       const props = { asked, library, session }
       return isMusicLibrary(library)
         ? { key: KNOWN_VIEW_KEYS.music, props }
-        : { key: KNOWN_VIEW_KEYS.ready, props }
+        : { key: KNOWN_VIEW_KEYS.ready, props: { ...props, askedPage } }
     }
     default: {
       const unknown: never = lock
@@ -475,7 +512,7 @@ const LIBRARY_PAGE_VIEWS = {
   [ROUTE_VIEW_KEYS.ready]: KnownLibrary,
 } as const satisfies ViewsOf<RouteViewProps<KnownLibraryProps>>
 
-const ServerLibrary = ({ session, id, asked }: ServerLibraryProps) => {
+const ServerLibrary = ({ session, id, asked, askedPage }: ServerLibraryProps) => {
   const goBack = useGoBack()
   const queryClient = useQueryClient()
   const { queries } = session
@@ -499,6 +536,7 @@ const ServerLibrary = ({ session, id, asked }: ServerLibraryProps) => {
       lock: lockState({ isLocked, lock: lock.data }),
       session,
       asked,
+      askedPage,
       onBack: goBack,
     }),
   })
@@ -507,17 +545,23 @@ const ServerLibrary = ({ session, id, asked }: ServerLibraryProps) => {
 
 /**
  * `/library/[id]`: a library's videos or shows, searched, sorted, laid out and grouped as this
- * device last left it, in the ways its type allows, with the web's jump strip, beside what is
- * in progress, its favourites and what was recently finished there. A card opens its item. `?q=` opens it on a search, as a search through every library hands one over.
+ * device last left it, in the ways its type allows, with the web's jump strip, beside what is in
+ * progress, its favourites, its studios and what was recently finished there. A card opens its item.
+ * `?q=` opens it on a search, as a search through every library hands one over, and `?page=` on
+ * one of its pages, as the ways off a studio's page do.
  */
 export const Library = () => {
   const params = useLocalSearchParams()
   const id = routeIdOf(params[APP_ROUTE_PARAMS.id])
   const query = params[APP_ROUTE_PARAMS.query]
   const asked = isString(query) ? query : ''
+  const page = params[APP_ROUTE_PARAMS.page]
+  const askedPage = isLibraryPage(page) ? page : null
   return (
     <ServerScreen>
-      {({ session }) => <ServerLibrary asked={asked} id={id} session={session} />}
+      {({ session }) => (
+        <ServerLibrary asked={asked} askedPage={askedPage} id={id} session={session} />
+      )}
     </ServerScreen>
   )
 }

@@ -7,6 +7,10 @@
 ignore-hidden = false
 extend-exclude = [".git/"]
 
+[default]
+# A studio's logo on TMDB, a file named by random letters.
+extend-ignore-re = ["'/[A-Za-z0-9]{26,27}\\.png'"]
+
 [default.extend-words]
 # Windows' secur32.dll, in the Windows libmpv audit's import allowlist.
 secur = "secur"

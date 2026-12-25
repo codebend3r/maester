@@ -6,6 +6,7 @@ name: Open the page of Lantern Bay's episode ${EPISODE} from Home
 # A press that lands as Home is still settling from the scroll opens nothing, and Home laying
 # out again (its hero turning, a shelf read late) can carry the card off the spot the scroll left
 # it on, so the retry scrolls to the card again before it presses once more.
+# Only a show has the Binging mark that says its page is open.
 - retry:
     maxRetries: 1
     commands:
@@ -18,9 +19,16 @@ name: Open the page of Lantern Bay's episode ${EPISODE} from Home
           text: Lantern Bay
           below: Series
       - extendedWaitUntil:
-          visible: Seasons
+          visible:
+            id: item-mark-binge
           timeout: 30000
-# The actions, Download among them, push the seasons and episodes below the tab bar on a phone.
+# The actions and the way to the show's studio push its seasons and episodes below the tab bar on a
+# phone.
+- scrollUntilVisible:
+    element: Seasons
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
 - scrollUntilVisible:
     element: Season 1
     direction: DOWN

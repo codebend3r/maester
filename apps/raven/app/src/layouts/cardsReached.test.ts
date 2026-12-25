@@ -3,6 +3,7 @@ import { describe, expect, it } from 'bun:test'
 import { cardsUpTo, keysNear, reachOf, spanOf } from '@/layouts/cardsReached'
 import { GRID_ROWS, type GridRow } from '@/layouts/gridRows'
 import { CARD_SHAPES, type ShelfCard } from '@/queries/cards'
+import { CARD_FACES } from '@/queries/libraryGrid'
 import { ROUTE_TARGETS } from '@/routes'
 
 const card = (key: string): ShelfCard => ({
@@ -21,7 +22,7 @@ const cardsRow = (keys: readonly string[]): GridRow => ({
   kind: GRID_ROWS.cards,
   key: keys.join(),
   shape: CARD_SHAPES.wide,
-  hasPanels: false,
+  faces: CARD_FACES.cards,
   cards: keys.map(card),
 })
 

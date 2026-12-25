@@ -18,6 +18,8 @@ const BAR = { rest: tvSize(4), focused: tvSize(10), gap: tvSize(4) } as const
 type BarPieceProps = {
   slide: HeroSlide
   isUp: boolean
+  // Whether the remote may land on it.
+  canFocus: boolean
   // Hands over the piece of the title up, where the remote lands as it comes onto the bar.
   onUp: (view: ComponentRef<typeof Pressable> | null) => void
   onFocused: () => void
@@ -26,11 +28,18 @@ type BarPieceProps = {
 }
 
 // A title's piece of the bar: the remote on it brings the title up, and a press opens its page.
-const BarPiece = ({ slide, isUp, onUp, onFocused, onBlurred, onPress }: BarPieceProps) => {
+const BarPiece = ({
+  slide,
+  isUp,
+  canFocus,
+  onUp,
+  onFocused,
+  onBlurred,
+  onPress,
+}: BarPieceProps) => {
   const view = useRef<ComponentRef<typeof Pressable>>(null)
   const place = `${HOME_BANDS.hero}/bar/${slide.key}`
   const { remember } = useOpenerFocus({ place, shelf: HOME_BANDS.hero, view })
-  const { settle } = useOpeningFocus()
   const styles = usePictureStyles()
   useEffect(() => {
     if (isUp) onUp(view.current)
@@ -41,11 +50,9 @@ const BarPiece = ({ slide, isUp, onUp, onFocused, onBlurred, onPress }: BarPiece
       accessibilityLabel={HERO_COPY.show(slide.title)}
       accessibilityRole="button"
       accessibilityState={{ selected: isUp }}
+      focusable={canFocus}
       onBlur={onBlurred}
-      onFocus={() => {
-        settle()
-        onFocused()
-      }}
+      onFocus={onFocused}
       onPress={() => {
         remember()
         onPress()
@@ -69,9 +76,14 @@ type HeroBarProps = {
 
 const percentOf = (share: number): `${number}%` => `${share * 100}%`
 
-// The bar along the hero's foot, a piece a title, with the names that fit under it.
+/**
+ * The bar along the hero's foot, a piece a title, with the names that fit under it. It stays out
+ * of the remote's reach until Home has had its opening focus: tvOS refuses Play's ask while the
+ * screen on top slides away, as after a sign-in, and was then free to open Home on the bar.
+ */
 export const HeroBar = ({ slides, at, onPick, onBlurred, onOpen }: HeroBarProps) => {
   const [landing, setLanding] = useState<ComponentRef<typeof Pressable> | null>(null)
+  const { isOpening } = useOpeningFocus()
   const styles = usePictureStyles()
   return (
     <FocusBand landing={landing}>
@@ -79,6 +91,7 @@ export const HeroBar = ({ slides, at, onPick, onBlurred, onOpen }: HeroBarProps)
         {slides.map((slide, index) => (
           <BarPiece
             key={slide.key}
+            canFocus={!isOpening}
             isUp={index === at}
             onBlurred={onBlurred}
             onFocused={() => onPick(index)}

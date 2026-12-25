@@ -31,6 +31,13 @@ describe('picture versions', () => {
     )
   })
 
+  it("changes with a studio's logo, and never opens another studio's", () => {
+    const versions = pictureVersionsOf(database.get())
+    const own = versions.studio({ key: 'hbo', logo: '/hbo.png' })
+    expect(versions.studio({ key: 'hbo', logo: '/new.png' })).not.toBe(own)
+    expect(versions.studio({ key: 'max', logo: '/hbo.png' })).not.toBe(own)
+  })
+
   it('is none for a person with no photo', () => {
     expect(pictureVersionsOf(database.get()).photo({ id: 1, photo: null })).toBeNull()
   })

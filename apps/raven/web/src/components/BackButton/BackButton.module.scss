@@ -30,6 +30,11 @@
   text-overflow: ellipsis;
 }
 
+// The studio a title was opened from, beside "Back to".
+.studio {
+  width: 4.5rem;
+}
+
 // Home beside the way back is a phone's alone, as in the phone app.
 .home {
   display: none;

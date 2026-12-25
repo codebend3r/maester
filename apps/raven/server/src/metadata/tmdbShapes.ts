@@ -93,7 +93,8 @@ export type FetchedItem = {
   tagline: string | null
   contentRating: string | null
   runtime: number | null
-  studio: string | null
+  // Every network of a show, or production company of a movie, in TMDB's order, its main one first.
+  studios: string[]
   genres: string[]
   // TMDB's ids of those genres, which do not change with the language asked for.
   genreIds: number[]
@@ -132,7 +133,7 @@ export const BLANK_ITEM: Omit<FetchedItem, 'type' | 'tmdbId' | 'number' | 'title
   tagline: null,
   contentRating: null,
   runtime: null,
-  studio: null,
+  studios: [],
   genres: [],
   genreIds: [],
   originalLanguage: null,
@@ -468,6 +469,12 @@ type ToShowProps = {
   language: string
 }
 
+// The names of what TMDB says made a title: a show's networks, a movie's production companies.
+export const toStudios = (body: unknown): string[] => {
+  const { networks, production_companies: companies } = recordOf(body)
+  return recordsOf(networks ?? companies).flatMap(({ name }) => textOf(name) ?? [])
+}
+
 // A show with its aggregate credits, content ratings, external ids and images appended.
 export const toShow = ({ body, country, language }: ToShowProps): FetchedItem | null => {
   const show = recordOf(body)
@@ -494,7 +501,7 @@ export const toShow = ({ body, country, language }: ToShowProps): FetchedItem | 
     tagline: textOf(show.tagline),
     contentRating: showCertification({ ratings: show.content_ratings, country }),
     runtime: numberOf(arrayOf(show.episode_run_time)[0]) || null,
-    studio: textOf(recordsOf(show.networks)[0]?.name ?? null),
+    studios: toStudios(body),
     genres: recordsOf(show.genres).flatMap((genre) => textOf(genre.name) ?? []),
     genreIds: recordsOf(show.genres).flatMap((genre) => numberOf(genre.id) ?? []),
     originalLanguage: textOf(show.original_language),
@@ -599,7 +606,7 @@ export const toMovie = ({ body, country, language }: ToMovieProps): FetchedItem 
     tagline: textOf(movie.tagline),
     contentRating: certification.rating,
     runtime: numberOf(movie.runtime) || null,
-    studio: textOf(recordsOf(movie.production_companies)[0]?.name ?? null),
+    studios: toStudios(body),
     genres: recordsOf(movie.genres).flatMap((genre) => textOf(genre.name) ?? []),
     genreIds: recordsOf(movie.genres).flatMap((genre) => numberOf(genre.id) ?? []),
     originalLanguage: textOf(movie.original_language),

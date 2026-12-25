@@ -36,7 +36,8 @@
 /*
  * The library's link above the title is the way up, so a page that has one
  * shows no Back over the backdrop: Back stepped through history, wherever the
- * page was opened from. A phone, which hides that link, keeps its Back.
+ * page was opened from. One opened from a studio keeps its Back, which names
+ * that studio, and so does a phone, which hides the link.
  */
 .ledByLibrary {
   grid-template-areas: 'content';

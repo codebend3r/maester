@@ -252,6 +252,30 @@ const QUERIES = [
     call: (api) => api.listSagas(2),
   }),
   asking({
+    name: 'studiosQuery for every library',
+    key: ['home', 'studios'],
+    pick: (queries) => queries.studiosQuery(null),
+    call: (api) => api.listStudios(),
+  }),
+  asking({
+    name: 'studiosQuery for one library',
+    key: ['libraries', 2, 'studios'],
+    pick: (queries) => queries.studiosQuery(2),
+    call: (api) => api.listLibraryStudios(2),
+  }),
+  asking({
+    name: 'studioQuery for every library',
+    key: ['home', 'studios', 'hbo'],
+    pick: (queries) => queries.studioQuery({ studioKey: 'hbo', libraryId: null }),
+    call: (api) => api.getStudio('hbo'),
+  }),
+  asking({
+    name: 'studioQuery for one library',
+    key: ['libraries', 2, 'studios', 'hbo'],
+    pick: (queries) => queries.studioQuery({ studioKey: 'hbo', libraryId: 2 }),
+    call: (api) => api.getLibraryStudio({ libraryId: 2, key: 'hbo' }),
+  }),
+  asking({
     name: 'unmatchedQuery',
     key: ['libraries', 2, 'unmatched'],
     pick: (queries) => queries.unmatchedQuery(2),

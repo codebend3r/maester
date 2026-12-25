@@ -65,6 +65,7 @@ import { useWatchedToggle } from '@/lib/useWatchedChange'
 import { SHOW_COPY } from '@/pages/ShowPage/copy'
 import styles from '@/pages/ShowPage/ShowPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
+import { AlsoFromStudio, MoreFromStudio } from '@/components/StudioLinks/StudioLinks'
 import { BingeButton } from '@/components/BingeButton/BingeButton'
 import { ShowSeasons } from '@/components/ShowSeasons/ShowSeasons'
 import { APP_PATHS } from '@/lib/appPaths'
@@ -191,6 +192,7 @@ const ShowView = ({ details }: ShowViewProps) => {
             </ShuffleButton>
           )}
           <DownloadButton target={{ kind: DOWNLOAD_TARGET_KINDS.item, itemId: details.id }} />
+          <MoreFromStudio details={details} />
           <SelectButton />
         </ItemHeader>
 
@@ -206,6 +208,7 @@ const ShowView = ({ details }: ShowViewProps) => {
 
         <CastRow credits={details.credits} />
         <ReviewCards reviews={details.reviews} />
+        <AlsoFromStudio details={details} />
         <TmdbCredit />
 
         <SelectionBar />

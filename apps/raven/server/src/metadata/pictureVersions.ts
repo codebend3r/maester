@@ -15,6 +15,8 @@ type PictureVersionsItemProps = {
 
 type PictureVersionsPhotoProps = { id: number; photo: string | null }
 
+type PictureVersionsStudioProps = { key: string; logo: string }
+
 type PictureVersionsAvatarProps = { id: number; avatar: string | null }
 type PictureVersionsArtistProps = {
   id: number
@@ -91,6 +93,11 @@ export class PictureVersions {
   artist({ id, mbid, background }: PictureVersionsArtistProps): string | null {
     if (background != null) return this.of(`artist:${id}:background:${background}`)
     return mbid == null ? null : this.of(`artist:${id}:musicbrainz:${mbid}`)
+  }
+
+  // The version of studio `key`'s TMDB logo at `logo`.
+  studio({ key, logo }: PictureVersionsStudioProps): string {
+    return this.of(`studio:${key}:tmdb:${logo}`)
   }
 
   // The version of review `id`'s TMDB avatar at `avatar`; null for none.

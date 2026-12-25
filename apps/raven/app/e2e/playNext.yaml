@@ -39,8 +39,11 @@ tags:
 # Both episodes now hold a spot. The show's own mark covers every episode, so on the show's page
 # a mark and its undoing clear them all, and the series is left as the fixture had it.
 - tapOn: Back to Lantern Bay
+# A show's page is told by its Binging mark, which only a show has: its actions and the way to its
+# studio push Seasons below the tab bar on a phone.
 - extendedWaitUntil:
-    visible: Seasons
+    visible:
+      id: item-mark-binge
     timeout: 30000
 - scrollUntilVisible:
     element:

@@ -14,6 +14,7 @@ import { themedStyles, useTheme } from '@/theme/useTheme'
 // Where the entries that open a screen sit on Home, places no shelf's card shares.
 export const MENU_PLACES = {
   settings: 'settings',
+  studios: 'studios',
   favourites: 'favourites',
   continueWatching: 'continue-watching',
   binge: 'binge',

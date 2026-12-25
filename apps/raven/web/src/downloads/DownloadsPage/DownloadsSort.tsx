@@ -1,7 +1,6 @@
 import {
   type MediaSort,
   MEDIA_SORTS,
-  reversedDirection,
   reversedSort,
   SORT_DIRECTION_LABELS,
   SORT_FIELD_LABELS,
@@ -11,6 +10,7 @@ import {
 } from '@raven/core'
 import { BUTTON_TONES, Button } from '@raven/ui'
 import { type ReactNode, useId } from 'react'
+import { DirectionButton } from '@/components/DirectionButton/DirectionButton'
 import { WATCH_COPY } from '@/downloads/DownloadsPage/copy'
 import styles from '@/downloads/DownloadsPage/DownloadsSort.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
@@ -18,20 +18,16 @@ import { MANAGE_SORT_FIELDS, useDownloadsSort, WATCH_SORT_FIELDS } from '@/store
 
 type DirectionProps = { sort: MediaSort; onSort: (sort: MediaSort) => void }
 
-// The button beside the sort that turns the order around; Random has no way to turn.
+// Turns the sort's order around; Random has no way to turn.
 const Direction = ({ sort, onSort }: DirectionProps) => {
   const { field, direction } = sortParts(sort)
   return (
     direction !== null && (
-      <Button
-        tone={BUTTON_TONES.ghost}
-        icon={direction}
-        title={WATCH_COPY.sortInstead(SORT_DIRECTION_LABELS[field][reversedDirection(direction)])}
-        onClick={() => onSort(reversedSort(sort))}
-      >
-        <span className="visually-hidden">{WATCH_COPY.order}</span>
-        {SORT_DIRECTION_LABELS[field][direction]}
-      </Button>
+      <DirectionButton
+        direction={direction}
+        labels={SORT_DIRECTION_LABELS[field]}
+        onReverse={() => onSort(reversedSort(sort))}
+      />
     )
   )
 }

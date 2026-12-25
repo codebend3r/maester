@@ -1,5 +1,10 @@
 import type { CardShape } from '@/queries/cards'
-import type { GridCell, GridSection as AnyGridSection } from '@/queries/libraryGrid'
+import {
+  CARD_FACES,
+  type CardFaces,
+  type GridCell,
+  type GridSection as AnyGridSection,
+} from '@/queries/libraryGrid'
 
 // A section as a grid lays it out, its cells read or waiting.
 type GridSection = AnyGridSection<GridCell>
@@ -7,8 +12,8 @@ type GridSection = AnyGridSection<GridCell>
 // A grid as a list draws it: one row at a time, a bucket's heading or a run of cards.
 export const GRID_ROWS = { header: 'header', cards: 'cards' } as const
 
-// How a run of cards is drawn, which sets how many fit a row: their shape, and whether they are panels.
-export type CardRun = { shape: CardShape; hasPanels: boolean }
+// How a run of cards is drawn, which sets how many fit a row: their shape, and what they are drawn as.
+export type CardRun = { shape: CardShape; faces: CardFaces }
 
 export type GridRow =
   | { kind: typeof GRID_ROWS.header; key: string; section: GridSection; isOpen: boolean }
@@ -45,7 +50,7 @@ export const isBucket = (section: GridSection): boolean => section.title !== nul
 // How a section's cards are drawn.
 const cardRunOf = (section: GridSection): CardRun => ({
   shape: section.shape,
-  hasPanels: !!section.hasPanels,
+  faces: section.faces ?? CARD_FACES.cards,
 })
 
 type CardRowsProps = { section: GridSection; columns: number }

@@ -39,6 +39,8 @@ const NOT_IN_THE_COPY: ReadonlySet<string> = new Set([
   'card_images',
   // The sizes of archive pictures, which nothing had measured when the copy was taken.
   'cover_art_sizes',
+  // Every studio of a title, kept since after the copy was taken.
+  'item_studios',
 ])
 
 type KeyOfProps = { table: string; index: string | null }

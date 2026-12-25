@@ -340,6 +340,8 @@ export const isLibraryCounts = object({
   finished: isNumber,
   // Titles with a Dolby Vision file, profile 5 or 7; absent from an older server, whose tab stays hidden.
   dolbyVision: optional(isNumber),
+  // Studios with a title in it; absent from an older server, whose tab stays hidden.
+  studios: optional(isNumber),
   // A TV library's shows, as its All tab lists them; absent for any other library and from an older server.
   shows: optional(isNumber),
   // A music library's albums; absent for any other library and from an older server, whose tab shows no count.

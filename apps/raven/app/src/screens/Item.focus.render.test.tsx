@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { APP_CLIENT_CALLS } from '@raven/core'
+import { APP_CLIENT_CALLS, STUDIOS_COPY } from '@raven/core'
 import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
 import type { AppServer } from '@raven/native/headless'
@@ -23,6 +23,7 @@ import {
   SEVERANCE_ONE,
   itemApi,
 } from '@/test/itemServer'
+import { BEACON } from '@/test/studioServer'
 import { heldAnswer } from '@/test/heldAnswer'
 import type * as NavigationFocus from '@/test/navigationFocus'
 import {
@@ -42,14 +43,20 @@ const mockParams = jest.fn((): Record<string, string> => ({
 const mockServer: {
   writes: () => Promise<void>
   reads: (path: string) => Promise<void>
+  hasStudio: boolean
   release: () => void
 } = {
   writes: async () => undefined,
   reads: async () => undefined,
+  hasStudio: false,
   release: () => undefined,
 }
 const mockApi = jest.fn((_server: AppServer) =>
-  itemApi({ writes: () => mockServer.writes(), reads: (path) => mockServer.reads(path) }),
+  itemApi({
+    writes: () => mockServer.writes(),
+    reads: (path) => mockServer.reads(path),
+    hasStudio: () => mockServer.hasStudio,
+  }),
 )
 
 // The layouts pick their variant once, as they load, so the TV is set before anything does.
@@ -114,6 +121,7 @@ describe('Item on a TV', () => {
     resetTestScreen()
     mockServer.writes = async () => undefined
     mockServer.reads = async () => undefined
+    mockServer.hasStudio = false
     mockServer.release = () => undefined
     useReduceMotion.setState({ isReduced: true })
     useActiveServer.setState({ servers: [NAS], activeId: NAS.id })
@@ -123,6 +131,22 @@ describe('Item on a TV', () => {
   afterEach(async () => {
     mockServer.release()
     await untilIdle(shown.client)
+  })
+
+  it('offers the studio behind a movie for the remote, by its logo', async () => {
+    mockServer.hasStudio = true
+    await renderItem(BUSBOYS.id)
+    await fireEvent.press(
+      await screen.findByRole('link', { name: STUDIOS_COPY.moreFromStudio(BEACON.name) }),
+    )
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: APP_ROUTES.studio,
+      params: { [APP_ROUTE_PARAMS.studioKey]: BEACON.key },
+    })
+    const more = await screen.findByRole('header', { name: STUDIOS_COPY.alsoFrom(BEACON.name) })
+    // Last on the page, after the cast.
+    expect(screen.getByRole('header', { name: 'Cast & Crew' })).toBeTruthy()
+    expect(screen.getAllByRole('header').at(-1)).toBe(more)
   })
 
   it('opens with the focus on Resume, and only on Resume', async () => {

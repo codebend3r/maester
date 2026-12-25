@@ -39,6 +39,7 @@ import { configureAppPrefs } from '@/stores/appPrefs'
 import { configureDownloads, useDownloads } from '@/stores/downloads'
 import { configureLibraryViews } from '@/stores/libraryViews'
 import { configureSideMenu } from '@/stores/sideMenu'
+import { configureStudioSort } from '@/stores/studioSort'
 import { followReduceMotion } from '@/stores/reduceMotion'
 import { returnScreen } from '@/stores/screenFocus'
 import { followDeviceTone, followSystemLook } from '@/theme/systemLook'
@@ -68,6 +69,7 @@ const loadStores = async (): Promise<void> => {
     configureLibraryViews({ storage: AsyncStorage }),
     configureAppPrefs({ storage: AsyncStorage }),
     configureSideMenu({ storage: AsyncStorage }),
+    configureStudioSort({ storage: AsyncStorage }),
     configureDownloads({ storage: AsyncStorage, ...DOWNLOAD_DEVICE }),
     useActiveServer.persist.rehydrate(),
     useAccountSession.persist.rehydrate(),
@@ -211,6 +213,8 @@ const AppRoutes = () => {
               <Stack.Screen name={APP_SCREENS.comingSoonTitle} />
               <Stack.Screen name={APP_SCREENS.person} />
               <Stack.Screen name={APP_SCREENS.libraries} />
+              <Stack.Screen name={APP_SCREENS.studios} />
+              <Stack.Screen name={APP_SCREENS.studio} />
               <Stack.Screen name={APP_SCREENS.settings} />
               <Stack.Screen name={APP_SCREENS.downloads} />
               <Stack.Screen name={APP_SCREENS.link} />

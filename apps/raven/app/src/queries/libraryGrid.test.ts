@@ -15,6 +15,7 @@ import { mediaItemFor } from '@raven/native/testing'
 
 import { CARD_SHAPES } from '@/queries/cards'
 import {
+  CARD_FACES,
   type GridCell,
   type GridSection,
   isReadCell,
@@ -194,7 +195,7 @@ describe('librarySectionsOf', () => {
       },
       ...pictures,
     })
-    expect(shows!.hasPanels).toBe(true)
+    expect(shows!.faces).toBe(CARD_FACES.panels)
     expect(readOf(shows).map(({ line, facts }) => [line, facts])).toEqual([
       ['Added 4 days ago', '1 season · 8 episodes'],
       ['Added 4 days ago', '1 episode'],
@@ -207,7 +208,7 @@ describe('librarySectionsOf', () => {
       listing: { shows: [ASHFALL_SHOW], files: [] },
       ...pictures,
     })
-    expect(shows!.hasPanels).toBe(false)
+    expect(shows!.faces).toBe(CARD_FACES.cards)
   })
 
   it("puts a show library's files no show was found for after its shows, by show folder", () => {

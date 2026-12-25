@@ -20,6 +20,7 @@ import {
   type PlayHistoryPage,
   type PlayHistoryShow,
   type ShelfOrder,
+  type StudioTitles,
   type TrackPage,
   type UpcomingPage,
   type TitleRequestAsk,
@@ -108,6 +109,9 @@ export const ravenQueriesFor = (api: ApiClient) => {
     libraryId: number | null
   }
 
+  // A null `studioKey` asks nothing: the studio is not known yet, or there is none.
+  type RavenQueriesForStudioQueryProps = { studioKey: string | null; libraryId: number | null }
+  type ReadStudioProps = { studioKey: string; libraryId: number | null }
   type RavenQueriesForItemImagesQueryProps = {
     id: number
     libraryId: number
@@ -176,6 +180,11 @@ export const ravenQueriesFor = (api: ApiClient) => {
     if (page.tracks.length > 0 || at + 1 >= libraryIds.length) return { ...page, at, offset }
     return songsFrom({ libraryIds, search, sort, seed, from: { at: at + 1, offset: 0 } })
   }
+
+  const readStudio = ({ studioKey, libraryId }: ReadStudioProps): Promise<StudioTitles> =>
+    libraryId === null
+      ? api.getStudio(studioKey)
+      : api.getLibraryStudio({ libraryId, key: studioKey })
 
   /**
    * A file's markers change only when its file does or a detector or an admin finds new ones, so
@@ -315,6 +324,20 @@ export const ravenQueriesFor = (api: ApiClient) => {
       queryOptions({
         queryKey: KEY_PREFIXES.sagas(libraryId),
         queryFn: libraryId == null ? skipToken : () => api.listSagas(libraryId),
+      }),
+
+    // The studios of a library, or of every library the caller may see.
+    studiosQuery: (libraryId: number | null) =>
+      queryOptions({
+        queryKey: KEY_PREFIXES.studios(libraryId),
+        queryFn: () => (libraryId === null ? api.listStudios() : api.listLibraryStudios(libraryId)),
+      }),
+
+    // One studio's titles, in a library or in every one the caller may see.
+    studioQuery: ({ studioKey, libraryId }: RavenQueriesForStudioQueryProps) =>
+      queryOptions({
+        queryKey: [...KEY_PREFIXES.studios(libraryId), studioKey],
+        queryFn: studioKey === null ? skipToken : () => readStudio({ studioKey, libraryId }),
       }),
 
     unmatchedQuery: (libraryId: number) =>

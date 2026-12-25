@@ -12,16 +12,15 @@ import {
   isMediaGroupBy,
   isRatingSource,
   isSortFieldName,
-  reversedDirection,
   reversedSort,
   sortFieldsFor,
   sortParts,
   startingSort,
   viewsFor,
 } from '@raven/core'
-import { useId } from 'react'
-import { BUTTON_TONES, Button, classNames } from '@raven/ui'
+import { BUTTON_TONES, Button } from '@raven/ui'
 import { CardSizeButtons } from '@/components/CardSizeButtons/CardSizeButtons'
+import { DirectionButton } from '@/components/DirectionButton/DirectionButton'
 import { SOURCE_COLOUR_CLASSES } from '@/components/SourceColour/sourceColour'
 import { SelectButton } from '@/components/SelectButton/SelectButton'
 import {
@@ -31,6 +30,8 @@ import {
   viewGroups,
 } from '@/components/LibraryToolbar/toolbarMenus'
 import { ToolbarMenu } from '@/components/ToolbarMenu/ToolbarMenu'
+import { TOOLBAR_MENU_COPY } from '@/components/ToolbarMenu/copy'
+import { ToolbarPicker } from '@/components/ToolbarPicker/ToolbarPicker'
 import { ToolbarSearch } from '@/components/ToolbarSearch/ToolbarSearch'
 import { RATING_SOURCE_LABELS, type Search } from '@raven/ui/headless'
 import { LIBRARY_TOOLBAR_COPY } from '@/components/LibraryToolbar/copy'
@@ -38,92 +39,6 @@ import styles from '@/components/LibraryToolbar/LibraryToolbar.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { SHOW_LEVELS, isShowLevel } from '@/lib/showLevels'
 import { shownCardSizeOf, useCardSize } from '@/stores/cardSize'
-
-type DirectionButtonProps = {
-  sort: LibrarySettings['sort']
-  onChange: (change: LibraryViewChange) => void
-}
-
-type DirectedSortParts = Exclude<ReturnType<typeof sortParts>, { direction: null }>
-
-type DirectionButtonShownProps = DirectionButtonProps & { parts: DirectedSortParts }
-
-/**
- * The button beside the sort that turns the order around, saying which way
- * it runs now; a field with no direction, as Random, has none.
- */
-const DirectionButtonShown = ({ sort, parts, onChange }: DirectionButtonShownProps) => {
-  const { field, direction } = parts
-  const labels = SORT_DIRECTION_LABELS[field]
-  return (
-    <Button
-      tone={BUTTON_TONES.ghost}
-      icon={direction}
-      className={styles.direction}
-      title={LIBRARY_TOOLBAR_COPY.sortInstead(labels[reversedDirection(direction)])}
-      onClick={() => onChange({ sort: reversedSort(sort) })}
-    >
-      <span className="visually-hidden">{LIBRARY_TOOLBAR_COPY.order}</span>
-      {labels[direction]}
-    </Button>
-  )
-}
-
-const DirectionButton = ({ sort, onChange }: DirectionButtonProps) => {
-  const parts = sortParts(sort)
-  return (
-    parts.direction !== null && (
-      <DirectionButtonShown sort={sort} parts={parts} onChange={onChange} />
-    )
-  )
-}
-
-type ToolbarPickerProps<T extends string> = {
-  // Where the toolbar's grid places it.
-  className: string | undefined
-  label: string
-  value: T
-  options: readonly T[]
-  labels: Readonly<Record<T, string>>
-  isOption: (value: string) => value is T
-  onPick: (value: T) => void
-  // A dot of the choice's own colour before it; a rating source has one.
-  dotClassName?: string
-}
-
-// One of the toolbar's labelled choices: the sort, a rating sort's source, the grouping or the level.
-const ToolbarPicker = <T extends string>({
-  className,
-  label,
-  value,
-  options,
-  labels,
-  isOption,
-  onPick,
-  dotClassName,
-}: ToolbarPickerProps<T>) => {
-  const id = useId()
-  return (
-    <div className={classNames([styles.picker, className])}>
-      <label htmlFor={id} className={styles.label}>
-        {label}
-        {dotClassName && <span className={classNames([styles.dot, dotClassName])} />}
-      </label>
-      <select
-        id={id}
-        className={styles.select}
-        value={value}
-        onChange={(event) => isOption(event.target.value) && onPick(event.target.value)}
-      >
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {labels[option]}
-          </option>
-        ))}
-      </select>
-    </div>
-  )
-}
 
 type LibraryToolbarProps = {
   name: string
@@ -186,10 +101,18 @@ export const LibraryToolbar = ({
             labels={RATING_SOURCE_LABELS}
             isOption={isRatingSource}
             onPick={(ratingsSource) => onChange({ ratingsSource })}
+            labelClassName={styles.sourceLabel}
             dotClassName={SOURCE_COLOUR_CLASSES[settings.ratingsSource]}
           />
         )}
-        <DirectionButton sort={settings.sort} onChange={onChange} />
+        {sorted.direction !== null && (
+          <DirectionButton
+            className={styles.direction}
+            direction={sorted.direction}
+            labels={SORT_DIRECTION_LABELS[sorted.field]}
+            onReverse={() => onChange({ sort: reversedSort(settings.sort) })}
+          />
+        )}
         {level && (
           <ToolbarPicker
             className={styles.level}
@@ -215,7 +138,7 @@ export const LibraryToolbar = ({
         <ToolbarMenu
           className={styles.sortMenu}
           icon={sorted.direction ?? 'shuffle'}
-          label={LIBRARY_TOOLBAR_COPY.sortMenu}
+          label={TOOLBAR_MENU_COPY.sort}
           groups={sortGroups({ settings, onChange })}
         />
         {settings.view !== LIBRARY_VIEWS.list && <CardSizeButtons className={styles.size} />}

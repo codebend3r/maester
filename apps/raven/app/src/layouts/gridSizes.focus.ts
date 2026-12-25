@@ -2,6 +2,7 @@ import { CARD_SHAPES, type CardShape } from '@/queries/cards'
 import { pictureHeightOf } from '@/layouts/Card'
 import { focusCardWidthOf } from '@/layouts/FocusCard'
 import type { PanelScale } from '@/layouts/PanelCard'
+import type { StudioTileScale } from '@/layouts/StudioTile'
 import { GRID_SIZE_COPY } from '@/layouts/copy'
 import { GRID_SIZES, type GridSize } from '@/stores/appPrefs'
 import { linesHeightOf } from '@/layouts/textHeights'
@@ -101,6 +102,19 @@ export const cardWidthForRows = ({
 
 // Rows drawn at once: a screen's worth of the smallest posters, with one more coming into view.
 export const GRID_ROWS_AT_ONCE = 4
+
+// The narrowest a studio's tile stands, so a TV holds six across.
+export const LEAST_STUDIO_WIDTH = tvSize(250)
+
+// A studio's tile from the sofa: its logo, and what it holds under it.
+export const STUDIO_SCALE = {
+  height: tvSize(178),
+  padding: TV_SIZES.space3,
+  gap: TV_SIZES.space3,
+  radius: TV_SIZES.radiusLg,
+  logo: { width: tvSize(176), height: tvSize(72) },
+  count: TV_SIZES.textSm,
+} as const satisfies StudioTileScale
 
 // How panels are laid out on a TV: the narrowest one stands, and how it is drawn.
 type PanelFit = { least: number; scale: PanelScale }

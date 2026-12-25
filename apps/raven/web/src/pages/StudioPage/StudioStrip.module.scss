@@ -1,0 +1,38 @@
+.strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: var(--space-1);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-line);
+}
+
+.studio {
+  display: grid;
+  place-items: center;
+  padding: var(--space-1);
+  border-radius: var(--radius-lg);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--color-hover);
+  }
+
+  &[aria-current='page'] {
+    background: var(--color-line-strong);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+  }
+}
+
+.logo {
+  width: 5.5rem;
+}
+
+// A phone steps from studio to studio by a swipe or the pair under the logo.
+@media (max-width: 48rem) {
+  .strip {
+    display: none;
+  }
+}

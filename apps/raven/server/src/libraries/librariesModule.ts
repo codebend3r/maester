@@ -13,6 +13,7 @@ import { MetadataModule } from '@/metadata/metadataModule'
 import { MusicModule } from '@/music/musicModule'
 import { PlaybackModule } from '@/playback/playbackModule'
 import { ScannerModule } from '@/scanner/scannerModule'
+import { LibraryStudiosController, StudiosController } from '@/studios/studiosController'
 
 // The routes LibrariesModule answers.
 export const LIBRARIES_CONTROLLERS = [
@@ -20,9 +21,11 @@ export const LIBRARIES_CONTROLLERS = [
   LibraryJobsController,
   LibraryListingsController,
   LibraryCurationController,
+  LibraryStudiosController,
+  StudiosController,
 ] as const
 
-// Libraries: their records, listings, curation and the jobs an admin starts on them.
+// Libraries: their records, listings, studios, curation and the jobs an admin starts on them.
 @Module({
   imports: [
     AccessModule,

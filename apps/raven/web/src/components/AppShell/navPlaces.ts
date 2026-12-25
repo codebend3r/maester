@@ -1,4 +1,4 @@
-import { REQUESTS_COPY } from '@raven/core'
+import { REQUESTS_COPY, STUDIOS_COPY, STUDIO_PATHS } from '@raven/core'
 import { APP_SHELL_COPY } from '@/components/AppShell/copy'
 import { libraryPages } from '@/components/AppShell/currentPage'
 import { APP_PATHS } from '@/lib/appPaths'
@@ -29,6 +29,7 @@ const placeAt = ({ to, icon, label }: PlaceAtProps): TabTarget => ({
  */
 export const NAV_PLACES = {
   home: placeAt({ to: APP_PATHS.home, icon: 'home', label: COMMON_COPY.home }),
+  studios: placeAt({ to: STUDIO_PATHS.all, icon: 'studio', label: STUDIOS_COPY.title }),
   continueWatching: placeAt({
     to: APP_PATHS.continueWatching,
     icon: 'continue',

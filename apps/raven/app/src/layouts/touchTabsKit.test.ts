@@ -31,6 +31,7 @@ describe('activeTabOf', () => {
     expect(activeTabOf({ pathname: APP_ROUTES.continueWatching, isMoreOpen: false })).toBe(
       TOUCH_TABS.more,
     )
+    expect(activeTabOf({ pathname: APP_ROUTES.studios, isMoreOpen: false })).toBe(TOUCH_TABS.more)
   })
 
   it('lights nothing on a page no tab opens', () => {

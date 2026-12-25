@@ -24,10 +24,15 @@ export const FIXTURE_SERVER = {
     webDir: 'RAVEN_FIXTURE_WEB_DIR',
     port: 'RAVEN_FIXTURE_PORT',
   },
-  movie: { library: 'Films', title: 'Kestrel Point' },
+  /**
+   * The fake TMDB puts every movie under Studio One and Warner Bros. too: a title with a well-known
+   * studio is under that one alone. A show's studio is the network it airs on.
+   */
+  movie: { library: 'Films', title: 'Kestrel Point', studio: 'Warner Bros.' },
   show: {
     library: 'Series',
     title: 'Lantern Bay',
+    studio: 'Network One',
     episodes: ['Low Tide', 'High Water'],
     // What the second episode's two sidecars say, each for nearly all of the clip.
     cues: { english: 'The water is rising.', spanish: 'El agua está subiendo.' },

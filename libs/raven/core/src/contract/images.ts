@@ -246,4 +246,6 @@ export const PICTURE_PATHS = {
   album: '/api/pictures/albums/:id/:version',
   // One option for an album's cover, by its key.
   albumCoverOption: '/api/pictures/albums/:id/covers/:key',
+  // A studio's logo, by the studio's key.
+  studio: '/api/pictures/studios/:key/:version',
 } as const

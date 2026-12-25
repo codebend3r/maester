@@ -7,7 +7,7 @@ import { Icon } from '@raven/native'
 import { useTouchCard } from '@/cardMenu/useTouchCard'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { CARD_SHAPES, type CardShape, type ShelfCard, cardLabelOf } from '@/queries/cards'
-import { isReadCell } from '@/queries/libraryGrid'
+import { CARD_FACES, type SizedFace, isReadCell } from '@/queries/libraryGrid'
 import { CardPicture, pictureHeightOf } from '@/layouts/Card'
 import { RowRatings, rowRatingsHeightOf } from '@/layouts/RatingPanel'
 import { SCROLL_EVERY_MS, ScrollHomeButton, useScrollHome } from '@/layouts/ScrollHome.touch'
@@ -18,6 +18,12 @@ import { TouchNav } from '@/layouts/TouchNav'
 import { TouchCard, isCaptionless, touchCaptionHeightOf } from '@/layouts/TouchCard'
 import { useCardsReached, useRowSpan } from '@/layouts/cardsReached'
 import { PanelFace, type PanelScale, panelHeightOf } from '@/layouts/PanelCard'
+import {
+  studioTileLabelOf,
+  StudioTile,
+  type StudioTileScale,
+  studioTileHeightOf,
+} from '@/layouts/StudioTile'
 import { fitJumpMarks } from '@/layouts/jumpMarks'
 import { type RowLook, rowLineOf, rowLookOf } from '@/layouts/rowLooks'
 import { SCREEN_CLASSES, type ScreenClass, screenClassOf } from '@/layouts/screenSizes'
@@ -80,11 +86,35 @@ const PANEL_SCALE = {
   line: SIZES.textXs,
 } as const satisfies PanelScale
 
+// A studio's tile: its logo over what it holds.
+const STUDIO_SCALE = {
+  height: 132,
+  padding: SIZES.space3,
+  gap: SIZES.space3,
+  radius: SIZES.radiusLg,
+  logo: { width: 128, height: 52 },
+  count: SIZES.textXs,
+} as const satisfies StudioTileScale
+
+// The narrowest a panel or a studio's tile stands on each class of screen; a phone held upright has two tiles across.
+const LEAST_FACE_WIDTHS = {
+  [CARD_FACES.panels]: {
+    [SCREEN_CLASSES.phone]: LEAST_PANEL_WIDTH,
+    [SCREEN_CLASSES.tablet]: LEAST_PANEL_WIDTH,
+    [SCREEN_CLASSES.wide]: LEAST_PANEL_WIDTH,
+  },
+  [CARD_FACES.studios]: {
+    [SCREEN_CLASSES.phone]: 132,
+    [SCREEN_CLASSES.tablet]: 168,
+    [SCREEN_CLASSES.wide]: 168,
+  },
+} as const satisfies Record<SizedFace, Record<ScreenClass, number>>
+
 type LeastOfProps = { run: CardRun; look: RowLook | null; screen: ScreenClass }
 
-// The narrowest a run's card stands: a panel's, a row's, or its shape's.
+// The narrowest a run's card stands: a panel's, a studio's, a row's, or its shape's.
 const leastOf = ({ run, look, screen }: LeastOfProps): number => {
-  if (run.hasPanels) return LEAST_PANEL_WIDTH
+  if (run.faces !== CARD_FACES.cards) return LEAST_FACE_WIDTHS[run.faces][screen]
   return look === null ? leastWidthOf({ shape: run.shape, screen }) : look.least
 }
 
@@ -187,6 +217,8 @@ type GridRowContext = {
   view: GridProps['view']
   // The look of the view's rows; null for a view that draws cards.
   rowLook: RowLook | null
+  // How tall a studio's tile stands at the viewer's text size.
+  studioHeight: number
   heightOf: (row: GridRow) => number
   widthOf: (run: CardRun) => number
   toggle: ReturnType<typeof useGrid>['toggle']
@@ -231,10 +263,28 @@ const PanelCell = ({ card, width, grid }: PanelCellProps) => {
   )
 }
 
+type StudioCellProps = GridCellProps
+
+// A studio's tile, pressed to open its page. A studio has no marks, so a long press does nothing.
+const StudioCell = ({ card, width, grid }: StudioCellProps) => {
+  const styles = useStyles()
+  return (
+    <Pressable
+      accessibilityLabel={studioTileLabelOf(card)}
+      accessibilityRole="button"
+      onPress={() => grid.onOpen(card)}
+      style={({ pressed }) => pressed && styles.pressed}
+    >
+      <StudioTile card={card} height={grid.studioHeight} scale={STUDIO_SCALE} width={width} />
+    </Pressable>
+  )
+}
+
 const GRID_CELLS = {
   [CARD_LAYOUTS.rows]: RowCell,
   [CARD_LAYOUTS.cards]: CardCell,
   [CARD_LAYOUTS.panels]: PanelCell,
+  [CARD_LAYOUTS.studios]: StudioCell,
 } as const satisfies Record<CardLayout, ComponentType<GridCellProps>>
 
 type GridRowPartProps<K extends GridRowKind> = ScaffoldRowProps<K, GridRowContext>
@@ -340,11 +390,15 @@ const Grid = ({
     gap: GAP,
     leastOf: (run) => leastOf({ run, look: rowLook, screen: screenClass }),
   })
+  const studioHeight = studioTileHeightOf({ scale: STUDIO_SCALE, fontScale: screen.fontScale })
+  const faceHeights = {
+    [CARD_FACES.panels]:
+      panelHeightOf({ scale: PANEL_SCALE, fontScale: screen.fontScale }) + ROW_GAP,
+    [CARD_FACES.studios]: studioHeight + GAP,
+  } as const satisfies Record<SizedFace, number>
   const heightOf = (row: GridRow): number => {
     if (row.kind === GRID_ROWS.header) return headerHeightOf(screen.fontScale)
-    if (row.hasPanels) {
-      return panelHeightOf({ scale: PANEL_SCALE, fontScale: screen.fontScale }) + ROW_GAP
-    }
+    if (row.faces !== CARD_FACES.cards) return faceHeights[row.faces]
     if (rowLook !== null) {
       const picture =
         rowLook.pictures === null
@@ -381,7 +435,7 @@ const Grid = ({
 
   type RenderRowProps = { item: GridRow }
 
-  const grid: GridRowContext = { view, rowLook, heightOf, widthOf, toggle, onOpen }
+  const grid: GridRowContext = { view, rowLook, studioHeight, heightOf, widthOf, toggle, onOpen }
 
   const renderRow = ({ item: row }: RenderRowProps) => <GridRowView grid={grid} row={row} />
 

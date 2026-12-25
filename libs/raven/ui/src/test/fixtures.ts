@@ -133,6 +133,7 @@ export const itemDetails = (overrides: Partial<ItemDetails> = {}): ItemDetails =
   ended: null,
   runtime: 97,
   studio: 'Night Shift Pictures',
+  studios: [],
   genres: ['Comedy', 'Drama', 'Crime', 'Romance'],
   backdropVersion: 'b1',
   logoVersion: null,

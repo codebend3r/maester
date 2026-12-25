@@ -35,6 +35,7 @@ const detailsFor = ({ type, ...overrides }: DetailsForProps): ItemDetails => ({
   ended: null,
   runtime: null,
   studio: null,
+  studios: [],
   genres: [],
   logoVersion: null,
   favourite: null,

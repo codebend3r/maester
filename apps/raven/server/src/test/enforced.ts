@@ -152,6 +152,14 @@ export const ROUTES = {
   quickScan: { method: POST, path: '/api/libraries/:id/quick-scan', account: owner },
   updateRatings: { method: POST, path: '/api/libraries/:id/ratings', account: owner },
   sagas: { method: GET, path: '/api/libraries/:id/sagas', account: approved },
+  studios: { method: GET, path: '/api/studios', account: approved },
+  studioTitles: { method: GET, path: '/api/studios/:key', account: approved },
+  libraryStudios: { method: GET, path: '/api/libraries/:id/studios', account: approved },
+  libraryStudioTitles: {
+    method: GET,
+    path: '/api/libraries/:id/studios/:key',
+    account: approved,
+  },
   sagaBackdrop: {
     method: PUT,
     path: '/api/libraries/:id/sagas/:sagaId/backdrop',
@@ -243,6 +251,7 @@ export const ROUTES = {
   artistBackgroundPicture: { method: GET, path: PICTURE_PATHS.artistBackground, account: anyone },
   albumCover: { method: GET, path: PICTURE_PATHS.album, account: anyone },
   albumCoverOptionPicture: { method: GET, path: PICTURE_PATHS.albumCoverOption, account: anyone },
+  studioPicture: { method: GET, path: PICTURE_PATHS.studio, account: anyone },
   personPhoto: { method: GET, path: '/api/people/:id/photo', account: approved },
   reviewAvatar: { method: GET, path: '/api/reviews/:id/avatar', account: approved },
   reportError: { method: POST, path: BUG_REPORT_PATHS.reports, account: approved },

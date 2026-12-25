@@ -60,6 +60,7 @@ import { TmdbClient } from '@/metadata/tmdbClient'
 import { requireTmdb, tmdbUnavailable } from '@/metadata/tmdbGate'
 import { TMDB_IMAGE_PATH, type TmdbImages } from '@/metadata/tmdbShapes'
 import { ROUTE_PARAMS } from '@/requestParts'
+import { StudioListings } from '@/studios/studioListings'
 import { WatchNext } from '@/media/watchNext'
 import { QUERY_PARAMS, queryText } from '@/queryValues'
 import { PRIVACIES } from '@/lock/lockService'
@@ -105,6 +106,7 @@ export class ItemsController {
     @Inject(UserRatings) private readonly userRatings: UserRatings,
     @Inject(ViewingAccounts) private readonly accounts: ViewingAccounts,
     @Inject(ItemPictureFiles) private readonly pictureFiles: ItemPictureFiles,
+    @Inject(StudioListings) private readonly studios: StudioListings,
   ) {}
 
   private requireItem(id: number): void {
@@ -169,6 +171,7 @@ export class ItemsController {
       }),
       favourite: this.titleFavourites.favouriteOf({ itemId: id, account }),
       userRating: this.userRatings.ratingOf({ itemId: id, account }),
+      studios: this.studios.marksOf(id),
       versions: this.media
         .forItem({ itemId: id, account })
         .filter((item) => viewer.seesLibrary(item.libraryId)),

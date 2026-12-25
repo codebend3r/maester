@@ -26,6 +26,7 @@ import type { PosterSizes } from '@/lib/posters'
 import { useSelectable } from '@/lib/useSelectable'
 import { POSTER_CARD_COPY } from '@/components/PosterCard/copy'
 import { ScoreRing } from '@/components/ScoreRing/ScoreRing'
+import type { FromStudioState } from '@/lib/studioVisit'
 import styles from '@/components/PosterCard/PosterCard.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 
@@ -74,6 +75,8 @@ type PosterCardProps = {
   sort?: MediaSort
   // Whose score the card shows among its facts; none when absent.
   ratingsSource?: RatingSource
+  // The studio whose page the card is on, which the title's page then leads back to; left out anywhere else.
+  pageState?: FromStudioState
 }
 
 /**
@@ -90,12 +93,14 @@ export const PosterCard = ({
   poster,
   sizes,
   ratingsSource,
+  pageState,
 }: PosterCardProps) => {
   const menu = useCardMenu({ media, matchType })
   const { title, date } = cardTitle(media)
   const select = useSelectable({ key: mediaEntryKey(media), title })
-  const link = cardLink({ media, hasPages: true })
-  const hasPage = link.state == null
+  const opened = cardLink({ media, hasPages: true })
+  const hasPage = opened.state == null
+  const link = hasPage ? { ...opened, state: pageState } : opened
   const pageItem = hasPage ? (media.item?.id ?? null) : null
   const { sorted, isDateSaid } = cardSortFact({ media, sort })
   const facts = [

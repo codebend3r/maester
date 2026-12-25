@@ -78,6 +78,13 @@ export const CARD_CHECKS = { watched: 'watched', requested: 'requested' } as con
 
 export type CardCheck = (typeof CARD_CHECKS)[keyof typeof CARD_CHECKS]
 
+// A studio as its logo draws it: the logo and its width over its height, null for one shown by its name, and its own colour.
+export type StudioFace = {
+  name: string
+  tint: string | null
+  logo: { picture: Picture; aspect: number } | null
+}
+
 // One card, on a shelf or in a grid, as both layouts draw it.
 export type ShelfCard = {
   key: string
@@ -106,6 +113,8 @@ export type ShelfCard = {
   resume?: { timeLeft: string | null } | null
   // A library's icon, drawn before a row's words, as the side menu's row wears it.
   icon?: LibraryIconName | null
+  // A studio's logo and colour, for a tile of the studios; left out on any other card.
+  studio?: StudioFace
   // What a held select's menu on a TV, or a long press under the thumb, acts on: the card's item, video or album; null offers no menu.
   subject: CardSubject | null
   // The check in its picture's corner: all of it watched (a video, or every episode of a season or show), or requested; null for none.
@@ -153,6 +162,7 @@ export type Pictures = {
     | 'albumCoverUrl'
     | 'tmdbPosterSources'
     | 'tmdbBackdropUrl'
+    | 'studioLogoUrl'
   >
   headersFor: (uri: string) => Record<string, string>
 }

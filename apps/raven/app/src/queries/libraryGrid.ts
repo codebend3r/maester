@@ -48,6 +48,18 @@ export const isWaitingCell = (cell: GridCell): cell is WaitingCell => 'isWaiting
 export const isReadCell = (cell: GridCell): cell is ShelfCard => !isWaitingCell(cell)
 
 /**
+ * What a run's cards are drawn as whatever the view: as the view lays cards out (`cards`), as
+ * panels, the web's wide show cards, the poster beside its words on a wash of its own colours,
+ * which a TV library's shows in the grid view are, or as the studios' tiles, each a logo.
+ */
+export const CARD_FACES = { cards: 'cards', panels: 'panels', studios: 'studios' } as const
+
+export type CardFaces = (typeof CARD_FACES)[keyof typeof CARD_FACES]
+
+// The faces of a size of their own, whatever the view.
+export type SizedFace = Exclude<CardFaces, typeof CARD_FACES.cards>
+
+/**
  * One run of a library's grid. A section with a title is a bucket, folded until opened, as
  * the web's are; the one untitled section of a plain grid is always open. A library's paged
  * run holds a cell for every place in its listing, read or not.
@@ -60,11 +72,8 @@ export type GridSection<Cell extends GridCell = ShelfCard> = {
   cards: Cell[]
   // Whether a titled section starts open, as Coming soon's shelves do; a library's buckets start shut.
   isOpenFirst?: boolean
-  /**
-   * Whether its cards are drawn as panels, the web's wide show cards: the poster beside its
-   * words, on a wash of its own colours. A TV library's shows in the grid view are.
-   */
-  hasPanels?: boolean
+  // What its cards are drawn as; left out, as the view lays cards out.
+  faces?: CardFaces
 }
 
 /**
@@ -202,7 +211,7 @@ const showSections = ({
     title: null,
     count: null,
     shape: CARD_SHAPES.poster,
-    hasPanels,
+    faces: hasPanels ? CARD_FACES.panels : CARD_FACES.cards,
     cards: slotCells({
       slots: shows,
       shape: CARD_SHAPES.poster,

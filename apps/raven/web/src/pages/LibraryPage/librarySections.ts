@@ -3,6 +3,7 @@ import {
   type Library,
   type LibraryCounts,
   type LibraryKind,
+  STUDIOS_TAB,
   matchTypeFor,
   listsAlbums,
   listsShows,
@@ -26,6 +27,7 @@ export const LIBRARY_SECTIONS = {
   inProgress: 'in-progress',
   favourites: 'favourites',
   sagas: 'sagas',
+  studios: STUDIOS_TAB,
   notMatched: 'not-matched',
   duplicates: 'duplicates',
   dolbyVision: 'dolby-vision',
@@ -138,6 +140,15 @@ export const SECTIONS = {
     tally: 'sagas',
     most: null,
     onlyWhenAny: false,
+  },
+  // The studios behind its titles; the tab is there once any is known, which an older server never says.
+  studios: {
+    label: LIBRARY_COPY.sectionLabels.studios,
+    icon: 'studio',
+    isFor: matchedFiles,
+    tally: 'studios',
+    most: null,
+    onlyWhenAny: true,
   },
   'not-matched': {
     label: LIBRARY_COPY.sectionLabels.notMatched,

@@ -22,6 +22,16 @@ export const HOME_COPY = {
     'Nothing to show yet. The newest videos of the libraries the owner pins show here, and whatever you start watching waits at the top.',
 } as const
 
+// What the studios' screens say beside `STUDIOS_COPY`, the words every Raven shares.
+export const STUDIO_COPY = {
+  gathering: 'Gathering the studios',
+  opening: 'Opening the studio',
+  missing: 'This studio is not on the server.',
+  count: { one: 'studio', many: 'studios' },
+  // The direction's button, named for the order it is in.
+  order: (order: string) => `Order: ${order}`,
+} as const
+
 // A person's page's own words; the rest are core's `PERSON_COPY`, the web's.
 export const PERSON_SCREEN_COPY = {
   opening: 'Opening the page',

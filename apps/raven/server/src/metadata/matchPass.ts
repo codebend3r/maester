@@ -28,6 +28,13 @@ import type { SearchResult } from '@/metadata/tmdbShapes'
 export const notFound = (error: unknown): boolean =>
   error instanceof TmdbError && error.kind === TMDB_ERROR_KINDS.notFound
 
+// What TMDB answers, or null for something it no longer has.
+export const nullWhenGone = async <Answer>(asked: Promise<Answer>): Promise<Answer | null> =>
+  asked.catch((error: unknown) => {
+    if (notFound(error)) return null
+    throw error
+  })
+
 // A stored season, its number, and its episodes by number.
 export type SeasonData = {
   id: number
@@ -397,12 +404,7 @@ export class MatchPass {
     const key = `${showId}:${season.number}`
     if (!season.local && !this.refetched.has(key)) {
       this.refetched.add(key)
-      const fetched = await tmdb
-        .season({ showTmdbId, number: season.number })
-        .catch((error: unknown) => {
-          if (notFound(error)) return null
-          throw error
-        })
+      const fetched = await nullWhenGone(tmdb.season({ showTmdbId, number: season.number }))
       if (fetched) {
         metadata
           .saveSeason({ showId, number: season.number, ...fetched })

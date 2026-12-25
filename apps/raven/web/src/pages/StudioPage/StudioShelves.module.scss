@@ -1,0 +1,26 @@
+@use '@/styles/mixins';
+
+.shelf {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+// The posters as a Movies library lays them out.
+.posters {
+  display: grid;
+  @include mixins.card-columns(10.5rem);
+  gap: calc(var(--space-4) + var(--space-0)) var(--space-3);
+}
+
+@media (max-width: 64rem) {
+  .posters {
+    @include mixins.card-columns(9.375rem);
+  }
+}
+
+@media (max-width: 48rem) {
+  .posters {
+    @include mixins.card-columns(8rem);
+  }
+}

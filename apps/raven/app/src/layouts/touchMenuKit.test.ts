@@ -5,7 +5,7 @@ import {
   hasEdgeSwipe,
   isClosedBy,
   isOpenedBy,
-  isPlayerPath,
+  isFullScreenPath,
   menuMoveOf,
   menuWidthOf,
 } from '@/layouts/touchMenuKit'
@@ -38,8 +38,10 @@ describe('where the menu goes', () => {
   })
 
   it('keeps off the player and pulls from Home only', () => {
-    expect(isPlayerPath({ pathname: '/play/20' })).toBe(true)
-    expect(isPlayerPath({ pathname: '/playlist/2' })).toBe(false)
+    expect(isFullScreenPath({ pathname: '/play/20' })).toBe(true)
+    expect(isFullScreenPath({ pathname: '/playlist/2' })).toBe(false)
+    expect(isFullScreenPath({ pathname: '/studios/n213' })).toBe(true)
+    expect(isFullScreenPath({ pathname: '/studios' })).toBe(false)
     expect(hasEdgeSwipe({ pathname: '/' })).toBe(true)
     expect(hasEdgeSwipe({ pathname: '/settings' })).toBe(false)
   })

@@ -1,0 +1,48 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'back'
+    'title'
+    'tools'
+    'studios';
+  gap: var(--space-4);
+}
+
+.back {
+  grid-area: back;
+}
+
+.title {
+  grid-area: title;
+}
+
+.tools {
+  grid-area: tools;
+}
+
+.studios {
+  grid-area: studios;
+  min-width: 0;
+}
+
+/*
+ * A phone's order menu stands beside the title. The page is the box the search is placed in, at the
+ * end of the top row.
+ */
+@media (max-width: 40rem) {
+  .page {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'back back'
+      'title tools'
+      'studios studios';
+    align-items: center;
+    position: relative;
+  }
+
+  .title {
+    font-size: var(--font-size-xl);
+    line-height: var(--line-tight);
+  }
+}

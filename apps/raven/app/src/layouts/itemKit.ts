@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import type { AccessibilityRole, AccessibilityState } from 'react-native'
 import { BUTTON_TONES, type ButtonTone } from '@raven/native/headless'
 
-import type { ShelfCard } from '@/queries/cards'
+import type { ShelfCard, StudioFace } from '@/queries/cards'
 import { ART_PLACES, type EpisodeRow, type ItemHero, type ItemPage } from '@/queries/itemPage'
 import type { RouteTarget } from '@/routes'
 
@@ -16,14 +16,15 @@ const PANEL_ROW_SPLIT = 2
 export type CheckState = NonNullable<AccessibilityState['checked']>
 
 /**
- * What an action on an item's page is: Play, a mark the viewer turns on and off, or a link to
- * another page (an episode's show and season).
+ * What an action on an item's page is: Play, a mark the viewer turns on and off, a link to
+ * another page (an episode's show and season), or the way to the title's studio, by its logo.
  */
 export const ITEM_ACTIONS = {
   play: 'play',
   option: 'option',
   toggle: 'toggle',
   link: 'link',
+  studio: 'studio',
 } as const
 
 // What every action shares: its icon, what it is called aloud, and the few words beside the icon, if any.
@@ -38,6 +39,13 @@ type ActionFace = {
   isBusy?: boolean
 }
 
+// The way to the studio behind a title, or back to the one the title was opened from.
+export type StudioAction = ActionFace & {
+  kind: typeof ITEM_ACTIONS.studio
+  studio: StudioFace
+  isBack: boolean
+}
+
 export type ItemAction =
   | (ActionFace & { kind: typeof ITEM_ACTIONS.play })
   // Another way to play, beside the one the page is for: Play from the beginning.
@@ -50,6 +58,7 @@ export type ItemAction =
       isDisabled: boolean
     })
   | (ActionFace & { kind: typeof ITEM_ACTIONS.link })
+  | StudioAction
 
 // The account's own mark for the title, from 0 to 100, and the pick that gives, changes or takes it back.
 export type ItemRating = { value: number | null; onChoose: (rating: number | null) => void }
@@ -86,7 +95,7 @@ export type ItemLayoutProps = {
   marks: ItemMark[]
   // Play, when the page knows what it starts, an episode's Next, then the other ways to play and Download.
   actions: ItemAction[]
-  // The way up from an episode to its show and its season, on a row of their own.
+  // The way up from an episode to its show and its season, and to a title's studio, on a row of their own.
   links: ItemAction[]
   /**
    * Whether what Play starts is still being read, as a show's next episode is. A TV draws no
@@ -125,10 +134,16 @@ export const episodeLabelOf = (episode: EpisodeRow): string =>
     .filter((part): part is string => part !== null)
     .join(', ')
 
+// A studio's link stands on its own colour, so it takes the quiet tone.
+const LINK_TONES = {
+  [ITEM_ACTIONS.link]: BUTTON_TONES.ghost,
+  [ITEM_ACTIONS.studio]: BUTTON_TONES.quiet,
+} as const
+
 /**
  * How an action's button looks and is read out: Play filled as the one action the page is for,
- * a mark as a checkbox in the quiet tone, filled while it is on, a link in the ghost tone. Each
- * shows its icon, with its few words beside it where it has any.
+ * a mark as a checkbox in the quiet tone, filled while it is on, a link in the ghost tone, and a
+ * studio's on its own colour. Each shows its icon, with its few words beside it where it has any.
  */
 export const actionLookOf = (
   action: ItemAction,
@@ -171,8 +186,9 @@ export const actionLookOf = (
         isDisabled: action.isDisabled,
       }
     case ITEM_ACTIONS.link:
+    case ITEM_ACTIONS.studio:
       return {
-        tone: BUTTON_TONES.ghost,
+        tone: LINK_TONES[action.kind],
         role: 'link',
         state: undefined,
         icon,

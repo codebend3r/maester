@@ -36,6 +36,7 @@ import {
   toSearchResults,
   toSeason,
   toShow,
+  toStudios,
   toTmdbImages,
   type FetchedSeason,
   type FoundIds,
@@ -570,6 +571,11 @@ export class TmdbClient {
       params: { include_image_language: this.imageLanguages },
     })
     return toLogo({ body, language: this.language })
+  }
+
+  // Every studio of a movie or show stored before Raven kept them all, in one call with nothing appended.
+  async studios({ type, tmdbId }: TmdbTitleProps): Promise<string[]> {
+    return toStudios(await this.get({ path: itemPath(sourceOf({ type, tmdbId })) }))
   }
 
   async movie(tmdbId: string): Promise<FetchedItem> {

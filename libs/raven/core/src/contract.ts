@@ -46,6 +46,8 @@ export * from '@/contract/sessions'
 export * from '@/contract/settings'
 export * from '@/contract/sorting'
 export * from '@/contract/streaming'
+export * from '@/contract/studios'
+export * from '@/contract/studioTitles'
 export * from '@/contract/tracks'
 export * from '@/contract/viewing'
 // The HTTP vocabulary is the whole suite's, in `@shared/http`; raven's clients read the methods through core.

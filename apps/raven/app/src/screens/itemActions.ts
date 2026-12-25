@@ -3,12 +3,15 @@ import {
   WATCHED_STATES,
   type WatchedState,
   SHOW_SESSION,
+  STUDIOS_COPY,
+  type StudioMark,
   episodeCode,
 } from '@raven/core'
 
 import type { DownloadButton } from '@/downloads/downloadControl'
 import type { Pictures } from '@/queries/cards'
 import { type ItemLink, LINK_ICONS } from '@/queries/itemLinks'
+import { studioFaceOf } from '@/queries/studioCards'
 import { canDownload } from '@/layouts'
 import { EDIT_IMAGES_COPY } from '@/layouts/imagesKit'
 import { ITEM_ACTIONS, type ItemAction } from '@/layouts/itemKit'
@@ -30,12 +33,15 @@ const ACTION_KEYS = {
   shuffle: 'shuffle',
   download: 'download',
   editImages: 'editImages',
+  studio: 'studio',
 } as const
 
 // What a page's item is shown with: its pictures' headers, and where it leads.
 export type ItemContext = Pick<Pictures, 'headersFor'> & {
   onOpen: (target: RouteTarget) => void
   onBack: () => void
+  // The studio whose page the item was opened from, right under it; null for anywhere else.
+  behind: StudioMark['key'] | null
 }
 
 type PlayOfProps = {
@@ -140,6 +146,45 @@ export const linkActionOf = ({ link, context }: LinkActionOfProps): ItemAction =
   text: link.text,
   onPress: () => context.onOpen(link.target),
 })
+
+type StudioActionOfProps = Pick<Pictures, 'api'> & {
+  // The studio behind the title; null where none is known, which draws no way to it.
+  studio: StudioMark | null
+  context: ItemContext
+}
+
+/**
+ * The way to a title's studio, "More from Netflix" by its logo, with its titles in every library;
+ * on a title opened from that studio's page, the way back to it instead.
+ */
+export const studioActionOf = ({ studio, api, context }: StudioActionOfProps): ItemAction[] => {
+  if (studio === null) return []
+  const { key, name } = studio
+  const isBack = key === context.behind
+  const way = isBack
+    ? {
+        icon: APP_ICONS.back,
+        label: STUDIOS_COPY.backToStudio(name),
+        text: STUDIOS_COPY.backTo,
+        onPress: context.onBack,
+      }
+    : {
+        icon: APP_ICONS.next,
+        label: STUDIOS_COPY.moreFromStudio(name),
+        text: STUDIOS_COPY.moreFrom,
+        onPress: () =>
+          context.onOpen({ kind: ROUTE_TARGETS.studio, studioKey: key, libraryId: null }),
+      }
+  return [
+    {
+      ...way,
+      kind: ITEM_ACTIONS.studio,
+      key: ACTION_KEYS.studio,
+      studio: studioFaceOf({ studio, api, headersFor: context.headersFor }),
+      isBack,
+    },
+  ]
+}
 
 type PlayNextActionsOfProps = {
   next: MediaItem | null
