@@ -8,8 +8,18 @@ import { PageHeader } from '@/ui/PageHeader/PageHeader'
 import { SearchField } from '@/ui/SearchField/SearchField'
 import styles from '@/screens/Collection/CollectionHeader.module.scss'
 
+// The narrow header's way back: what it is called, and where it goes with no page behind it.
+export type CollectionBack = { to: string; path: string }
+
+const LIBRARY_BACK = {
+  to: LIBRARY_PAGE_COPY.title,
+  path: WREN_ROUTES.library,
+} as const satisfies CollectionBack
+
 type CollectionHeaderProps = {
   title: string
+  // The way back, where it is not Library: a genre's is Genres.
+  back?: CollectionBack
   // What sits at the title's end: New playlist.
   actions?: ReactNode
   search?: CollectionSearch
@@ -42,6 +52,7 @@ function Search({ search }: SearchProps) {
  */
 function PhoneHeader({
   title,
+  back = LIBRARY_BACK,
   actions,
   search,
   count,
@@ -50,14 +61,10 @@ function PhoneHeader({
   ref,
 }: CollectionHeaderProps) {
   // Opened from the sidebar or a link, there may be no page behind it.
-  const onBack = useGoBack({ fallback: WREN_ROUTES.library })
+  const onBack = useGoBack({ fallback: back.path })
   return (
     <div className={styles.header} ref={ref}>
-      <PageHeader
-        actions={actions}
-        back={{ to: LIBRARY_PAGE_COPY.title, onPress: onBack }}
-        title={title}
-      />
+      <PageHeader actions={actions} back={{ to: back.to, onPress: onBack }} title={title} />
       {children}
       {search !== undefined && <Search search={search} />}
       {(count !== null || tools !== undefined) && (

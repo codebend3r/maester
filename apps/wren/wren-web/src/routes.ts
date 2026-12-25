@@ -1,6 +1,7 @@
 import { DEVICE_LINK_PATH, oneOf, orElse } from '@raven/core'
 import {
   ALBUMS_ORDER_PARAM,
+  GENRE_PARAM,
   LIBRARY_SEGMENTS,
   type RecentSort,
   type SharedSegment,
@@ -46,6 +47,7 @@ export const playlistPath = (id: number): string =>
 export const COLLECTION_KINDS = {
   albums: LIBRARY_SEGMENTS.albums,
   artists: LIBRARY_SEGMENTS.artists,
+  genres: LIBRARY_SEGMENTS.genres,
   playlists: LIBRARY_SEGMENTS.playlists,
   unmatchedAlbums: LIBRARY_SEGMENTS.unmatchedAlbums,
   inProgress: LIBRARY_SEGMENTS.inProgress,
@@ -66,8 +68,17 @@ export const collectionKindOf = orElse<CollectionKind>({
 export const collectionPath = (kind: CollectionKind): string =>
   generatePath(WREN_ROUTES.collection, { [WREN_ROUTE_PARAMS.kind]: kind })
 
+// What Albums is opened with: an order or a genre, by its query parameter.
+type AlbumsOpening = Readonly<Record<string, string>>
+
+const albumsPath = (opening: AlbumsOpening): string =>
+  `${collectionPath(COLLECTION_KINDS.albums)}?${new URLSearchParams(opening)}`
+
 type AlbumsInOrderPathProps = { sort: RecentSort }
 
 // Albums, opened in the order Home's albums were in, so See all keeps the order it showed.
 export const albumsInOrderPath = ({ sort }: AlbumsInOrderPathProps): string =>
-  `${collectionPath(COLLECTION_KINDS.albums)}?${new URLSearchParams({ [ALBUMS_ORDER_PARAM]: sort })}`
+  albumsPath({ [ALBUMS_ORDER_PARAM]: sort })
+
+// Albums, opened on one genre, by its name.
+export const genrePath = (genre: string): string => albumsPath({ [GENRE_PARAM]: genre })

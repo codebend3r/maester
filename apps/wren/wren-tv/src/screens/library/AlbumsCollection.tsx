@@ -1,21 +1,9 @@
-import { albumCardDate, plural } from '@raven/core'
-import {
-  ALBUMS_ORDER_PARAM,
-  COUNTS_COPY,
-  COVER_SIZES,
-  type CoverSize,
-  LIBRARY_PAGE_COPY,
-  type ListOrder,
-  listOrderOf,
-  matchingAlbums,
-  openingAlbumsOrderOf,
-  sortedAlbums,
-} from '@raven/wren'
+import { albumCardDetail } from '@raven/core'
+import { COVER_SIZES, type CoverSize } from '@raven/wren'
 import { useLocalSearchParams } from 'expo-router'
-import { useState } from 'react'
 
 import { ListNotice } from '@/components/ListNotice'
-import { useCovers, useAllAlbums, useCollectionSearch, useDateFormat } from '@raven/wren-native'
+import { useAlbumsPage, useCovers, useDateFormat } from '@raven/wren-native'
 import { AlbumTileOf } from '@/components/AlbumTileOf'
 import { CollectionGrid } from '@/screens/library/CollectionGrid'
 import { CollectionHeader } from '@/screens/library/CollectionHeader'
@@ -41,34 +29,28 @@ const COVER_WIDTHS = {
  */
 export function AlbumsCollection({ session }: CollectionPageProps) {
   const { coverOf } = useCovers(session)
-  const search = useCollectionSearch({
-    placeholder: LIBRARY_PAGE_COPY.searchAlbums,
-    none: LIBRARY_PAGE_COPY.noAlbums,
+  const { albums, listing, search, count, title, sort, onSort } = useAlbumsPage({
+    session,
+    params: useLocalSearchParams(),
   })
-  // Opened from Home's See all, it starts in the order Home's albums were in.
-  const opening = useLocalSearchParams()[ALBUMS_ORDER_PARAM]
-  const [order, setOrder] = useState<ListOrder>(() => openingAlbumsOrderOf(opening))
   const tile = COVER_WIDTHS[useWrenPrefs((state) => state.coverSize)]
   const format = useDateFormat()
-  const { albums, listing } = useAllAlbums({ session, search: '' })
-  const shown = sortedAlbums({ albums: matchingAlbums({ albums, query: search.query }), order })
-  const count = listing.isRead ? plural({ n: shown.length, ...COUNTS_COPY.albums }) : null
   return (
     <CollectionGrid
       empty={<ListNotice empty={search.empty} listing={listing} />}
       header={
-        <CollectionHeader count={count} search={search.field} title={LIBRARY_PAGE_COPY.albums}>
-          <SortButton onSort={(sort) => setOrder(listOrderOf(sort))} sort={order.sort} />
+        <CollectionHeader count={count} search={search.field} title={title}>
+          <SortButton onSort={onSort} sort={sort} />
           <CoverSizeButton />
         </CollectionHeader>
       }
-      items={shown}
+      items={albums}
       keyOf={(album) => album.id}
       renderTile={(album) => (
         <AlbumTileOf
           album={album}
           coverOf={coverOf}
-          detail={albumCardDate({ album, sort: order.sort, format })}
+          detail={albumCardDetail({ album, sort, format })}
           width={tile}
         />
       )}

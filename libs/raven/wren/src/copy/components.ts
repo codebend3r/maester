@@ -1,5 +1,5 @@
 import type { MusicFactKey } from '@raven/core'
-import { SUSPENSION_NOTICE } from '@raven/core'
+import { SUSPENSION_NOTICE, formatBytes } from '@raven/core'
 
 import { KIT_COPY } from '@/copy/kit'
 
@@ -60,7 +60,19 @@ export const COVER_MENU_COPY = {
   holdHint: 'Hold for more about it, and to go to its album or artist',
 } as const
 
+// The tiles across the top of a held cover's sheet, each a word over a quiet line.
+export const COVER_TILE_COPY = {
+  album: 'Album',
+  artist: 'Artist',
+  // The line under Downloaded: a press takes the download off the device.
+  tapToRemove: 'Tap to remove',
+  // The line under Retry.
+  failed: 'Download failed',
+} as const
+
 type DownloadingProps = { done: number; total: number }
+
+type DownloadedBytesProps = { bytes: number; total: number }
 
 // What an album's or a playlist's download button says in each state.
 export const DOWNLOAD_BUTTON_COPY = {
@@ -73,6 +85,18 @@ export const DOWNLOAD_BUTTON_COPY = {
   retry: 'Retry download',
   // The short label under the icon while a download failed.
   retryShort: 'Retry',
+} as const
+
+// The queue at the top of Library's Downloads: the songs on their way, waiting or failed.
+export const DOWNLOAD_QUEUE_COPY = {
+  // Its title once only failed songs are left in it.
+  notDownloaded: 'Not downloaded',
+  waiting: 'Waiting',
+  failed: 'Failed',
+  percent: (percent: number) => `${percent}%`,
+  // "106.0 MB of 318.4 MB".
+  bytes: ({ bytes, total }: DownloadedBytesProps) =>
+    `${formatBytes(bytes)} of ${formatBytes(total)}`,
 } as const
 
 // What Wren says when a download cannot start.

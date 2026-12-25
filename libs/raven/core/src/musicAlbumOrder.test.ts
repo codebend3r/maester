@@ -69,6 +69,18 @@ describe('sortedAlbums', () => {
     expect(idsOf(sortedAlbums({ albums, sort: MUSIC_SORTS.modified }))).toEqual([1, 2, 3])
   })
 
+  it('orders by what the files take, the largest first, one of no known size last either way', () => {
+    const albums = [
+      album({ id: 1 }),
+      album({ id: 2, size: 90_000_000 }),
+      album({ id: 3, size: 1_200_000_000 }),
+    ]
+    expect(idsOf(sortedAlbums({ albums, sort: MUSIC_SORTS.size }))).toEqual([3, 2, 1])
+    expect(
+      idsOf(sortedAlbums({ albums, sort: MUSIC_SORTS.size, order: SORT_DIRECTIONS.ascending })),
+    ).toEqual([2, 3, 1])
+  })
+
   it('deals the same random order for the same seed, and leaves the list it was given alone', () => {
     const first = idsOf(sortedAlbums({ albums: ALBUMS, sort: MUSIC_SORTS.random, seed: 7 }))
     expect(idsOf(sortedAlbums({ albums: ALBUMS, sort: MUSIC_SORTS.random, seed: 7 }))).toEqual(

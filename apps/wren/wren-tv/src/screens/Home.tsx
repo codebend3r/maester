@@ -1,4 +1,4 @@
-import { type Track, albumCardDate, artistNames } from '@raven/core'
+import { type Track, albumCardDetail, artistNames } from '@raven/core'
 import { playingTrackOf, shuffledTracksOf, useAudioQueue } from '@raven/ui/headless'
 import {
   HOME_COPY,
@@ -221,7 +221,7 @@ function RecentAlbums({ session }: RecentAlbumsProps) {
           <AlbumTileOf
             album={album}
             coverOf={coverOf}
-            detail={albumCardDate({ album, sort: RECENT_SERVER_SORTS[sort], format })}
+            detail={albumCardDetail({ album, sort: RECENT_SERVER_SORTS[sort], format })}
           />
         )}
       />

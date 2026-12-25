@@ -1,4 +1,4 @@
-import { albumCardDate } from '@raven/core'
+import { albumCardDetail } from '@raven/core'
 import { WREN_ICONS } from '@raven/wren'
 import { hasPlayingTrackOf, shuffledTracksOf, useAudioQueue } from '@raven/ui/headless'
 import {
@@ -239,7 +239,7 @@ function RecentlyAdded({ session, coverOf }: RecentlyAddedProps) {
           <AlbumTileOf
             album={item}
             coverOf={coverOf}
-            detail={albumCardDate({ album: item, sort: RECENT_SERVER_SORTS[sort], format })}
+            detail={albumCardDetail({ album: item, sort: RECENT_SERVER_SORTS[sort], format })}
             width={width}
           />
         )}

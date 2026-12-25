@@ -2,7 +2,7 @@ import {
   type AlbumSummary,
   type ArtistDetails,
   QUEUE_SOURCE_KINDS,
-  albumCardDate,
+  albumCardDetail,
 } from '@raven/core'
 import { useAudioQueue, useIsOwner, useServerArtistFavourite } from '@raven/ui/headless'
 import {
@@ -76,7 +76,7 @@ function ArtistPage({ details }: ArtistPageProps) {
   const [order, setOrder] = useState<ListOrder>(FIRST_ARTIST_ORDER)
   const shown = artistAlbumsOf({ details, order })
   const format = useDateFormat()
-  const dateOf = (album: AlbumSummary) => albumCardDate({ album, sort: order.sort, format })
+  const detailOf = (album: AlbumSummary) => albumCardDetail({ album, sort: order.sort, format })
   const favourite = useServerArtistFavourite({ api, artistId: artist.id })
   const photo = artistPhotoOf(artist)
   const about = useQuery(queries.artistAboutQuery(artist.id))
@@ -130,12 +130,12 @@ function ArtistPage({ details }: ArtistPageProps) {
         )}
         {albums.length > 0 && (
           <Section className={styles.section} title={ARTIST_COPY.albums}>
-            <AlbumGrid albums={shown.albums} detailOf={dateOf} />
+            <AlbumGrid albums={shown.albums} detailOf={detailOf} />
           </Section>
         )}
         {appearsOn.length > 0 && (
           <Section className={styles.section} title={ARTIST_COPY.appearsOn}>
-            <AlbumGrid albums={shown.appearsOn} detailOf={dateOf} />
+            <AlbumGrid albums={shown.appearsOn} detailOf={detailOf} />
           </Section>
         )}
       </Page>

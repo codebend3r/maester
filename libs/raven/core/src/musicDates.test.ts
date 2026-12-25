@@ -3,7 +3,7 @@ import { ALBUM_TYPES, type AlbumSummary, MATCH_STATES } from '@/contract'
 import { DATE_FORMATS } from '@/dateFormats'
 import {
   EARLIEST_RELEASE_YEAR,
-  albumCardDate,
+  albumCardDetail,
   albumDateLabel,
   formatReleaseDate,
   releaseDateOf,
@@ -58,7 +58,7 @@ describe('music release dates', () => {
   })
 })
 
-describe('albumCardDate', () => {
+describe('albumCardDetail', () => {
   const added = new Date(2026, 6, 3, 20, 50).toISOString()
   const played = new Date(2026, 10, 30, 9, 0).toISOString()
   const changed = new Date(2026, 7, 14, 12, 0).toISOString()
@@ -83,20 +83,26 @@ describe('albumCardDate', () => {
   const format = DATE_FORMATS.monthFirst
 
   it('shows the date its list is sorted by, and nothing but the date', () => {
-    expect(albumCardDate({ album, sort: MUSIC_SORTS.release, format })).toBe('Dec 18, 2020')
-    expect(albumCardDate({ album, sort: MUSIC_SORTS.added, format })).toBe('Jul 3, 2026')
-    expect(albumCardDate({ album, sort: MUSIC_SORTS.played, format })).toBe('Nov 30, 2026')
-    expect(albumCardDate({ album, sort: MUSIC_SORTS.modified, format })).toBe('Aug 14, 2026')
-    expect(albumCardDate({ album, sort: MUSIC_SORTS.added, format: DATE_FORMATS.dayFirst })).toBe(
+    expect(albumCardDetail({ album, sort: MUSIC_SORTS.release, format })).toBe('Dec 18, 2020')
+    expect(albumCardDetail({ album, sort: MUSIC_SORTS.added, format })).toBe('Jul 3, 2026')
+    expect(albumCardDetail({ album, sort: MUSIC_SORTS.played, format })).toBe('Nov 30, 2026')
+    expect(albumCardDetail({ album, sort: MUSIC_SORTS.modified, format })).toBe('Aug 14, 2026')
+    expect(albumCardDetail({ album, sort: MUSIC_SORTS.added, format: DATE_FORMATS.dayFirst })).toBe(
       '3 Jul 2026',
     )
   })
 
+  it('shows what its files take under File Size, and nothing where the server says no size', () => {
+    const sized = { ...album, size: 1_200_000_000 }
+    expect(albumCardDetail({ album: sized, sort: MUSIC_SORTS.size, format })).toBe('1.2 GB')
+    expect(albumCardDetail({ album, sort: MUSIC_SORTS.size, format })).toBeNull()
+  })
+
   it('shows when it came out in an order that is no date, and nothing for one never played', () => {
     const others = [MUSIC_SORTS.title, MUSIC_SORTS.artist, MUSIC_SORTS.year, MUSIC_SORTS.plays]
-    others.forEach((sort) => expect(albumCardDate({ album, sort, format })).toBe('Dec 18, 2020'))
+    others.forEach((sort) => expect(albumCardDetail({ album, sort, format })).toBe('Dec 18, 2020'))
     expect(
-      albumCardDate({ album: { ...album, playedAt: null }, sort: MUSIC_SORTS.played, format }),
+      albumCardDetail({ album: { ...album, playedAt: null }, sort: MUSIC_SORTS.played, format }),
     ).toBeNull()
   })
 })

@@ -43,6 +43,7 @@ export const FIXTURE_SERVER = {
     library: 'Music',
     title: 'Morning Chorus',
     artist: 'The Fixture Birds',
+    genre: 'Birdsong',
     tracks: ['First Light', 'Dawn Song', 'Open Sky'],
   },
   /**

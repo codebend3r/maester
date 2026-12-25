@@ -145,6 +145,10 @@ export const SIZE = {
   artistCard: 256,
   artistPhoto: 80,
   miniArt: 40,
+  // The letter held on the A to Z rail, drawn large beside it.
+  railBubble: 72,
+  // One of the tiles across the top of a held cover's sheet.
+  actionTile: 92,
   sheetArt: 52,
   // An album tile on a shelf that scrolls sideways: Home's Recently added and Search's albums.
   shelfTile: 148,

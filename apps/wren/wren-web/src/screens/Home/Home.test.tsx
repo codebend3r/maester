@@ -1,5 +1,5 @@
 import { describe, expect, it, spyOn } from 'bun:test'
-import { DEFAULT_DATE_FORMAT, MUSIC_PAGE, MUSIC_SORTS, albumCardDate, plural } from '@raven/core'
+import { DEFAULT_DATE_FORMAT, MUSIC_PAGE, MUSIC_SORTS, albumCardDetail, plural } from '@raven/core'
 import { useAudioQueue } from '@raven/ui/headless'
 import {
   COUNTS_COPY,
@@ -33,7 +33,7 @@ import { FORM_FACTORS, type FormFactor } from '@/theme/formFactor'
 
 // The date Home shows under OK Computer in each order: the date alone, the month first.
 const homeDateOf = (sort: RecentSort): string =>
-  albumCardDate({
+  albumCardDetail({
     album: OK_COMPUTER,
     sort: RECENT_SERVER_SORTS[sort],
     format: DEFAULT_DATE_FORMAT,

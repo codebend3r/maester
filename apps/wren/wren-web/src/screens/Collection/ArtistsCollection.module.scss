@@ -1,5 +1,3 @@
-@use '../../styles/mixins';
-
 // The rail lies over the grid's own area, at its end.
 .listing {
   display: grid;
@@ -9,43 +7,4 @@
 
 .grid {
   grid-area: list;
-}
-
-/*
- * The rail keeps to the screen while the list scrolls under it, in the page's gutter beside the
- * list, and fits between where the list starts and the shell's bars, as the apps' does: the page
- * names where the list starts in `--list-start`, the shell how tall its foot stands in
- * `--shell-foot`. So every letter shows before the page scrolls, and the rail never makes a
- * short page taller than the screen.
- */
-.rail {
-  position: sticky;
-  inset-block-start: var(--list-start, 0);
-  display: grid;
-  grid-area: list;
-  grid-auto-rows: minmax(0, 1fr);
-  place-self: start end;
-  inline-size: var(--size-gutter);
-  block-size: calc(
-    100dvh - var(--list-start, 0rem) - var(--shell-foot, 0rem) - var(--page-pad-end, 0rem)
-  );
-  padding-block: var(--space-2);
-  translate: 100% 0;
-}
-
-.entry {
-  display: grid;
-  min-block-size: 0;
-}
-
-.letter {
-  display: grid;
-  place-items: center;
-  min-block-size: 0;
-  color: var(--color-accent-text);
-  font: var(--type-meta-strong);
-  font-size: var(--font-size-small);
-  line-height: var(--line-tight);
-
-  @include mixins.press-feedback;
 }

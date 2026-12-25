@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test'
 
+import { WREN_PAGE_SEGMENTS } from '@raven/wren'
 import { WREN_SCREENS } from '@raven/wren-native/headless'
+import { LINK_ROUTE } from '@/screens/link/linkRoutes'
 import { CHROMES, chromeOf } from '@/shell/chrome'
 import { pageInsetsOf, toastOffsetOf } from '@/shell/pageInsets'
 import { SHELL_SIZES, SIZE, SPACE, FORM_FACTORS } from '@/theme/wrenTokens'
@@ -13,9 +15,12 @@ describe('chromeOf', () => {
     expect(chromeOf({ screen: WREN_SCREENS.nowPlaying })).toBe(CHROMES.bare)
   })
 
-  it('gives a tab the tab bar and anything else the page chrome', () => {
+  it('gives the tabs and the pages music is browsed on the tab bar, and any other page none', () => {
     expect(chromeOf({ screen: WREN_SCREENS.tabs })).toBe(CHROMES.tabs)
-    expect(chromeOf({ screen: WREN_SCREENS.album })).toBe(CHROMES.page)
+    Object.values(WREN_PAGE_SEGMENTS).forEach((screen) =>
+      expect(chromeOf({ screen })).toBe(CHROMES.tabs),
+    )
+    expect(chromeOf({ screen: LINK_ROUTE.screen })).toBe(CHROMES.page)
   })
 })
 

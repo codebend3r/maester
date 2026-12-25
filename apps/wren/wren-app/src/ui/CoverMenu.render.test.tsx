@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { artistNames } from '@raven/core'
 import type * as NativeTest from '@/test/nativeWithFakeDisk'
 import { useAudioQueue } from '@raven/ui/headless'
+import { RAVEN_SERVER, downloadKeyOf } from '@raven/native/headless'
 import {
+  DOWNLOAD_BUTTON_COPY,
+  DOWNLOAD_QUEUE_COPY,
   COVER_FACT_LABELS,
   COVER_MENU_COPY,
   KIT_COPY,
@@ -11,10 +14,25 @@ import {
 } from '@raven/wren'
 import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library'
 
+import {
+  DOWNLOAD_OUTCOMES,
+  DOWNLOAD_SOURCES,
+  DOWNLOAD_STATUSES,
+  type DownloadEntry,
+} from '@/downloads/downloadEntries'
+import { useDownloads } from '@/downloads/downloadStore'
+import { entryAt } from '@/test/downloadEntry'
 import { queryClient } from '@/queryClient'
 import { useWrenAccount } from '@raven/wren-native'
 import { WREN_PAGES, WREN_ROUTES, collectionPathOf } from '@raven/wren-native/headless'
-import { AIRBAG, LISTENER, OK_COMPUTER, RADIOHEAD, musicApi } from '@raven/wren-native/testing'
+import {
+  AIRBAG,
+  LISTENER,
+  OK_COMPUTER,
+  OK_COMPUTER_PAGE,
+  RADIOHEAD,
+  musicApi,
+} from '@raven/wren-native/testing'
 import { pagePathOf } from '@/test/routes'
 import { WREN_TREE } from '@/test/wrenTree'
 import { HELD_COVER_TEST_ID } from '@/ui/HeldArt'
@@ -85,6 +103,60 @@ describe('the menu a held cover opens', () => {
     await fireEvent.press(screen.getByRole('button', { name: TRACK_MENU_COPY.goToArtist }))
     expect(await screen.findByRole('header', { name: RADIOHEAD.name })).toBeTruthy()
     expect(router.getPathname()).toBe(pagePathOf({ page: WREN_PAGES.artist, id: RADIOHEAD.id }))
+  })
+
+  it('downloads a held album, says how far it has come, and removes it once it is whole', async () => {
+    const downloadTracks = jest.fn(useDownloads.getState().downloadTracks)
+    downloadTracks.mockResolvedValue({ kind: DOWNLOAD_OUTCOMES.queued })
+    const remove = jest.fn(useDownloads.getState().remove)
+    remove.mockResolvedValue(undefined)
+    useDownloads.setState({ entries: {}, playlists: {}, downloadTracks, remove })
+    const router = await renderRouter(WREN_TREE, {
+      initialUrl: collectionPathOf(LIBRARY_SEGMENTS.albums),
+    })
+    await fireEvent(within(await albumTile()).getByTestId(HELD_COVER_TEST_ID), 'longPress')
+
+    const tile = await screen.findByRole('button', { name: /^Download, /, disabled: false })
+    await fireEvent.press(tile)
+    const { tracks } = OK_COMPUTER_PAGE
+    const collection = { kind: DOWNLOAD_SOURCES.album, album: OK_COMPUTER }
+    expect(downloadTracks).toHaveBeenCalledWith({
+      serverId: RAVEN_SERVER.id,
+      tracks,
+      collection,
+    })
+
+    const entriesAt = (status: DownloadEntry['status']) =>
+      Object.fromEntries(
+        tracks.map((track) => [
+          downloadKeyOf({ serverId: RAVEN_SERVER.id, id: track.id }),
+          {
+            ...entryAt({ id: track.id, status }),
+            serverId: RAVEN_SERVER.id,
+            track,
+            album: OK_COMPUTER,
+          },
+        ]),
+      )
+    await act(async () =>
+      useDownloads.setState({ entries: entriesAt(DOWNLOAD_STATUSES.downloading) }),
+    )
+    const counted = { done: 0, total: tracks.length }
+    expect(screen.getByText(DOWNLOAD_BUTTON_COPY.progress(counted))).toBeTruthy()
+    expect(screen.getByText(DOWNLOAD_QUEUE_COPY.percent(0))).toBeTruthy()
+
+    await act(async () => useDownloads.setState({ entries: entriesAt(DOWNLOAD_STATUSES.done) }))
+    await fireEvent.press(screen.getByRole('button', { name: DOWNLOAD_BUTTON_COPY.remove }))
+    expect(remove).toHaveBeenCalledWith({ serverId: RAVEN_SERVER.id, collection })
+
+    await act(async () =>
+      useDownloads.setState({ entries: entriesAt(DOWNLOAD_STATUSES.downloading) }),
+    )
+    await fireEvent.press(
+      screen.getByRole('button', { name: DOWNLOAD_BUTTON_COPY.downloading(counted) }),
+    )
+    expect(router.getPathname()).toBe(collectionPathOf(LIBRARY_SEGMENTS.downloads))
+    await act(async () => useDownloads.setState({ entries: {} }))
   })
 
   it('opens the album still on a short tap on its cover', async () => {

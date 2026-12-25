@@ -11,6 +11,15 @@ name: Holding a cover opens what the music is, and goes to its artist or its alb
 - extendedWaitUntil:
     visible: Go to artist
     timeout: 10000
+# The album downloads from its tile, which then removes it.
+- tapOn: Download, .*
+- extendedWaitUntil:
+    visible: Remove download
+    timeout: 60000
+- tapOn: Remove download
+- extendedWaitUntil:
+    visible: Download, .*
+    timeout: 10000
 # Each fact is read out as its label and its value.
 - assertVisible: Songs, 3
 - assertVisible: Format, FLAC.*

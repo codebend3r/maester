@@ -59,16 +59,16 @@ const ACCOUNT_PLAYS = `, ${LAST_PLAY} AS played_at, ${PLAY_COUNT} AS play_count`
 // An album with its credits, track count and length; `more` adds columns the album's page reads.
 const selectAlbums = (more = ''): string =>
   `SELECT a.id, a.library_id, a.title, a.sort_title, a.year, a.release_date, a.type, a.is_compilation,
-          a.cover_source, a.cover_ref, a.cover_stamp, a.mbid, a.match, a.added_at, ${ALBUM_ARTISTS} AS artists,
+          a.cover_source, a.cover_ref, a.cover_stamp, a.mbid, a.match, a.added_at, a.genres, ${ALBUM_ARTISTS} AS artists,
           COUNT(t.media_id) AS track_count, SUM(m.duration) AS duration,
-          MAX(m.mtime_ms) AS modified_ms${more}
+          MAX(m.mtime_ms) AS modified_ms, SUM(m.size) AS size${more}
      FROM albums a
      LEFT JOIN tracks t ON t.album_id = a.id AND ${SHOWN_TRACK}
      LEFT JOIN media m ON m.id = t.media_id`
 
 export const SELECT_ALBUMS = selectAlbums(ACCOUNT_PLAYS)
 
-const ALBUM_DETAILS = ', a.label, a.genres, a.mbid, COUNT(DISTINCT t.disc) AS disc_count'
+const ALBUM_DETAILS = ', a.label, COUNT(DISTINCT t.disc) AS disc_count'
 
 // An album's page with no account to bind, so without its plays.
 export const SELECT_ALBUM_DETAILS = selectAlbums(ALBUM_DETAILS)
@@ -107,6 +107,10 @@ const RELEASE_DATE = 'COALESCE(a.release_date, CAST(a.year AS TEXT))'
 const MODIFIED = `(SELECT MAX(mm.mtime_ms) FROM tracks mt JOIN media mm ON mm.id = mt.media_id
   WHERE mt.album_id = a.id)`
 
+// The bytes the album's shown tracks take, as the listing sums them; a subquery for the same reason.
+const ALBUM_SIZE = `(SELECT SUM(sm.size) FROM tracks t JOIN media sm ON sm.id = t.media_id
+  WHERE t.album_id = a.id AND ${SHOWN_TRACK})`
+
 const SQL_DIRECTIONS = {
   [SORT_DIRECTIONS.ascending]: 'ASC',
   [SORT_DIRECTIONS.descending]: 'DESC',
@@ -119,6 +123,7 @@ const ALBUM_FIELDS = {
   [MUSIC_SORTS.added]: 'a.added_at',
   [MUSIC_SORTS.release]: RELEASE_DATE,
   [MUSIC_SORTS.modified]: MODIFIED,
+  [MUSIC_SORTS.size]: ALBUM_SIZE,
   [MUSIC_SORTS.played]: LAST_PLAY,
   [MUSIC_SORTS.plays]: PLAY_COUNT,
   [MUSIC_SORTS.random]: '((a.id * (1103515245 + @seed * 2)) % 2147483647)',
@@ -131,6 +136,7 @@ const ALBUM_ORDER = {
   [MUSIC_SORTS.added]: 'a.added_at DESC, a.id DESC',
   [MUSIC_SORTS.release]: `${RELEASE_DATE} IS NULL, ${RELEASE_DATE} DESC, a.id`,
   [MUSIC_SORTS.modified]: `${MODIFIED} IS NULL, ${MODIFIED} DESC, a.id`,
+  [MUSIC_SORTS.size]: `${ALBUM_SIZE} IS NULL, ${ALBUM_SIZE} DESC, a.id`,
   [MUSIC_SORTS.played]: `${LAST_PLAY} IS NULL, ${LAST_PLAY} DESC, a.id`,
   [MUSIC_SORTS.plays]: `${PLAY_COUNT} DESC, a.id`,
   [MUSIC_SORTS.random]: `${ALBUM_FIELDS[MUSIC_SORTS.random]}, a.id`,
@@ -174,6 +180,7 @@ const TRACK_ORDERS: Partial<Record<MusicSort, TrackOrder>> = {
   [MUSIC_SORTS.title]: { field: 't.title COLLATE NOCASE', initial: SORT_DIRECTIONS.ascending },
   [MUSIC_SORTS.added]: { field: 'm.added_at', initial: SORT_DIRECTIONS.descending },
   [MUSIC_SORTS.modified]: { field: 'm.mtime_ms', initial: SORT_DIRECTIONS.descending },
+  [MUSIC_SORTS.size]: { field: 'm.size', initial: SORT_DIRECTIONS.descending },
 }
 
 /**

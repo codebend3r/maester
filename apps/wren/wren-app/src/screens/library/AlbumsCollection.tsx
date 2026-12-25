@@ -1,21 +1,9 @@
-import { albumCardDate, plural } from '@raven/core'
-import {
-  ALBUMS_ORDER_PARAM,
-  COUNTS_COPY,
-  COVER_SIZES,
-  type CoverSize,
-  LIBRARY_PAGE_COPY,
-  type ListOrder,
-  listOrderOf,
-  matchingAlbums,
-  openingAlbumsOrderOf,
-  sortedAlbums,
-} from '@raven/wren'
+import { albumCardDetail } from '@raven/core'
+import { COVER_SIZES, type CoverSize, LIBRARY_PAGE_COPY } from '@raven/wren'
 import { useLocalSearchParams } from 'expo-router'
-import { useState } from 'react'
 import { FlatList } from 'react-native'
 
-import { useCovers, useAllAlbums, useCollectionSearch, useDateFormat } from '@raven/wren-native'
+import { useAlbumsPage, useCovers, useDateFormat } from '@raven/wren-native'
 import { AlbumTileOf } from '@/ui/AlbumTile'
 import { CollectionHeader } from '@/screens/library/CollectionHeader'
 import type { CollectionPageProps } from '@/screens/library/CollectionPage'
@@ -53,19 +41,13 @@ export function AlbumsCollection({ session, onBack }: CollectionPageProps) {
   const styles = useStyles()
   const insets = usePageInsets()
   const { coverOf } = useCovers(session)
-  const search = useCollectionSearch({
-    placeholder: LIBRARY_PAGE_COPY.searchAlbums,
-    none: LIBRARY_PAGE_COPY.noAlbums,
+  const { albums, listing, search, count, title, isOneGenre, sort, onSort } = useAlbumsPage({
+    session,
+    params: useLocalSearchParams(),
   })
-  // Opened from Home's See all, it starts in the order Home's albums were in.
-  const opening = useLocalSearchParams()[ALBUMS_ORDER_PARAM]
-  const [order, setOrder] = useState<ListOrder>(() => openingAlbumsOrderOf(opening))
   const coverSize = useWrenPrefs((state) => state.coverSize)
   const format = useDateFormat()
   const { columns, tileWidth, onLayout } = useGrid({ tile: COVER_WIDTHS[coverSize] })
-  const { albums, listing } = useAllAlbums({ session, search: '' })
-  const shown = sortedAlbums({ albums: matchingAlbums({ albums, query: search.query }), order })
-  const count = listing.isRead ? plural({ n: shown.length, ...COUNTS_COPY.albums }) : null
   return (
     <FlatList
       ListEmptyComponent={
@@ -73,13 +55,14 @@ export function AlbumsCollection({ session, onBack }: CollectionPageProps) {
       }
       ListHeaderComponent={
         <CollectionHeader
+          backTo={isOneGenre ? LIBRARY_PAGE_COPY.genres : undefined}
           count={count}
           onBack={onBack}
           search={search.field}
-          title={LIBRARY_PAGE_COPY.albums}
+          title={title}
           tools={
             <>
-              <SortButton onSort={(sort) => setOrder(listOrderOf(sort))} sort={order.sort} />
+              <SortButton onSort={onSort} sort={sort} />
               <CoverSizeButton />
             </>
           }
@@ -88,7 +71,7 @@ export function AlbumsCollection({ session, onBack }: CollectionPageProps) {
       // React Native refuses a row's style on a list of one column.
       columnWrapperStyle={columns > 1 && styles.columns}
       contentContainerStyle={[insets, styles.content]}
-      data={shown}
+      data={albums}
       key={columns}
       keyExtractor={(album) => String(album.id)}
       keyboardDismissMode="on-drag"
@@ -98,7 +81,7 @@ export function AlbumsCollection({ session, onBack }: CollectionPageProps) {
         <AlbumTileOf
           album={item}
           coverOf={coverOf}
-          detail={albumCardDate({ album: item, sort: order.sort, format })}
+          detail={albumCardDetail({ album: item, sort, format })}
           width={tileWidth}
         />
       )}

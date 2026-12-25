@@ -20,6 +20,7 @@ import {
   foldersLeftOf,
   heldFoldersOf,
 } from '@/downloads/downloadEntries'
+import { noteReading, settleReading } from '@/downloads/downloadProgress'
 
 // How many tracks download at once, each its own file.
 const DOWNLOADS_AT_ONCE = 2
@@ -127,7 +128,10 @@ export const createDownloadEngine = ({ entries, put }: DownloadEngineProps) => {
         renew: askForSource,
         path: entry.path,
         signal: null,
-        onProgress: null,
+        // A track let go of or queued again meanwhile is no longer this fetch's to tell of.
+        onProgress: (reading) => {
+          if (currentOf(entry) !== undefined) noteReading({ entry, reading })
+        },
       })
       const coverPath = await fetchCover({ entry, device })
       return { bytes, coverPath, status: DOWNLOAD_STATUSES.done }
@@ -150,10 +154,13 @@ export const createDownloadEngine = ({ entries, put }: DownloadEngineProps) => {
     const now = entries()[keyOfEntry(next)]
     const current = currentOf(next)
     /**
+     * Removed and queued again, the folder and the reading are the newer fetch's, and this one,
+     * done or failed, lands nowhere.
+     */
+    if (now !== undefined && current === undefined) return
+    /**
      * Removed while it downloaded, what it wrote goes too, its album's cover with it unless
      * another track still holds that, and a failure leaves no file.
-     * Removed and queued again, the folder is the newer fetch's, and this one, done or
-     * failed, lands nowhere.
      */
     if (now === undefined) {
       await removeFolders({
@@ -169,6 +176,7 @@ export const createDownloadEngine = ({ entries, put }: DownloadEngineProps) => {
       await removeFolders({ disk: device.disk, folders: [folderOfPath(next.path)] })
     }
     if (current !== undefined) put({ ...current, ...fetched })
+    settleReading({ entry: next, entries: entries() })
   }
 
   return createDownloadQueue<DownloadEntry, DownloadDevice>({

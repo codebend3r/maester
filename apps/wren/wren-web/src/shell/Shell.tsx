@@ -5,7 +5,7 @@ import { Outlet } from 'react-router-dom'
 import { ACCESS_KINDS, useAccess } from '@/lib/access'
 import { api } from '@/lib/api'
 import { deviceSpotOf, useKeepSongProgress } from '@/music/songProgress'
-import { CHROMES, type Chrome, useChrome, useShownPath } from '@/shell/chrome'
+import { CHROMES, type Chrome, useChrome, useTabPath } from '@/shell/chrome'
 import { NowPlayingBar } from '@/shell/NowPlayingBar/NowPlayingBar'
 import { TABS } from '@/shell/places'
 import { PlayerBar } from '@/shell/PlayerBar/PlayerBar'
@@ -18,9 +18,13 @@ import { TabBar } from '@/ui/TabBar/TabBar'
 import { ToastHost } from '@/ui/Toast/Toast'
 import styles from '@/shell/Shell.module.scss'
 
+type TabsProps = {
+  // The path of the tab to mark.
+  shown: string
+}
+
 // Wren's four tabs, Home, Library, Search and Settings, on the kit's bar.
-function Tabs() {
-  const pathname = useShownPath()
+function Tabs({ shown }: TabsProps) {
   return (
     <TabBar
       items={TABS.map(({ label, icon, path }) => ({
@@ -28,7 +32,7 @@ function Tabs() {
         label,
         icon,
         href: path,
-        isActive: pathname === path,
+        isActive: shown === path,
       }))}
     />
   )
@@ -41,12 +45,14 @@ type FrameProps = {
 }
 
 /**
- * The narrow layout, the apps' phone's: the page over the tab bar on a tab, with the mini player
- * floating above it while a track is queued, and at the foot of any other page.
+ * The narrow layout, the apps' phone's: the page over the tab bar, on a tab and on the pages
+ * music is browsed on, with the mini player floating above it while a track is queued, or at the
+ * foot of any other page. A page keeps the tab it was opened from marked.
  */
 function PhoneFrame({ chrome, children }: FrameProps) {
   const hasChrome = chrome !== CHROMES.bare
   const isTabbed = chrome === CHROMES.tabs
+  const tabPath = useTabPath()
   const hasPlayer = useAudioQueue((store) => hasChrome && hasPlayingTrackOf(store))
   return (
     <div
@@ -56,7 +62,7 @@ function PhoneFrame({ chrome, children }: FrameProps) {
       <footer className={classNames([styles.foot, !isTabbed && styles.clearsHome])}>
         <ToastHost />
         {hasChrome && <NowPlayingBar />}
-        {isTabbed && <Tabs />}
+        {isTabbed && <Tabs shown={tabPath} />}
       </footer>
     </div>
   )

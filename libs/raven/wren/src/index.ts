@@ -6,8 +6,10 @@
 export {
   COVER_FACT_LABELS,
   COVER_MENU_COPY,
+  COVER_TILE_COPY,
   DOWNLOAD_BUTTON_COPY,
   DOWNLOAD_COPY,
+  DOWNLOAD_QUEUE_COPY,
   SUSPENSION_COPY,
   TRACK_MENU_COPY,
   WREN_LOCKUP_COPY,
@@ -109,6 +111,15 @@ export {
   SHARED_ORDER,
   type SharedSegment,
 } from '@/library/segments'
+export {
+  GENRE_PARAM,
+  type Genre,
+  albumsOfGenre,
+  genresOf,
+  matchingGenres,
+  openedGenreOf,
+} from '@/library/genres'
+export { RAIL_HOLD_MS, railMarkAt } from '@/library/railMarks'
 export {
   ALBUMS_ORDER_PARAM,
   FIRST_ARTIST_ORDER,

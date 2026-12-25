@@ -6,7 +6,7 @@ import {
   type MusicSort,
   type PlaylistSummary,
   type Track,
-  albumCardDate,
+  albumCardDetail,
   albumEntryKey,
   artistNames,
   plural,
@@ -42,7 +42,7 @@ export const albumCard = ({ api, headersFor, album, sort, format }: AlbumCardPro
   key: albumEntryKey(album),
   title: album.title,
   line: MUSIC_COPY.facts(
-    [artistNames(album), albumCardDate({ album, sort, format })].filter(
+    [artistNames(album), albumCardDetail({ album, sort, format })].filter(
       (fact): fact is string => fact !== null,
     ),
   ),

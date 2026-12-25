@@ -89,7 +89,7 @@ describe("the shell under 48rem, the apps' phone layout", () => {
     expect(scrubber()).toBeNull()
   })
 
-  it('keeps the mini player, without the tab bar, on a page opened from a tab', async () => {
+  it('keeps the mini player and the tab bar, Library marked, on a page opened by its address', async () => {
     const music = mockMusicApi()
     try {
       await renderShell({
@@ -99,7 +99,9 @@ describe("the shell under 48rem, the apps' phone layout", () => {
       })
 
       expect(openPlayer()).toBeInTheDocument()
-      expect(tabBar()).toBeNull()
+      expect(
+        screen.getByRole('link', { name: tabName(LIBRARY_PAGE_COPY.title), current: 'page' }),
+      ).toBeInTheDocument()
     } finally {
       // The page is unmounted before its api is the real one again.
       cleanup()

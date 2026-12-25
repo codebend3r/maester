@@ -2,12 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import {
   type AlbumSummary,
   DATE_FORMATS,
+  LETTERS,
+  type Letter,
   MATCH_STATES,
   MUSIC_PAGE,
   MUSIC_SORT_LABELS,
   MUSIC_SORTS,
   type PlaylistDetails,
-  albumCardDate,
+  albumCardDetail,
   plural,
 } from '@raven/core'
 import type * as NativeTest from '@/test/nativeWithFakeDisk'
@@ -24,11 +26,17 @@ import {
   countsLineOf,
 } from '@raven/wren'
 import { useAudioQueue } from '@raven/ui/headless'
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library'
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
+import { FlatList } from 'react-native'
+import {
+  createGestureController,
+  getByGestureTestId,
+} from 'react-native-gesture-handler/jest-utils'
 
 import { queryClient } from '@/queryClient'
 import { accountServers, useSongProgress, useToast, useWrenAccount } from '@raven/wren-native'
 import { WREN_PAGES, WREN_ROUTES, collectionPathOf } from '@raven/wren-native/headless'
+import { INDEX_RAIL_TEST_ID } from '@/screens/library/IndexRail'
 import { DEFAULT_WREN_PREFS, useWrenPrefs } from '@/stores/wrenPrefs'
 import {
   AIRBAG,
@@ -256,7 +264,7 @@ describe('Library', () => {
       await fireEvent.press(
         await screen.findByRole('radio', { name: MUSIC_SORT_LABELS[MUSIC_SORTS.added] }),
       )
-      const added = albumCardDate({ album: DATED, sort: MUSIC_SORTS.added, format }) ?? ''
+      const added = albumCardDetail({ album: DATED, sort: MUSIC_SORTS.added, format }) ?? ''
       expect(await tileOf(added)).toBeTruthy()
       expect(screen.queryByText('21 May 1997')).toBeNull()
       read.mockRestore()
@@ -326,6 +334,56 @@ describe('Library', () => {
     expect(await screen.findByRole('button', { name: LIBRARY_PAGE_COPY.jumpTo('R') })).toBeTruthy()
     await fireEvent.press(screen.getByRole('button', { name: LIBRARY_PAGE_COPY.jumpTo('R') }))
     expect(screen.getByText(plural({ n: 1, ...COUNTS_COPY.artists }))).toBeTruthy()
+  })
+
+  it('follows a finger held on the rail and slid along it, its letter drawn large until it lets go', async () => {
+    const beck = { ...RADIOHEAD, id: 2, name: 'Beck', sortName: 'Beck' }
+    mockApi.listArtists.mockResolvedValueOnce([beck, RADIOHEAD])
+    await renderRouter(WREN_TREE, { initialUrl: collectionPathOf(LIBRARY_SEGMENTS.artists) })
+    const letter = await screen.findByRole('button', { name: LIBRARY_PAGE_COPY.jumpTo('B') })
+    const rail = letter.parent!
+    await fireEvent(rail, 'layout', { nativeEvent: { layout: { height: LETTERS.length * 10 } } })
+    const yOf = (at: Letter) => LETTERS.indexOf(at) * 10 + 5
+    const drawn = (at: Letter) => screen.queryAllByText(at, { includeHiddenElements: true }).length
+    // Each letter as it rests: the rail's own, and a card's initial.
+    const resting = { b: drawn('B'), r: drawn('R') }
+    const scrolled = jest.spyOn(FlatList.prototype, 'scrollToOffset')
+
+    const slide = createGestureController(getByGestureTestId(INDEX_RAIL_TEST_ID))
+    await act(async () => {
+      slide.begin({ y: yOf('B') })
+      slide.activate({ y: yOf('B') })
+    })
+    expect(drawn('B')).toBe(resting.b + 1)
+    await act(async () => {
+      slide.update({ y: yOf('B') + 1 })
+      slide.update({ y: yOf('R') })
+    })
+    expect(drawn('B')).toBe(resting.b)
+    expect(drawn('R')).toBe(resting.r + 1)
+    expect(scrolled).toHaveBeenCalledTimes(2)
+    await act(async () => {
+      slide.end()
+    })
+    expect(drawn('R')).toBe(resting.r)
+    scrolled.mockRestore()
+  })
+
+  it('lists the genres, however the tags spell them, each opening its albums alone', async () => {
+    const amnesiac = { ...OK_COMPUTER, id: 8, title: 'Amnesiac', genres: ['Electronic'] }
+    mockApi.listAlbums.mockResolvedValue([
+      { ...OK_COMPUTER, genres: ['Alternative/Rock'] },
+      amnesiac,
+    ])
+    await renderRouter(WREN_TREE, { initialUrl: collectionPathOf(LIBRARY_SEGMENTS.genres) })
+    const one = plural({ n: 1, ...COUNTS_COPY.albums })
+    expect(await screen.findByText(plural({ n: 3, ...COUNTS_COPY.genres }))).toBeTruthy()
+    await fireEvent.press(
+      screen.getByRole('button', { name: KIT_COPY.labelled({ label: 'Rock', value: one }) }),
+    )
+    expect(await screen.findByRole('header', { name: 'Rock' })).toBeTruthy()
+    expect(shownTitles()).toEqual([OK_COMPUTER.title])
+    mockApi.listAlbums.mockResolvedValue([OK_COMPUTER])
   })
 
   it("draws each artist as a card with what they hold, as raven's Artists tab does", async () => {

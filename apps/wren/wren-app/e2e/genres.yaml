@@ -1,0 +1,35 @@
+appId: tv.maester.wren
+name: Library's Genres opens the albums of the genre pressed
+---
+- runFlow: steps/signIn.yaml
+# A phone reaches the categories through its Library tab; a tablet's sidebar lists them itself.
+- runFlow:
+    when:
+      visible: Library.*
+    commands:
+      - tapOn: Library.*
+- tapOn: Genres.*
+- extendedWaitUntil:
+    visible: Birdsong.*
+    timeout: 30000
+- tapOn: Birdsong.*
+# Albums opens on the genre alone, under its name.
+- extendedWaitUntil:
+    visible: Search albums
+    timeout: 30000
+- assertVisible: Birdsong
+- assertVisible: Morning Chorus.*
+# A phone's back link leads to Genres again; a tablet goes back by its sidebar.
+- runFlow:
+    when:
+      visible: Back to Genres
+    commands:
+      - tapOn: Back to Genres
+- runFlow:
+    when:
+      notVisible: Search genres
+    commands:
+      - tapOn: Genres
+- extendedWaitUntil:
+    visible: Search genres
+    timeout: 30000

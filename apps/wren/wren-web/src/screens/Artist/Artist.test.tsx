@@ -6,7 +6,7 @@ import {
   MUSIC_SORT_LABELS,
   type MusicSort,
   QUEUE_SOURCE_KINDS,
-  albumCardDate,
+  albumCardDetail,
 } from '@raven/core'
 import {
   ARTIST_COPY,
@@ -236,7 +236,7 @@ describe('Artist', () => {
       expect(tile).toHaveTextContent(RADIOHEAD.name)
 
       await pick({ from: MUSIC_SORTS.release, to: MUSIC_SORTS.added })
-      const added = albumCardDate({ album: KID_A, sort: MUSIC_SORTS.added, format }) ?? ''
+      const added = albumCardDetail({ album: KID_A, sort: MUSIC_SORTS.added, format }) ?? ''
       const sorted = await screen.findByRole('link', { name: `Kid A, Radiohead, ${added}` })
       expect(sorted).not.toHaveTextContent('2 Oct 2000')
       read.mockRestore()

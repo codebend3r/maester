@@ -70,7 +70,7 @@ const TOAST_OFFSETS = {
 type ToastOffsetOfProps = Omit<PageInsetsOfProps, 'safe'> & { safeBottom: number }
 
 /**
- * How far above the screen's foot a toast floats: clear of the tab bar on a tab, of the mini
+ * How far above the screen's foot a toast floats: clear of the tab bar where it shows, of the mini
  * player or the tablet's player bar while a track is queued, and of the home indicator where
  * none of them is there to count it.
  */

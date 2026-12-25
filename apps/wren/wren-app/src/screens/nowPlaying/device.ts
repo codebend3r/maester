@@ -1,9 +1,7 @@
 import { NOW_PLAYING_COPY } from '@raven/wren'
 
+import { PLATFORMS } from '@/platforms'
 import { FORM_FACTORS, type FormFactor } from '@/theme/wrenTokens'
-
-// What a song is played on, as `Platform.OS` names it.
-const PLATFORMS = { android: 'android' } as const
 
 type DeviceOfProps = { os: string; formFactor: FormFactor }
 

@@ -22,11 +22,15 @@ describe('chromeOf', () => {
   )
 
   it.each([albumPath(7), artistPath(1), playlistPath(4), collectionPath(COLLECTION_KINDS.songs)])(
-    'reads %s as a page opened from a tab',
+    'keeps the tab bar on %s',
     (pathname) => {
-      expect(chromeOf({ pathname })).toBe(CHROMES.page)
+      expect(chromeOf({ pathname })).toBe(CHROMES.tabs)
     },
   )
+
+  it('gives any other page no tab bar', () => {
+    expect(chromeOf({ pathname: WREN_ROUTES.link })).toBe(CHROMES.page)
+  })
 
   it('reads a path the same with a slash at its end', () => {
     expect(chromeOf({ pathname: `${WREN_ROUTES.library}/` })).toBe(CHROMES.tabs)

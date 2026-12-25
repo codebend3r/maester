@@ -4,7 +4,7 @@ import {
   KEYS,
   MUSIC_SORTS,
   type MusicSort,
-  albumCardDate,
+  albumCardDetail,
 } from '@raven/core'
 import {
   type ComponentType,
@@ -65,7 +65,7 @@ export const AlbumCard = ({
   hint: Hint,
 }: AlbumCardProps) => {
   const links = useMusicLinks()
-  const date = albumCardDate({ album, sort, format })
+  const detail = albumCardDetail({ album, sort, format })
   const hintId = useId()
   const [isPeeked, setPeeked] = useState(false)
   const { coverProps, coverClass, menu } = useAlbumMenu({ album, isOnAlbum: false })
@@ -122,7 +122,7 @@ export const AlbumCard = ({
           </span>
         ))}
       </p>
-      {date !== null && <p className={styles.date}>{date}</p>}
+      {detail !== null && <p className={styles.date}>{detail}</p>}
     </li>
   )
 }

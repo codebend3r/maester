@@ -3,12 +3,13 @@ import {
   type AlbumSummary,
   DATE_FORMATS,
   LETTERS,
+  type Letter,
   MATCH_STATES,
   MUSIC_PAGE,
   MUSIC_SORTS,
   MUSIC_SORT_LABELS,
   type MusicSort,
-  albumCardDate,
+  albumCardDetail,
   plural,
 } from '@raven/core'
 import { useAudioQueue } from '@raven/ui/headless'
@@ -24,7 +25,7 @@ import {
   WREN_ROUTE_PARAMS,
 } from '@raven/wren'
 import { QueryClient } from '@tanstack/react-query'
-import { act, cleanup, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes, generatePath } from 'react-router-dom'
 import {
@@ -34,6 +35,7 @@ import {
   albumPath,
   artistPath,
   collectionPath,
+  genrePath,
   playlistPath,
 } from '@/routes'
 import { accountDataFor } from '@/lib/accountData'
@@ -269,6 +271,43 @@ describe('Collection', () => {
       expect(screen.getAllByRole('button', { name: /^Jump to / })).toHaveLength(LETTERS.length)
     })
 
+    it('follows a pointer held on the rail and slid along it, its letter drawn large', async () => {
+      const beck = { ...RADIOHEAD, id: 2, name: 'Beck', sortName: 'Beck' }
+      music().listArtists.mockResolvedValue([beck, RADIOHEAD])
+      renderCollection({ kind: COLLECTION_KINDS.artists })
+      const cardOf = async (name: string) =>
+        (await screen.findByRole('link', { name })).closest('li')!
+      const toBeck = spyOn(await cardOf('Beck'), 'scrollIntoView').mockImplementation(() => {})
+      const toRadiohead = spyOn(await cardOf(RADIOHEAD.name), 'scrollIntoView').mockImplementation(
+        () => {},
+      )
+      const letter = screen.getByRole('button', { name: LIBRARY_PAGE_COPY.jumpTo('B') })
+      const rail = letter.closest('ul')!
+      rail.setPointerCapture = () => {}
+      spyOn(rail, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, 0, 20, LETTERS.length * 10),
+      )
+      const at = (mark: Letter) => ({
+        clientY: LETTERS.indexOf(mark) * 10 + 5,
+        button: 0,
+        pointerId: 1,
+      })
+
+      // Each letter as it rests: the rail's own, and a card's initial.
+      const drawn = (mark: Letter) => screen.queryAllByText(mark).length
+      const resting = { b: drawn('B'), r: drawn('R') }
+
+      fireEvent.pointerDown(letter, at('B'))
+      await waitFor(() => expect(drawn('B')).toBe(resting.b + 1))
+      expect(toBeck).toHaveBeenCalledTimes(1)
+      fireEvent.pointerMove(rail, at('R'))
+      expect(drawn('B')).toBe(resting.b)
+      expect(drawn('R')).toBe(resting.r + 1)
+      expect(toRadiohead).toHaveBeenCalledTimes(1)
+      fireEvent.pointerUp(rail, at('R'))
+      expect(drawn('R')).toBe(resting.r)
+    })
+
     it('finds artists by what is typed, and drops the rail with nothing found', async () => {
       renderCollection({ kind: COLLECTION_KINDS.artists })
       await screen.findByRole('link', { name: RADIOHEAD.name })
@@ -277,6 +316,26 @@ describe('Collection', () => {
       expect(
         screen.queryByRole('button', { name: LIBRARY_PAGE_COPY.jumpTo('R') }),
       ).not.toBeInTheDocument()
+    })
+  })
+
+  describe('Genres', () => {
+    it('lists each genre once with its albums, each opening Albums on it alone', async () => {
+      music().listAlbums.mockResolvedValue([
+        { ...OK_COMPUTER, genres: ['Alternative/Rock'] },
+        { ...OK_COMPUTER, id: 8, title: 'Amnesiac', genres: ['Electronic'] },
+      ])
+      renderCollection({ kind: COLLECTION_KINDS.genres })
+      const one = plural({ n: 1, ...COUNTS_COPY.albums })
+      const rock = await screen.findByRole('link', {
+        name: KIT_COPY.labelled({ label: 'Rock', value: one }),
+      })
+      expect(rock).toHaveAttribute('href', genrePath('Rock'))
+      expect(screen.getByText(plural({ n: 3, ...COUNTS_COPY.genres }))).toBeInTheDocument()
+      await userEvent.click(rock)
+      expect(await screen.findByRole('heading', { name: 'Rock' })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: OK_COMPUTER_DATED_TILE })).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /Amnesiac/ })).not.toBeInTheDocument()
     })
   })
 
@@ -310,7 +369,7 @@ describe('Collection', () => {
       await userEvent.click(
         await screen.findByRole('radio', { name: MUSIC_SORT_LABELS[MUSIC_SORTS.added] }),
       )
-      const added = albumCardDate({ album: DATED, sort: MUSIC_SORTS.added, format }) ?? ''
+      const added = albumCardDetail({ album: DATED, sort: MUSIC_SORTS.added, format }) ?? ''
       const tile = await tileOf(added)
       expect(tile).toHaveTextContent(added)
       expect(tile).not.toHaveTextContent('21 May 1997')

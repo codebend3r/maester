@@ -39,6 +39,7 @@ describe('libraryValuesOf', () => {
       [LIBRARY_SEGMENTS.albums]: '2,000',
       [LIBRARY_SEGMENTS.artists]: '824',
       [LIBRARY_SEGMENTS.playlists]: '4',
+      [LIBRARY_SEGMENTS.genres]: undefined,
       [LIBRARY_SEGMENTS.unmatchedAlbums]: '6',
       [LIBRARY_SEGMENTS.inProgress]: '4',
       [LIBRARY_SEGMENTS.favourites]: undefined,

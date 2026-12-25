@@ -47,8 +47,6 @@ type DetailActionProps = {
   // The icon, or a progress ring in its place.
   glyph: ReactNode
   onPress: () => void
-  // Shown but not pressable, and said as dimmed: a download on its way.
-  isDisabled?: boolean
   // A switch's state, for Like and Follow; left out for a plain button.
   isOn?: boolean
   // Its shape whatever the form factor: an artist's Follow is always a circle.
@@ -59,20 +57,18 @@ type ActionViewProps = Omit<DetailActionProps, 'shape'> & { spokenLabel: string 
 
 const roleOf = (isOn: boolean | undefined) => (isOn === undefined ? 'button' : 'switch')
 
-const stateOf = ({ isOn, isDisabled = false }: Pick<DetailActionProps, 'isOn' | 'isDisabled'>) =>
-  isOn === undefined ? { disabled: isDisabled } : { checked: isOn, disabled: isDisabled }
+const stateOf = (isOn: boolean | undefined) => (isOn === undefined ? {} : { checked: isOn })
 
 // A phone's action under Play and Shuffle: its icon over its word.
-function LabelledAction({ label, spokenLabel, glyph, onPress, isDisabled, isOn }: ActionViewProps) {
+function LabelledAction({ label, spokenLabel, glyph, onPress, isOn }: ActionViewProps) {
   const styles = useStyles()
   return (
     <Pressable
       accessibilityLabel={spokenLabel}
       accessibilityRole={roleOf(isOn)}
-      accessibilityState={stateOf({ isOn, isDisabled })}
-      disabled={isDisabled}
+      accessibilityState={stateOf(isOn)}
       onPress={onPress}
-      style={pressedStyleOf({ style: styles.labelled, isDisabled })}
+      style={pressedStyleOf({ style: styles.labelled })}
     >
       {glyph}
       <Text numberOfLines={1} style={[styles.label, !!isOn && styles.on]}>
@@ -83,16 +79,15 @@ function LabelledAction({ label, spokenLabel, glyph, onPress, isDisabled, isOn }
 }
 
 // A tablet's action beside the others: its icon in an outlined circle, its word said aloud.
-function CircleAction({ spokenLabel, glyph, onPress, isDisabled, isOn }: ActionViewProps) {
+function CircleAction({ spokenLabel, glyph, onPress, isOn }: ActionViewProps) {
   const styles = useStyles()
   return (
     <Pressable
       accessibilityLabel={spokenLabel}
       accessibilityRole={roleOf(isOn)}
-      accessibilityState={stateOf({ isOn, isDisabled })}
-      disabled={isDisabled}
+      accessibilityState={stateOf(isOn)}
       onPress={onPress}
-      style={pressedStyleOf({ style: styles.circle, isDisabled })}
+      style={pressedStyleOf({ style: styles.circle })}
     >
       {glyph}
     </Pressable>

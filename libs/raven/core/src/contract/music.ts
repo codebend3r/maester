@@ -90,6 +90,10 @@ export const isAlbumSummary = object({
   playedAt: optional(nullable(isString)),
   // How many times the account has played its tracks; an older server leaves it out.
   plays: optional(isNumber),
+  // The bytes its tracks' files take on disk; an older server leaves it out.
+  size: optional(isNumber),
+  // What its tags call its music, as they spell it; an older server leaves it out.
+  genres: optional(isStringArray),
 })
 
 export type AlbumSummary = Infer<typeof isAlbumSummary>

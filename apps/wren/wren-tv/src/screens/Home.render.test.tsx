@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { DEFAULT_DATE_FORMAT, MUSIC_SORTS, albumCardDate, artistNames } from '@raven/core'
+import { DEFAULT_DATE_FORMAT, MUSIC_SORTS, albumCardDetail, artistNames } from '@raven/core'
 import { useAudioQueue } from '@raven/ui/headless'
 import {
   HOME_COPY,
@@ -37,7 +37,7 @@ const GREETINGS: readonly string[] = Object.values(HOME_COPY.greeting)
 
 // The date Home shows under OK Computer in each order: the date alone, the month first.
 const homeDateOf = (sort: RecentSort): string =>
-  albumCardDate({
+  albumCardDetail({
     album: OK_COMPUTER,
     sort: RECENT_SERVER_SORTS[sort],
     format: DEFAULT_DATE_FORMAT,

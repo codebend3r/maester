@@ -4,6 +4,7 @@ import {
   QUEUE_SOURCE_KINDS,
   playlistTracksOf,
 } from '@raven/core'
+import { BROWSE_KINDS } from '@raven/native/headless'
 import { PLAYLIST_COPY, playlistMetaOf, SONG_LEADS, WREN_ICONS } from '@raven/wren'
 import { FlatList } from 'react-native'
 
@@ -11,6 +12,7 @@ import { DownloadButton } from '@/components/DownloadButton'
 import { TracksMenu } from '@/components/TrackMenu'
 import { TrackRow } from '@/components/TrackRow'
 import { DOWNLOAD_SOURCES } from '@/downloads/downloadEntries'
+import { useSavedCover, useSavedPlaylist } from '@/downloads/savedDetails'
 import { useCovers, type WrenSession } from '@raven/wren-native'
 import { CollectionHead } from '@/screens/detail/CollectionHead'
 import { DetailRoute } from '@/screens/detail/DetailRoute'
@@ -35,6 +37,10 @@ function PlaylistPage({ session, details }: PlaylistPageProps) {
   const [first] = tracks
   // A playlist has no cover of its own, so it wears its first track's album's.
   const cover = first === undefined ? null : trackCoverOf(first)
+  const savedCover = useSavedCover({
+    serverId: session.server.id,
+    target: { kind: BROWSE_KINDS.playlist, playlistId: playlist.id },
+  })
   const renderRow = ({ item }: RenderRowProps) => (
     <TrackRow
       {...rowPropsOf(item)}
@@ -64,6 +70,7 @@ function PlaylistPage({ session, details }: PlaylistPageProps) {
             }
             canPlay={hasTracks}
             cover={cover}
+            coverFallback={savedCover}
             meta={playlistMetaOf({ playlist })}
             onMore={openMenu}
             onPlay={play}
@@ -103,14 +110,17 @@ function PlaylistPage({ session, details }: PlaylistPageProps) {
 
 /**
  * `/playlist/[id]`: one of the listener's playlists, laid out as an album is: its first track's
- * cover, its facts, Play and Shuffle, Download and Queue, and its tracks with their covers.
+ * cover, its facts, Play and Shuffle, Download and Queue, and its tracks with their covers. A
+ * downloaded one opens from the device while the server is out of reach.
  */
 export function Playlist() {
+  const savedOf = useSavedPlaylist()
   return (
     <DetailRoute
       Page={PlaylistPage}
       copy={PLAYLIST_COPY}
       queryOf={(queries) => queries.playlistQuery}
+      savedOf={savedOf}
     />
   )
 }

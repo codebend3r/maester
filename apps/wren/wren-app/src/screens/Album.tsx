@@ -5,6 +5,7 @@ import {
   albumDiscsOf,
   artistNames,
 } from '@raven/core'
+import { BROWSE_KINDS } from '@raven/native/headless'
 import { useIsOwner, useServerAlbumFavourite } from '@raven/ui/headless'
 import { ALBUM_COPY, albumMetaOf, PLAYER_COPY, SONG_LEADS, WREN_ICONS } from '@raven/wren'
 import { useState } from 'react'
@@ -16,6 +17,7 @@ import { FavouriteAction } from '@/components/FavouriteAction'
 import { TracksMenu } from '@/components/TrackMenu'
 import { TrackRow } from '@/components/TrackRow'
 import { DOWNLOAD_SOURCES } from '@/downloads/downloadEntries'
+import { useSavedAlbum, useSavedCover } from '@/downloads/savedDetails'
 import { useCovers, toastFailure, useWrenAccount, type WrenSession } from '@raven/wren-native'
 import { ArtistLinks } from '@/screens/detail/ArtistLinks'
 import { ChooseCoverSheet } from '@/screens/detail/ChooseCoverSheet'
@@ -54,6 +56,10 @@ function AlbumPage({ session, details }: AlbumPageProps) {
       source: { kind: QUEUE_SOURCE_KINDS.album, id: album.id },
       queued: ALBUM_COPY.queued(album.title),
     })
+  const savedCover = useSavedCover({
+    serverId: session.server.id,
+    target: { kind: BROWSE_KINDS.album, albumId: album.id },
+  })
   const cover = coverOf({ albumId: album.id, coverVersion: album.coverVersion })
   const discs = albumDiscsOf({ tracks, discCount }).map(({ key, title, tracks: data }) => ({
     key,
@@ -102,7 +108,7 @@ function AlbumPage({ session, details }: AlbumPageProps) {
             }
             byline={<ArtistLinks artists={album.artists} />}
             cover={largeCoverOf({ albumId: album.id, coverVersion: album.coverVersion })}
-            coverFallback={cover}
+            coverFallback={savedCover ?? cover}
             meta={albumMetaOf({ details })}
             onMore={openMenu}
             onPlay={play}
@@ -147,9 +153,16 @@ function AlbumPage({ session, details }: AlbumPageProps) {
 /**
  * `/album/[id]`: the cover, the artists and the facts, Play and Shuffle, Download, Like and
  * Queue, the owner's Choose cover, and the tracks by disc; on a tablet the head and the tracklist side by side.
+ * A downloaded album opens from the device while the server is out of reach.
  */
 export function Album() {
+  const savedOf = useSavedAlbum()
   return (
-    <DetailRoute Page={AlbumPage} copy={ALBUM_COPY} queryOf={(queries) => queries.albumQuery} />
+    <DetailRoute
+      Page={AlbumPage}
+      copy={ALBUM_COPY}
+      queryOf={(queries) => queries.albumQuery}
+      savedOf={savedOf}
+    />
   )
 }

@@ -1,4 +1,4 @@
-import { albumCardDate } from '@raven/core'
+import { albumCardDetail } from '@raven/core'
 import { WREN_ICONS } from '@raven/wren'
 import { classNames, hasPlayingTrackOf, shuffledTracksOf, useAudioQueue } from '@raven/ui/headless'
 import {
@@ -150,7 +150,7 @@ function RecentlyAdded() {
       <AlbumGrid
         albums={albums}
         columns={RECENT_COLUMNS}
-        detailOf={(album) => albumCardDate({ album, sort: RECENT_SERVER_SORTS[sort], format })}
+        detailOf={(album) => albumCardDetail({ album, sort: RECENT_SERVER_SORTS[sort], format })}
       />
     </Section>
   )

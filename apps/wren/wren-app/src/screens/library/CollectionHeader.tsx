@@ -27,6 +27,8 @@ type CollectionHeaderProps = {
   title: string
   // "< Library": the way back on a phone; the tablet's sidebar is its way back.
   onBack: () => void
+  // What the way back is called, where it is not Library: a genre's is Genres.
+  backTo?: string
   // What sits at the title's end: New playlist.
   actions?: ReactNode
   search?: CollectionSearch
@@ -55,6 +57,7 @@ function Search({ search }: SearchProps) {
 function PhoneHeader({
   title,
   onBack,
+  backTo = LIBRARY_PAGE_COPY.title,
   actions,
   search,
   count,
@@ -64,11 +67,7 @@ function PhoneHeader({
   const styles = useStyles()
   return (
     <View style={styles.header}>
-      <PageHeader
-        actions={actions}
-        back={{ label: LIBRARY_PAGE_COPY.title, onPress: onBack }}
-        title={title}
-      />
+      <PageHeader actions={actions} back={{ label: backTo, onPress: onBack }} title={title} />
       {children}
       {search !== undefined && <Search search={search} />}
       {(count !== null || tools !== undefined) && (

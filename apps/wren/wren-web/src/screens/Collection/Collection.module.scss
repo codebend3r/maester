@@ -3,8 +3,9 @@
   gap: var(--space-5);
 }
 
-// Cards under their header, which keeps a little room over the first: Artists.
-.artists {
+// Cards or rows under their header, which keeps a little room over the first: Artists, Genres.
+.artists,
+.genres {
   gap: var(--space-2);
 }
 

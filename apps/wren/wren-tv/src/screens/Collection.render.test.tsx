@@ -5,7 +5,7 @@ import {
   MUSIC_SORT_LABELS,
   MUSIC_SORTS,
   type PlaylistDetails,
-  albumCardDate,
+  albumCardDetail,
   artistNames,
 } from '@raven/core'
 import { playingTrackOf, useAudioQueue } from '@raven/ui/headless'
@@ -122,11 +122,24 @@ describe('Collection', () => {
       await fireEvent.press(
         await screen.findByRole('radio', { name: MUSIC_SORT_LABELS[MUSIC_SORTS.added] }),
       )
-      const added = albumCardDate({ album: DATED, sort: MUSIC_SORTS.added, format }) ?? ''
+      const added = albumCardDetail({ album: DATED, sort: MUSIC_SORTS.added, format }) ?? ''
       expect(await tileOf(added)).toBeTruthy()
       expect(screen.queryByText('21 May 1997')).toBeNull()
       read.mockRestore()
     })
+  })
+
+  it('lists the genres, each opening its albums alone', async () => {
+    mockApi.listAlbums.mockResolvedValue([
+      { ...OK_COMPUTER, genres: ['Rock'] },
+      { ...OK_COMPUTER, id: 8, title: 'Amnesiac', genres: ['Electronic'] },
+    ])
+    await open(LIBRARY_SEGMENTS.genres)
+    await fireEvent.press(await screen.findByRole('button', { name: /^Rock, / }))
+    expect(await screen.findByRole('header', { name: 'Rock' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: new RegExp(OK_COMPUTER.title) })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Amnesiac/ })).toBeNull()
+    mockApi.listAlbums.mockResolvedValue([OK_COMPUTER])
   })
 
   it('opens Albums for Downloads, which a TV has none of', async () => {

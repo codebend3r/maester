@@ -46,6 +46,7 @@ const FIXTURE = {
       album: FIXTURE_SERVER.album.title,
       album_artist: FIXTURE_SERVER.album.artist,
       artist: FIXTURE_SERVER.album.artist,
+      genre: FIXTURE_SERVER.album.genre,
       date: '2024',
     },
     // Long enough that a flow reads the bar before the track ends and the next one starts.
