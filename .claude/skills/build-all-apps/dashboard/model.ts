@@ -31,9 +31,9 @@ export type Device = (typeof DEVICES)[keyof typeof DEVICES]
 export const STEP_KEYS = {
   install: 'mac:install',
   build: 'mac:build',
-  ravenGoogleTv: 'app:deploy:android-tv',
-  ravenAppleTv: 'app:deploy:tvos',
-  ravenIos: 'app:deploy:ios',
+  ravenGoogleTv: 'raven:deploy:android-tv',
+  ravenAppleTv: 'raven:deploy:tvos',
+  ravenIos: 'raven:deploy:ios',
   macPackage: 'mac:package',
   wrenIos: 'wren:deploy:ios',
   wrenGoogleTv: 'wren:tv:deploy:android-tv',

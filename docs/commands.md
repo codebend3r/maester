@@ -63,20 +63,20 @@ Run a product locally; each reads the .env beside its compose file.
 
 Expo on react-native-tvos: iPhone, iPad, Apple TV and Android TV.
 
-| Command                 | What it does                                                                    | Needs       |
-| ----------------------- | ------------------------------------------------------------------------------- | ----------- |
-| `app:start`             | Starts Metro for a dev client.                                                  | watchman    |
-| `app:server`            | Raven's dev server, for the app to talk to.                                     |             |
-| `app:dev:ios`           | A Debug build on the iPhone simulator, against Metro.                           | Xcode       |
-| `app:dev:ipad`          | A Debug build on the iPad simulator, against Metro.                             | Xcode       |
-| `app:dev:tvos`          | A Debug build on the Apple TV simulator, against Metro.                         | Xcode       |
-| `app:deploy:ios`        | Builds the signed Release and puts it on every paired iPhone and iPad.          | Xcode       |
-| `wren:deploy:ios`       | Builds Wren's signed Release and puts it on every paired iPhone and iPad.       | Xcode       |
-| `deploy:devices`        | Puts Raven and Wren on both TVs and on every paired iPhone and iPad.            | Xcode       |
-| `app:deploy:tvos`       | Builds the signed Release and puts it on the paired Apple TV.                   | Xcode       |
-| `app:deploy:android-tv` | Builds the Release APK and puts it on the Android TV over adb, found over mDNS. | Android SDK |
-| `app:deploy:android`    | Builds the Release APK and puts it on the Android phone or emulator adb sees.   | Android SDK |
-| `app:deploy:tvs`        | Puts the checked-out app on the Android TV, then on the Apple TV.               | Xcode       |
+| Command                   | What it does                                                                    | Needs       |
+| ------------------------- | ------------------------------------------------------------------------------- | ----------- |
+| `raven:start`             | Starts Metro for a dev client.                                                  | watchman    |
+| `raven:server`            | Raven's dev server, for the app to talk to.                                     |             |
+| `raven:dev:ios`           | A Debug build on the iPhone simulator, against Metro.                           | Xcode       |
+| `raven:dev:ipad`          | A Debug build on the iPad simulator, against Metro.                             | Xcode       |
+| `raven:dev:tvos`          | A Debug build on the Apple TV simulator, against Metro.                         | Xcode       |
+| `raven:deploy:ios`        | Builds the signed Release and puts it on every paired iPhone and iPad.          | Xcode       |
+| `wren:deploy:ios`         | Builds Wren's signed Release and puts it on every paired iPhone and iPad.       | Xcode       |
+| `deploy:devices`          | Puts Raven and Wren on both TVs and on every paired iPhone and iPad.            | Xcode       |
+| `raven:deploy:tvos`       | Builds the signed Release and puts it on the paired Apple TV.                   | Xcode       |
+| `raven:deploy:android-tv` | Builds the Release APK and puts it on the Android TV over adb, found over mDNS. | Android SDK |
+| `raven:deploy:android`    | Builds the Release APK and puts it on the Android phone or emulator adb sees.   | Android SDK |
+| `raven:deploy:tvs`        | Puts the checked-out app on the Android TV, then on the Apple TV.               | Xcode       |
 
 ## Wren on TV
 

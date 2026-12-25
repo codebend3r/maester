@@ -6,8 +6,8 @@
 # waits for the TV to accept the connection, installs over the raven that is there (-r keeps its sign-in and
 # settings), launches it and checks it is in front.
 #
-#   bun run app:deploy:android-tv            # from the repo root; the development variant
-#   APP_VARIANT=production bun run app:deploy:android-tv
+#   bun raven:deploy:android-tv              # from the repo root; the development variant
+#   APP_VARIANT=production bun raven:deploy:android-tv
 #   ANDROID_TV=192.168.50.62:5555 ...        # skip discovery; the port is 5555 unless given
 #   ANDROID_TV_NAME=Google-TV-Streamer ...   # which cast name to look for when more than one TV
 #

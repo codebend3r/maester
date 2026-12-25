@@ -7,7 +7,7 @@ description: Use when building and installing raven on a physical iPad or iPhone
 
 Build `@raven/app` for a physical Apple device through Xcode. Default to a Release build that runs without Metro or the cable. This is raven, not Wren (`@wren/app`).
 
-`bun run app:deploy:ios` (`apps/raven/app/scripts/deploy_ios.sh`, the `build-all-apps` skill) does the whole job unattended for every paired iPhone and iPad: the team off the keychain, the prebuild, a signed Release with `-allowProvisioningUpdates`, the install and the launch. The steps below are the manual Xcode path.
+`bun raven:deploy:ios` (`apps/raven/app/scripts/deploy_ios.sh`, the `build-all-apps` skill) does the whole job unattended for every paired iPhone and iPad: the team off the keychain, the prebuild, a signed Release with `-allowProvisioningUpdates`, the install and the launch. The steps below are the manual Xcode path.
 
 Read the root `CLAUDE.md`, `apps/raven/CLAUDE.md`, `apps/raven/app/CLAUDE.md`, and the app's current `package.json` before running commands. Use the repository's `get-started` skill for missing tools.
 
@@ -93,7 +93,7 @@ Sign in normally. For a backend on the Mac, use the Mac's reachable LAN address,
 ## Pitfalls
 
 - `@raven/app:build:ios` currently builds with `-sdk iphonesimulator` and disables normal device signing. Its output cannot be installed on a physical iPad.
-- `app:dev:ipad` currently selects the simulator named `raven-pad`, not the connected device.
+- `raven:dev:ipad` currently selects the simulator named `raven-pad`, not the connected device.
 - `simctl install` installs on simulators only. Use Xcode for this workflow.
 - A Debug build generally needs Metro; use Release for an app that works after disconnecting.
 - A free Personal Team provisioning profile normally expires after seven days; rebuild and reinstall when it expires. Paid-team provisioning follows its own profile expiry.

@@ -4,8 +4,8 @@
 # iOS project with that team written in (APPLE_TEAM_ID, read by app.config.ts), builds one signed
 # Release for any iOS device, then installs and launches it on each paired iPhone and iPad.
 #
-#   bun run app:deploy:ios                  # the development variant (plain http to a LAN server)
-#   APP_VARIANT=production bun run app:deploy:ios
+#   bun raven:deploy:ios                    # the development variant (plain http to a LAN server)
+#   APP_VARIANT=production bun raven:deploy:ios
 #   IOS_DEVICES="<name or UDID>,..." ...    # only these, when not every paired one
 #
 # Each device must already be paired (Xcode's Devices window) with Developer Mode on, and a
