@@ -3741,6 +3741,6 @@ EOF
 - [ ] **Step 5: Push and open the PR**
 
 Push `raven-smart-scan-ai-server` and open the PR with base `raven-smart-scan-types`, following the `pr-format` skill: a `MAE:` title, `Stacked on #<step 3 PR>.` first, then What, Why and Testing by Nx project. The skill's no-attribution rule applies: call it "the AI lookup" in the title and body. Why: the spec's S3 outcome (six of nine leftovers matched for sure, three left for a person, about $0.001 a lookup). Follow-ups:
-- put raven's own key in Vhagar's `/volume1/docker/raven/.env` (`deploy-raven-vhagar`);
+- put Raven's own key in Vhagar's `/volume1/docker/raven/.env` (`deploy-raven-to-nas`);
 - after deploy, the Not matched tab should hold only what the lookup marked low;
 - step 5 adds the web: the dialog hint, suggestion cards and the note.
