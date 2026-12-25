@@ -4,8 +4,8 @@
 # written in (APPLE_TEAM_ID, read by app.config.ts), builds the signed Release, waits for the
 # paired Apple TV to be reachable, installs the app and launches it.
 #
-#   bun run app:deploy:tvos                 # the development variant (plain http to a LAN server)
-#   APP_VARIANT=production bun run app:deploy:tvos
+#   bun raven:deploy:tvos                   # the development variant (plain http to a LAN server)
+#   APP_VARIANT=production bun raven:deploy:tvos
 #   APPLE_TV=<name or UDID> ...             # which Apple TV, when more than one is paired
 #
 # Wren on TV's deploy (apps/wren/wren-tv/scripts/deploy_tvos.sh) runs this script too, naming its

@@ -29,9 +29,9 @@ Run the steps **one after another, never at once**: every device deploy regenera
 | --- | ------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------- |
 | 0   | Install                                           | `bun install --frozen-lockfile`                                                   | 1 min                             |
 | 1   | Every project's build (web too)                   | `bun run build`                                                                   | 2 min                             |
-| 2   | **Raven on the Google TV Streamer**               | `bun app:deploy:android-tv`                                                       | 20 min cold, 2 min warm           |
-| 3   | **Raven on the Apple TV**                         | `bun app:deploy:tvos`                                                             | 15 min cold                       |
-| 4   | **Raven on both iPads and the iPhone**            | `bun app:deploy:ios`                                                              | 15 min cold                       |
+| 2   | **Raven on the Google TV Streamer**               | `bun raven:deploy:android-tv`                                                     | 20 min cold, 2 min warm           |
+| 3   | **Raven on the Apple TV**                         | `bun raven:deploy:tvos`                                                           | 15 min cold                       |
+| 4   | **Raven on both iPads and the iPhone**            | `bun raven:deploy:ios`                                                            | 15 min cold                       |
 | 5   | Raven for Mac: native pieces                      | see [Desktop for Mac](#desktop-for-mac)                                           | 40 min, or seconds with a handoff |
 | 6   | Raven for Mac: signed, notarized, audited package | see [Signing](#signing): `@raven/desktop:make` then `@raven/desktop:audit:bundle` | 5 min, plus Apple's notary        |
 | 7   | **Wren on both iPads and the iPhone**             | `bun wren:deploy:ios`                                                             | 15 min cold                       |
@@ -39,7 +39,7 @@ Run the steps **one after another, never at once**: every device deploy regenera
 | 9   | **Wren on the Apple TV**                          | `bun wren:tv:deploy:tvos`                                                         | 15 min cold                       |
 | 10  | Raven for Windows                                 | CI only, see [Desktop for Windows](#desktop-for-windows)                          | Windows only                      |
 
-**Every Raven app comes first, then every Wren.** Steps 2 to 4 are one command, `bun run --sequential app:deploy:android-tv app:deploy:tvos app:deploy:ios`; Raven for Mac (steps 5 and 6) follows them, built and never installed; steps 7 to 9 are one more, `bun run --sequential wren:deploy:ios wren:tv:deploy:android-tv wren:tv:deploy:tvos`, so Wren is the app left in front on every device. Never use `bun deploy:devices` here: it runs the Wrens straight after the Raven devices, ahead of Raven for Mac. `bun run --sequential` stops at the first failure, so when one deploy fails, fix it and run the ones after it on their own, Raven's before any Wren's.
+**Every Raven app comes first, then every Wren.** Steps 2 to 4 are one command, `bun run --sequential raven:deploy:android-tv raven:deploy:tvos raven:deploy:ios`; Raven for Mac (steps 5 and 6) follows them, built and never installed; steps 7 to 9 are one more, `bun run --sequential wren:deploy:ios wren:tv:deploy:android-tv wren:tv:deploy:tvos`, so Wren is the app left in front on every device. Never use `bun deploy:devices` here: it runs the Wrens straight after the Raven devices, ahead of Raven for Mac. `bun run --sequential` stops at the first failure, so when one deploy fails, fix it and run the ones after it on their own, Raven's before any Wren's.
 
 ## The dashboard
 
@@ -69,10 +69,10 @@ Then every step runs through `run.ts`, each in the background:
 | ----- | ------------------------------------------------------------------------------------------------------ |
 | 0     | `bun $D/run.ts --new-run --step mac:install -- bun install --frozen-lockfile`                          |
 | 1     | `bun $D/run.ts --step mac:build -- bun run build`                                                      |
-| 2-4   | `bun $D/run.ts -- bun run --sequential app:deploy:android-tv app:deploy:tvos app:deploy:ios`           |
+| 2-4   | `bun $D/run.ts -- bun run --sequential raven:deploy:android-tv raven:deploy:tvos raven:deploy:ios`     |
 | 5-6   | `bun $D/run.ts --step mac:package -- bash $D/mac_package.sh` (step 5 first, if the handoff is missing) |
 | 7-9   | `bun $D/run.ts -- bun run --sequential wren:deploy:ios wren:tv:deploy:android-tv wren:tv:deploy:tvos`  |
-| rerun | `bun $D/run.ts --step app:deploy:ios -- bun app:deploy:ios` (the deploy's own key)                     |
+| rerun | `bun $D/run.ts --step raven:deploy:ios -- bun raven:deploy:ios` (the deploy's own key)                 |
 
 A rerun of one step shows as its next run on the same card, with the earlier runs folded away and each iPad's and iPhone's latest result kept. `run.ts` exits with the command's code, so a failure stops the chain as before. Read the log the runner prints, or `run.log`, to report steps as they land; the step keys are the `STEP_KEYS` in `dashboard/model.ts`. When the deploy scripts gain a new closing line, add it to the patterns in `model.ts` so its card ends on it.
 
@@ -135,10 +135,10 @@ Never put a key, a password or a `.p8` in the repo, a log line or a commit.
 `@raven/desktop:make` runs `stage:mpv`, which copies libmpv and the addon from `libs/raven/mpv/resources/darwin-arm64`. Get them first:
 
 1. If `libs/raven/mpv/resources/darwin-arm64/raven_mpv.node` exists, use it.
-2. Otherwise `bun run ci:desktop:e2e` downloads CI's native handoff from a recent `e2e-tests.yml` or `pull-request-checks.yml` run whose addon sources match this checkout and unpacks it in place (it needs `gh auth login`), then runs the desktop e2e.
+2. Otherwise `bun ci:desktop:e2e` downloads CI's native handoff from a recent `e2e-tests.yml` or `pull-request-checks.yml` run whose addon sources match this checkout and unpacks it in place (it needs `gh auth login`), then runs the desktop e2e.
 3. If no run has a matching handoff, build them from source as the `raven-desktop-native` action does: `brew install cmake ninja meson pkgconf`, `xcodebuild -downloadComponent MetalToolchain` when `xcrun metal --version` fails, then `bunx nx run @raven/mpv:fetch:libmpv` and `bunx nx run @raven/mpv:build:native`. The `get-started` skill covers this toolchain.
 
-Then `bun run mpv:native` audits them and runs the headless libmpv tests, as CI does.
+Then `bun mpv:native` audits them and runs the headless libmpv tests, as CI does.
 
 ## Desktop for Windows
 

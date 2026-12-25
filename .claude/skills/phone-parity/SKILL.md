@@ -39,8 +39,8 @@ List every screen a phone reaches, from the app's routes (`apps/raven/app/app/`)
 
 Read the code first, then confirm with screenshots; a screenshot alone misses states and a read alone misses what CSS does.
 
-- **Web.** Start it with the `run-raven-web` skill (`bun run dev:raven:vhagar` at home), then drive it with the Playwright MCP tools at 390 by 844 (an iPhone's viewport; check 320 wide too, since every page must work there): `browser_resize`, `browser_navigate`, `browser_take_screenshot`. Sign in as the user when the page asks; never type a password the user has not given.
-- **iPhone.** Use the `run-device-app` skill (`bun run app:dev:ios` on `raven-phone`) or the `raven-app-simulators` skill, and `xcrun simctl io booted screenshot <scratchpad>/<screen>-ios.png`. Read the screenshots with the Read tool.
+- **Web.** Start it with the `run-raven-web` skill (`bun dev:raven:vhagar` at home), then drive it with the Playwright MCP tools at 390 by 844 (an iPhone's viewport; check 320 wide too, since every page must work there): `browser_resize`, `browser_navigate`, `browser_take_screenshot`. Sign in as the user when the page asks; never type a password the user has not given.
+- **iPhone.** Use the `run-device-app` skill (`bun raven:dev:ios` on `raven-phone`) or the `raven-app-simulators` skill, and `xcrun simctl io booted screenshot <scratchpad>/<screen>-ios.png`. Read the screenshots with the Read tool.
 - **Android phone.** Only when an Android-only layout is involved (sheets, fonts): a phone AVD (`Pixel_7`) and `adb exec-out screencap -p`.
 - Use the same library, title and theme on both. Save every screenshot in the session's scratchpad, named `<screen>-web.png` and `<screen>-ios.png`.
 
@@ -76,11 +76,11 @@ From the repo root:
 
 ```bash
 bunx nx run-many -t lint:ts lint:css typecheck test -p @raven/web @raven/ui
-bun run dead-css
-bun run verify:push
+bun dead-css
+bun verify:push
 ```
 
-Fix what they report. The web's `test` target fails under its coverage floors, so a new component gets a test (`*.test.tsx`, bun test with happy-dom). When an app file changed, also `bunx nx run-many -t typecheck test -p @raven/app` and `cd apps/raven/app && bun run test:screens`.
+Fix what they report. The web's `test` target fails under its coverage floors, so a new component gets a test (`*.test.tsx`, bun test with happy-dom). When an app file changed, also `bunx nx run-many -t typecheck test -p @raven/app` and `cd apps/raven/app && bun test:screens`.
 
 ## 6. Report
 

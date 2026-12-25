@@ -5,9 +5,9 @@
 # ANDROID_SERIAL names the one (`adb devices` lists them). An end to end build reaches the
 # fixture server on the computer's loopback through `adb reverse`, so this sets that up too.
 #
-#   bun run app:deploy:android                 # from the repo root; the development variant
-#   APP_VARIANT=production bun run app:deploy:android
-#   ANDROID_SERIAL=emulator-5554 bun run app:deploy:android
+#   bun raven:deploy:android                   # from the repo root; the development variant
+#   APP_VARIANT=production bun raven:deploy:android
+#   ANDROID_SERIAL=emulator-5554 bun raven:deploy:android
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/android_apk.sh

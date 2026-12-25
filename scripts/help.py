@@ -153,21 +153,25 @@ GROUPS: tuple[Group, ...] = (
         "Expo on react-native-tvos: iPhone, iPad, Apple TV and Android TV.",
         "blue",
         (
-            Command("app:start", "Starts Metro for a dev client.", "watchman"),
-            Command("app:server", "Raven's dev server, for the app to talk to."),
+            Command("raven:start", "Starts Metro for a dev client.", "watchman"),
+            Command("raven:server", "Raven's dev server, for the app to talk to."),
             Command(
-                "app:dev:ios",
+                "raven:dev:ios",
                 "A Debug build on the iPhone simulator, against Metro.",
                 "Xcode",
             ),
-            Command("app:dev:ipad", "A Debug build on the iPad simulator, against Metro.", "Xcode"),
             Command(
-                "app:dev:tvos",
+                "raven:dev:ipad",
+                "A Debug build on the iPad simulator, against Metro.",
+                "Xcode",
+            ),
+            Command(
+                "raven:dev:tvos",
                 "A Debug build on the Apple TV simulator, against Metro.",
                 "Xcode",
             ),
             Command(
-                "app:deploy:ios",
+                "raven:deploy:ios",
                 "Builds the signed Release and puts it on every paired iPhone and iPad.",
                 "Xcode",
             ),
@@ -182,22 +186,22 @@ GROUPS: tuple[Group, ...] = (
                 "Xcode",
             ),
             Command(
-                "app:deploy:tvos",
+                "raven:deploy:tvos",
                 "Builds the signed Release and puts it on the paired Apple TV.",
                 "Xcode",
             ),
             Command(
-                "app:deploy:android-tv",
+                "raven:deploy:android-tv",
                 "Builds the Release APK and puts it on the Android TV over adb, found over mDNS.",
                 "Android SDK",
             ),
             Command(
-                "app:deploy:android",
+                "raven:deploy:android",
                 "Builds the Release APK and puts it on the Android phone or emulator adb sees.",
                 "Android SDK",
             ),
             Command(
-                "app:deploy:tvs",
+                "raven:deploy:tvs",
                 "Puts the checked-out app on the Android TV, then on the Apple TV.",
                 "Xcode",
             ),

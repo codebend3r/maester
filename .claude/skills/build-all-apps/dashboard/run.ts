@@ -21,7 +21,7 @@ const { values, positionals } = parseArgs({
 
 const ESCAPE = String.fromCharCode(27)
 const ANSI = new RegExp(`${ESCAPE}\\[[0-9;?]*[A-Za-z]`, 'g')
-// `bun run --sequential` prefixes each line with its script's name, padded: `app:deploy:tvos     | ...`.
+// `bun run --sequential` prefixes each line with its script's name, padded: `raven:deploy:tvos     | ...`.
 const SEQUENTIAL_PREFIX = /^([a-z:-]+)\s+\|\s?(.*)$/
 // Nx prints the project a line comes from: `@raven/app: ==> Installing`.
 const PROJECT_PREFIX = /^@[\w-]+\/[\w-]+: /
