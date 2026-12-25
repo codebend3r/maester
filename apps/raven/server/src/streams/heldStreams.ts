@@ -1,7 +1,7 @@
 import { PassThrough, type Readable } from 'node:stream'
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common'
 import { CLOCK, type Clock } from '@/clock'
-import { FFMPEG_SIGNALS, type FfmpegStream } from '@/ffmpeg/ffmpegService'
+import { FFMPEG_SIGNALS, type FfmpegStream } from '@/ffmpeg/toolProcesses'
 import { type WarmAsked, WarmHolds } from '@/playback/warmHolds'
 
 // How much of a held stream is kept unread; past it ffmpeg waits for its player.

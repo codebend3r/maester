@@ -6,7 +6,8 @@ import { THUMBNAIL_STATES } from '@raven/core'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { temporary } from '@/fileNames'
 import { thumbnailArgs, thumbnailSeek } from '@/ffmpeg/args'
-import { FfmpegService, FfmpegTimeoutError } from '@/ffmpeg/ffmpegService'
+import { FfmpegInterruptedError } from '@/ffmpeg/ffmpegErrors'
+import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import { MediaIndex } from '@/media/mediaIndex'
 import { createTaskQueue } from '@/work/concurrency'
 import { ScanControl } from '@/scanner/scanControl'
@@ -115,7 +116,7 @@ export class ThumbnailService implements OnApplicationBootstrap {
        * frame; the first frame beats no thumbnail at all.
        */
       const temp = await this.render({ input: file.path, seek, tonemap }).catch((error: unknown) =>
-        seek > 0 && !signal.aborted && !(error instanceof FfmpegTimeoutError)
+        seek > 0 && !signal.aborted && !(error instanceof FfmpegInterruptedError)
           ? this.render({ input: file.path, seek: 0, tonemap })
           : Promise.reject(error),
       )
@@ -123,8 +124,8 @@ export class ThumbnailService implements OnApplicationBootstrap {
       await rename(temp, this.pathFor(id))
       this.index.setThumbnail({ id, state: THUMBNAIL_STATES.ready })
     } catch (error) {
-      // A slow share is not a broken file: leave it pending for the next scan.
-      const retryLater = error instanceof FfmpegTimeoutError || signal.aborted
+      // A slow share or a stopping server is not a broken file: leave it pending for the next scan.
+      const retryLater = error instanceof FfmpegInterruptedError || signal.aborted
       this.logger.warn(`No thumbnail for ${file.fileName}: ${messageOf(error)}`)
       this.index.setThumbnail({
         id,

@@ -1,15 +1,5 @@
-import { type ChildProcessByStdio, execFile, spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { setPriority } from 'node:os'
-import type { Readable } from 'node:stream'
-import { promisify } from 'node:util'
-import {
-  Inject,
-  Injectable,
-  Logger,
-  type OnApplicationBootstrap,
-  type OnModuleDestroy,
-} from '@nestjs/common'
+import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common'
 import { type Chapter, ENCODER_KINDS, HW_ACCELS, type MediaStreams } from '@raven/core'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { SettingsRepository } from '@/settings/settingsRepository'
@@ -22,72 +12,17 @@ import { parseKeyframes } from '@/ffmpeg/keyframes'
 import { type PictureStat, parsePictureStats } from '@/ffmpeg/pictureStats'
 import { type ProbeResult, parseProbe } from '@/ffmpeg/probe'
 import { parseStreams } from '@/ffmpeg/streams'
+import { type FfmpegStream, TOOLS, type Tool, ToolProcesses } from '@/ffmpeg/toolProcesses'
 import { type FileTracks, parseTracks } from '@/ffmpeg/tracks'
 import { messageOf } from '@shared/server'
 
-const run = promisify(execFile)
-
-// The last line ffmpeg printed before failing, which is usually the reason.
-const lastLine = (text: string): string =>
-  text
-    .split('\n')
-    .findLast((line) => line.trim() !== '')
-    ?.trim() ?? 'ffmpeg failed'
-
-// The tools Raven runs, as a timeout names them.
-const TOOLS = { ffmpeg: 'ffmpeg', ffprobe: 'ffprobe' } as const
-
-type Tool = (typeof TOOLS)[keyof typeof TOOLS]
-
-type FfmpegTimeoutErrorProps = { tool: Tool; seconds: number }
-
 type FfmpegServiceExecProps = { args: string[]; timeoutSeconds?: number }
-
-type FfmpegServiceRunTimedProps = {
-  tool: Tool
-  args: string[]
-  timeoutSeconds: number
-  maxBuffer: number
-}
-
-/**
- * ffmpeg or ffprobe ran out of time. Almost always the share being slow to
- * read rather than anything wrong with the file, so callers retry later
- * instead of recording a failure.
- */
-export class FfmpegTimeoutError extends Error {
-  constructor({ tool, seconds }: FfmpegTimeoutErrorProps) {
-    super(`${tool} gave up after ${seconds}s; the file or the share is slow to read`)
-    this.name = 'FfmpegTimeoutError'
-  }
-}
-
-// execFile marks a run it killed for exceeding `timeout` with `killed: true`.
-const wasKilled = (error: unknown): boolean =>
-  error instanceof Error && 'killed' in error && error.killed === true
-
-const failureText = (error: unknown): string => {
-  if (
-    error instanceof Error &&
-    'stderr' in error &&
-    typeof error.stderr === 'string' &&
-    error.stderr.trim()
-  ) {
-    return lastLine(error.stderr)
-  }
-  return messageOf(error)
-}
-
-// `nice`'s lowest priority.
-const LOWEST_PRIORITY = 19
 
 type FfmpegServiceFingerprintProps = { path: string; start: number; seconds: number }
 
 type FfmpegServicePictureStatsProps = { path: string; start: number }
 
-type FfmpegServiceRunAnalysisProps = { args: string[]; timeoutSeconds: number }
-
-type FfmpegServiceAnalyseErrProps = FfmpegServiceRunAnalysisProps
+type FfmpegServiceAnalyseErrProps = { args: string[]; timeoutSeconds: number }
 
 /**
  * A picture pass: one frame a second, keyframes only, scaled small, with
@@ -96,20 +31,6 @@ type FfmpegServiceAnalyseErrProps = FfmpegServiceRunAnalysisProps
  */
 const PICTURE_FILTERS =
   'fps=1,scale=320:-2,signalstats,blackframe=amount=0:threshold=32,metadata=mode=print:file=-'
-
-// The signals Raven sends an ffmpeg it started.
-export const FFMPEG_SIGNALS = { kill: 'SIGKILL' } as const satisfies Record<string, NodeJS.Signals>
-
-// The events an ffmpeg child process and its output streams raise.
-export const PROCESS_EVENTS = { data: 'data', error: 'error', close: 'close' } as const
-
-// A running ffmpeg whose output is read as it is written.
-export type FfmpegStream = ChildProcessByStdio<null, Readable, Readable>
-
-type FfmpegServiceSpawnTrackedProps = { args: string[]; purpose: string }
-
-// What an analysis run printed.
-type AnalysisOutput = { stdout: Buffer; stderr: Buffer }
 
 // What one probe of a file reads: its facts, tracks, chapters and streams.
 type ProbedFile = {
@@ -121,28 +42,33 @@ type ProbedFile = {
 
 // Everything that shells out to ffmpeg or ffprobe goes through here.
 @Injectable()
-export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
+export class FfmpegService implements OnApplicationBootstrap {
   private readonly logger = new Logger(FfmpegService.name)
   private filters: Promise<ReadonlySet<string>> | null = null
   private encoder: Promise<VideoEncoder> | null = null
   private versionLine: Promise<string | null> | null = null
-  private readonly streams = new Set<FfmpegStream>()
+  private readonly processes: ToolProcesses
 
   constructor(
     @Inject(SERVER_CONFIG) private readonly config: ServerConfig,
     @Inject(SettingsRepository) private readonly settings: Pick<SettingsRepository, 'playback'>,
     @Inject(ScanControl) private readonly scans: ScanControl,
-  ) {}
+  ) {
+    this.processes = new ToolProcesses({
+      ffmpeg: config.ffmpegPath,
+      ffprobe: config.ffprobePath,
+    })
+  }
 
   // ffprobe's full `-show_format -show_streams -show_chapters` report, parsed but unchecked.
   async probeJson(path: string): Promise<unknown> {
-    const stdout = await this.runTimed({
+    const { stdout } = await this.processes.run({
       tool: TOOLS.ffprobe,
       args: ['-v', 'error', '-show_format', '-show_streams', '-show_chapters', '-of', 'json', path],
       timeoutSeconds: this.config.ffmpegTimeoutSeconds,
       maxBuffer: 16 * 1024 * 1024,
     })
-    const parsed: unknown = JSON.parse(stdout)
+    const parsed: unknown = JSON.parse(stdout.toString())
     return parsed
   }
 
@@ -153,7 +79,7 @@ export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
    * has its own time limit.
    */
   async probeKeyframes(path: string): Promise<number[]> {
-    const stdout = await this.runTimed({
+    const { stdout } = await this.processes.run({
       tool: TOOLS.ffprobe,
       args: [
         '-v',
@@ -169,7 +95,7 @@ export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
       timeoutSeconds: this.config.keyframeProbeTimeoutSeconds,
       maxBuffer: 256 * 1024 * 1024,
     })
-    return parseKeyframes(stdout)
+    return parseKeyframes(stdout.toString())
   }
 
   /**
@@ -236,7 +162,7 @@ export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
 
   // Whether ffmpeg is converting a file for someone watching, which background analysis gives way to.
   isConverting(): boolean {
-    return this.streams.size > 0
+    return this.processes.isStreaming
   }
 
   /**
@@ -263,35 +189,14 @@ export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
   private runAnalysis({
     args,
     timeoutSeconds,
-  }: FfmpegServiceRunAnalysisProps): Promise<AnalysisOutput> {
-    return new Promise((resolve, reject) => {
-      const child = execFile(
-        this.config.ffmpegPath,
-        args,
-        {
-          encoding: 'buffer',
-          timeout: timeoutSeconds * 1000,
-          maxBuffer: 64 * 1024 * 1024,
-          signal: this.scans.signal,
-        },
-        (error, stdout, stderr) => {
-          if (error == null) {
-            resolve({ stdout, stderr })
-            return
-          }
-          if (wasKilled(error)) {
-            reject(new FfmpegTimeoutError({ tool: TOOLS.ffmpeg, seconds: timeoutSeconds }))
-            return
-          }
-          const said = lastLine(stderr.toString())
-          reject(new Error(said === '' ? error.message : said, { cause: error }))
-        },
-      )
-      try {
-        if (child.pid !== undefined) setPriority(child.pid, LOWEST_PRIORITY)
-      } catch {
-        // A platform that will not lower it runs the analysis at normal priority.
-      }
+  }: FfmpegServiceAnalyseErrProps): ReturnType<ToolProcesses['run']> {
+    return this.processes.run({
+      tool: TOOLS.ffmpeg,
+      args,
+      timeoutSeconds,
+      maxBuffer: 64 * 1024 * 1024,
+      signal: this.scans.signal,
+      isBackground: true,
     })
   }
 
@@ -315,7 +220,7 @@ export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
    * A failure is logged with ffmpeg's own last line.
    */
   stream(args: string[]): FfmpegStream {
-    return this.spawnTracked({ args, purpose: 'stream' })
+    return this.processes.spawn({ args, purpose: 'stream' })
   }
 
   /**
@@ -324,7 +229,7 @@ export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
    * caller kills it, and the server kills what is left when it stops.
    */
   segment(args: string[]): FfmpegStream {
-    return this.spawnTracked({ args, purpose: 'segment run' })
+    return this.processes.spawn({ args, purpose: 'segment run' })
   }
 
   /**
@@ -333,26 +238,7 @@ export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
    * it stops.
    */
   convert(args: string[]): FfmpegStream {
-    return this.spawnTracked({ args, purpose: 'device download' })
-  }
-
-  private spawnTracked({ args, purpose }: FfmpegServiceSpawnTrackedProps): FfmpegStream {
-    const child = spawn(this.config.ffmpegPath, args, { stdio: ['ignore', 'pipe', 'pipe'] })
-    const stderr = { tail: '' }
-    child.stderr.on(PROCESS_EVENTS.data, (chunk: Buffer) => {
-      stderr.tail = (stderr.tail + chunk.toString()).slice(-4096)
-    })
-    child.on(PROCESS_EVENTS.error, (error) =>
-      this.logger.warn(`ffmpeg did not start: ${error.message}`),
-    )
-    this.streams.add(child)
-    child.on(PROCESS_EVENTS.close, (code, signal) => {
-      this.streams.delete(child)
-      if (code !== 0 && signal == null) {
-        this.logger.warn(`ffmpeg ${purpose} failed (${code}): ${lastLine(stderr.tail)}`)
-      }
-    })
-    return child
+    return this.processes.spawn({ args, purpose: 'device download' })
   }
 
   // How this ffmpeg takes an HLS run's version-dependent flags, from its version.
@@ -377,14 +263,19 @@ export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
   async warnOfMismatchedTools(): Promise<void> {
     const [ffmpeg, ffprobe] = await Promise.all([
       this.ffmpegVersion(),
-      this.toolVersion(this.config.ffprobePath),
+      this.toolVersion(TOOLS.ffprobe),
     ])
     const mismatch = toolMismatch({ ffmpeg, ffprobe })
     if (mismatch) this.logger.warn(mismatch)
   }
 
-  onModuleDestroy(): void {
-    this.streams.forEach((child) => child.kill(FFMPEG_SIGNALS.kill))
+  /**
+   * Kills every ffmpeg and ffprobe still running, which would otherwise
+   * outlive the server, and starts no more. `AppModule` calls it, since the
+   * order of the shutdown matters.
+   */
+  stop(): void {
+    this.processes.stop()
   }
 
   /**
@@ -424,10 +315,14 @@ export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
 
   private async encodes(encoder: VideoEncoder): Promise<boolean> {
     try {
-      await run(this.config.ffmpegPath, encoderTestArgs(encoder), { timeout: 30_000 })
+      await this.processes.run({
+        tool: TOOLS.ffmpeg,
+        args: encoderTestArgs(encoder),
+        timeoutSeconds: 30,
+      })
       return true
     } catch (error) {
-      this.logger.warn(`${encoder.kind} cannot encode here: ${failureText(error)}`)
+      this.logger.warn(`${encoder.kind} cannot encode here: ${messageOf(error)}`)
       return false
     }
   }
@@ -441,37 +336,29 @@ export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
     args,
     timeoutSeconds = this.config.ffmpegTimeoutSeconds,
   }: FfmpegServiceExecProps): Promise<void> {
-    await this.runTimed({ tool: TOOLS.ffmpeg, args, timeoutSeconds, maxBuffer: 4 * 1024 * 1024 })
-  }
-
-  /**
-   * One run of `tool` within `timeoutSeconds`, as its stdout. A run killed
-   * for its time is a `FfmpegTimeoutError`; any other failure says the last
-   * line the tool printed.
-   */
-  private async runTimed({
-    tool,
-    args,
-    timeoutSeconds,
-    maxBuffer,
-  }: FfmpegServiceRunTimedProps): Promise<string> {
-    const path = tool === TOOLS.ffprobe ? this.config.ffprobePath : this.config.ffmpegPath
-    try {
-      const { stdout } = await run(path, args, { timeout: timeoutSeconds * 1000, maxBuffer })
-      return stdout
-    } catch (error) {
-      if (wasKilled(error)) throw new FfmpegTimeoutError({ tool, seconds: timeoutSeconds })
-      throw new Error(failureText(error), { cause: error })
-    }
+    await this.processes.run({
+      tool: TOOLS.ffmpeg,
+      args,
+      timeoutSeconds,
+      maxBuffer: 4 * 1024 * 1024,
+    })
   }
 
   private availableFilters(): Promise<ReadonlySet<string>> {
-    this.filters ??= run(this.config.ffmpegPath, ['-hide_banner', '-filters'], {
-      maxBuffer: 4 * 1024 * 1024,
-    })
+    this.filters ??= this.processes
+      .run({
+        tool: TOOLS.ffmpeg,
+        args: ['-hide_banner', '-filters'],
+        maxBuffer: 4 * 1024 * 1024,
+      })
       .then(
         ({ stdout }) =>
-          new Set(stdout.split('\n').map((line) => line.trim().split(/\s+/)[1] ?? '')),
+          new Set(
+            stdout
+              .toString()
+              .split('\n')
+              .map((line) => line.trim().split(/\s+/)[1] ?? ''),
+          ),
       )
       .catch(() => new Set<string>())
     return this.filters
@@ -485,7 +372,7 @@ export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
 
   // "ffmpeg version 7.1.1-1+b1" style first line, or null when ffmpeg is missing.
   async version(): Promise<string | null> {
-    return this.toolVersion(this.config.ffmpegPath)
+    return this.toolVersion(TOOLS.ffmpeg)
   }
 
   // ffmpeg's `-version` line, asked once.
@@ -494,10 +381,10 @@ export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
     return this.versionLine
   }
 
-  private async toolVersion(path: string): Promise<string | null> {
+  private async toolVersion(tool: Tool): Promise<string | null> {
     try {
-      const { stdout } = await run(path, ['-hide_banner', '-version'])
-      return stdout.split('\n')[0]?.trim() ?? null
+      const { stdout } = await this.processes.run({ tool, args: ['-hide_banner', '-version'] })
+      return stdout.toString().split('\n')[0]?.trim() ?? null
     } catch {
       return null
     }

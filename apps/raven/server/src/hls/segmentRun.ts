@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { ServiceUnavailableException } from '@nestjs/common'
-import { FFMPEG_SIGNALS, type FfmpegStream } from '@/ffmpeg/ffmpegService'
+import { FFMPEG_SIGNALS, type FfmpegStream } from '@/ffmpeg/toolProcesses'
 import type { Clock } from '@/clock'
 import { segmentNumberOf } from '@/hls/segmentFiles'
 import { removeFiles } from '@/fileSweep'

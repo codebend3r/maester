@@ -5,9 +5,12 @@ import { Logger } from '@nestjs/common'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { readServerConfig } from '@/config'
 import { DEFAULT_PLAYBACK_SETTINGS, type HwAccel } from '@raven/core'
-import { FfmpegService, FfmpegTimeoutError } from '@/ffmpeg/ffmpegService'
+import { FfmpegStoppedError, FfmpegTimeoutError } from '@/ffmpeg/ffmpegErrors'
+import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import { ScanControl } from '@/scanner/scanControl'
 import { RUN_EVENTS, RUN_SIGNALS } from '@/hls/segmentRun'
+import { eventually } from '@/test/app'
+import { isRunning, startedPid, writeHangingTool } from '@/test/hangingTool'
 
 describe('FfmpegService', () => {
   const state = { dir: '' }
@@ -121,9 +124,72 @@ describe('FfmpegService', () => {
       child.on(RUN_EVENTS.close, (_code, signal) => resolve(signal))
     })
 
-    ffmpeg.onModuleDestroy()
+    ffmpeg.stop()
 
     expect(await closed).toBe(RUN_SIGNALS.kill)
+  })
+
+  it('counts a conversion as converting until it ends, and never a run of its own', async () => {
+    const ffmpeg = service('slow')
+    const run = expect(ffmpeg.exec({ args: [] })).rejects.toBeInstanceOf(FfmpegStoppedError)
+    expect(ffmpeg.isConverting()).toBe(false)
+
+    const child = ffmpeg.convert([])
+    const closed = new Promise<void>((resolve) => {
+      child.on(RUN_EVENTS.close, () => resolve())
+    })
+    expect(ffmpeg.isConverting()).toBe(true)
+
+    ffmpeg.stop()
+    await Promise.all([run, closed])
+    expect(ffmpeg.isConverting()).toBe(false)
+  })
+
+  type HangingRun = { name: string; start: (ffmpeg: FfmpegService) => Promise<unknown> }
+
+  const HANGING_RUNS: readonly HangingRun[] = [
+    { name: 'probe', start: (ffmpeg) => ffmpeg.probeFile('/m/a.mkv') },
+    { name: 'thumbnail', start: (ffmpeg) => ffmpeg.exec({ args: [] }) },
+    {
+      name: 'picture scan',
+      start: (ffmpeg) => ffmpeg.pictureStats({ path: '/m/a.mkv', start: 0 }),
+    },
+    {
+      name: 'loudness scan',
+      start: (ffmpeg) => ffmpeg.analyseErr({ args: [], timeoutSeconds: 30 }),
+    },
+  ]
+
+  it.each(HANGING_RUNS)(
+    'kills a $name still going when the server stops',
+    async ({ name, start }) => {
+      const path = join(state.dir, `hangs-${name}`)
+      await writeHangingTool(path)
+      const ffmpeg = new FfmpegService(
+        { ...readServerConfig({}), ffmpegPath: path, ffprobePath: path },
+        { playback: () => DEFAULT_PLAYBACK_SETTINGS },
+        new ScanControl(),
+      )
+      const stopped = expect(start(ffmpeg)).rejects.toBeInstanceOf(FfmpegStoppedError)
+      const pid = await startedPid(path)
+      expect(isRunning(pid)).toBe(true)
+
+      ffmpeg.stop()
+
+      await stopped
+      await eventually({ read: async () => isRunning(pid), check: (isThere) => !isThere })
+    },
+  )
+
+  it('starts nothing once the server stops', async () => {
+    const ffmpeg = service('works')
+    ffmpeg.stop()
+
+    await expect(ffmpeg.exec({ args: [] })).rejects.toBeInstanceOf(FfmpegStoppedError)
+    await expect(ffmpeg.pictureStats({ path: '/m/a.mkv', start: 0 })).rejects.toBeInstanceOf(
+      FfmpegStoppedError,
+    )
+    expect(() => ffmpeg.convert([])).toThrow(FfmpegStoppedError)
   })
 
   it("passes on ffprobe's own reason for a broken file", async () => {

@@ -1,4 +1,4 @@
-import { type DynamicModule, Module } from '@nestjs/common'
+import { type DynamicModule, Inject, Module, type OnModuleDestroy } from '@nestjs/common'
 import { APP_GUARD } from '@nestjs/core'
 import type { JWTVerifyGetKey } from 'jose'
 import { ADMIN_CONTROLLERS, AdminModule } from '@/admin/adminModule'
@@ -16,6 +16,7 @@ import { CoreModule } from '@/coreModule'
 import { DeployModule } from '@/deploy/deployModule'
 import { EVENTS_CONTROLLERS, EventsModule } from '@/events/eventsModule'
 import { FfmpegModule } from '@/ffmpeg/ffmpegModule'
+import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import { BROWSE_CONTROLLERS, BrowseModule } from '@/fs/browseModule'
 import { HEALTH_CONTROLLERS, HealthModule } from '@/health/healthModule'
 import { HERO_CONTROLLERS, HeroModule } from '@/hero/heroModule'
@@ -40,6 +41,7 @@ import { REQUESTS_CONTROLLERS, RequestsModule } from '@/requests/requestsModule'
 import { assertRoutesMarked } from '@/routeMarks'
 import { isNetworkShare, watchFolder } from '@/scanner/folderWatch'
 import type { WatchOptions } from '@/scanner/libraryWatcher'
+import { ScanControl } from '@/scanner/scanControl'
 import { SCANNER_CONTROLLERS, ScannerModule } from '@/scanner/scannerModule'
 import { SCROBBLING_CONTROLLERS, ScrobblingModule } from '@/scrobbling/scrobblingModule'
 import { SETTINGS_CONTROLLERS, SettingsModule } from '@/settings/settingsModule'
@@ -135,7 +137,25 @@ type AppModuleRegisterProps = {
  * every route passes; the routes and their providers are the feature modules'.
  */
 @Module({})
-export class AppModule {
+export class AppModule implements OnModuleDestroy {
+  constructor(
+    @Inject(FfmpegService) private readonly ffmpeg: FfmpegService,
+    @Inject(ScanControl) private readonly scans: ScanControl,
+  ) {}
+
+  /**
+   * Nest destroys the root first and the modules others import last, each
+   * waiting for the one before. The caches wait for their ffmpeg as they are
+   * destroyed, so it is stopped here, before any of them, or a shutdown would
+   * wait out the encode and be killed with ffmpeg still running. The
+   * background work that asks for it stops too, so a killed run is not
+   * followed by the next.
+   */
+  onModuleDestroy(): void {
+    this.ffmpeg.stop()
+    this.scans.setStopped(true)
+  }
+
   static register({
     config,
     outboundFetch = ({ url, init }) => fetch(url, init),

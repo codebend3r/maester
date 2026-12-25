@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '@/app'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { DatabaseService } from '@/db/database'
+import { FfmpegStoppedError } from '@/ffmpeg/ffmpegErrors'
 import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import { MediaIndex } from '@/media/mediaIndex'
 import { LOUDNESS_STATES, LOUDNESS_VERSION, REPLAYGAIN_SOURCES } from '@/music/loudness'
@@ -138,6 +139,18 @@ describe('the loudness scan', () => {
       replaygain_gain: null,
       loudness_state: LOUDNESS_STATES.pending,
     })
+  })
+
+  it('leaves a track waiting when the server stops under its scan', async () => {
+    const analyse = vi
+      .spyOn(app().get(FfmpegService), 'analyseErr')
+      .mockRejectedValue(new FfmpegStoppedError())
+    const scanner = scan()
+    scanner.kick()
+    await scanner.whenIdle()
+    expect(analyse).toHaveBeenCalled()
+    analyse.mockRestore()
+    expect(trackOf(FILES.quiet)).toMatchObject({ loudness_state: LOUDNESS_STATES.pending })
   })
 
   it('measures the tagless tracks and gives their album a gain from both', async () => {
