@@ -1,6 +1,6 @@
 {
   "name": "@raven/wren-data",
-  "version": "0.11.2",
+  "version": "0.12.0",
   "private": true,
   "description": "Wren's data layer on every platform: the hooks and stores over Raven's music the phone, TV and web apps share, with no React Native, Expo or DOM in them",
   "type": "module",
