@@ -106,6 +106,7 @@ jest.mock('react-native-video', () =>
   jest.requireActual<typeof VideoMockModule>('@raven/native/testing/video').videoModuleMock(),
 )
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   usePreventRemove: (isPrevented: boolean, onPrevent?: (call: RemoveCall) => void) =>
     mockPrevent(isPrevented, onPrevent),
   useRouter: () => ({

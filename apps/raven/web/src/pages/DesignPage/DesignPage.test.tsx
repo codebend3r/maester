@@ -269,6 +269,14 @@ describe('DesignPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Copied film')
   })
 
+  it("shows a library's download cards and who is streaming", () => {
+    renderWithProviders({ ui: <DesignPage /> })
+    const cards = within(screen.getByRole('list', { name: 'One on its way, a movie and a season' }))
+    expect(cards.getByRole('heading', { name: 'Marrow (2026)' })).toBeInTheDocument()
+    expect(cards.getByText(/^Season 3 · 3 episodes · /)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /3 people/ })).toHaveAttribute('href', '/streams')
+  })
+
   it('says nothing when the copy fails', async () => {
     Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true })
     const write = spyOn(navigator.clipboard, 'writeText').mockImplementation(async () => {

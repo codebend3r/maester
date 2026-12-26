@@ -1,0 +1,23 @@
+appId: tv.maester.raven
+name: A member's TV never says that someone is streaming
+tags:
+  - dpad
+# As `streamsOwner.dpad.yaml`, with the fixture's account a member's.
+env:
+  FIXTURE: ${FIXTURE || 'http://127.0.0.1:8490'}
+onFlowComplete:
+  - evalScript: "${http.post(FIXTURE + '/e2e/accounts/reset', { body: '' })}"
+---
+- runFlow: steps/signInAccount.dpad.yaml
+- runFlow: steps/startStream.yaml
+# The owner's app asks every ten seconds, so a member's is given longer than that to show one.
+- extendedWaitUntil:
+    visible: .*Open Streams
+    timeout: 15000
+    optional: true
+- assertNotVisible: .*Open Streams
+- runFlow:
+    file: steps/menuRow.dpad.yaml
+    env:
+      ROW: Libraries
+- assertNotVisible: Streams.*

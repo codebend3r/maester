@@ -1,11 +1,11 @@
 import { type QueueRow, formatDuration, remainingTimeOf } from '@raven/core'
 import { usePlayerPrefs } from '@raven/ui/headless'
-import { type ComponentType, useState } from 'react'
+import { type ComponentRef, type ComponentType, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { BUTTON_TONES } from '@raven/native/headless'
 
 import { FocusBand } from '@/layouts/FocusBand'
-import { HomePlate } from '@/layouts/HomePlate.focus'
+import { HomePlateAlone } from '@/layouts/HomePlate.focus'
 import { useScreenFocusScope } from '@/layouts/focus'
 import { MUSIC_COPY } from '@/layouts/copy'
 import {
@@ -35,6 +35,8 @@ import { PickerList, usePickerList } from '@/layouts/Picker.focus'
 import { PlayingCover } from '@/layouts/PlayingCover.focus'
 import { FocusQualityLine } from '@/layouts/QualityLine'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
+import { StreamingPlate } from '@/layouts/StreamingPill.focus'
+import { requestTVFocus } from '@/layouts/tvFocus'
 import { TvSheet, useSheetStyles } from '@/layouts/TvSheet.focus'
 import { usePlateStyles } from '@/layouts/tvControls'
 import { TV_GUTTER, TV_SIZES, tvSize } from '@/theme/tvSizes'
@@ -96,6 +98,9 @@ const useStyles = themedStyles((colours) =>
     words: { gap: TV_SIZES.space2 },
     // Outside the player's scroll, so moving down the left never moves the pane.
     pane: { flex: 1, gap: TV_SIZES.space3, paddingTop: TV_SIZES.space6, overflow: 'hidden' },
+    // The tabs, and the streaming pill at the screen's right.
+    paneHead: { flexDirection: 'row', alignItems: 'center', gap: TV_SIZES.space3 },
+    pill: { flexShrink: 0 },
     fill: { flex: 1 },
   }),
 )
@@ -445,6 +450,7 @@ const PaneTabs = ({ aside, pane, onPane }: PaneTabsProps) => {
 export const NowPlayingLayout = (props: NowPlayingLayoutProps) => {
   const { track, aside } = props
   const { isOpening } = useScreenFocusScope()
+  const home = useRef<ComponentRef<typeof Pressable>>(null)
   const [pane, setPane] = useState<PlayingPane>(PLAYING_PANES.queue)
   const [isLyricsLarge, setLyricsLarge] = useState(false)
   const styles = useMusicStyles()
@@ -456,22 +462,27 @@ export const NowPlayingLayout = (props: NowPlayingLayoutProps) => {
   return (
     <View style={[styles.ground, own.columns]}>
       <ScrollView contentContainerStyle={own.leftPage} style={[own.left, { width: size }]}>
-        <HomePlate />
+        <HomePlateAlone view={home} />
         <Text accessibilityRole="header" style={styles.eyebrow}>
           {MUSIC_COPY.nowPlaying}
         </Text>
         <Playing {...props} isOpening={isOpening} size={size} />
       </ScrollView>
-      {track !== null && (
-        <View style={own.pane}>
-          <PaneTabs aside={aside} onPane={setPane} pane={pane} />
+      <View style={own.pane}>
+        <View style={own.paneHead}>
+          <View style={own.fill}>
+            {track !== null && <PaneTabs aside={aside} onPane={setPane} pane={pane} />}
+          </View>
+          <StreamingPlate onGone={() => requestTVFocus(home.current)} row={own.pill} />
+        </View>
+        {track !== null && (
           <PaneView
             {...props}
             lyricSize={lyricSize}
             onLyricSize={() => setLyricsLarge((was) => !was)}
           />
-        </View>
-      )}
+        )}
+      </View>
     </View>
   )
 }

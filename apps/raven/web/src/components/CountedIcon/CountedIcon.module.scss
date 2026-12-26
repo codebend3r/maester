@@ -1,0 +1,30 @@
+// An icon with its count over the top corner, both in one cell.
+.counted {
+  display: grid;
+  grid-template-areas: 'stack';
+
+  > * {
+    grid-area: stack;
+  }
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  min-width: var(--space-3);
+  padding-inline: var(--space-0);
+  border-radius: var(--radius-pill);
+  background: var(--color-leaf);
+  color: var(--color-on-leaf);
+  font-size: var(--font-size-2xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  line-height: var(--line-body);
+}
+
+.corner {
+  align-self: start;
+  justify-self: end;
+  translate: 50% -40%;
+}

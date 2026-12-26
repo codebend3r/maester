@@ -12,6 +12,8 @@ import { useRef, useState } from 'react'
 import { BUTTON_TONES, Button, ButtonLink, EQUALIZER_SIZES } from '@raven/ui'
 import { Controls } from '@/player/Controls'
 import { CastRow } from '@/components/CastRow/CastRow'
+import { CountedIcon } from '@/components/CountedIcon/CountedIcon'
+import { StreamingPillFace } from '@/components/StreamingPill/StreamingPill'
 import { CoverVisualizer } from '@/components/CoverVisualizer/CoverVisualizer'
 import { Equalizer } from '@/components/Equalizer/Equalizer'
 import { ItemHeader, PICTURE_SHAPES } from '@/components/ItemHeader/ItemHeader'
@@ -277,6 +279,14 @@ export const ComponentsSection = () => (
         <RatingChip ratings={SAMPLE_RATINGS} />
         <RatingChip ratings={SAMPLE_RATINGS_LOW} />
         <RatingChip ratings={SAMPLE_RATINGS.slice(0, 1)} />
+      </div>
+    </Specimen>
+
+    <Specimen name={COPY.streamingPill} note={COPY.streamingPillNote}>
+      <div className={styles.row}>
+        <StreamingPillFace people={1} />
+        <StreamingPillFace people={3} />
+        <CountedIcon icon="playback" count={3} />
       </div>
     </Specimen>
 

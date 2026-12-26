@@ -110,6 +110,7 @@ const mockApi = jest.fn((_server: AppServer) =>
 const mockDeviceKind = jest.fn<() => DeviceKind>(() => DEVICE_KINDS.iphone)
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useRouter: () => ({
     push: mockPush,
     setParams: mockSetParams,

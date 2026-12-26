@@ -13,6 +13,8 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { useOwnerId } from '@/account/useOwnerId'
+import { CountedIcon } from '@/layouts/CountedIcon'
 import { ServerRows } from '@/layouts/ServerRows.touch'
 import {
   PINNED_HEADING,
@@ -21,6 +23,7 @@ import {
   menuRowLabelOf,
 } from '@/layouts/shelfKit'
 import { SCRIM_OPACITY, SWIPE_START, slide } from '@/layouts/slide'
+import { streamsLabelOf } from '@/layouts/streamingKit'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { useMenuGo } from '@/layouts/useMenuGo'
 import {
@@ -34,6 +37,7 @@ import {
 } from '@/layouts/touchMenuKit'
 import { openPinned, usePinnedLibraries } from '@/queries/pinnedLibraries'
 import type { AppQueries } from '@/queries/useAppQueries'
+import { usePeopleStreaming } from '@/queries/usePeopleStreaming'
 import { APP_ROUTES, type Href } from '@/routes'
 import { useReduceMotion } from '@/stores/reduceMotion'
 import { useTouchMenu } from '@/stores/touchMenu'
@@ -50,6 +54,8 @@ type MenuEntryProps = {
   isLocked?: boolean
   // A line in very small type under the name: a pinned library's server, while there are several.
   note?: string | null
+  // How many people are streaming, on a badge at its icon's corner and in what it is called aloud.
+  people?: number
 }
 
 // One row of the menu: its icon and its name, a finger tall.
@@ -60,18 +66,19 @@ const MenuEntry = ({
   ref,
   isLocked = false,
   note = null,
+  people = 0,
 }: MenuEntryProps) => {
   const styles = useStyles()
   const text = useTheme((theme) => theme.palette.text)
   return (
     <Pressable
       ref={ref}
-      accessibilityLabel={menuRowLabelOf({ label, isLocked })}
+      accessibilityLabel={menuRowLabelOf({ label: streamsLabelOf({ label, people }), isLocked })}
       accessibilityRole="link"
       onPress={onPress}
       style={({ pressed }) => [styles.entry, pressed && styles.pressed]}
     >
-      <Icon colour={text} name={icon} size={SIZES.textXl} />
+      <CountedIcon colour={text} count={people} name={icon} size={SIZES.textXl} />
       <View style={styles.words}>
         <Text numberOfLines={1} style={styles.entryLabel}>
           {label}
@@ -87,19 +94,37 @@ const MenuEntry = ({
   )
 }
 
+type StreamsEntryProps = { session: AppQueries; onPress: () => void }
+
+// Streams, its icon wearing how many people are streaming.
+const StreamsEntry = ({ session, onPress }: StreamsEntryProps) => {
+  const people = usePeopleStreaming({ session })
+  return (
+    <MenuEntry
+      icon={APP_ICONS.playback}
+      label={TOUCH_NAV_COPY.streams}
+      onPress={onPress}
+      people={people}
+    />
+  )
+}
+
 type MenuContentProps = { session: AppQueries }
 
 /**
- * What the menu holds, in the web's side menu's order: the servers while there are several, Home, Studios, Continue watching,
- * Binge, Coming soon, Favourites, Downloads (which opens with the server out of reach) and Libraries, the pinned libraries
- * of every server under their heading, each with its server's name while there are several, a rule, then Settings. Choosing an entry shuts the menu and goes there.
+ * What the menu holds, in the web's side menu's order: the servers while there are several, Home,
+ * Studios, Continue watching, Binge, Coming soon, Favourites, Downloads (which opens with the
+ * server out of reach), Libraries and the owner's Streams, the pinned libraries of every server
+ * under their heading, each with its server's name while there are several, a rule, then Settings.
+ * Choosing an entry shuts the menu and goes there.
  */
-const MenuContent = ({ session: { queries } }: MenuContentProps) => {
+const MenuContent = ({ session }: MenuContentProps) => {
   const goTo = useMenuGo()
   const close = useTouchMenu((menu) => menu.close)
   const insets = useSafeAreaInsets()
   const styles = useStyles()
-  const pinned = usePinnedLibraries({ queries })
+  const pinned = usePinnedLibraries({ queries: session.queries })
+  const isOwner = useOwnerId(session) !== null
   const go = (href: Href) => {
     close()
     goTo(href)
@@ -153,6 +178,12 @@ const MenuContent = ({ session: { queries } }: MenuContentProps) => {
         label={TOUCH_NAV_COPY.libraries}
         onPress={() => go({ pathname: APP_ROUTES.libraries, params: {} })}
       />
+      {isOwner && (
+        <StreamsEntry
+          onPress={() => go({ pathname: APP_ROUTES.streams, params: {} })}
+          session={session}
+        />
+      )}
       {pinned.length > 0 && (
         <Text variant={TEXT_VARIANTS.display} accessibilityRole="header" style={styles.heading}>
           {PINNED_HEADING}
@@ -287,11 +318,11 @@ const EdgeSwipe = () => {
 type TouchMenuProps = { session: AppQueries }
 
 /**
- * The side menu of a phone or tablet, mounted once above the routes: out from a menu button in
- * a page's header, or from a swipe in from Home's left edge; the web's side menu's content,
- * Home, Studios, Continue watching, Binge, Coming soon, Favourites, Downloads, Libraries, the pinned libraries and, below a rule,
- * Settings. It
- * stays off the video player and a studio's page, which are the whole screen, and shuts itself when either opens.
+ * The side menu of a phone or tablet, mounted once above the routes: out from a menu button in a
+ * page's header, or from a swipe in from Home's left edge; the web's side menu's content, Home,
+ * Studios, Continue watching, Binge, Coming soon, Favourites, Downloads, Libraries, the owner's
+ * Streams, the pinned libraries and, below a rule, Settings. It stays off the video player and a
+ * studio's page, which are the whole screen, and shuts itself when either opens.
  */
 export const TouchMenu = ({ session }: TouchMenuProps) => {
   const pathname = usePathname()

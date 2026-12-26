@@ -36,7 +36,7 @@ import {
 } from '@shared/server'
 import type { FastifyInstance } from 'fastify'
 
-const { user, publishableKey, paths, params } = FIXTURE_SERVER.accounts
+const { user, publishableKey, paths, params, ownerOffer } = FIXTURE_SERVER.accounts
 
 // Supabase's own routes, as the apps call them under the project's address.
 export const SUPABASE_PATHS = {
@@ -125,7 +125,7 @@ const BAD_TOKEN: FixtureAnswer = {
   body: { message: 'JWT expired' },
 }
 
-const ACCOUNT: Account = {
+const MEMBER: Account = {
   id: user.id,
   email: user.email,
   status: MEMBER_STATUSES.approved,
@@ -151,7 +151,9 @@ type CodeProps = { code: string | null }
 // How the stand-in answers one of the database's functions a signed-in caller may call.
 type RpcAnswerer = (props: CodeProps) => FixtureAnswer
 
-type OfferProps = { isOffered: boolean }
+type OfferProps = { isOffered: boolean; isOwner: boolean }
+
+type IsManagerProps = Pick<FixtureAsk, 'bearer'>
 
 /**
  * The fixture's stand-in Supabase project, for the suites that sign in and approve a TV's code:
@@ -161,11 +163,13 @@ type OfferProps = { isOffered: boolean }
  * them, and the suite's own routes, `FIXTURE_SERVER.accounts.paths`. It also answers the fixture
  * server's `/api/me` for a caller it signed in, and its `/api/auth/config` as a server with
  * accounts on once a suite asks (`offer`), since the real server, accountless, enforces nothing
- * and names no project. Until then, and for every caller with no token, the fixture answers as
+ * and names no project. An offer can make the account the owner's (`params.owner`), for the
+ * screens only the owner has. Until then, and for every caller with no token, the fixture answers as
  * it always has.
  */
 export const createFixtureAccounts = ({ now }: CreateFixtureAccountsProps) => {
   let isOffered = false
+  let isOwner = false
   const sessions = createFixtureSessions({
     user,
     now,
@@ -262,7 +266,8 @@ export const createFixtureAccounts = ({ now }: CreateFixtureAccountsProps) => {
     sessions.reset()
     signIns = []
     isOffered = next.isOffered
-    return answerOf({ isOffered })
+    isOwner = next.isOwner
+    return answerOf({ isOffered, isOwner })
   }
 
   // A code a suite seeds, as a TV would start it, under the code and device the suite names.
@@ -287,7 +292,7 @@ export const createFixtureAccounts = ({ now }: CreateFixtureAccountsProps) => {
     [routeOf({ method: get, pathname: AUTH_PATHS.config }), (ask) => answerOf(readyConfig(ask))],
     [
       routeOf({ method: get, pathname: AUTH_PATHS.me }),
-      ({ bearer }) => (sessions.isLive(bearer) ? answerOf(ACCOUNT) : SIGNED_OUT),
+      ({ bearer }) => (sessions.isLive(bearer) ? answerOf({ ...MEMBER, isOwner }) : SIGNED_OUT),
     ],
     [
       routeOf({ method: get, pathname: SUPABASE_PATHS.user }),
@@ -299,8 +304,14 @@ export const createFixtureAccounts = ({ now }: CreateFixtureAccountsProps) => {
       ({ bearer }) => sessions.signOut(bearer),
     ],
     [routeOf({ method: post, pathname: SUPABASE_PATHS.claim }), answerClaim],
-    [routeOf({ method: post, pathname: paths.offer }), () => offer({ isOffered: true })],
-    [routeOf({ method: post, pathname: paths.reset }), () => offer({ isOffered: false })],
+    [
+      routeOf({ method: post, pathname: paths.offer }),
+      ({ query }) => offer({ isOffered: true, isOwner: query.get(params.owner) === ownerOffer }),
+    ],
+    [
+      routeOf({ method: post, pathname: paths.reset }),
+      () => offer({ isOffered: false, isOwner: false }),
+    ],
     [routeOf({ method: post, pathname: paths.pending }), answerPending],
     [
       routeOf({ method: post, pathname: paths.approve }),
@@ -328,7 +339,10 @@ export const createFixtureAccounts = ({ now }: CreateFixtureAccountsProps) => {
     return MISSING
   }
 
-  return { isOwn, answer }
+  // Whether a caller is the owner it signed in, who may manage the server.
+  const isManager = ({ bearer }: IsManagerProps): boolean => isOwner && sessions.isLive(bearer)
+
+  return { isOwn, answer, isManager }
 }
 
 // Only parses a request's own path and query; nothing is ever fetched from it.
@@ -338,23 +352,35 @@ type RegisterFixtureAccountsProps = {
   instance: FastifyInstance
   // The fixture server's own id, read once it has started.
   serverId: () => string
+  // The cookie of a browser that has unlocked the server's admin side, read once it has started.
+  managerCookie: () => string
 }
 
 /**
  * Puts the stand-in in front of the fixture server's routes, before the server starts: a request
  * that is the stand-in's is answered here, its body read off the socket since no route of the
- * server's parses it, and every other goes on to the server untouched.
+ * server's parses it, and every other goes on to the server untouched, but for the owner's: the
+ * server, accountless, lets in whoever has unlocked it, so a caller signed in as the owner is
+ * handed that browser's cookie.
  */
 export const registerFixtureAccounts = ({
   instance,
   serverId,
+  managerCookie,
 }: RegisterFixtureAccountsProps): void => {
   const accounts = createFixtureAccounts({ now: Date.now })
   instance.addHook('onRequest', async (request, reply) => {
     const { pathname, searchParams } = new URL(request.url, URL_BASE)
     const { method } = request
     const bearer = bearerToken({ header: request.headers.authorization })
-    if (!accounts.isOwn({ method, pathname, bearer })) return undefined
+    if (!accounts.isOwn({ method, pathname, bearer })) {
+      if (accounts.isManager({ bearer })) {
+        const { cookie } = request.headers
+        const manager = managerCookie()
+        request.headers.cookie = cookie === undefined ? manager : `${cookie}; ${manager}`
+      }
+      return undefined
+    }
     const body = method === HTTP_METHODS.get ? null : await text(request.raw)
     const answered = accounts.answer({
       method,

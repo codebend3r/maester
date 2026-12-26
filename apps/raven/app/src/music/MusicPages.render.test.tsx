@@ -32,6 +32,7 @@ const mockHeard: HeardRequest[] = []
 const mockApi = jest.fn(() => musicApi({ hear: (request) => mockHeard.push(request) }))
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => mockParams(),
 }))

@@ -1,8 +1,9 @@
-import { REQUESTS_COPY, STUDIOS_COPY } from '@raven/core'
+import { REQUESTS_COPY, STREAMING_COPY, STUDIOS_COPY } from '@raven/core'
 import { hasSeveralServers } from '@raven/native/headless'
-import { useRouter } from 'expo-router'
+import { useIsFocused, useRouter } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
 
+import { useOwnerId } from '@/account/useOwnerId'
 import { FAVOURITES_ENTRY, FORM_COPY, LIBRARIES_ENTRY, SERVER_SWITCHER_COPY } from '@/layouts/copy'
 import { FocusBand } from '@/layouts/FocusBand'
 import { Logo } from '@/layouts/Logo'
@@ -20,6 +21,8 @@ import {
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { BINGE_COPY } from '@/queries/bingeCards'
 import { CONTINUE_WATCHING } from '@/queries/homeShelves'
+import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
+import { usePeopleStreaming } from '@/queries/usePeopleStreaming'
 import { APP_ROUTES } from '@/routes'
 import { useActiveServer } from '@/stores/activeServer'
 import { isMenuOpen, useSideMenu } from '@/stores/sideMenu'
@@ -120,12 +123,41 @@ const PLACES = [
   },
 ] as const satisfies readonly Place[]
 
+type OwnersStreamsProps = { session: AppQueries }
+
+const OwnersStreams = ({ session }: OwnersStreamsProps) => {
+  const router = useRouter()
+  const isInFront = useIsFocused()
+  const people = usePeopleStreaming({ session, isInFront })
+  return (
+    <OpenerRow
+      icon={APP_ICONS.playback}
+      label={STREAMING_COPY.title}
+      onPress={() => router.push(APP_ROUTES.streams)}
+      people={people}
+      place={MENU_PLACES.streams}
+    />
+  )
+}
+
+type AccountStreamsProps = { session: AppQueries }
+
+const AccountStreams = ({ session }: AccountStreamsProps) =>
+  useOwnerId(session) !== null && <OwnersStreams session={session} />
+
+// The owner's way to Streams, its icon wearing how many people are streaming; nobody else has one.
+const StreamsRow = () => {
+  const session = useAppQueries()
+  return session !== null && <AccountStreams session={session} />
+}
+
 type SideMenuProps = Pick<ShelvesProps, 'onSearch' | 'onSettings' | 'onOpenPinned' | 'libraries'>
 
 /**
  * The side menu, as the web's: Raven's mark, the server in use while there are several, the
- * search, Studios, Continue watching, Binge, Requests, Favourites and every library, then the
- * pinned libraries of every server under their heading, each with its icon and, while there are several,
+ * search, Studios, Continue watching, Binge, Requests, Favourites, every library and, for the
+ * owner, Streams with how many people are streaming on its icon, then the pinned
+ * libraries of every server under their heading, each with its icon and, while there are several,
  * its server's name, and at the foot Settings, the theme and the toggle that pins the menu open,
  * kept on this device. The head and the foot stand still, and only the pinned libraries between
  * them scroll. It is folded to the icons of its places and Settings until the remote moves into
@@ -169,6 +201,7 @@ export const SideMenu = ({ libraries, onSearch, onSettings, onOpenPinned }: Side
               {PLACES.map(({ path, ...row }) => (
                 <OpenerRow key={row.place} {...row} onPress={() => router.push(path)} />
               ))}
+              <StreamsRow />
             </View>
             {hasList && (
               <>

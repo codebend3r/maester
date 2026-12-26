@@ -70,6 +70,7 @@ const mockApi = jest.fn((_server: AppServer) =>
 )
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }),
   useLocalSearchParams: () => mockParams(),
 }))

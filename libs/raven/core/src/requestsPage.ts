@@ -16,6 +16,7 @@ import {
   requestKeyOf,
 } from '@/contract'
 import { formatAirDate } from '@/itemFacts'
+import { joinedOrNull, saidOf } from '@/joined'
 import {
   RELEASE_STATES,
   REQUESTS_COPY,
@@ -35,21 +36,9 @@ import {
   shownStatusOf,
 } from '@/titleRequests'
 
-type JoinedOrNullProps = { parts: readonly (string | null)[]; separator: string }
-
-// The parts that say something, neither missing nor empty, joined as one line; null when none does.
-export const joinedOrNull = ({ parts, separator }: JoinedOrNullProps): string | null => {
-  const said = parts.filter((part): part is string => part !== null && part !== '')
-  return said.length === 0 ? null : said.join(separator)
-}
-
 // The parts that say something, joined as one of Requests' lines; null when none does.
 export const requestsLineOf = (parts: readonly (string | null)[]): string | null =>
   joinedOrNull({ parts, separator: REQUESTS_COPY.separator })
-
-// The parts that say something, as a list.
-const saidOf = (parts: readonly (string | null)[]): string[] =>
-  parts.filter((part): part is string => part !== null && part !== '')
 
 const dayFormat = new Intl.DateTimeFormat(undefined, {
   day: 'numeric',

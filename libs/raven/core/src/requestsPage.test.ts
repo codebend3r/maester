@@ -18,7 +18,6 @@ import {
   dayOrScoreOf,
   everyoneLineOf,
   isApprovedOwner,
-  joinedOrNull,
   kindOf,
   pagesFor,
   requestCardLineOf,
@@ -86,13 +85,6 @@ const DETAILS: UpcomingDetails = {
   credits: [],
   metacritic: null,
 }
-
-describe('joinedOrNull', () => {
-  it('joins the parts that say something, and is null when none does', () => {
-    expect(joinedOrNull({ parts: ['A', null, '', 'B'], separator: ' · ' })).toBe('A · B')
-    expect(joinedOrNull({ parts: [null, ''], separator: ' · ' })).toBeNull()
-  })
-})
 
 describe('pagesFor', () => {
   it('gives every account three pages, Discover first, and the owner All requests after them', () => {

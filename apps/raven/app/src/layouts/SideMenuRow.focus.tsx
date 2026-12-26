@@ -3,8 +3,10 @@ import type { IconName } from '@raven/ui/iconDrawings'
 import { type ComponentRef, type Ref, useRef } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 
+import { CountedIcon } from '@/layouts/CountedIcon'
 import { useOpenerFocus, useOpeningFocus } from '@/layouts/focus'
 import { SERVER_NAME_OPACITY, menuRowLabelOf } from '@/layouts/shelfKit'
+import { streamsLabelOf } from '@/layouts/streamingKit'
 import { Text } from '@/layouts/Text'
 import { isMenuOpen, useSideMenu } from '@/stores/sideMenu'
 import { APP_ICONS } from '@/theme/icons'
@@ -20,6 +22,7 @@ export const MENU_PLACES = {
   binge: 'binge',
   comingSoon: 'coming-soon',
   libraries: 'libraries',
+  streams: 'streams',
 } as const
 
 // How wide a side menu icon stands.
@@ -54,6 +57,11 @@ type MenuRowProps = {
   hasList?: boolean
   // A line in very small type under the label: a pinned library's server, while there are several.
   note?: string | null
+  /**
+   * How many people are streaming, on a badge at its icon's corner, folded and open alike, and in
+   * what the row is called aloud.
+   */
+  people?: number
 }
 
 /**
@@ -70,6 +78,7 @@ export const MenuRow = ({
   isLocked = false,
   hasList = false,
   note = null,
+  people = 0,
 }: MenuRowProps) => {
   const isOpen = useSideMenu(isMenuOpen)
   const rowFocus = useRowFocus()
@@ -78,7 +87,10 @@ export const MenuRow = ({
   return (
     <Pressable
       ref={ref}
-      accessibilityLabel={menuRowLabelOf({ label: spoken, isLocked })}
+      accessibilityLabel={menuRowLabelOf({
+        label: streamsLabelOf({ label: spoken, people }),
+        isLocked,
+      })}
       accessibilityRole="link"
       onPress={onPress}
       style={({ focused }) => [styles.row, focused && styles.focused]}
@@ -86,7 +98,13 @@ export const MenuRow = ({
     >
       {({ focused }) => (
         <>
-          <Icon colour={text} isFocused={focused} name={icon} size={MENU_ICON} />
+          <CountedIcon
+            colour={text}
+            count={people}
+            isFocused={focused}
+            name={icon}
+            size={MENU_ICON}
+          />
           {isOpen && (
             <View style={styles.words}>
               <Text numberOfLines={focused ? undefined : 1} style={styles.label}>

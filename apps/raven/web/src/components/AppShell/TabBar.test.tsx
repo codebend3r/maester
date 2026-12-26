@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'bun:test'
+import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import {
   ADMIN_LOCK_STATES,
   type AdminLock,
@@ -12,7 +12,8 @@ import { Route, Routes } from 'react-router-dom'
 import { TabBar } from '@/components/AppShell/TabBar'
 import { useServerReach } from '@/stores/serverReach'
 import { asDesktop, downloadsMain } from '@/test/desktop'
-import { library } from '@/test/fixtures'
+import { api } from '@/lib/api'
+import { library, liveStream } from '@/test/fixtures'
 import { MELEYS_ID, MELEYS_ORIGIN, homeEntry, meleysEntry, pinnedOf } from '@/test/servers'
 import type { PinnedLibrary } from '@/lib/pins'
 import type { ServerEntry } from '@/lib/servers'
@@ -233,6 +234,23 @@ describe('TabBar', () => {
       ['Streams', '/streams'],
       ['Reports', '/reports'],
     ])
+  })
+
+  it('counts the people streaming on More and on its Streams tile', async () => {
+    const streams = spyOn(api, 'listLiveStreams').mockImplementation(async () => [liveStream()])
+    try {
+      renderBar()
+      const counted = await within(tabs()).findByRole('button', {
+        name: 'More (1 person streaming)',
+      })
+      expect(within(counted).getByText('1')).toHaveAttribute('aria-hidden', 'true')
+      await userEvent.click(counted)
+      const tile = within(sheet()).getByRole('link', { name: 'Streams (1 person streaming)' })
+      expect(tile).toHaveAttribute('href', '/streams')
+      expect(within(tile).getByText('1')).toHaveAttribute('aria-hidden', 'true')
+    } finally {
+      streams.mockRestore()
+    }
   })
 
   it('has no Manage group while the admin lock is on', async () => {

@@ -363,3 +363,10 @@ export const PLAYLIST_COPY = {
   missing: 'This playlist is not on the server.',
   failed: (why: string) => `Could not change the playlist: ${why}`,
 } as const
+
+// The Streams page's own words; the rest are every Raven's (`STREAMING_COPY`).
+export const STREAMS_COPY = {
+  opening: 'Opening Streams',
+  ownersOnly: 'Only the owner can see who is streaming.',
+  outOfReach: "Couldn't reach Raven. Check your connection and try again.",
+} as const

@@ -1,0 +1,22 @@
+appId: tv.maester.raven
+name: Open the fixture on a clean install and sign the TV in as its account
+# The caller names FIXTURE, sets OWNER to true for the account to be the owner's, and ends on
+# Home with the account signed in: the code the TV shows is approved as its phone would
+# (`signInByCode.dpad.yaml` tests the sign-in itself).
+env:
+  OWNER: ${OWNER || ''}
+---
+- evalScript: "${http.post(FIXTURE + '/e2e/accounts/offer?owner=' + OWNER, { body: '' })}"
+- runFlow: ../signIn.yaml
+- openLink: raven://sign-in
+- extendedWaitUntil:
+    visible: '[B-DF-HJ-NP-TV-XZ]{4}-[B-DF-HJ-NP-TV-XZ]{4}'
+    timeout: 30000
+- copyTextFrom: '[B-DF-HJ-NP-TV-XZ]{4}-[B-DF-HJ-NP-TV-XZ]{4}'
+- evalScript: "${output.approval = json(http.post(FIXTURE + '/e2e/accounts/approve?code=' + maestro.copiedText, { body: '' }).body)}"
+- assertTrue: ${output.approval.isApproved}
+- extendedWaitUntil:
+    visible:
+      text: Play .*
+      focused: true
+    timeout: 30000

@@ -16,6 +16,8 @@ export const PALETTE_TOKENS = {
   error: '--color-leaf-bright',
   track: '--color-moss',
   played: '--color-leaf-bright',
+  // Something going on right now: the pill saying who is streaming.
+  live: '--color-fern',
 } as const
 
 /**
@@ -33,6 +35,7 @@ export const OVER_PICTURE_TOKENS = {
   track: '--color-bark-faint',
   text: '--color-on-picture',
   muted: '--color-on-picture-soft',
+  live: '--color-fern',
 } as const satisfies Partial<Record<keyof typeof PALETTE_TOKENS, string>>
 
 /**

@@ -41,6 +41,8 @@ export type ShelvesProps = {
    * which then stands at the very top, with no title row over it.
    */
   isFullBleed?: boolean
+  // Whether that first shelf is Binge's, whose panels reach the page's top and take the remote there.
+  isBingeFirst?: boolean
   // Opens the search through every library.
   onSearch: () => void
   // Opens Settings.

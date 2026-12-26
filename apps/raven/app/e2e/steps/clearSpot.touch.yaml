@@ -14,11 +14,21 @@ name: On a title's page, clear its saved spot and its mark with ${MARK} and its 
     visible:
       id: item-mark-watched
     timeout: 30000
+# A `when: visible` on a mark that is off waits seven seconds for it, and the cell is on the screen
+# by now, so half a second says which it is.
+- evalScript: ${output.isMarked = false}
+- runFlow:
+    optional: true
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: item-mark-watched
+            text: '${MARKED}(, .*)?'
+          timeout: 500
+      - evalScript: ${output.isMarked = true}
 - runFlow:
     when:
-      visible:
-        id: item-mark-watched
-        text: '${MARKED}(, .*)?'
+      true: ${output.isMarked}
     commands:
       - tapOn:
           id: item-mark-watched

@@ -3,8 +3,11 @@ name: Sign in as the fixture's stand-in account, from the sign-in link, on a pho
 # The caller names FIXTURE, EMAIL and PASSWORD, and ends on Home with the account signed in.
 # The fixture is accountless until it is asked to offer its account; the build then still opens on
 # Home, and sign-in is opened by its link.
+env:
+  OWNER: ${OWNER || ''}
 ---
-- evalScript: "${http.post(FIXTURE + '/e2e/accounts/offer', { body: '' })}"
+# OWNER, where a flow sets it to true, makes the account the owner's.
+- evalScript: "${http.post(FIXTURE + '/e2e/accounts/offer?owner=' + OWNER, { body: '' })}"
 - runFlow: ../signIn.yaml
 # Sign-in lies sideways on an iPad, and iPadOS draws an app that asks for the side an upright
 # iPad is not on in a window of that shape, where Maestro finds nothing. So an iPad is turned

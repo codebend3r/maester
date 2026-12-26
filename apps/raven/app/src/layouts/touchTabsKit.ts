@@ -43,6 +43,7 @@ const TAB_OF_PAGE: ReadonlyMap<string, TouchTab> = new Map([
   [APP_ROUTES.studios, TOUCH_TABS.more],
   [APP_ROUTES.settings, TOUCH_TABS.more],
   [APP_ROUTES.downloads, TOUCH_TABS.more],
+  [APP_ROUTES.streams, TOUCH_TABS.more],
 ])
 
 type ActiveTabOfProps = { pathname: string; isMoreOpen: boolean }

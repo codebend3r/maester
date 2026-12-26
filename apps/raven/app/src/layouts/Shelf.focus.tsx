@@ -55,7 +55,8 @@ import { scrollTargetOf } from '@/layouts/shelfScroll'
 import { ShelfSlot } from '@/layouts/ShelfSlot'
 import { SCROLL_AXES, useScrollWindow } from '@/layouts/useScrollWindow'
 import { SideMenu, useSideMenuRoom } from '@/layouts/SideMenu.focus'
-import { restoreIn, restoringCardOf, useScreenFocus } from '@/stores/screenFocus'
+import { StreamingPlate } from '@/layouts/StreamingPill.focus'
+import { reopenScreen, restoreIn, restoringCardOf, useScreenFocus } from '@/stores/screenFocus'
 import {
   HOME_BANDS,
   forgetShelfView,
@@ -74,6 +75,9 @@ const SHELF_WINDOW = { first: 3, step: 2 } as const
 
 // Cards drawn in a row before any scroll, and the cards a scroll toward its end adds.
 const CARD_WINDOW = { first: 8, step: 4 } as const
+
+// How far down the page the streaming pill stands.
+const PILL_TOP = tvSize(40)
 
 // The room a shelf brought into view keeps from the view's edge: the shelves' own gap.
 const SHELF_MARGIN = TV_SIZES.space4
@@ -132,6 +136,7 @@ const Shelves = ({
   title,
   notice,
   isFullBleed = false,
+  isBingeFirst = false,
   onSearch,
   onSettings,
   libraries,
@@ -140,6 +145,7 @@ const Shelves = ({
 }: ShelvesProps) => {
   // Home's hold on its screen's focus; the menu's rows and the shelves' cards spend the opening focus themselves.
   useScreenFocusScope()
+  const screen = useRoute().key
   const shelves = Children.toArray(children)
   const shelfWindow = useScrollWindow({
     ...SHELF_WINDOW,
@@ -151,6 +157,18 @@ const Shelves = ({
   const menuRoom = useSideMenuRoom()
   // A notice stands over the shelves, so the page keeps its title row above it.
   const isBleeding = isFullBleed && notice === null
+  /**
+   * The streaming pill lies over the page's top, clear of what the remote stops on: the title,
+   * or the hero, whose buttons are at its foot. Binge's panels reach the top themselves, and Up
+   * from one finds nothing inside its own edges, so over them the pill has a row of its own.
+   */
+  const isPillOver = !(isBleeding && isBingeFirst)
+  // Up from the first shelf lands on the pill, and the page stands at its top while it does.
+  const pill = {
+    onFocused: () =>
+      scroller.current?.scrollTo({ y: 0, animated: !useReduceMotion.getState().isReduced }),
+    onGone: () => reopenScreen({ screen }),
+  }
   return (
     <View style={[styles.screen, { paddingLeft: menuRoom }]}>
       <SideMenu
@@ -175,6 +193,7 @@ const Shelves = ({
         scrollEventThrottle={100}
         style={styles.ground}
       >
+        {!isPillOver && <StreamingPlate {...pill} row={styles.pillRow} />}
         {!isBleeding && (
           <View style={styles.pageRow}>
             <Text
@@ -188,6 +207,10 @@ const Shelves = ({
         )}
         {notice !== null && <Text style={styles.notice}>{notice}</Text>}
         {shelves.slice(0, shelfWindow.count)}
+        {/* Last, so it is drawn over what it lies on. */}
+        {isPillOver && (
+          <StreamingPlate {...pill} isOverPicture={isBleeding} row={styles.pillOver} />
+        )}
       </ScrollView>
     </View>
   )
@@ -522,6 +545,16 @@ const useStyles = themedStyles((colours) =>
     // The first shelf stands at the page's top edge.
     bleeding: { paddingTop: 0 },
     shelves: { gap: TV_SIZES.space4, paddingVertical: TV_SIZES.space6 },
+    pillRow: { paddingTop: PILL_TOP, paddingHorizontal: TV_GUTTER },
+    pillOver: {
+      position: 'absolute',
+      top: PILL_TOP,
+      left: 0,
+      right: 0,
+      zIndex: 1,
+      elevation: 1,
+      paddingHorizontal: TV_GUTTER,
+    },
     pageRow: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -251,6 +251,9 @@ export const DESIGN_COPY = {
     ratingChip: 'RatingChip',
     ratingChipNote:
       "Every score a title has in one chip, where a tile has no room for four badges: the lead score and how many more. Hover or focus it for each source's score in a popover.",
+    streamingPill: 'StreamingPill',
+    streamingPillNote:
+      'How many people are streaming right now, in the corner of every page, for whoever may manage and only while someone is. It opens Streams, whose menu row wears the same number.',
     libraryDownloads: 'LibraryDownloads',
     libraryDownloadsNote:
       "What of a library is downloaded here, from Downloads in the library's own menu: those on their way first, then a card for each movie and each season with its episodes.",

@@ -1,7 +1,19 @@
-import { type TitleRequestAsk, type WatchTarget, isApprovedOwner } from '@raven/core'
+import {
+  type TitleRequestAsk,
+  type UpcomingShelf,
+  type WatchTarget,
+  isApprovedOwner,
+} from '@raven/core'
 import { bingeStateQuery, ravenQueriesFor } from '@raven/ui/queries'
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  queryOptions,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
+import { useIsAppActive } from '@/server/appActive'
 import { api } from '@/server/server'
 
 // How long Requests keeps its answers before asking again: the requests move as downloads do.
@@ -90,11 +102,42 @@ export const useMe = () => useQuery(queries.meQuery)
 // Whether the viewer is the approved owner, who has All requests: the server stays the authority on each call.
 export const useIsOwner = (): boolean => isApprovedOwner(useMe().data)
 
+// Whether who is streaming may be asked: the owner alone may know, and only while Raven is the app on the TV.
+const useCanAskStreams = (): boolean => {
+  const isOwner = useIsOwner()
+  const isActive = useIsAppActive()
+  return isOwner && isActive
+}
+
+// How many people are streaming, for Home; a member's Raven never asks, and reads none.
+export const usePeopleStreaming = (): number => {
+  const isOwner = useIsOwner()
+  const people = useQuery({ ...queries.streamingPeopleQuery, enabled: useCanAskStreams() })
+  return isOwner ? (people.data ?? 0) : 0
+}
+
+// Everything the server is sending now, for the Streams screen.
+export const useLiveStreams = () =>
+  useQuery({ ...queries.liveStreamsQuery, enabled: useCanAskStreams() })
+
+// Stopping a stream or a download: the list is read again whatever came of it.
+export const useStopStream = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.stopStream(id),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queries.liveStreamsQuery.queryKey }),
+  })
+}
+
 // The members' accounts, which only the owner reads, to name each request's account by its email.
 export const useMembers = () => useQuery(queries.membersQuery(useMe().data?.id ?? null))
 
 export const useUpcoming = () =>
   useQuery({ ...queries.upcomingQuery, staleTime: UPCOMING_STALE_MS })
+
+// One of Discover's shelves whole, a page at a time.
+export const useUpcomingShelf = (shelf: UpcomingShelf) =>
+  useInfiniteQuery({ ...queries.upcomingShelfQuery(shelf), staleTime: UPCOMING_STALE_MS })
 
 export const useRequests = () => useQuery(queries.requestsQuery)
 

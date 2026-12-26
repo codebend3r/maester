@@ -5,6 +5,7 @@ import { type RavenQueries, ravenQueriesFor, serverEventsFor } from '@raven/ui/h
 
 import { useAccountSession } from '@/account/session'
 import { useActiveServer } from '@/stores/activeServer'
+import { noteReachOf } from '@/stores/serverReach'
 import { useWatching } from '@/stores/watching'
 
 // Everything the screens ask one server through: its client, its queries and its events.
@@ -20,7 +21,7 @@ const appQueriesFor = lastPerServer({
     const api = apiFor({ server, session: useAccountSession })
     const { useServerEvents } = serverEventsFor({
       api,
-      openEvents: openEventsFor({ server, session: useAccountSession }),
+      openEvents: noteReachOf(openEventsFor({ server, session: useAccountSession })),
       isWatching: () => useWatching.getState().isWatching,
     })
     return { server, api, queries: ravenQueriesFor(api), useServerEvents }

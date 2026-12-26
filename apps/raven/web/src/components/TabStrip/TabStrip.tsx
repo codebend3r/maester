@@ -1,7 +1,9 @@
 import { Icon, type IconName } from '@raven/ui'
 import type { ReactNode, Ref } from 'react'
 import { Link } from 'react-router-dom'
+import { APP_SHELL_COPY } from '@/components/AppShell/copy'
 import { useIsCurrent } from '@/components/AppShell/currentPage'
+import { CountedIcon } from '@/components/CountedIcon/CountedIcon'
 import styles from '@/components/TabStrip/TabStrip.module.scss'
 
 type TabStripProps = {
@@ -51,12 +53,25 @@ type TabButtonProps = {
   // Marked like the current tab: while what it opens is open, or holds the page open now.
   isMarked: boolean
   isExpanded: boolean
+  // A count over its icon, none at 0.
+  count: number
+  // What the count is of, said after its name.
+  note?: string
   onClick: () => void
   ref?: Ref<HTMLButtonElement>
 }
 
 // A tab that opens a dialog rather than a page: its icon over its name, marked as a current tab is.
-export const TabButton = ({ icon, label, isMarked, isExpanded, onClick, ref }: TabButtonProps) => (
+export const TabButton = ({
+  icon,
+  label,
+  isMarked,
+  isExpanded,
+  count,
+  note,
+  onClick,
+  ref,
+}: TabButtonProps) => (
   <button
     ref={ref}
     type="button"
@@ -65,7 +80,8 @@ export const TabButton = ({ icon, label, isMarked, isExpanded, onClick, ref }: T
     aria-expanded={isExpanded}
     onClick={onClick}
   >
-    <Icon name={icon} size={22} />
+    <CountedIcon icon={icon} count={count} size={22} />
     <span className={styles.label}>{label}</span>
+    {!!note && <span className="visually-hidden">{APP_SHELL_COPY.noteSuffix(note)}</span>}
   </button>
 )

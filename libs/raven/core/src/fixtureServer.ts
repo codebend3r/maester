@@ -24,6 +24,8 @@ export const FIXTURE_SERVER = {
     webDir: 'RAVEN_FIXTURE_WEB_DIR',
     port: 'RAVEN_FIXTURE_PORT',
   },
+  // What turns the fixture's admin lock off, which is on for every browser until it is sent.
+  adminPassword: 'Raven-Admin-2026',
   /**
    * The fake TMDB puts every movie under Studio One and Warner Bros. too: a title with a well-known
    * studio is under that one alone. A show's studio is the network it airs on.
@@ -62,7 +64,7 @@ export const FIXTURE_SERVER = {
    * suite's own, each a POST, and no app calls them.
    */
   accounts: {
-    // The one account it signs in, approved and not the owner.
+    // The one account it signs in, approved, and the owner only where the offer says so.
     user: {
       id: '30000000-0000-4000-8000-000000000001',
       email: 'friend@maester.test',
@@ -70,7 +72,10 @@ export const FIXTURE_SERVER = {
     },
     publishableKey: 'sb_publishable_fixture',
     paths: {
-      // Forgets every session and code, then answers `/api/auth/config` as a server with accounts on.
+      /**
+       * Forgets every session and code, then answers `/api/auth/config` as a server with accounts
+       * on. With `params.owner` as `ownerOffer` the account is the owner's, who manages the server.
+       */
       offer: '/e2e/accounts/offer',
       // Forgets every session and code, and answers `/api/auth/config` as the accountless server again.
       reset: '/e2e/accounts/reset',
@@ -79,6 +84,7 @@ export const FIXTURE_SERVER = {
       // Approves the code in `params.code` as the account, as its phone would.
       approve: '/e2e/accounts/approve',
     },
-    params: { code: 'code', device: 'device' },
+    params: { code: 'code', device: 'device', owner: 'owner' },
+    ownerOffer: 'true',
   },
 } as const

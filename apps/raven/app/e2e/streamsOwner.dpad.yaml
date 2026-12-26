@@ -1,0 +1,83 @@
+appId: tv.maester.raven
+name: The owner's TV says that someone is streaming, and the remote stops it
+tags:
+  - dpad
+# The fixture offers its account as the owner's, whom it lets manage the server
+# (`@raven/server`'s `e2e/fixtureAccounts.ts`), and the stream is a real one, read from this
+# computer (`steps/startStream.yaml`). However the flow ends, the fixture is accountless again.
+env:
+  FIXTURE: ${FIXTURE || 'http://127.0.0.1:8490'}
+  OWNER: 'true'
+onFlowComplete:
+  - evalScript: "${http.post(FIXTURE + '/e2e/accounts/reset', { body: '' })}"
+---
+- runFlow: steps/signInAccount.dpad.yaml
+- assertNotVisible: .*Open Streams
+- runFlow: steps/startStream.yaml
+# The app asks every ten seconds. The pill appears without taking the remote.
+- extendedWaitUntil:
+    visible: 1 person streaming\. Open Streams
+    timeout: 30000
+- assertVisible:
+    text: Play .*
+    focused: true
+# Up from the hero lands on it, and it opens Streams on the stream's Stop.
+- pressKey: Remote Dpad Up
+- extendedWaitUntil:
+    visible:
+      text: 1 person streaming\. Open Streams
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Stop Kestrel Point on Mac, Safari 26
+      focused: true
+    timeout: 30000
+- runFlow: steps/startStream.yaml
+- assertVisible: 1 person streaming
+- assertVisible: Mac, Safari 26
+- assertVisible: Direct play
+- assertNotVisible: .*Open Streams
+# Back takes the remote back to the pill it was opened from.
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: 1 person streaming\. Open Streams
+      focused: true
+    timeout: 15000
+# The side menu's Streams wears the number too.
+- runFlow: steps/startStream.yaml
+- runFlow:
+    file: steps/menuRow.dpad.yaml
+    env:
+      ROW: Streams, 1 person streaming
+- runFlow: steps/startStream.yaml
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Stop Kestrel Point on Mac, Safari 26
+      focused: true
+    timeout: 30000
+# Stop ends it, and the remote moves to the Home plate as its card goes. Read again right before
+# the press and given ten seconds, well inside the thirty a quiet stream lasts, so only Stop can
+# have ended it.
+- runFlow: steps/startStream.yaml
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: Nobody is streaming right now
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      text: Home
+      focused: true
+    timeout: 10000
+# Back on Home, the pill and the number have gone with the stream, and the row it was opened from has the remote.
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: Streams
+      focused: true
+    timeout: 15000
+- assertNotVisible: .*Open Streams
+- assertNotVisible: .*person streaming

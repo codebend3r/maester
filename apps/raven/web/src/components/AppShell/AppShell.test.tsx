@@ -12,7 +12,7 @@ import {
   type LibraryPin,
   PAGE_PATHS,
 } from '@raven/core'
-import { cleanup, screen, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { AppShell } from '@/components/AppShell/AppShell'
@@ -31,7 +31,7 @@ import { useActiveServer } from '@raven/ui/headless'
 import { asBrowserDownloads, fakeEngine } from '@/test/browserDownloads'
 import { FakeEventSource } from '@/test/eventSource'
 import { asDesktop, DL_2, downloadsMain, fakeClient, viewOf } from '@/test/desktop'
-import { library } from '@/test/fixtures'
+import { library, liveDownload, liveStream } from '@/test/fixtures'
 import { musicLibrary } from '@/test/music'
 import { renderWithProviders } from '@/test/render'
 import { MEDIUM_SCREEN } from '@/components/AppShell/useIsMediumScreen'
@@ -105,17 +105,21 @@ describe('AppShell', () => {
     pins: spyOn(accountDataFor(readyConfig), 'listPins').mockImplementation(pinEveryListed),
     servers: spyOn(accountDataFor(readyConfig), 'listServers').mockImplementation(async () => []),
     meleys: spyOn(apiAt(MELEYS_ORIGIN), 'listLibraries'),
+    streams: spyOn(api, 'listLiveStreams'),
   }
 
   // Manage opens folded; the tests that read its links start with it open.
   beforeEach(() => {
     spies.media.mockImplementation(screenOf(SCREEN_SIZES.wide))
+    spies.streams.mockImplementation(async () => [])
     useSideMenu.setState({ isManageOpen: true })
   })
 
   afterEach(() => {
     cleanup()
     spies.list.mockReset()
+    spies.streams.mockClear()
+    spies.streams.mockImplementation(async () => [])
     useAuthSession.setState({ session: null })
   })
 
@@ -124,6 +128,7 @@ describe('AppShell', () => {
     spies.pins.mockRestore()
     spies.servers.mockRestore()
     spies.meleys.mockRestore()
+    spies.streams.mockRestore()
   })
 
   it('offers the music mode in the menu, and leaves the tabs their pages, once a music library exists', async () => {
@@ -777,6 +782,69 @@ describe('AppShell', () => {
       await within(nav()).findByRole('link', { name: 'Downloads (2 in progress)' }),
     ).toBeInTheDocument()
     lock.mockRestore()
+  })
+
+  describe('while people are streaming', () => {
+    // Two people on three screens, and one who only downloads.
+    const TWO_PEOPLE = [
+      liveStream({ id: 'one', viewer: 'mara@example.com' }),
+      liveStream({ id: 'two', viewer: 'mara@example.com', device: 'Apple TV' }),
+      liveStream({ id: 'three', viewer: 'theo@example.com' }),
+      liveDownload({ id: 'four', viewer: 'iris@example.com' }),
+    ]
+
+    beforeEach(() => {
+      spies.list.mockImplementation(async () => [])
+      spies.streams.mockImplementation(async () => TWO_PEOPLE)
+    })
+
+    it("counts them in the corner, first and as the way to Streams, and on the menu's Streams", async () => {
+      renderShell({ route: APP_PATHS.home })
+      const pill = await screen.findByRole('link', {
+        name: '2 people streaming. Open Streams',
+      })
+      expect(pill).toHaveAttribute('href', APP_PATHS.streams)
+      expect(pill).toHaveTextContent('2 streaming')
+      expect(pill.nextElementSibling).toContainElement(
+        screen.getByRole('button', { name: 'Theme' }),
+      )
+      const streams = within(nav()).getByRole('link', { name: 'Streams (2 people streaming)' })
+      expect(within(streams).getByText('2')).toHaveAttribute('aria-hidden', 'true')
+    })
+
+    it('puts the count on the Manage heading while it is folded, open or down to its icons', async () => {
+      useSideMenu.setState({ isManageOpen: false })
+      renderShell({ route: APP_PATHS.home })
+      const folded = await within(nav()).findByRole('button', {
+        name: 'Manage (2 people streaming)',
+      })
+      expect(within(folded).getByText('2')).toHaveAttribute('aria-hidden', 'true')
+
+      await userEvent.click(toggle())
+      const narrow = within(nav()).getByRole('button', { name: 'Manage (2 people streaming)' })
+      await userEvent.click(narrow)
+      const open = within(nav()).getByRole('button', { name: 'Manage' })
+      expect(within(open).queryByText('2')).toBeNull()
+      expect(
+        within(nav()).getByRole('link', { name: 'Streams (2 people streaming)' }),
+      ).toBeInTheDocument()
+      await userEvent.click(toggle())
+    })
+
+    it('never asks for a member, and shows them nothing', async () => {
+      renderShell({ route: APP_PATHS.home, account: fakeAccount({ isOwner: false }) })
+      expect(await within(nav()).findByRole('link', { name: 'Settings' })).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /streaming/ })).toBeNull()
+      expect(spies.streams).not.toHaveBeenCalled()
+    })
+  })
+
+  it('shows no count with nobody streaming', async () => {
+    spies.list.mockImplementation(async () => [])
+    renderShell({ route: APP_PATHS.home })
+    await waitFor(() => expect(spies.streams).toHaveBeenCalled())
+    expect(screen.queryByRole('link', { name: /streaming/ })).toBeNull()
+    expect(within(nav()).getByRole('link', { name: 'Streams' })).toHaveTextContent(/^Streams$/)
   })
 
   it('has no badge with nothing under way, and no Downloads in a browser', async () => {

@@ -8,6 +8,7 @@ name: Press Back, and press it again if a system banner took the press
 - tapOn: Back
 - runFlow:
     when:
+      platform: iOS
       visible: Return to Raven
     commands:
       - tapOn: Return to Raven

@@ -2,6 +2,7 @@
 .bar {
   grid-area: places;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
 }
 
@@ -14,6 +15,12 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+// A corner that takes more of the row cuts the names short rather than lying over them.
+.item {
+  display: grid;
+  min-width: 0;
 }
 
 .place {

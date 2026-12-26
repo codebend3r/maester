@@ -1,4 +1,3 @@
-import { Icon } from '@raven/native'
 import type { IconName } from '@raven/ui/iconDrawings'
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -12,16 +11,20 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { useOwnerId } from '@/account/useOwnerId'
+import { CountedIcon } from '@/layouts/CountedIcon'
 import { ServerRows } from '@/layouts/ServerRows.touch'
 import { PINNED_HEADING, SERVER_NAME_OPACITY, SETTINGS_ENTRY } from '@/layouts/shelfKit'
 import { footSheetPanelOf } from '@/layouts/footSheet'
 import { SCRIM_OPACITY, SWIPE_START, slide } from '@/layouts/slide'
+import { streamsLabelOf } from '@/layouts/streamingKit'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { TOUCH_NAV_COPY, isDroppedBy } from '@/layouts/touchMenuKit'
 import { MORE_COLUMNS, TOUCH_TABS_COPY } from '@/layouts/touchTabsKit'
 import { useMenuGo } from '@/layouts/useMenuGo'
 import { openPinned, usePinnedLibraries } from '@/queries/pinnedLibraries'
 import type { AppQueries } from '@/queries/useAppQueries'
+import { usePeopleStreaming } from '@/queries/usePeopleStreaming'
 import { APP_ROUTES, type Href, searchHrefOf } from '@/routes'
 import { useReduceMotion } from '@/stores/reduceMotion'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
@@ -38,20 +41,22 @@ type MoreTileProps = {
   onPress: () => void
   // A line in very small type under the name: a pinned library's server, while there are several.
   note?: string | null
+  // How many people are streaming, on a badge at its icon's corner and in what it is called aloud.
+  people?: number
 }
 
 // One tile of the More sheet: its icon over its name.
-const MoreTile = ({ icon, label, width, onPress, note = null }: MoreTileProps) => {
+const MoreTile = ({ icon, label, width, onPress, note = null, people = 0 }: MoreTileProps) => {
   const styles = useStyles()
   const text = useTheme((theme) => theme.palette.text)
   return (
     <Pressable
-      accessibilityLabel={label}
+      accessibilityLabel={streamsLabelOf({ label, people })}
       accessibilityRole="link"
       onPress={onPress}
       style={({ pressed }) => [styles.tile, { width }, pressed && styles.pressed]}
     >
-      <Icon colour={text} name={icon} size={SIZES.textXl} />
+      <CountedIcon colour={text} count={people} name={icon} size={SIZES.textXl} />
       <Text numberOfLines={2} style={styles.tileLabel}>
         {label}
       </Text>
@@ -61,6 +66,16 @@ const MoreTile = ({ icon, label, width, onPress, note = null }: MoreTileProps) =
         </Text>
       )}
     </Pressable>
+  )
+}
+
+type StreamsTileProps = Pick<MoreTileProps, 'width' | 'onPress'> & { session: AppQueries }
+
+// Streams, its icon wearing how many people are streaming.
+const StreamsTile = ({ session, ...tile }: StreamsTileProps) => {
+  const people = usePeopleStreaming({ session })
+  return (
+    <MoreTile {...tile} icon={APP_ICONS.playback} label={TOUCH_NAV_COPY.streams} people={people} />
   )
 }
 
@@ -74,17 +89,12 @@ type TouchMoreSheetProps = {
 
 /**
  * The More sheet, up from the bar over a dimmed scrim that shuts it when pressed: a handle,
- * its heading, Search, Continue watching, Studios, Requests, Downloads and Settings, then the
- * pinned libraries of every server, each with its server's name while there are several, and the
- * servers to switch between. A swipe down, an entry or the accessibility escape shuts it too. It
- * is drawn only while up or sliding.
+ * its heading, Search, Continue watching, Studios, Requests, Downloads, the owner's Streams and
+ * Settings, then the pinned libraries of every server, each with its server's name while there are
+ * several, and the servers to switch between. A swipe down, an entry or the accessibility escape
+ * shuts it too. It is drawn only while up or sliding.
  */
-export const TouchMoreSheet = ({
-  session: { queries },
-  isOpen,
-  barHeight,
-  onClose,
-}: TouchMoreSheetProps) => {
+export const TouchMoreSheet = ({ session, isOpen, barHeight, onClose }: TouchMoreSheetProps) => {
   const window = useWindowDimensions()
   const insets = useSafeAreaInsets()
   const isReduced = useReduceMotion((motion) => motion.isReduced)
@@ -93,7 +103,8 @@ export const TouchMoreSheet = ({
   const [isDrawn, setDrawn] = useState(false)
   const scrimStyles = useStyles({ isOverPicture: true })
   const styles = useStyles()
-  const pinned = usePinnedLibraries({ queries })
+  const pinned = usePinnedLibraries({ queries: session.queries })
+  const isOwner = useOwnerId(session) !== null
 
   // Opening draws the sheet in this render, so the slide has it to move.
   if (isOpen && !isDrawn) setDrawn(true)
@@ -202,6 +213,13 @@ export const TouchMoreSheet = ({
                 onPress={() => choose({ pathname: APP_ROUTES.downloads, params: {} })}
                 width={tileWidth}
               />
+              {isOwner && (
+                <StreamsTile
+                  onPress={() => choose({ pathname: APP_ROUTES.streams, params: {} })}
+                  session={session}
+                  width={tileWidth}
+                />
+              )}
               <MoreTile
                 icon={APP_ICONS.settings}
                 label={SETTINGS_ENTRY.label}

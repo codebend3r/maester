@@ -1,6 +1,7 @@
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { isRecord } from '@raven/core'
+import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import { ENCODINGS, HEADERS, HTTP_METHODS } from '@shared/server'
 import { type ServerConfig, readServerConfig } from '@/config'
 
@@ -86,7 +87,7 @@ export const keysOf = (value: unknown): string[] => {
 }
 
 // Strong enough for the admin lock, so the tests' servers can turn it off.
-export const ADMIN_PASSWORD = 'Raven-Admin-2026'
+export const ADMIN_PASSWORD = FIXTURE_SERVER.adminPassword
 
 type CookieSetProps = { headers: Record<string, unknown> }
 

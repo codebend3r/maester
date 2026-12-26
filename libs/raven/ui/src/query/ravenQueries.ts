@@ -27,6 +27,7 @@ import {
   type UpcomingShelf,
   type ViewingSession,
   asksServerForNext,
+  streamingPeopleIn,
 } from '@raven/core'
 import { LISTING_GC_MS } from '@/query/queryClient'
 import { KEY_PREFIXES, KEY_ROOTS as R } from '@/query/keys'
@@ -89,6 +90,9 @@ const PAST_DUE_MS = 250
 
 // How often the Streams page asks who is streaming: often enough that Stop answers and a new stream shows within moments.
 const LIVE_STREAMS_POLL_MS = 2000
+
+// How often every other page asks how many people are streaming: a number in a corner, not a list being watched.
+const STREAMING_PEOPLE_POLL_MS = 10_000
 
 /**
  * What each query fetches from `api` and how long it keeps, paired with its
@@ -801,6 +805,18 @@ export const ravenQueriesFor = (api: ApiClient) => {
       queryKey: [R.streams],
       queryFn: () => api.listLiveStreams(),
       refetchInterval: LIVE_STREAMS_POLL_MS,
+    }),
+
+    /**
+     * How many people are streaming, for the indicator and the badge every page shows: the
+     * Streams page's own answer, under its key, read less often. Admin only, as that is.
+     */
+    streamingPeopleQuery: queryOptions({
+      queryKey: [R.streams],
+      queryFn: () => api.listLiveStreams(),
+      select: streamingPeopleIn,
+      staleTime: STREAMING_PEOPLE_POLL_MS,
+      refetchInterval: STREAMING_PEOPLE_POLL_MS,
     }),
 
     // Every bug report, newest first. Admin only, so a page asks only while the viewer may manage.

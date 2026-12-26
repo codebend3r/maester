@@ -100,7 +100,7 @@ describe('StreamsPage', () => {
     renderWithProviders({ ui: <StreamsPage /> })
 
     expect(await screen.findByRole('heading', { name: 'Busboys (2026)' })).toBeInTheDocument()
-    expect(screen.getByText('1 stream')).toBeInTheDocument()
+    expect(screen.getByText('1 person streaming')).toBeInTheDocument()
     expect(screen.getByText('Films')).toBeInTheDocument()
     expect(screen.getByText('iPhone, Safari 18')).toBeInTheDocument()
     const tags = screen.getByRole('list', { name: 'How it plays' })
@@ -197,6 +197,17 @@ describe('StreamsPage', () => {
     expect(screen.getByText('Nothing is downloading right now')).toBeInTheDocument()
   })
 
+  it('counts the people streaming, as the indicator does, and not their screens', async () => {
+    spies.list.mockImplementation(async () => [
+      liveStream({ id: 'tv', viewer: 'sam@example.com', device: 'Apple TV' }),
+      liveStream({ id: 'phone', viewer: 'sam@example.com', device: 'iPhone' }),
+    ])
+    renderWithProviders({ ui: <StreamsPage /> })
+
+    const streaming = await screen.findByRole('region', { name: 'Streaming' })
+    expect(await within(streaming).findByText('1 person streaming')).toBeInTheDocument()
+  })
+
   it('lists a download under Downloading, apart from the streams, with how much has come and how fast', async () => {
     spies.list.mockImplementation(async () => [
       liveStream({ id: 'watching' }),
@@ -211,7 +222,7 @@ describe('StreamsPage', () => {
 
     const streaming = await screen.findByRole('region', { name: 'Streaming' })
     const downloading = screen.getByRole('region', { name: 'Downloading' })
-    expect(within(streaming).getByText('1 stream')).toBeInTheDocument()
+    expect(within(streaming).getByText('1 person streaming')).toBeInTheDocument()
     expect(within(downloading).getByText('1 download')).toBeInTheDocument()
     expect(within(streaming).queryByText(/Slow Horses/)).toBeNull()
     expect(within(downloading).getByRole('heading', { name: /Slow Horses/ })).toBeInTheDocument()

@@ -123,8 +123,8 @@
 // Folds the group under it away, in the open menu and down to its icons alike.
 .manageToggle {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'label chevron';
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'label count chevron';
   align-items: center;
   gap: var(--space-2);
   min-height: var(--space-5);
@@ -158,6 +158,10 @@
   text-transform: uppercase;
 }
 
+.manageCount {
+  grid-area: count;
+}
+
 .chevron {
   grid-area: chevron;
   display: grid;
@@ -179,11 +183,11 @@
 
   /*
    * Its icons wear the theme's accent, a step off their words, until the row is pointed at or
-   * current. Downloads' icon sits in its count's wrapper.
+   * current. An icon that can wear a count sits in its count's wrapper.
    */
   .navLink:not(:hover, [aria-current='page']) {
     > svg,
-    > .counted > svg {
+    > * > svg {
       color: var(--color-lichen-accent);
     }
   }
@@ -219,33 +223,6 @@
   color: var(--color-lichen);
   font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
-}
-
-// An icon with its count over the top corner, both in one cell.
-.counted {
-  display: grid;
-  grid-template-areas: 'stack';
-
-  > * {
-    grid-area: stack;
-  }
-}
-
-.badge {
-  display: grid;
-  place-items: center;
-  align-self: start;
-  justify-self: end;
-  min-width: var(--space-3);
-  padding-inline: var(--space-0);
-  border-radius: var(--radius-pill);
-  background: var(--color-leaf);
-  color: var(--color-on-leaf);
-  font-size: var(--font-size-2xs);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: var(--line-body);
-  translate: 50% -40%;
 }
 
 // Clear until pointed at or open.
@@ -324,6 +301,14 @@
     grid-template-columns: auto;
     grid-template-areas: 'chevron';
     justify-content: center;
+  }
+
+  // Over the chevron's corner, as a row's count is over its icon's.
+  .manageCount {
+    grid-area: chevron;
+    align-self: start;
+    justify-self: end;
+    translate: 50% -40%;
   }
 
   .foot {
@@ -411,7 +396,7 @@
 }
 
 /*
- * The theme button, then the account button. Over an item page's backdrop,
+ * Who is streaming, the theme button, then the account button. Over an item page's backdrop,
  * still under a dialog's top layer. A menu open from either rises over the
  * page and the selection bar.
  */
@@ -469,6 +454,8 @@
 @media (max-width: 40rem) {
   .awayFromHome {
     --page-start: var(--page-top);
+    // What the corner takes of the page's first line, which the way back keeps clear of.
+    --corner-room: calc(2 * var(--field-size) + 2 * var(--space-1));
 
     position: relative;
     grid-template-rows: minmax(0, 1fr);
@@ -485,6 +472,11 @@
 
     .search {
       display: none;
+    }
+
+    // Three things in the corner: who is streaming has joined the theme and account buttons.
+    &:has(.corner > :nth-child(3)) {
+      --corner-room: calc(3 * var(--field-size) + 4 * var(--space-1));
     }
   }
 }

@@ -74,7 +74,10 @@ const mockAccountFetch: FetchLike = (url, init) => {
   return accountFetchOf(mockAccount)(url, init)
 }
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+  useRouter: () => ({ push: mockPush }),
+}))
 jest.mock('@/platform/devicePlatform', () => ({
   ...jest.requireActual<typeof DevicePlatform>('@/platform/devicePlatform'),
   deviceKind: () => mockDeviceKind(),

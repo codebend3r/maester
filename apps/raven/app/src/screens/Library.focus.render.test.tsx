@@ -12,7 +12,7 @@ import {
 } from '@raven/core'
 import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
-import type { AppServer } from '@raven/native/headless'
+import { type AppServer, REMOTE_KEYS } from '@raven/native/headless'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { ActionSheetIOS, FlatList, StyleSheet } from 'react-native'
 
@@ -51,6 +51,8 @@ import {
 import { heldAnswer } from '@/test/heldAnswer'
 import { renderScreen } from '@/test/renderScreen'
 import { NATIVE_EVENTS } from '@/test/nativeEvents'
+import type * as TvRemote from '@/test/tvRemote'
+import { pressRemote } from '@/test/tvRemote'
 
 const mockParams = jest.fn((): Record<string, string> => ({
   [APP_ROUTE_PARAMS.id]: String(FILMS.id),
@@ -86,6 +88,9 @@ jest.mock('react-native/Libraries/Utilities/Platform', () => {
   Object.defineProperty(platform.default, 'isTV', { get: () => true })
   return platform
 })
+jest.mock('react-native/Libraries/Components/TV/TVEventHandler', () =>
+  jest.requireActual<typeof TvRemote>('@/test/tvRemote').tvEventHandlerMock(),
+)
 const mockDismissTo = jest.fn()
 jest.mock('expo-router', () => ({
   ...jest.requireActual<typeof NavigationFocus>('@/test/navigationFocus').navigationFocusMocks,
@@ -435,6 +440,17 @@ describe('Library on a TV', () => {
     await returnToTestScreen()
     await waitPastLastAsk()
     expect(askedFor()).toEqual(['Night Train', 'Night Train', 'Night Train'])
+  })
+
+  it('asks no last time once the remote is pressed within the wait, which has moved on', async () => {
+    await renderLibrary({ id: FILMS.id })
+    const card = await screen.findByRole('button', { name: 'Night Train' })
+    await fireEvent.press(card)
+    await leaveTestScreen()
+    await returnToTestScreen()
+    await pressRemote({ key: REMOTE_KEYS.right })
+    await waitPastLastAsk()
+    expect(askedFor()).toEqual(['Night Train', 'Night Train'])
   })
 
   it('asks no last time once another screen covers it within the wait', async () => {

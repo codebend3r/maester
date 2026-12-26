@@ -25,6 +25,10 @@
 - **`react-native` types are Kepler's.** `device/tsconfig.json` maps `react-native` to `@amazon-devices/react-native-kepler/types`, which add `focused`, `useTVEventHandler` and the rest of the TV surface.
 - **A map of components keyed by a union renders through `createElement`.** JSX loses the link between a key and its props, so `createElement(MAP[kind], props)` stands where `<View {...props} />` would not typecheck.
 
+## Streams
+
+- **Home tells the owner who is streaming.** Its top row has Streams beside Requests for the owner, with a round count while anyone streams, and the "3 streaming" pill at its far end; both open `StreamsScreen`, core's `streamCardsOf` as cards with Stop. The line under that page's title counts people (core's `streamsLineOf`), so it goes while only downloads run. `usePeopleStreaming` and `useLiveStreams` (`src/queries/queries.ts`) ask only for the owner, only while their screen is on top (the router mounts no other, so never under the player) and only while Raven is the app on the TV (`useIsAppActive`). Until device sign-in lands no build has an owner, so none of it shows yet.
+
 ## Playback
 
 - **The Vega Virtual Device does not decode AC-3.** H.264, HEVC, MP4, MKV and HLS play; AC-3 or E-AC-3 audio stalls, in MKV, MP4 and the server's HLS alike. The fixture's movie and Low Tide carry AC-3, so the end to end suite plays High Water (MP4, H.264, AAC). Real Fire TV hardware passes AC-3 through.

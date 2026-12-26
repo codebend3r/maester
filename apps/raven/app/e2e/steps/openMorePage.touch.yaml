@@ -1,13 +1,14 @@
 appId: tv.maester.raven
 name: Open ${PAGE} from the phone's More sheet or the iPad's side menu
-# An iPhone and an Android phone keep Search, Continue watching, Studios, Requests, Downloads and
-# Settings on the sheet the tab bar's More raises; an iPad has no bar and lists them in the side menu
-# its header's menu button opens. The bar's More tab says which this is. PAGE is the page's name as
-# both say it, and the caller waits for what the page shows.
+# An iPhone and an Android phone keep Search, Continue watching, Studios, Requests, Downloads, the
+# owner's Streams and Settings on the sheet the tab bar's More raises; an iPad has no bar and lists
+# them in the side menu its header's menu button opens. With somebody streaming the owner's More
+# says so in its name, and this finds it only once nobody is. signIn.yaml says which of the
+# two this is. PAGE is the page's name as both say it, and the caller waits for what the page shows.
 ---
 - runFlow:
     when:
-      visible: More
+      true: ${output.isPhone !== false}
     commands:
       - tapOn: More
       - extendedWaitUntil:
@@ -16,10 +17,15 @@ name: Open ${PAGE} from the phone's More sheet or the iPad's side menu
       - tapOn: ${PAGE}
 - runFlow:
     when:
-      notVisible: More
+      true: ${output.isPhone === false}
     commands:
-      - tapOn: Open menu
-      - extendedWaitUntil:
-          visible: ${PAGE}
-          timeout: 10000
+      # A simulator still busy from starting can lose the first press, so one that opened nothing is
+      # made once more.
+      - retry:
+          maxRetries: 1
+          commands:
+            - tapOn: Open menu
+            - extendedWaitUntil:
+                visible: ${PAGE}
+                timeout: 10000
       - tapOn: ${PAGE}

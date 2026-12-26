@@ -5,6 +5,8 @@ import {
   type MediaItem,
   primaryVersion,
   progressOf,
+  REQUESTS_COPY,
+  STREAMING_COPY,
   steppedUserRating,
   WATCH_TARGET_KINDS,
 } from '@raven/core'
@@ -416,6 +418,13 @@ describe('Raven on Vega OS against the fixture', () => {
     await pressKey({ key: REMOTE_KEYS.back })
     await waitUntilGone(VEGA_COPY.continueWatching)
     expect(await (await waitForFocusOn(FIXTURE_SERVER.movie.title)).isExisting()).toBe(true)
+  })
+
+  it('keeps who is streaming to the owner: a TV with no one signed in names no Streams', async () => {
+    // Up from the first shelf is the row of places, where the owner's Streams would stand.
+    await pressKey({ key: REMOTE_KEYS.up })
+    expect(await (await waitForFocusOn(REQUESTS_COPY.title)).isExisting()).toBe(true)
+    expect(await isLabelled(STREAMING_COPY.title)).toBe(false)
   })
 
   it('reaches the series with the remote and plays an episode as it is', async () => {

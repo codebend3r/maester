@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, Text } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 
-import { COLOURS, FONT_SIZES, RADII, SPACE } from '@/theme/tokens'
+import { COLOURS, FONT_SIZES, RADII, SPACE, STREAMING } from '@/theme/tokens'
 
 type ActionButtonProps = {
   label: string
@@ -12,6 +12,8 @@ type ActionButtonProps = {
   isOn?: boolean
   // Drawn faint, its press doing nothing; the remote still lands on it, so a screen keeps a place to start from.
   isDisabled?: boolean
+  // A count in a round after its words, none at 0; `accessibilityLabel` says what it is of.
+  count?: number
 }
 
 // A button the remote lands on: moss at rest, Raven's red under focus or while it is on.
@@ -22,6 +24,7 @@ export const ActionButton = ({
   accessibilityLabel = label,
   isOn = false,
   isDisabled = false,
+  count = 0,
 }: ActionButtonProps) => (
   <Pressable
     hasTVPreferredFocus={hasTVPreferredFocus}
@@ -38,11 +41,19 @@ export const ActionButton = ({
     ]}
   >
     <Text style={styles.label}>{label}</Text>
+    {count > 0 && (
+      <View style={styles.count}>
+        <Text style={styles.countLabel}>{count}</Text>
+      </View>
+    )}
   </Pressable>
 )
 
 const styles = StyleSheet.create({
   button: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.medium,
     paddingVertical: SPACE.medium,
     paddingHorizontal: SPACE.large,
     borderRadius: RADII.card,
@@ -56,4 +67,17 @@ const styles = StyleSheet.create({
   focusedOn: { borderColor: COLOURS.bark },
   disabled: { opacity: 0.5 },
   label: { color: COLOURS.onLeaf, fontSize: FONT_SIZES.body },
+  // Ringed in the button's ink, so it still stands out on a button filled in Raven's red.
+  count: {
+    minWidth: STREAMING.count,
+    height: STREAMING.count,
+    paddingHorizontal: SPACE.small,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: RADII.pill,
+    borderWidth: STREAMING.edge,
+    borderColor: COLOURS.onLeaf,
+    backgroundColor: COLOURS.leaf,
+  },
+  countLabel: { color: COLOURS.onLeaf, fontSize: FONT_SIZES.small, fontWeight: 'bold' },
 })

@@ -113,6 +113,7 @@ const paletteOf = (id: ThemeId): Palette => {
     error: colour(PALETTE_TOKENS.error),
     track: colour(PALETTE_TOKENS.track),
     played: colour(PALETTE_TOKENS.played),
+    live: colour(PALETTE_TOKENS.live),
   }
 }
 
@@ -127,6 +128,7 @@ const overPictureOf = (palette: Palette): Palette => ({
   track: fixed(OVER_PICTURE_TOKENS.track),
   text: fixed(OVER_PICTURE_TOKENS.text),
   muted: fixed(OVER_PICTURE_TOKENS.muted),
+  live: fixed(OVER_PICTURE_TOKENS.live),
 })
 
 type AppThemeForProps = { id: ThemeId; tone: ThemeTone }

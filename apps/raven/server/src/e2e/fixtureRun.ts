@@ -21,8 +21,16 @@ const STOP_SIGNALS = ['SIGINT', 'SIGTERM'] as const
 // The folders a fixture's `prepare` writes into, inside the run's own temporary folder.
 export type FixtureFolders = { root: string; media: string }
 
-// The server a fixture's `extend` adds to, the origin it will listen on, and its own id once it has started.
-type FixtureExtendProps = { instance: FastifyInstance; origin: string; serverId: () => string }
+/**
+ * The server a fixture's `extend` adds to, the origin it will listen on, and, once it has started,
+ * its own id and the cookie of a browser that has unlocked its admin side.
+ */
+type FixtureExtendProps = {
+  instance: FastifyInstance
+  origin: string
+  serverId: () => string
+  managerCookie: () => string
+}
 
 type RunFixtureProps = {
   // Names the fixture in its ready line and its temporary folder: `fixture`, `Lighthouse fixture`.
@@ -100,14 +108,17 @@ export const runFixture = async ({
       outboundFetch: metadataFetchFor(folders),
     })
     hasShutdownHook = true
+    let cookie = ''
     extend({
       instance: app.getHttpAdapter().getInstance(),
       origin,
       serverId: () => app.get(SettingsRepository).serverId(),
+      managerCookie: () => cookie,
     })
     await app.init()
 
-    const api = apiFor({ app, cookie: await adminCookie(app) })
+    cookie = await adminCookie(app)
+    const api = apiFor({ app, cookie })
     const made = await Promise.all(libraries.map((library) => api.createLibrary(library)))
     await Promise.all(made.map((library) => app.get(ScannerService).whenIdle(library.id)))
     await app.get(MetadataService).whenIdle()

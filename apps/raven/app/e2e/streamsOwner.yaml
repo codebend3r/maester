@@ -1,0 +1,64 @@
+appId: tv.maester.raven
+name: The owner sees that someone is streaming, on any page and on the menu, and stops it
+tags:
+  - touch
+# The fixture offers its account as the owner's, whom it lets manage the server
+# (`@raven/server`'s `e2e/fixtureAccounts.ts`), and the stream is a real one, read from this
+# computer (`steps/startStream.yaml`). However the flow ends, the fixture is accountless again
+# and the app is opened on Home before an iPad is stood upright, as in `approveTvCode.yaml`.
+env:
+  FIXTURE: ${FIXTURE || 'http://127.0.0.1:8490'}
+  EMAIL: friend@maester.test
+  PASSWORD: fixture-password
+  OWNER: 'true'
+onFlowComplete:
+  - evalScript: "${http.post(FIXTURE + '/e2e/accounts/reset', { body: '' })}"
+  - launchApp
+  - setOrientation: PORTRAIT
+---
+- runFlow: steps/signInAccount.touch.yaml
+# Nobody is streaming, so there is no pill and no number on More.
+- assertNotVisible: .*Open Streams
+- runFlow: steps/startStream.yaml
+# The app asks every ten seconds.
+- extendedWaitUntil:
+    visible: 1 person streaming\. Open Streams
+    timeout: 30000
+- runFlow:
+    when:
+      true: ${output.isPhone !== false}
+    commands:
+      - assertVisible: More, 1 person streaming
+- tapOn: 1 person streaming\. Open Streams
+- extendedWaitUntil:
+    visible: Stop Kestrel Point on Mac, Safari 26
+    timeout: 30000
+- runFlow: steps/startStream.yaml
+- assertVisible: 1 person streaming
+- assertVisible: Mac, Safari 26
+- assertVisible: Direct play
+# The page's heading says how many, so it draws no pill.
+- assertNotVisible: .*Open Streams
+# Read again right before the press and given ten seconds, well inside the thirty a quiet stream
+# lasts, so only Stop can have ended it.
+- runFlow: steps/startStream.yaml
+- tapOn: Stop Kestrel Point on Mac, Safari 26
+- extendedWaitUntil:
+    visible: Nobody is streaming right now
+    timeout: 10000
+- assertNotVisible: Stop Kestrel Point .*
+# Back on Home, the pill and the number have gone with the stream.
+- runFlow: steps/back.yaml
+- extendedWaitUntil:
+    visible: 'Films|FEATURED IN .*|Featured in .*|Details for .*'
+    timeout: 30000
+- assertNotVisible: .*Open Streams
+- assertNotVisible: .*person streaming
+# Streams stays on the owner's menu while nobody is streaming.
+- runFlow:
+    file: steps/openMorePage.touch.yaml
+    env:
+      PAGE: Streams
+- extendedWaitUntil:
+    visible: Nobody is streaming right now
+    timeout: 30000

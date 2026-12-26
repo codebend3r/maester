@@ -1,10 +1,11 @@
-import { Icon } from '@raven/native'
 import type { IconName } from '@raven/ui/iconDrawings'
 import { usePathname } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { CountedIcon } from '@/layouts/CountedIcon'
+import { streamsLabelOf } from '@/layouts/streamingKit'
 import { Text } from '@/layouts/Text'
 import { TouchMoreSheet } from '@/layouts/TouchMoreSheet'
 import { isFullScreenPath } from '@/layouts/touchMenuKit'
@@ -13,6 +14,7 @@ import { useMenuGo } from '@/layouts/useMenuGo'
 import { deviceKind } from '@/platform/devicePlatform'
 import { DEVICE_KIND_TRAITS, NAV_KINDS } from '@/platform/platform'
 import type { AppQueries } from '@/queries/useAppQueries'
+import { usePeopleStreaming } from '@/queries/usePeopleStreaming'
 import { APP_ROUTES, type Href } from '@/routes'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { themedStyles, useTheme } from '@/theme/useTheme'
@@ -30,16 +32,25 @@ type TabButtonProps = {
   isSelected: boolean
   // Whether the tab's sheet is up; left out for a tab that opens a page.
   isExpanded?: boolean
+  // How many people are streaming, on a badge at its icon's corner and in what it is called aloud.
+  people?: number
   onPress: () => void
 }
 
 // One slot of the bar: its icon over its name, on the moss while it is the page's.
-const TabButton = ({ icon, label, isSelected, isExpanded, onPress }: TabButtonProps) => {
+const TabButton = ({
+  icon,
+  label,
+  isSelected,
+  isExpanded,
+  people = 0,
+  onPress,
+}: TabButtonProps) => {
   const styles = useStyles()
   const colour = useTheme((theme) => (isSelected ? theme.palette.text : theme.palette.muted))
   return (
     <Pressable
-      accessibilityLabel={label}
+      accessibilityLabel={streamsLabelOf({ label, people })}
       accessibilityRole="tab"
       accessibilityState={{ selected: isSelected, expanded: isExpanded }}
       onPress={onPress}
@@ -49,7 +60,7 @@ const TabButton = ({ icon, label, isSelected, isExpanded, onPress }: TabButtonPr
         pressed && styles.pressed,
       ]}
     >
-      <Icon colour={colour} name={icon} size={SIZES.textXl} />
+      <CountedIcon colour={colour} count={people} name={icon} size={SIZES.textXl} />
       <Text numberOfLines={1} style={[styles.tabLabel, { color: colour }]}>
         {label}
       </Text>
@@ -85,14 +96,29 @@ const PAGE_TABS = {
   },
 } as const satisfies Record<PageTab, PageTabEntry>
 
+type MoreTabProps = Pick<TabButtonProps, 'isSelected' | 'onPress'> & {
+  session: AppQueries
+  isExpanded: boolean
+}
+
+/**
+ * More, whose icon wears how many people are streaming for the owner, since its sheet holds
+ * Streams. It is drawn, and so asks, only while the bar is.
+ */
+const MoreTab = ({ session, ...tab }: MoreTabProps) => {
+  const people = usePeopleStreaming({ session })
+  return <TabButton {...tab} icon={APP_ICONS.more} label={TOUCH_TABS_COPY.more} people={people} />
+}
+
 type TouchTabsProps = { session: AppQueries }
 
 /**
  * An iPhone's way between pages, in place of the iPad's side menu, mounted once above the
  * routes: a bar along the foot of the screen, above the home indicator, of Home, Binge,
- * Favourites, Libraries and More, whose sheet holds Search, Continue watching, Studios, Settings and
- * the pinned libraries. The bar sits under the screens and the music strip, so neither is hidden
- * behind it, and stays off the video player and a studio's page, which are the whole screen.
+ * Favourites, Libraries and More, whose sheet holds Search, Continue watching, Studios, the
+ * owner's Streams, Settings and the pinned libraries. The bar sits under the screens and the music
+ * strip, so neither is hidden behind it, and stays off the video player and a studio's page, which
+ * are the whole screen.
  */
 export const TouchTabs = ({ session }: TouchTabsProps) => {
   const pathname = usePathname()
@@ -145,11 +171,10 @@ export const TouchTabs = ({ session }: TouchTabsProps) => {
               }}
             />
           ))}
-          <TabButton
-            icon={APP_ICONS.more}
+          <MoreTab
             isExpanded={isMoreOpen}
             isSelected={active === TOUCH_TABS.more}
-            label={TOUCH_TABS_COPY.more}
+            session={session}
             onPress={() => setMoreOpen((isOpen) => !isOpen)}
           />
         </View>

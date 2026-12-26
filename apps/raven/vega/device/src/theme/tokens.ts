@@ -10,6 +10,10 @@ export const COLOURS = {
   requested: '#237a46',
   onPicture: '#f1ece2',
   lichen: '#9db0a8',
+  // Who is streaming: --color-fern for the dot, and the pill's wash and edge, 12% and 38% of it.
+  fern: '#8fcf9f',
+  fernWash: 'rgba(143, 207, 159, 0.12)',
+  fernEdge: 'rgba(143, 207, 159, 0.38)',
   // The quiet ink of a mark that is off: --color-lichen-faint.
   lichenFaint: 'rgba(241, 236, 226, 0.45)',
   // A thin mark that is on, its ring or its word: --color-leaf-bright.
@@ -80,6 +84,19 @@ export const SHEET = { width: 820, stepper: 88, bar: 8 } as const
 
 // The requested check in a poster's corner, sized to be read from the sofa.
 export const CHECK = { size: 40, inset: 12 } as const
+
+/**
+ * Who is streaming: the pill's height, its edge and its dot, the round count beside Streams, and
+ * a stream's card on its page, two across the screen's 1920 points, with its poster.
+ */
+export const STREAMING = {
+  pill: 56,
+  edge: 2,
+  dot: 12,
+  count: 32,
+  card: 880,
+  picture: { width: 114, height: 171 },
+} as const
 
 // A poster's width on a shelf; its height keeps the 2:3 of a film poster.
 export const POSTER = { width: 200, height: 300 } as const

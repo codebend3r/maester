@@ -5,8 +5,11 @@ tags:
 ---
 - runFlow: signIn.yaml
 # Home's header holds the search through every library; Search hands what was typed to its page.
-- tapOn: Search every library
-- inputText: lantern
+- runFlow:
+    file: steps/typeSearch.touch.yaml
+    env:
+      BOX: Search every library
+      WORDS: lantern
 - tapOn: Search
 - extendedWaitUntil:
     visible: Back
@@ -25,8 +28,11 @@ tags:
 - runFlow: steps/back.yaml
 # A search that finds nothing says so.
 - tapOn: Clear search
-- tapOn: Search every library
-- inputText: nowhere
+- runFlow:
+    file: steps/typeSearch.touch.yaml
+    env:
+      BOX: Search every library
+      WORDS: nowhere
 - tapOn: Search
 - extendedWaitUntil:
     visible: Nothing in any library matches "nowhere".
@@ -53,8 +59,11 @@ tags:
 - extendedWaitUntil:
     visible: Search Films
     timeout: 10000
-- tapOn: Search Films
-- inputText: nowhere
+- runFlow:
+    file: steps/typeSearch.touch.yaml
+    env:
+      BOX: Search Films
+      WORDS: nowhere
 - tapOn: Search
 - extendedWaitUntil:
     visible: Nothing here matches "nowhere".

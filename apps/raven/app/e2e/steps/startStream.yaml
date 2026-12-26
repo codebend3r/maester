@@ -1,0 +1,12 @@
+appId: tv.maester.raven
+name: Someone else starts watching the fixture's film
+# Reads the first bytes of the film from this computer, as a player in Safari on a Mac would, so
+# the server really is streaming to a second device. It counts the stream live for 30 seconds
+# after the last read, and a read from the same place is the same stream, so a flow runs this
+# again before a step that needs it live still. The caller names FIXTURE.
+---
+- evalScript: "${output.home = json(http.get(FIXTURE + '/api/home').body)}"
+- evalScript: "${output.films = output.home.shelves.filter(function (shelf) { return shelf.type === 'media' })[0].media}"
+- evalScript: "${output.film = output.films.filter(function (film) { return film.title === 'Kestrel Point' })[0].id}"
+- evalScript: "${output.read = http.get(FIXTURE + '/api/media/' + output.film + '/file', { headers: { Range: 'bytes=0-1', 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15' } }).status}"
+- assertTrue: ${output.read == 206}

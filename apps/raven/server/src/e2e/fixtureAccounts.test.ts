@@ -27,7 +27,7 @@ import {
   createFixtureAccounts,
 } from '@/e2e/fixtureAccounts'
 
-const { user, paths, params } = FIXTURE_SERVER.accounts
+const { user, paths, params, ownerOffer } = FIXTURE_SERVER.accounts
 
 const ORIGIN = 'http://127.0.0.1:8490'
 const SERVER_ID = '40000000-0000-4000-8000-000000000001'
@@ -141,6 +141,22 @@ describe('the fixture’s stand-in Supabase project', () => {
       HTTP_STATUSES.noContent,
     )
     expect(ask({ ...me, bearer: second.access }).status).toBe(HTTP_STATUSES.unauthorized)
+  })
+
+  it('makes the account the owner’s when a suite offers it so, until it is offered again', () => {
+    const { accounts, ask, signIn } = standIn()
+    ask({ pathname: paths.offer, query: { [params.owner]: ownerOffer } })
+    const { access } = tokensOf(signIn())
+    const me = { method: HTTP_METHODS.get, pathname: AUTH_PATHS.me, bearer: access }
+    expect(ask(me).body).toMatchObject({ isOwner: true })
+    expect(accounts.isManager({ bearer: access })).toBe(true)
+    expect(accounts.isManager({ bearer: null })).toBe(false)
+
+    ask({ pathname: paths.offer })
+    const member = tokensOf(signIn()).access
+    expect(ask({ ...me, bearer: member }).body).toMatchObject({ isOwner: false })
+    expect(accounts.isManager({ bearer: member })).toBe(false)
+    expect(accounts.isManager({ bearer: access })).toBe(false)
   })
 
   it('reads the account’s rows as empty', () => {
