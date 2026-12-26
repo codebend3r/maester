@@ -96,4 +96,15 @@ describe('cornerFactsOf', () => {
     expect(corner.way).toBeNull()
     expect(corner.label).toBe(CLOCK)
   })
+
+  it('reads when the video ends after the time of day, for a player that says it', () => {
+    const corner = cornerFactsOf({
+      channels: null,
+      mode: PLAYBACK_MODES.direct,
+      heading: { ...HDR_HEVC_4K, codec: null, range: null },
+      clock: CLOCK,
+      ends: 'Ends 10:12 PM',
+    })
+    expect(corner.label).toBe(`${CLOCK}, Ends 10:12 PM, 4K, ${PLAYBACK_MODE_NAMES.direct}`)
+  })
 })

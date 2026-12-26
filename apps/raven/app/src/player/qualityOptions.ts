@@ -74,6 +74,12 @@ export const qualityKeyOf = ({ mode, quality }: QualityKeyOfProps): string => {
   return mode === PLAYBACK_MODES.direct ? QUALITY_CHOICES.direct : ''
 }
 
+// What plays in a word or two, for the picker's button: "Original", "720p HD", or "Auto" where the server picked.
+export const qualityChoiceOf = ({ mode, quality }: QualityKeyOfProps): string => {
+  if (quality !== null) return STREAM_QUALITIES[quality].label
+  return mode === PLAYBACK_MODES.direct ? QUALITY_COPY.original : QUALITY_COPY.auto
+}
+
 // The size a picked key names; null for Direct play.
 export const pickedQualityOf = (key: string): StreamQuality | null =>
   isStreamQuality(key) ? key : null

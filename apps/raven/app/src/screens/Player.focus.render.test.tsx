@@ -135,7 +135,6 @@ describe('Player on a TV', () => {
     // Raven draws the transport, with the skips either side of play and pause.
     expect(await screen.findByRole('button', { name: 'Back 10 seconds' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Forward 10 seconds' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy()
   })
 
   it('plays a file with a text track as it is and draws its cues itself', async () => {

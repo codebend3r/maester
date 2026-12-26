@@ -52,6 +52,20 @@ export const playingChannelsOf = ({
 export const audioOptionsOf = (tracks: MediaTracks): TrackOption[] =>
   tracks.audio.map((track) => ({ key: String(track.index), label: labelText(audioLabel(track)) }))
 
+type AudioChoiceOfProps = Pick<PlayingChannelsOfProps, 'tracks' | 'audio'>
+
+/**
+ * The playing audio track in a word or two, for the picker's button: "English 5.1". Its title and
+ * codec stay in the list; null until a track is known to play.
+ */
+export const audioChoiceOf = ({ tracks, audio }: AudioChoiceOfProps): string | null => {
+  const track = tracks?.audio.find((candidate) => candidate.index === audio) ?? null
+  if (track === null) return null
+  return [audioLabel(track).name, formatChannels(track.channels)]
+    .filter((part) => part !== null)
+    .join(' ')
+}
+
 /**
  * How a subtitle track reads on a TV: its language, and SDH when it is for the deaf and hard of
  * hearing. The title, forced flag, sidecar and how a picture track is shown stay out.

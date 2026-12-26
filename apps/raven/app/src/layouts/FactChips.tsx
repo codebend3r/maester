@@ -19,8 +19,8 @@ import { FACT_CHIP_COPY } from '@/layouts/copy'
 import { Text } from '@/layouts/Text'
 import { LINE_RATIO } from '@/layouts/textHeights'
 import { AUDIO_CHIP_COLOURS, CHIP_COLOURS, type Palette, SIZES, type Sizes } from '@/theme/appTheme'
-import { TV_SIZES } from '@/theme/tvSizes'
-import { themedStyles } from '@/theme/useTheme'
+import { TV_SIZES, tvSize } from '@/theme/tvSizes'
+import { pictureStyles, themedStyles } from '@/theme/useTheme'
 
 // Each tier's own fill, as the web's; SD keeps the theme's raised ground.
 const TIER_FILLS = {
@@ -90,6 +90,13 @@ const useTouchChipStyles = themedStyles((colours) => chipStylesOf({ colours, siz
 
 const useFocusChipStyles = themedStyles((colours) => chipStylesOf({ colours, sizes: TV_SIZES }))
 
+// Over a film, where a TV's chips are a mark in the corner rather than a fact to read down.
+const PLAYER_CHIP_SIZES: Sizes = { ...TV_SIZES, textXs: tvSize(16), space1: tvSize(6) }
+
+const usePlayerChipStyles = pictureStyles((colours) =>
+  chipStylesOf({ colours, sizes: PLAYER_CHIP_SIZES }),
+)
+
 type FilledChipProps = {
   text: string
   fill: string | null
@@ -151,6 +158,13 @@ export const TouchFactChips = ({ parts, children }: FactChipsProps) => (
 // The same chips on a TV, sized to be read from the sofa.
 export const FocusFactChips = ({ parts, children }: FactChipsProps) => (
   <FactChipRow parts={parts} styles={useFocusChipStyles()}>
+    {children}
+  </FactChipRow>
+)
+
+// The same chips in the corner of a TV's player, smaller, with how the video plays after them.
+export const PlayerFactChips = ({ parts, children }: FactChipsProps) => (
+  <FactChipRow parts={parts} styles={usePlayerChipStyles()}>
     {children}
   </FactChipRow>
 )

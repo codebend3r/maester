@@ -205,6 +205,15 @@ export const GOOD_NEWS_INTRO = {
 
 const GOOD_NEWS_MARKERS: MediaMarkers = { intro: GOOD_NEWS_INTRO, credits: null, chapters: [] }
 
+// The film with two audio tracks has three chapters, the second alone with a title of its own.
+export const DUAL_CHAPTERS = [
+  { start: 0, end: 60, title: null },
+  { start: 60, end: 300, title: 'The Depot' },
+  { start: 300, end: 600, title: null },
+] as const satisfies MediaMarkers['chapters']
+
+const DUAL_MARKERS: MediaMarkers = { intro: null, credits: null, chapters: [...DUAL_CHAPTERS] }
+
 // The film with two audio tracks has every frame of its strip made, one every ten seconds; no other video has any.
 export const DUAL_FRAMES: VideoFrames = {
   version: '1700000000000',
@@ -228,6 +237,7 @@ const READS: Record<string, unknown> = {
   [pathWithId({ path: getItem.path, id: SEVERANCE.id })]: SEVERANCE,
   [pathWithId({ path: nextInSession.path, id: GOOD_NEWS_MP4.id })]: HALF_LOOP_MP4,
   [pathWithId({ path: getMarkers.path, id: GOOD_NEWS_MP4.id })]: GOOD_NEWS_MARKERS,
+  [pathWithId({ path: getMarkers.path, id: BUSBOYS_DUAL.id })]: DUAL_MARKERS,
   [pathWithId({ path: nextInSession.path, id: HALF_LOOP_MP4.id })]: null,
   [getMediaOrigins.path]: { origins: [] },
   [listLibraries.path]: [WATCHED_AT_90, SERIES],

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, setSystemTime } from 'bun:test'
 import { act, renderHook } from '@testing-library/react'
-import { clockTextOf, useClock } from '@/lib/useClock'
+import { clockAfter, clockTextOf, useClock } from '@/lib/useClock'
 
 type AtProps = { hour: number; minute: number; second: number }
 
@@ -18,6 +18,17 @@ describe('useClock', () => {
     setSystemTime(at({ hour: 22, minute: 34, second: 0 }))
     await act(() => new Promise((resolve) => setTimeout(resolve, 1_100)))
     expect(result.current).toMatch(/^10:34\s?PM$|^22:34$/)
+  })
+})
+
+describe('clockAfter', () => {
+  afterEach(() => {
+    setSystemTime()
+  })
+
+  it('gives the time of day so many seconds from now', () => {
+    setSystemTime(at({ hour: 20, minute: 42, second: 0 }))
+    expect(clockAfter(31 * 60)).toMatch(/^9:13\s?PM$|^21:13$/)
   })
 })
 

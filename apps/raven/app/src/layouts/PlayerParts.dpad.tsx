@@ -1,203 +1,107 @@
-import { type Hold, playedShareOf } from '@raven/core'
-import type { ComponentRef, RefObject } from 'react'
-import { Pressable, TVFocusGuideView, View } from 'react-native'
+import { View } from 'react-native'
 
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { TitleArt } from '@/layouts/TitleArt'
-import { chapterMarksOf } from '@/layouts/chapterMarks'
-import { FocusFactChips } from '@/layouts/FactChips'
-import { PickerList, usePickerList } from '@/layouts/Picker.focus'
+import { PlayerFactChips } from '@/layouts/FactChips'
 import {
   PLAYER_COPY,
   type PlayerChromeProps,
   type Transport,
-  type TrackPicker,
   cornerFactsOf,
-  scrubberAccessibilityOf,
 } from '@/layouts/playerKit'
-import { HoldReadout, HoldStretch } from '@/layouts/PlayerSeekMarks.dpad'
-import { PlateButton } from '@/layouts/tvControls'
-import type { IconName } from '@raven/ui/iconDrawings'
-import { useClock } from '@raven/ui/headless'
-import { TV_SIZES } from '@/theme/tvSizes'
-import {
-  THUMB,
-  THUMB_FOCUSED,
-  LOGO_HEIGHT,
-  useDpadChromeStyles,
-} from '@/layouts/PlayerChromeStyles.dpad'
+import { clockAfter, useClock } from '@raven/ui/headless'
+import { LOGO_HEIGHT, LOGO_WIDTH, useDpadChromeStyles } from '@/layouts/PlayerChromeStyles.dpad'
 
-// The d-pad chrome's parts: the line, a track picker, the corner and the title.
+// What the d-pad chrome says in words: the corner, the title art and the name.
 
-export type Focusable = RefObject<ComponentRef<typeof Pressable> | null>
-
-type ScrubberProps = {
-  view: Focusable
-  // While a key is held its position is where the hold is, not where the video stands.
-  transport: Transport
-  // The held left or right running the playhead; null with none.
-  hold: Hold | null
-  // Whether the film strip over the line says the hold's speed and time, so the line does not.
-  isStripShown: boolean
-  // The file's chapters, notched along the line, the one playing a shade lighter than the rest.
-  chapters: PlayerChromeProps['chapters']
-  onScrubbing: (isScrubbing: boolean) => void
+// When a video with `transport`'s time left ends, "Ends 9:13 PM"; null until its length is known.
+const endsOf = (transport: Transport | null): string | null => {
+  const duration = transport?.duration ?? null
+  if (transport === null || duration === null) return null
+  return PLAYER_COPY.ends(clockAfter(Math.max(0, duration - transport.position)))
 }
+
+type CornerProps = Pick<PlayerChromeProps, 'mode' | 'heading' | 'channels' | 'transport'>
 
 /**
- * Where the video is, as a line the remote stands on: while it has the focus, left and right
- * skip ten seconds (the chrome hears them) and a press plays or pauses. Up from Play reaches it,
- * and the controls come up on it after a seek, so the remote stays on it while it seeks. A held
- * left or right rides the line with its speed and time over the thumb (`HoldReadout`), unless the
- * film strip says them. TalkBack reads it as the time of the length and skips by its own gesture.
+ * The top right corner: the time of day, when the video ends, then the picture's chips and how
+ * the video plays on one line, read out together.
  */
-export const Scrubber = ({
-  view,
-  transport,
-  hold,
-  isStripShown,
-  chapters,
-  onScrubbing,
-}: ScrubberProps) => {
-  const { position, onSeek, onTogglePlay } = transport
+export const Corner = ({ mode, heading, channels, transport }: CornerProps) => {
   const styles = useDpadChromeStyles()
-  const duration = transport.duration ?? 0
-  const share = playedShareOf({ at: position, duration })
-  // A hold forward leaves the played line where it was; the stretch beyond it is the hold's.
-  const played = playedShareOf({ at: Math.min(position, hold?.from ?? position), duration })
-  const marks = chapterMarksOf({ chapters, duration, at: position })
-  return (
-    /**
-     * Left and right are the scrubber's own: they seek, and a hold runs the playhead. Without the
-     * trap the system moves the focus on the key going down, before the press reaches the player,
-     * and left carried it off to Back, up and to the left, so it never skipped back.
-     */
-    <TVFocusGuideView trapFocusLeft trapFocusRight>
-      <Pressable
-        ref={view}
-        {...scrubberAccessibilityOf({ position, shown: position, duration, onSeek })}
-        onBlur={() => onScrubbing(false)}
-        onFocus={() => onScrubbing(true)}
-        onPress={onTogglePlay}
-        style={styles.scrubber}
-      >
-        {({ focused }) => (
-          <>
-            <View style={[styles.line, focused && styles.lineFocused]}>
-              {marks.current !== null && <View style={[styles.chapterSpan, marks.current]} />}
-              <View style={[styles.played, { width: played }]} />
-              {hold !== null && <HoldStretch duration={duration} hold={hold} />}
-              {marks.notches.map((notch) => (
-                <View key={notch.key} style={[styles.chapterNotch, { left: notch.left }]} />
-              ))}
-            </View>
-            <View
-              style={[
-                styles.thumb,
-                focused && styles.thumbFocused,
-                { left: share, marginLeft: -(focused ? THUMB_FOCUSED : THUMB) / 2 },
-              ]}
-            />
-          </>
-        )}
-      </Pressable>
-      {hold !== null && !isStripShown && <HoldReadout duration={duration} hold={hold} />}
-    </TVFocusGuideView>
-  )
-}
-
-type TrackButtonProps = {
-  icon: IconName
-  label: string
-  picker: TrackPicker
-  onPicking: (isPicking: boolean) => void
-}
-
-// A track picker as an icon and its name on the player's glass, said with its choice, opening its list over the video.
-export const TrackButton = ({ icon, label, picker, onPicking }: TrackButtonProps) => {
-  const {
-    open,
-    label: said,
-    list,
-  } = usePickerList({
-    ...picker,
-    label,
-    isOverPicture: true,
-    onOpenChange: onPicking,
-  })
-  return (
-    <>
-      <PlateButton icon={icon} isOverPicture label={said} onPress={open} text={label} />
-      <PickerList {...list} />
-    </>
-  )
-}
-
-type CornerProps = Pick<PlayerChromeProps, 'mode' | 'heading' | 'channels'>
-
-/**
- * The top right corner, one thing under another: the time of day, the picture's chips, then how
- * the video plays on a line of its own, read out together.
- */
-export const Corner = ({ mode, heading, channels }: CornerProps) => {
-  const styles = useDpadChromeStyles()
+  const ends = endsOf(transport)
   const { clock, chips, way, label } = cornerFactsOf({
     mode,
     heading,
     channels,
     clock: useClock(),
+    ends,
   })
   return (
     <View accessibilityLabel={label} accessible style={styles.corner}>
-      <Text variant={TEXT_VARIANTS.display} numberOfLines={1} style={styles.clock}>
+      <Text numberOfLines={1} style={styles.clock}>
         {clock}
       </Text>
-      {chips.length > 0 && (
-        <View style={styles.cornerChips}>
-          <FocusFactChips parts={chips} />
-        </View>
+      {ends !== null && (
+        <Text numberOfLines={1} style={styles.under}>
+          {ends}
+        </Text>
       )}
-      {way !== null && (
-        <View style={styles.chip}>
-          <Text style={styles.chipText}>{way}</Text>
+      <View style={styles.facts}>
+        <PlayerFactChips parts={chips}>
+          {way !== null && (
+            <View style={styles.way}>
+              <Text style={styles.wayText}>{way}</Text>
+            </View>
+          )}
+        </PlayerFactChips>
+      </View>
+    </View>
+  )
+}
+
+type HeadingProps = Pick<PlayerChromeProps, 'heading'>
+
+/**
+ * The show's title art, or a film's, small at the top left; a show with none is named there. A
+ * film with none is named on the bar alone, so the same words never stand twice.
+ */
+export const HeadingArt = ({ heading }: HeadingProps) => {
+  const styles = useDpadChromeStyles()
+  return (
+    <View style={styles.art}>
+      {(heading.logo !== null || heading.show !== null) && (
+        <View accessibilityRole="header">
+          <TitleArt
+            height={LOGO_HEIGHT}
+            logo={heading.logo}
+            maxWidth={LOGO_WIDTH}
+            name={heading.show ?? heading.title}
+            textStyle={styles.show}
+          />
         </View>
       )}
     </View>
   )
 }
 
-type HeadingLinesProps = Pick<PlayerChromeProps, 'heading'>
-
 /**
- * The title along the top as lines, as the web player's: the show's art (or a film's) on a row
- * of its own, an episode's own name, then the line of what it is (its season and number, its
- * length and its year). A title is marked a favourite on its own page, never here.
+ * What plays, at the left of the bar: the episode's or film's own name, then the line of what it
+ * is (its season and number, its length and its year). A title is marked a favourite on its own
+ * page, never here.
  */
-export const Heading = ({ heading }: HeadingLinesProps) => {
+export const Naming = ({ heading }: HeadingProps) => {
   const styles = useDpadChromeStyles()
   const details = [heading.place, heading.length, heading.year]
-    .filter((part): part is string => part !== null)
+    .filter((part) => part !== null)
     .join(PLAYER_COPY.separator)
-  // A film's art is its own name; an episode's is its show's, with its own name under it.
-  const episodeName = heading.show === null ? null : heading.title
   return (
-    <View style={styles.heading}>
-      <View accessibilityRole="header">
-        <TitleArt
-          height={LOGO_HEIGHT}
-          logo={heading.logo}
-          maxWidth={TV_SIZES.measure}
-          name={heading.show ?? heading.title}
-          textStyle={styles.show}
-        />
-      </View>
-      {episodeName !== null && (
-        <Text variant={TEXT_VARIANTS.display} numberOfLines={1} style={styles.title}>
-          {episodeName}
-        </Text>
-      )}
+    <View style={styles.naming}>
+      <Text variant={TEXT_VARIANTS.display} numberOfLines={1} style={styles.name}>
+        {heading.title}
+      </Text>
       {details !== '' && (
-        <Text numberOfLines={1} style={styles.details}>
+        <Text numberOfLines={1} style={styles.under}>
           {details}
         </Text>
       )}

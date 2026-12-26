@@ -14,7 +14,6 @@ import { useState } from 'react'
 import { Animated, StyleSheet, View, type ViewStyle } from 'react-native'
 
 import { PLAYER_COPY } from '@/layouts/playerKit'
-import { CLOCK_SIZE } from '@/layouts/PlayerChromeStyles.dpad'
 import { SIDE_LOOKS } from '@/layouts/sideLooks'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { LINE_RATIO } from '@/layouts/textHeights'
@@ -27,11 +26,14 @@ import { pictureStyles, useTheme } from '@/theme/useTheme'
 const MARK_ICON = TV_SIZES.textLg
 
 // Wide enough for the longest time, "10:00:00", so the readout never changes width as it runs.
-const READOUT_WIDTH = tvSize(420)
+const READOUT_WIDTH = tvSize(280)
+
+// How large a held key's time stands: the largest thing on the player, since it is what is being chosen.
+const HELD_TIME = TV_SIZES.textXl
 
 // How tall the readout stands over the line, which the subtitles rise by while it shows.
 export const READOUT_HEIGHT =
-  (CLOCK_SIZE + TV_SIZES.text) * LINE_RATIO + TV_SIZES.space1 * 2 + TV_SIZES.space2
+  (HELD_TIME + TV_SIZES.text) * LINE_RATIO + TV_SIZES.space1 * 2 + TV_SIZES.space2
 
 // How strongly the stretch a hold has covered shows beside the played line, 0 to 1.
 const STRETCH_OPACITY = 0.5
@@ -183,8 +185,8 @@ const useStyles = pictureStyles((colours) =>
     },
     time: {
       color: colours.text,
-      fontSize: CLOCK_SIZE,
-      lineHeight: CLOCK_SIZE * LINE_RATIO,
+      fontSize: HELD_TIME,
+      lineHeight: HELD_TIME * LINE_RATIO,
       fontVariant: ['tabular-nums'],
     },
     stretch: {
