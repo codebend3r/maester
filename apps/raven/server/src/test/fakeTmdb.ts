@@ -13,6 +13,9 @@ const HOSTS = {
 // What a query flag such as `include_adult=true` says when it is on.
 const QUERY_FLAGS = { true: 'true' } as const
 
+// The one API key the fake MDBList takes.
+export const FAKE_MDBLIST_KEY = 'mdblist-key'
+
 // The bytes TMDB's CDN answers with here: enough of a JPEG to tell it apart.
 export const FAKE_JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0xff, 0xd9])
 
@@ -524,7 +527,7 @@ export const fakeTmdb = ({
     }
     if (parsed.host === HOSTS.mdblist) {
       state.mdblistCalls += 1
-      if (parsed.searchParams.get('apikey') !== 'mdblist-key') {
+      if (parsed.searchParams.get('apikey') !== FAKE_MDBLIST_KEY) {
         return json({ body: { error: 'Invalid API key' }, status: 401 })
       }
       if (state.mdblistSpent) {

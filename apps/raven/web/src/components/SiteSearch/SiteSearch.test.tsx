@@ -37,6 +37,7 @@ const GLADIATOR: UpcomingTitle = {
   title: 'Gladiator III',
   released: '2027-11-19',
   poster: '/g3.jpg',
+  ratings: [],
 }
 
 const open = (route: string) =>
@@ -89,6 +90,7 @@ describe('SiteSearch', () => {
           title: 'Gladiator III',
           released: '2027-11-19',
           poster: '/g3.jpg',
+          ratings: [],
         },
       ],
     }))

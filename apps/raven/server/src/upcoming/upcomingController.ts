@@ -24,6 +24,7 @@ import {
 } from '@raven/core'
 import { TmdbClient } from '@/metadata/tmdbClient'
 import { requireTmdb, tmdbUnavailable } from '@/metadata/tmdbGate'
+import { tmdbRatingsOf } from '@/metadata/tmdbShapes'
 import { Public } from '@/lock/lockGuard'
 import { PeopleRepository } from '@/people/peopleRepository'
 import { upcomingKindOf } from '@/upcoming/upcomingKind'
@@ -55,7 +56,7 @@ export class UpcomingController {
     @Inject(UpcomingShelfPages) private readonly shelves: UpcomingShelfPages,
     @Inject(UpcomingSearch) private readonly searches: UpcomingSearch,
     @Inject(PeopleRepository) private readonly people: PeopleRepository,
-    @Inject(UpcomingScores) private readonly scores: Pick<UpcomingScores, 'metascoreOf'>,
+    @Inject(UpcomingScores) private readonly scores: Pick<UpcomingScores, 'scoresOf'>,
   ) {}
 
   /**
@@ -99,7 +100,7 @@ export class UpcomingController {
 
   /**
    * One movie or show as TMDB describes it, cast and crew included, with its
-   * Metascore once it is out, the same for every viewer. Public to the PIN
+   * ratings once it is out, the same for every viewer. Public to the PIN
    * lock: no library holds it.
    */
   @Get(UPCOMING_TITLE_PATH)
@@ -113,9 +114,10 @@ export class UpcomingController {
     const item = await (
       ask.type === ITEM_TYPES.movie ? this.tmdb.movie(ask.tmdbId) : this.tmdb.show(ask.tmdbId)
     ).catch(tmdbUnavailable)
-    const metacritic = await this.scores.metascoreOf({
+    const scores = await this.scores.scoresOf({
       ...ask,
       released: item.released,
+      ratings: tmdbRatingsOf(item.rating),
       imdbId: item.imdbId,
     })
     return {
@@ -131,7 +133,7 @@ export class UpcomingController {
       runtime: item.runtime,
       kind: upcomingKindOf({ ...item, type: ask.type }),
       credits: this.people.creditsOf(item.credits),
-      metacritic,
+      ...scores,
     }
   }
 }

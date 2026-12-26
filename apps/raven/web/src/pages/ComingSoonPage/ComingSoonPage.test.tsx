@@ -3,6 +3,9 @@ import { cleanup, screen, within } from '@testing-library/react'
 import {
   ITEM_TYPES,
   type MatchItemType,
+  RATING_KINDS,
+  RATING_SOURCES,
+  type Rating,
   REQUEST_STATUSES,
   REQUESTS_COPY,
   REQUESTS_PAGES,
@@ -32,7 +35,13 @@ const title = ({ type, id, name }: TitleProps): UpcomingTitle => ({
   title: name,
   released: '2026-12-25',
   poster: `/poster${id}.jpg`,
+  ratings: [],
 })
+
+const RATINGS: Rating[] = [
+  { source: RATING_SOURCES.metacritic, kind: RATING_KINDS.critic, value: 7.8, votes: null },
+  { source: RATING_SOURCES.tmdb, kind: RATING_KINDS.audience, value: 8.1, votes: 40 },
+]
 
 type OpenShelves = Omit<Upcoming, 'anime'> & Partial<Pick<Upcoming, 'anime'>>
 
@@ -95,20 +104,23 @@ describe('ComingSoonPage', () => {
     )
   })
 
-  it('says the day each title comes out, and the Metascore of one that has a score', async () => {
+  it('says the day each title comes out, and the scores of one that is out', async () => {
     open({
       movies: [
-        { ...title({ type: ITEM_TYPES.movie, id: 1, name: 'Out Lately' }), metacritic: 78 },
+        { ...title({ type: ITEM_TYPES.movie, id: 1, name: 'Out Lately' }), ratings: RATINGS },
         { ...title({ type: ITEM_TYPES.movie, id: 2, name: 'Still To Come' }), metacritic: null },
       ],
       shows: [],
       documentaries: [],
     })
-    const [out, soon] = within(
-      await screen.findByRole('region', { name: 'New and upcoming movies' }),
-    ).getAllByRole('listitem')
-    expect(within(out!).getByText('Metacritic 78')).toBeInTheDocument()
-    expect(within(soon!).queryByText(/Metacritic/)).toBeNull()
+    await screen.findByRole('region', { name: 'New and upcoming movies' })
+    const [out, soon] = ['Out Lately', 'Still To Come'].map((name) =>
+      screen.getByRole('link', { name }).closest('li'),
+    )
+    expect(within(out!).getByText('Metacritic 78 out of 100')).toBeInTheDocument()
+    expect(within(out!).getByText('TMDB 8.1 out of 10')).toBeInTheDocument()
+    expect(within(out!).queryByText('Metacritic 78')).toBeNull()
+    expect(within(soon!).queryByRole('list', { name: 'Ratings' })).toBeNull()
     expect(within(soon!).getByText(/2026/)).toBeInTheDocument()
     expect(within(out!).getByText(/2026/)).toBeInTheDocument()
   })
@@ -243,6 +255,7 @@ describe('ComingSoonPage', () => {
       title: 'Dig',
       released: '2026-12-01',
       poster: '/dig.jpg',
+      ratings: [],
       backdrop: null,
       summary: null,
       tagline: null,
@@ -327,6 +340,7 @@ describe('ComingSoonPage', () => {
       title: 'Jumanji: Open World',
       released: '2026-12-23',
       poster: null,
+      ratings: [],
       backdrop: null,
       summary: null,
       tagline: null,
@@ -372,6 +386,7 @@ describe('ComingSoonPage', () => {
         title: 'Jumanji: Open World',
         released: '2026-12-23',
         poster: '/jumanji.jpg',
+        ratings: [],
         backdrop: null,
         summary: null,
         tagline: null,

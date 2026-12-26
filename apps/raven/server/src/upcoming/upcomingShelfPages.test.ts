@@ -62,6 +62,7 @@ const pageOf = ({ lists, asked }: PageOfProps): DiscoveredPage => {
                 popularity,
                 genreIds: isAnime ? [16] : [18],
                 originalLanguage: isAnime ? 'ja' : 'en',
+                rating: null,
               },
             }
           : [],
@@ -119,7 +120,11 @@ const setUp = ({ lists, upcoming, held = [], scores = {} }: SetUpProps) => {
     { heldOf: (asks) => new Set(asks.map(requestKeyOf).filter((key) => held.includes(key))) },
     {
       scored: async (titles) =>
-        titles.map((title) => ({ ...title, metacritic: scores[requestKeyOf(title)] ?? null })),
+        titles.map((title) => ({
+          ...title,
+          metacritic: scores[requestKeyOf(title)] ?? null,
+          ratings: [...title.ratings],
+        })),
     },
     clock,
   )
@@ -166,6 +171,7 @@ describe('UpcomingShelfPages', () => {
       released: '2026-11-10',
       poster: '/p1.jpg',
       metacritic: null,
+      ratings: [],
     })
     expect(read.at(-1)?.next).toBeNull()
     expect(new Set(asked.map((each) => each.from))).toEqual(new Set(['2026-08-12']))

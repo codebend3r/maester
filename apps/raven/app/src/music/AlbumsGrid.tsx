@@ -18,7 +18,7 @@ import { useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { Grid, SearchField } from '@/layouts'
-import { GRID_ACTIONS } from '@/layouts/gridKit'
+import { GRID_ACTIONS, type GridProps } from '@/layouts/gridKit'
 import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
 import { MUSIC_COPY } from '@/layouts/copy'
 import { useGoBack } from '@/layouts/useGoBack'
@@ -26,7 +26,6 @@ import { AlbumsSortFold } from '@/music/AlbumsSort'
 import { ALBUMS_GRID_COPY } from '@/music/copy'
 import { albumSectionsOf } from '@/music/musicCards'
 import type { MusicFrame } from '@/music/MusicPages'
-import type { ShelfCard } from '@/queries/cards'
 import { useDateFormat } from '@/queries/accountPreferences'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { usePictures } from '@/queries/usePictures'
@@ -111,7 +110,7 @@ export const AlbumsGrid = ({
       search.query === '' ? ALBUMS_GRID_COPY.none : ALBUMS_GRID_COPY.noMatch(search.query),
     )
   })()
-  const open = ({ target }: ShelfCard) => router.push(hrefOf(target))
+  const open: GridProps['onOpen'] = ({ target }) => router.push(hrefOf(target))
   const playTracks = useAudioQueue((store) => store.playTracks)
   /**
    * A fresh seed each press: the server draws the most a page holds at random from the whole

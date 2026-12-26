@@ -1,4 +1,4 @@
-import { isCredit, isMatchItemType } from '@/contract/items'
+import { isCredit, isMatchItemType, isRating } from '@/contract/items'
 import { isTmdbId } from '@/contract/metadata'
 import { isMetascore, isUpcomingKind } from '@/contract/upcoming'
 import {
@@ -167,6 +167,8 @@ export const isUpcomingDetails = object({
   credits: defaulted({ guard: listOf(isCredit), fallback: [] }),
   // Its Metascore once it is out and OMDb has one, else null; an older server leaves it out.
   metacritic: defaulted({ guard: nullable(isMetascore), fallback: null }),
+  // Every score it has once it is out, the Metascore among them; an older server leaves them out.
+  ratings: defaulted({ guard: listOf(isRating), fallback: [] }),
 })
 
 export type UpcomingDetails = Infer<typeof isUpcomingDetails>

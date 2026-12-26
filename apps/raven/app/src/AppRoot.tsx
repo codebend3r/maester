@@ -210,6 +210,7 @@ const AppRoutes = () => {
               <Stack.Screen name={APP_SCREENS.favourites} />
               <Stack.Screen name={APP_SCREENS.continueWatching} />
               <Stack.Screen name={APP_SCREENS.comingSoon} />
+              <Stack.Screen name={APP_SCREENS.comingSoonShelf} />
               <Stack.Screen name={APP_SCREENS.comingSoonTitle} />
               <Stack.Screen name={APP_SCREENS.person} />
               <Stack.Screen name={APP_SCREENS.libraries} />

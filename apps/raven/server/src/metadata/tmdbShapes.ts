@@ -7,6 +7,9 @@ import {
   isNumber,
   isString,
   type MatchItemType,
+  RATING_KINDS,
+  RATING_SOURCES,
+  type Rating,
 } from '@raven/core'
 import { arrayOf, numberOf, recordOf, recordsOf, textOf } from '@/externalJson'
 
@@ -430,6 +433,10 @@ export const tmdbRating = (body: unknown): FetchedItem['rating'] => {
   return value != null && votes != null && votes > 0 ? { value, votes } : null
 }
 
+// TMDB's score as a title's list of ratings: its one entry, or none when nobody has voted.
+export const tmdbRatingsOf = (rating: FetchedItem['rating']): Rating[] =>
+  rating === null ? [] : [{ source: RATING_SOURCES.tmdb, kind: RATING_KINDS.audience, ...rating }]
+
 type ShowCertificationProps = {
   ratings: unknown
   country: string
@@ -748,6 +755,8 @@ export type DiscoveredTitle = {
   // TMDB's genre ids, `[16, 10759]`, and the language it was made in, `ja`: what tells anime apart.
   genreIds: number[]
   originalLanguage: string | null
+  // TMDB's own score; null when nobody has voted.
+  rating: FetchedItem['rating']
 }
 
 const toDiscoveredTitle = (entry: Record<string, unknown>): DiscoveredTitle | null => {
@@ -763,6 +772,7 @@ const toDiscoveredTitle = (entry: Record<string, unknown>): DiscoveredTitle | nu
     popularity: numberOf(entry.popularity) ?? 0,
     genreIds: arrayOf(entry.genre_ids).filter(isNumber),
     originalLanguage: textOf(entry.original_language),
+    rating: tmdbRating(entry),
   }
 }
 

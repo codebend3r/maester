@@ -95,7 +95,7 @@ describe('librarySectionsOf', () => {
     expect(readOf(all)[0]!.line).toBe('Added 4 days ago')
   })
 
-  it("gives a film its row's facts: its release, the library's score, then its picture and codec", () => {
+  it("gives a film its row's words: its release, its picture and codec, and the library's score", () => {
     const scored = {
       ...BUSBOYS,
       item: {
@@ -111,18 +111,23 @@ describe('librarySectionsOf', () => {
       ...pictures,
     })
     expect(readOf(all).map(({ rowFacts }) => rowFacts)).toEqual([
-      ['2026', '★ 82%', '1080p', 'HEVC'],
+      ['2026', '1080p', 'HEVC'],
       ['2021', '1080p', 'HEVC'],
+    ])
+    // No Metascore, so TMDB's stands in, as on the web.
+    expect(readOf(all).map(({ rowScore }) => rowScore?.source)).toEqual([
+      RATING_SOURCES.tmdb,
+      undefined,
     ])
   })
 
-  it("gives a show its row's facts: the years it ran, and a score once it has one", () => {
+  it("gives a show its row's words: the years it ran, and no score until it has one", () => {
     const [shows] = librarySectionsOf({
       settings: { ...SERIES.settings, view: LIBRARY_VIEWS.list },
       listing: { shows: [ASHFALL_SHOW], files: [] },
       ...pictures,
     })
-    expect(readOf(shows)[0]!.rowFacts).toEqual(['2020 to 2022'])
+    expect(readOf(shows)[0]).toMatchObject({ rowFacts: ['2020 to 2022'], rowScore: null })
   })
 
   it('buckets the grouped view as the web groups it, each bucket with its count', () => {

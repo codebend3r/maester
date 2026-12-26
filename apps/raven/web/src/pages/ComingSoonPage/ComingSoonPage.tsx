@@ -4,8 +4,8 @@ import {
   REQUESTS_SHELF_ORDER,
   type RequestsListPage,
   type RequestsPage,
+  UPCOMING_SHELF_ROWS,
   UPCOMING_SHELF_SIZES,
-  UPCOMING_SHELVES,
   type Upcoming,
   type UpcomingShelf,
   type UpcomingTitle,
@@ -36,23 +36,12 @@ import { AddedRequests, PendingRequests } from '@/pages/ComingSoonPage/RequestsG
 import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 import { MENU_PAGE_SPACINGS, MenuPage } from '@/components/MenuPage/MenuPage'
 
-// How many rows of posters a shelf holds, however many fit across.
-const SHELF_ROWS = { one: 'one', two: 'two' } as const
-
-type ShelfRows = (typeof SHELF_ROWS)[keyof typeof SHELF_ROWS]
+type ShelfRows = (typeof UPCOMING_SHELF_ROWS)[UpcomingShelf]
 
 const ROW_CLASSES = {
-  [SHELF_ROWS.one]: styles.oneRow,
-  [SHELF_ROWS.two]: styles.twoRows,
+  1: styles.oneRow,
+  2: styles.twoRows,
 } as const satisfies Record<ShelfRows, string | undefined>
-
-// How many rows each shelf holds: two of movies and of TV shows, one of documentaries and of anime.
-const SHELF_ROW_COUNTS = {
-  [UPCOMING_SHELVES.movies]: SHELF_ROWS.two,
-  [UPCOMING_SHELVES.shows]: SHELF_ROWS.two,
-  [UPCOMING_SHELVES.documentaries]: SHELF_ROWS.one,
-  [UPCOMING_SHELVES.anime]: SHELF_ROWS.one,
-} as const satisfies Record<UpcomingShelf, ShelfRows>
 
 type ShelfProps = {
   // Which of the server's shelves it shows, and whose own page its heading opens.
@@ -68,7 +57,7 @@ type ShelfProps = {
  */
 const Shelf = ({ name, titles }: ShelfProps) => {
   const headingId = useId()
-  const shelfClass = `${styles.shelf} ${ROW_CLASSES[SHELF_ROW_COUNTS[name]]}`
+  const shelfClass = `${styles.shelf} ${ROW_CLASSES[UPCOMING_SHELF_ROWS[name]]}`
   return (
     <section className={styles.section} aria-labelledby={headingId}>
       <SectionHeading
@@ -77,9 +66,9 @@ const Shelf = ({ name, titles }: ShelfProps) => {
           <Link
             to={comingSoonShelfPath(name)}
             className={styles.seeAll}
-            aria-label={REQUESTS_WEB_COPY.seeAllOf(REQUESTS_COPY.shelves[name])}
+            aria-label={REQUESTS_COPY.shelfPage.open(REQUESTS_COPY.shelves[name])}
           >
-            {REQUESTS_WEB_COPY.seeAll}
+            {REQUESTS_COPY.shelfPage.seeAll}
             <Icon name="next" size={14} />
           </Link>
         }

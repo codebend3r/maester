@@ -8,7 +8,6 @@ import {
   REQUESTS_PAGES,
   type RequestsListPage,
   type RequestsPage,
-  type TitleHolding,
   type TitleRequestAsk,
   type TitleRequests,
   type Upcoming,
@@ -23,7 +22,7 @@ import {
   requestsOn,
   upcomingTitlesOf,
 } from '@raven/core'
-import { useSearch } from '@raven/ui/headless'
+import { heldTitlesOptions, useSearch } from '@raven/ui/headless'
 import type { IconName } from '@raven/ui/iconDrawings'
 import { type UseQueryResult, useQueries, useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
@@ -34,9 +33,9 @@ import { Grid, SearchField, ToolButton } from '@/layouts'
 import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
 import { SEARCH_SIZES } from '@/layouts/searchKit'
 import { useGoBack } from '@/layouts/useGoBack'
-import type { Pictures, ShelfCard } from '@/queries/cards'
 import type { GridSection } from '@/queries/libraryGrid'
 import {
+  type PosterReads,
   type RequestDetails,
   everyoneSectionsOf,
   requestSectionsOf,
@@ -45,6 +44,7 @@ import {
 } from '@/queries/upcomingCards'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { ServerScreen } from '@/screens/ServerScreen'
+import { useToday } from '@/screens/useToday'
 import { usePictures } from '@/queries/usePictures'
 import { hrefOf } from '@/routes'
 import { APP_ICONS } from '@/theme/icons'
@@ -63,7 +63,8 @@ const VIEW_KEYS = { ...REQUESTS_PAGES, search: 'search' } as const
 type ViewKey = (typeof VIEW_KEYS)[keyof typeof VIEW_KEYS]
 
 // What a view reads and draws from.
-type ViewReads = Pictures & {
+type ViewReads = {
+  posters: PosterReads
   upcoming: UseQueryResult<Upcoming>
   requests: UseQueryResult<TitleRequests>
   everyone: UseQueryResult<MemberRequest[]>
@@ -110,8 +111,7 @@ const requestsPlan = (page: RequestsListPage): ViewPlan => ({
       page,
       list: reads.requests.data,
       details: reads.details,
-      api: reads.api,
-      headersFor: reads.headersFor,
+      ...reads.posters,
     }),
     view: LIBRARY_VIEWS.grid,
     line:
@@ -141,8 +141,7 @@ const VIEW_PLANS = {
               upcoming: reads.upcoming.data,
               list: reads.requests.data,
               held: reads.held,
-              api: reads.api,
-              headersFor: reads.headersFor,
+              ...reads.posters,
             }),
       view: LIBRARY_VIEWS.grid,
       line: REQUESTS_COPY.intro,
@@ -177,8 +176,7 @@ const VIEW_PLANS = {
         found: reads.found.data?.titles ?? [],
         list: reads.requests.data,
         held: reads.held,
-        api: reads.api,
-        headersFor: reads.headersFor,
+        ...reads.posters,
       }),
       view: LIBRARY_VIEWS.grid,
       line: REQUESTS_COPY.search.intro,
@@ -199,15 +197,6 @@ const noticeOf = ({ sections, words, read }: ViewBody): PageNotice | null => {
   return read.isPending ? loadingNotice(words.reading) : wordsNotice(words.none)
 }
 
-// A title's holding as it is read for its card: whether its downloader holds it, under the title's own key.
-type HeldRead = { key: string; isHeld: boolean }
-
-type HeldReads = readonly Pick<UseQueryResult<HeldRead>, 'data'>[]
-
-// The keys of the titles whose downloader holds them, from each holding read's own answer.
-const heldOf = (reads: HeldReads): HeldTitles =>
-  new Set(reads.flatMap(({ data }) => (data !== undefined && data.isHeld ? [data.key] : [])))
-
 type ServerComingSoonProps = { session: AppQueries }
 
 const ServerComingSoon = ({ session }: ServerComingSoonProps) => {
@@ -215,6 +204,7 @@ const ServerComingSoon = ({ session }: ServerComingSoonProps) => {
   const router = useRouter()
   const goBack = useGoBack()
   const ownerId = useOwnerId(session)
+  const today = useToday()
   const [page, setPage] = useState<RequestsPage>(REQUESTS_PAGES.discover)
   const search = useSearch()
   const viewKey: ViewKey = search.query === '' ? page : VIEW_KEYS.search
@@ -236,18 +226,12 @@ const ServerComingSoon = ({ session }: ServerComingSoonProps) => {
         ),
       ),
   })
-  // Each shown title's holding, read once as the web's card reads it, so a title its downloader took on wears the check too.
-  const held = useQueries({
-    queries: plan.heldTitlesOf({ upcoming: upcoming.data, found: found.data }).map((title) => ({
-      ...queries.requestHoldingQuery(title),
-      refetchInterval: false,
-      select: (holding: TitleHolding): HeldRead => ({
-        key: requestKeyOf(title),
-        isHeld: holding.status !== null,
-      }),
-    })),
-    combine: heldOf,
-  })
+  const held = useQueries(
+    heldTitlesOptions({
+      queries,
+      titles: plan.heldTitlesOf({ upcoming: upcoming.data, found: found.data }),
+    }),
+  )
   const body =
     pictures === null
       ? null
@@ -258,26 +242,26 @@ const ServerComingSoon = ({ session }: ServerComingSoonProps) => {
           found,
           details,
           held,
+          posters: { ...pictures, today },
           names: accountNamesOf(members.data),
-          ...pictures,
         })
+
+  const box = (
+    <SearchField label={REQUESTS_COPY.search.label} search={search} size={SEARCH_SIZES.compact} />
+  )
 
   return (
     <Grid
+      // A TV draws this page's own search, since Home's looks only through what the libraries hold.
+      finder={box}
       hasPosterCaptions
       icon={null}
       jump={null}
       line={requestsLineOf([plan.pageName, body?.line ?? null])}
       notice={body === null ? loadingNotice(REQUESTS_COPY.loading) : noticeOf(body)}
       onBack={goBack}
-      onOpen={({ target }: ShelfCard) => router.push(hrefOf(target))}
-      search={
-        <SearchField
-          label={REQUESTS_COPY.search.label}
-          search={search}
-          size={SEARCH_SIZES.compact}
-        />
-      }
+      onOpen={({ target }) => router.push(hrefOf(target))}
+      search={box}
       sections={body?.sections ?? []}
       title={REQUESTS_COPY.title}
       toolbar={pagesFor(ownerId !== null).map((other) => (
@@ -303,13 +287,13 @@ const ServerComingSoon = ({ session }: ServerComingSoonProps) => {
 /**
  * `/coming-soon`: the web's Requests, its tabs as pages a button apiece, as a library's are.
  * Discover is the popular titles TMDB says are out lately or on their way, a run of posters each
- * for movies, TV shows, documentaries and anime; Pending is the caller's requests, and the titles
- * the downloaders hold already, that are still on their way, under how many requests are left
- * today; Requests Added is those a library holds now or that have downloaded; and the owner has
- * All requests, every account's and whose each was, a row each. A card opens the title's own
- * page, or the title in its library once it is there. Its search box looks through every movie
- * and show on TMDB that no library holds, out already or still to come, and its results stand in
- * for the page while it holds a query. Each server gets a page of its own.
+ * for movies, TV shows, documentaries and anime, whose heading opens the shelf's own page; Pending
+ * is the caller's requests, and the titles the downloaders hold already, that are still on their
+ * way, under how many requests are left today; Requests Added is those a library holds now or that
+ * have downloaded; and the owner has All requests, every account's and whose each was, a row each.
+ * A card opens the title's own page, or the title in its library once it is there. Its search box
+ * looks through every movie and show on TMDB that no library holds, out already or still to come,
+ * and its results stand in for the page while it holds a query. Each server gets a page of its own.
  */
 export const ComingSoon = () => {
   return <ServerScreen>{({ session }) => <ServerComingSoon session={session} />}</ServerScreen>

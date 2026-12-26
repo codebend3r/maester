@@ -6,7 +6,10 @@ import { useTvCard } from '@/cardMenu/useTvCard'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { CARD_SHAPES, type CardShape, type ShelfCard, cardLabelOf } from '@/queries/cards'
 import { CardPicture, watchedBadgeOf } from '@/layouts/Card'
+import { TV_CAPTION_SCALE } from '@/layouts/captionScales'
 import { FocusFactChips } from '@/layouts/FactChips'
+import { UpcomingCaption, upcomingRowHeightOf } from '@/layouts/UpcomingCaption'
+import type { GridCell } from '@/queries/libraryGrid'
 import { LINE_RATIO, linesHeightOf } from '@/layouts/textHeights'
 import { type JumpFocus, useJumpFocus } from '@/layouts/useJumpFocus'
 import { useReduceMotion } from '@/stores/reduceMotion'
@@ -45,6 +48,23 @@ const EASE_OUT = Easing.bezier(0.2, 0.8, 0.2, 1)
 // How tall a focus card's caption stands, from its picture's foot: its title, then its line.
 export const focusCaptionHeightOf = (fontScale: number): number =>
   TV_SIZES.space3 + linesHeightOf({ sizes: [TV_SIZES.textLg, TV_SIZES.text], fontScale })
+
+type FocusRowCaptionHeightOfProps = {
+  cells: readonly GridCell[]
+  // How wide each card stands.
+  width: number
+  fontScale: number
+}
+
+// How tall the captions under a grid's row of focus cards stand: Requests' posters as tall as the fullest one's words.
+export const focusRowCaptionHeightOf = ({
+  cells,
+  width,
+  fontScale,
+}: FocusRowCaptionHeightOfProps): number => {
+  const upcoming = upcomingRowHeightOf({ cells, width, scale: TV_CAPTION_SCALE, fontScale })
+  return upcoming === null ? focusCaptionHeightOf(fontScale) : TV_SIZES.space3 + upcoming
+}
 
 // What leads a card's caption: an episode's name, the title in type, or nothing where title art says it.
 const CAPTION_TITLES = { episode: 'episode', words: 'words', art: 'art' } as const
@@ -112,7 +132,9 @@ type FocusCardProps = {
  * once per jump that lands on it, and coming back to the screen takes it back to the card that
  * was pressed. `place` is where the card sits on its screen, unique there: the card's own key,
  * or more where one title can sit in two places. Taking the focus spends the screen's opening focus.
- * Select held down opens the card's menu of marks, for a card that stands for something.
+ * Select held down opens the card's menu of marks, for a card that stands for something. The words
+ * under the picture are part of what the remote lands on, so the screen scrolls the whole card in,
+ * a Requests poster's day and scores included.
  */
 const FocusCardBody = ({
   card,
@@ -136,6 +158,7 @@ const FocusCardBody = ({
   const CaptionTitle = CAPTION_TITLE_VIEWS[captionTitleOf(card)]
   const line = card.episode?.mark ?? card.line
   const chips = card.chips ?? []
+  const upcoming = card.upcoming ?? null
 
   useEffect(() => {
     const toValue = isFocused ? 1 : REST_SCALE
@@ -170,7 +193,15 @@ const FocusCardBody = ({
           ring={isFocused ? TV_SIZES.tvFocusRing : 0}
           width={width}
         />
-        {hasCaption && (
+        {hasCaption && upcoming !== null && (
+          <UpcomingCaption
+            facts={upcoming}
+            scale={TV_CAPTION_SCALE}
+            title={card.title}
+            width={width}
+          />
+        )}
+        {hasCaption && upcoming === null && (
           <View>
             <CaptionTitle card={card} isFocused={isFocused} isOverPicture={isOverPicture} />
             {line !== null && (

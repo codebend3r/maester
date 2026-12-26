@@ -39,8 +39,6 @@ export const REQUESTS_COPY = {
   separator: ' · ',
   minutes: (minutes: number) => `${minutes} min`,
   directedBy: (names: string) => `Directed by ${names}`,
-  // A title's Metascore, on its card in place of the day it came out, and among its page's facts.
-  metacritic: (score: number) => `Metacritic ${score}`,
   cast: 'Cast',
   // What stands before the day a title comes out, by whether that day has come, and what stands in for a day TMDB does not have.
   release: {
@@ -63,6 +61,31 @@ export const REQUESTS_COPY = {
     [UPCOMING_SHELVES.documentaries]: 'New and upcoming documentaries',
     [UPCOMING_SHELVES.anime]: 'New and upcoming anime',
   } as const satisfies Record<UpcomingShelf, string>,
+  // A shelf's own page, which its heading on Discover opens: every title on it, more read as the viewer goes down.
+  shelfPage: {
+    seeAll: 'See all',
+    // What a shelf's heading says aloud, as the way to its page.
+    open: (shelf: string) => `See all: ${shelf}`,
+    intros: {
+      [UPCOMING_SHELVES.movies]:
+        'Every popular movie out lately or on its way, the most popular first.',
+      [UPCOMING_SHELVES.shows]:
+        'Every popular TV show out lately or on its way, the most popular first.',
+      [UPCOMING_SHELVES.documentaries]:
+        'Every popular documentary film and series out lately or on its way, the most popular first.',
+      [UPCOMING_SHELVES.anime]:
+        'Every popular anime movie and series out lately or on its way, the most popular first.',
+    } as const satisfies Record<UpcomingShelf, string>,
+    loadingMore: {
+      [UPCOMING_SHELVES.movies]: 'Loading more movies',
+      [UPCOMING_SHELVES.shows]: 'Loading more TV shows',
+      [UPCOMING_SHELVES.documentaries]: 'Loading more documentaries',
+      [UPCOMING_SHELVES.anime]: 'Loading more anime',
+    } as const satisfies Record<UpcomingShelf, string>,
+    // Leaves out the titles someone asked for or a downloader holds.
+    hideRequested: 'Hide requested',
+    allRequested: 'Everything here is requested already. Turn off “Hide requested” to see it.',
+  },
   kinds: {
     [ITEM_TYPES.movie]: 'Movie',
     [ITEM_TYPES.show]: 'TV show',

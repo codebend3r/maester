@@ -24,20 +24,18 @@ type UseGridProps = {
   onLanded: (row: number) => void
 }
 
-type OpenBucketProps = Pick<GridSection, 'key' | 'isOpenFirst'>
+type FlippedProps = { open: ReadonlySet<string>; key: string }
 
-type FlippedProps = { turned: ReadonlySet<string>; key: string }
-
-// The turned buckets with `key` turned the other way.
-const flipped = ({ turned, key }: FlippedProps): ReadonlySet<string> => {
-  const next = new Set(turned)
+// The open buckets with `key` turned the other way.
+const flipped = ({ open, key }: FlippedProps): ReadonlySet<string> => {
+  const next = new Set(open)
   if (!next.delete(key)) next.add(key)
   return next
 }
 
 /**
  * What both grids share: the rows the sections cut into, which buckets are open (none, to
- * start, as the web's, but those a page says start open), and the jump, which scrolls to a card, opening its bucket first and
+ * start, as the web's), and the jump, which scrolls to a card, opening its bucket first and
  * scrolling once the bucket's rows are drawn. `top` is how far down the list its first row
  * starts. A jump lands at once on every platform, whatever the motion setting: it is a leap to
  * a place, and scrolled through a paged listing it would pass rows whose pages it need not read.
@@ -46,13 +44,7 @@ export const useGrid = ({ sections, columnsOf, heightOf, top, onLanded }: UseGri
   const list = useRef<FlatList<GridRow>>(null)
   // A card jumped to in a bucket that was shut, scrolled to once the bucket's rows are drawn.
   const pending = useRef<string | null>(null)
-  // The buckets the viewer turned from how they start: opened, or shut where one starts open.
-  const [turned, setTurned] = useState<ReadonlySet<string>>(() => new Set())
-  const open = new Set(
-    sections
-      .filter((section) => !!section.isOpenFirst !== turned.has(section.key))
-      .map(({ key }) => key),
-  )
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set())
   const rows = gridRowsOf({ sections, open, columnsOf })
   // Where each row sits, so a jump scrolls straight to a row the list has not drawn yet.
   const offsets = rowOffsetsOf({ rows, heightOf })
@@ -79,11 +71,7 @@ export const useGrid = ({ sections, columnsOf, heightOf, top, onLanded }: UseGri
     if (card !== null && scrollTo(card)) pending.current = null
   })
 
-  const toggle = (key: string) => setTurned((was) => flipped({ turned: was, key }))
-
-  // Opens a bucket whichever way it starts; one open already stays as it is, however often it is asked.
-  const openBucket = ({ key, isOpenFirst }: OpenBucketProps) =>
-    setTurned((was) => (!!isOpenFirst === was.has(key) ? flipped({ turned: was, key }) : was))
+  const toggle = (key: string) => setOpen((was) => flipped({ open: was, key }))
 
   // Scrolls to the first card of `keys` the grid shows, and names it; null when there is none.
   const jumpTo = (keys: ReadonlySet<string>): string | null => {
@@ -93,7 +81,7 @@ export const useGrid = ({ sections, columnsOf, heightOf, top, onLanded }: UseGri
     const section = sections.find(({ key }) => key === target.section)
     if (section !== undefined && isBucket(section)) {
       pending.current = target.card
-      openBucket(section)
+      setOpen((was) => new Set(was).add(section.key))
     }
     return target.card
   }

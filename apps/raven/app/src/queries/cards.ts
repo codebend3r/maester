@@ -16,7 +16,6 @@ import {
   cardDestination,
   cardTitle,
   codecLabel,
-  formatScore,
   formatRuntime,
   matchTypeFor,
   mediaEntryKey,
@@ -36,6 +35,7 @@ import {
 
 import { LIBRARY_GRID_COPY } from '@/queries/copy'
 import type { EpisodeWords } from '@/queries/episodeMark'
+import { type UpcomingFacts, upcomingSaidOf } from '@/queries/upcomingFacts'
 import { ROUTE_TARGETS, type RouteTarget, itemTargetIn } from '@/routes'
 
 // How a card is drawn: a poster stood upright, or a wide frame.
@@ -105,10 +105,14 @@ export type ShelfCard = {
   // A movie's scores, in a small ratings panel under a row's words: a saga's movies.
   ratings?: readonly Rating[]
   /**
-   * What an iPad's list and tiles say under the title: when it came out, its score, and its
-   * picture's quality and codec, those it has. Only a library's cards carry them.
+   * What an iPad's list and tiles say under the title: when it came out, and its picture's
+   * quality and codec, those it has. Only a library's cards carry them.
    */
   rowFacts?: readonly string[]
+  // The score an iPad's list and tiles draw as a badge after those facts, by the library's chosen source; null for none.
+  rowScore?: Rating | null
+  // What a poster on Requests says under its name in place of `line`: its day, its scores and its request.
+  upcoming?: UpcomingFacts
   // Set on a card that resumes a video: it is drawn as a resume card, with what is left to watch.
   resume?: { timeLeft: string | null } | null
   // A library's icon, drawn before a row's words, as the side menu's row wears it.
@@ -133,15 +137,16 @@ const CHECK_WORDS = {
 export const watchedCheckOf = (isWatched: boolean): CardCheck | null =>
   isWatched ? CARD_CHECKS.watched : null
 
-type CardLabelOfProps = { card: Pick<ShelfCard, 'title' | 'episode' | 'check'> }
+type CardLabelOfProps = { card: Pick<ShelfCard, 'title' | 'episode' | 'check' | 'upcoming'> }
 
-// What a screen reader says of a card: its title, for an episode its place and name, and the check it wears.
+// What a screen reader says of a card: its title, for an episode its place and name, the check it wears, and all a poster on Requests says under its name.
 export const cardLabelOf = ({ card }: CardLabelOfProps): string =>
   [
     card.title,
     card.episode?.mark ?? null,
     card.episode?.name ?? null,
     card.check === null ? null : CHECK_WORDS[card.check],
+    ...(card.upcoming ? upcomingSaidOf(card.upcoming) : []),
   ]
     .filter((part): part is string => part !== null)
     .join(', ')
@@ -247,36 +252,30 @@ export const videoCard = ({
   target: videoTarget({ media, hasPages }),
 })
 
-type ScoreFactProps = { ratings: readonly Rating[]; source: RatingSource }
-
-// A title's score as a row's fact, by the library's chosen source; none with no score.
-const scoreFact = ({ ratings, source }: ScoreFactProps): string | null => {
-  const score = pickScore({ ratings, source })
-  return score === null ? null : LIBRARY_GRID_COPY.score(formatScore(score))
-}
-
 const isFact = (fact: string | null): fact is string => fact !== null && fact !== ''
 
-type VideoRowFactsProps = { media: MediaItem; source: RatingSource }
+type RowWords = Required<Pick<ShelfCard, 'rowFacts' | 'rowScore'>>
 
-// A video's row facts: its release, its score, then its resolution, range and codec.
-export const videoRowFacts = ({ media, source }: VideoRowFactsProps): string[] =>
-  [
+type VideoRowWordsProps = { media: MediaItem; source: RatingSource }
+
+// What a video's row says: its release, its resolution, range and codec, and its score by the library's chosen source.
+export const videoRowWords = ({ media, source }: VideoRowWordsProps): RowWords => ({
+  rowFacts: [
     cardTitle(media).date,
-    scoreFact({ ratings: media.item?.ratings ?? [], source }),
     resolutionLabel(media),
     rangeLabel(media),
     media.videoCodec === null ? null : codecLabel(media.videoCodec),
-  ].filter(isFact)
+  ].filter(isFact),
+  rowScore: pickScore({ ratings: media.item?.ratings ?? [], source }),
+})
 
-type ShowRowFactsProps = { entry: ShowEntry; source: RatingSource }
+type ShowRowWordsProps = { entry: ShowEntry; source: RatingSource }
 
-// A show's row facts: the years it ran and its score.
-export const showRowFacts = ({ entry, source }: ShowRowFactsProps): string[] =>
-  [
-    showYears({ year: entry.show.year, endedYear: entry.endedYear }),
-    scoreFact({ ratings: entry.show.ratings, source }),
-  ].filter(isFact)
+// What a show's row says: the years it ran, and its score.
+export const showRowWords = ({ entry, source }: ShowRowWordsProps): RowWords => ({
+  rowFacts: [showYears({ year: entry.show.year, endedYear: entry.endedYear })].filter(isFact),
+  rowScore: pickScore({ ratings: entry.show.ratings, source }),
+})
 
 type SortedLineProps = { media: MediaItem; order: Order }
 

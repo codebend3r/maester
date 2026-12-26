@@ -12,7 +12,6 @@ import {
   type UpcomingTitle,
 } from '@raven/core'
 import { api } from '@/lib/api'
-import { REQUESTS_WEB_COPY } from '@/pages/ComingSoonPage/copy'
 import { HIDE_REQUESTED_SEARCH } from '@/pages/ComingSoonPage/useHideRequested'
 import { useUpcomingFilter } from '@/stores/upcomingFilter'
 import { UpcomingShelfPage } from '@/pages/ComingSoonPage/UpcomingShelfPage'
@@ -37,6 +36,7 @@ const title = ({ type, id }: TitleProps): UpcomingTitle => ({
   title: `Title ${id}`,
   released: '2026-12-25',
   poster: `/poster${id}.jpg`,
+  ratings: [],
 })
 
 // The shelf's pages, by the cursor each is asked with.
@@ -109,6 +109,24 @@ describe('UpcomingShelfPage', () => {
     await waitFor(() => expect(getUpcomingShelf).toHaveBeenCalledTimes(2))
   })
 
+  it('says why the next page did not come under the list, and asks for it again when told to', async () => {
+    const pages = {
+      first: { titles: [title({ type: ITEM_TYPES.movie, id: 1 })], next: 'second' },
+    }
+    answer(pages)
+    open(UPCOMING_SHELVES.movies)
+    expect(await screen.findByRole('alert')).toHaveTextContent('No page after second')
+    expect(cardNames()).toEqual(['Title 1'])
+
+    answer({
+      ...pages,
+      second: { titles: [title({ type: ITEM_TYPES.movie, id: 2 })], next: null },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await screen.findByRole('link', { name: 'Title 2' })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('says which kind each documentary is', async () => {
     answer({
       first: {
@@ -173,7 +191,7 @@ describe('UpcomingShelfPage', () => {
     }))
     getRequestHolding.mockImplementation(async () => ({ status: null }))
     open(UPCOMING_SHELVES.movies)
-    const hide = screen.getByRole('checkbox', { name: REQUESTS_WEB_COPY.hideRequested })
+    const hide = screen.getByRole('checkbox', { name: REQUESTS_COPY.shelfPage.hideRequested })
     expect(hide).not.toBeChecked()
     await screen.findByRole('link', { name: /Title 3/ })
     expect(screen.getAllByRole('listitem')).toHaveLength(3)
@@ -193,12 +211,16 @@ describe('UpcomingShelfPage', () => {
       ui: <UpcomingShelfPage shelf={UPCOMING_SHELVES.shows} />,
       route: `/coming-soon/shows?${HIDE_REQUESTED_SEARCH.name}=${HIDE_REQUESTED_SEARCH.value}`,
     })
-    expect(screen.getByRole('checkbox', { name: REQUESTS_WEB_COPY.hideRequested })).toBeChecked()
+    expect(
+      screen.getByRole('checkbox', { name: REQUESTS_COPY.shelfPage.hideRequested }),
+    ).toBeChecked()
     await screen.findByRole('link', { name: 'Title 1' })
     expect(useUpcomingFilter.getState().isHidingRequested).toBe(true)
     cleanup()
     open(UPCOMING_SHELVES.movies)
-    expect(screen.getByRole('checkbox', { name: REQUESTS_WEB_COPY.hideRequested })).toBeChecked()
+    expect(
+      screen.getByRole('checkbox', { name: REQUESTS_COPY.shelfPage.hideRequested }),
+    ).toBeChecked()
     await screen.findByRole('link', { name: 'Title 1' })
   })
 

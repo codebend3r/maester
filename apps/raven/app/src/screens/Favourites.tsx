@@ -6,7 +6,6 @@ import { Grid } from '@/layouts'
 import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
 import { useGoBack } from '@/layouts/useGoBack'
 import { useDateFormat } from '@/queries/accountPreferences'
-import type { ShelfCard } from '@/queries/cards'
 import { favouriteSectionsOf } from '@/queries/favouriteCards'
 import { showArtIdsOf } from '@/queries/showArt'
 import { useShowArts } from '@/queries/useShowArts'
@@ -65,7 +64,7 @@ const ServerFavourites = ({ session }: ServerFavouritesProps) => {
       line={count === 0 ? null : plural({ n: count, ...FAVOURITES_COPY.count })}
       notice={notice}
       onBack={goBack}
-      onOpen={({ target }: ShelfCard) => router.push(hrefOf(target))}
+      onOpen={({ target }) => router.push(hrefOf(target))}
       search={null}
       sections={sections}
       title={FAVOURITES_COPY.title}

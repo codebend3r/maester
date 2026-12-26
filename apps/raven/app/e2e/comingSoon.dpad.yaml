@@ -1,24 +1,57 @@
 appId: tv.maester.raven
-name: On a TV Requests shelves the movies and shows on their way, and a title's page offers to request it
+name: On a TV Requests shelves the movies and shows on their way with the scores of one that is out, a heading opens its section's own page, and a title's page offers to request it
 tags:
   - dpad
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/healHome.dpad.yaml
 # Requests, in the side menu, opens on Discover, which reads what the server's TMDB says is on its way: the fixture's
-# two movies under one heading and its show under the next, each poster with its name under it.
+# movies under one heading and its show under the next, each poster with its name and its day under it.
 - runFlow:
     file: steps/menuRow.dpad.yaml
     env:
       ROW: Requests
 - pressKey: Remote Dpad Center
 - extendedWaitUntil:
-    visible: Quiet Meridian
+    visible: Quiet Meridian.*
     timeout: 60000
-- assertVisible: Harbour Lights
-- assertVisible: New and upcoming movies
-# The page opens on its first heading or card. Down reaches the movies' row and Right along it
-# the movie nobody holds yet, whose page opens with the remote on its one action, the request.
+- assertVisible: Harbour Lights.*
+# The page opens on its first heading, a link that opens the movies' own page and folds nothing.
+- extendedWaitUntil:
+    visible:
+      text: 'See all: New and upcoming movies'
+      focused: true
+    timeout: 30000
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: 'Hide requested: Off'
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: Harbour Lights.*
+      focused: true
+    timeout: 30000
+# The page reads twenty titles at a time and the fixture has twenty-seven, so Down reaches the
+# movies from "Slow River 18" on only once the second page has come by itself.
+- repeat:
+    while:
+      notVisible:
+        text: Slow River (18|19|2[0-4]).*
+        focused: true
+    times: 12
+    commands:
+      - pressKey: Remote Dpad Down
+- assertVisible:
+    text: Slow River (18|19|2[0-4]).*
+    focused: true
+# Back lands on the heading the page was opened from.
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: 'See all: New and upcoming movies'
+      focused: true
+    timeout: 30000
+# Down from the heading reaches the movies' row and Right along it the movie nobody holds yet, whose page opens with the remote on its one action, the request.
 # The flow does not press it: a request cannot be taken back, and the fixture is every lane's.
 - repeat:
     while:
@@ -46,14 +79,35 @@ tags:
       focused: true
     timeout: 30000
 - assertVisible: Quiet Meridian
-# Back lands on the movie's poster, and Down from the movies reaches the show under its own
-# heading.
+# Back lands on the movie's poster.
 - pressKey: Back
 - extendedWaitUntil:
     visible:
       text: Quiet Meridian.*
       focused: true
     timeout: 30000
+# Right of it is Copper Season, out a month ago with every score: the poster the remote lands on says
+# the day and then each one, and its page wears the badges a library's titles have.
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: 'Copper Season.*Released .*Metacritic 81 out of 100, Letterboxd 4\.1 out of 5, IMDb 7\.8 out of 10, TMDB 7\.6 out of 10.*'
+      focused: true
+    timeout: 30000
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: 'Metacritic: 81 out of 100.*'
+    timeout: 30000
+- assertVisible: 'Letterboxd: 4\.1 out of 5.*'
+- assertVisible: 'IMDb: 7\.8 out of 10.*'
+- assertVisible: 'TMDB: 7\.6 out of 10.*'
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: Copper Season.*
+      focused: true
+    timeout: 30000
+# Down from the movies reaches the show under its own heading.
 - repeat:
     while:
       notVisible:
@@ -65,7 +119,7 @@ tags:
 - assertVisible:
     text: The Long Thaw.*
     focused: true
-- assertVisible: New and upcoming TV shows
+- assertVisible: 'See all: New and upcoming TV shows'
 # Back from Requests lands on the side menu's row that opened it.
 - pressKey: Back
 - extendedWaitUntil:

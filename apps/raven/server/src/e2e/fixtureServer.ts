@@ -7,29 +7,32 @@ import {
   FIXTURE_REQUESTS,
   fixtureRequestsFetch,
   UPCOMING_MOVIES,
+  UPCOMING_SCORES,
   UPCOMING_SHOWS,
 } from '@/e2e/fixtureRequests'
 import { registerFixtureAccounts } from '@/e2e/fixtureAccounts'
 import { switchableDeviceSignIn } from '@/e2e/fixtureDeviceSignIn'
 import { runFixture } from '@/e2e/fixtureRun'
 import { addChapters, encodeClip, encodeRichClip, encodeTrack } from '@/test/clips'
-import { fakeTmdb } from '@/test/fakeTmdb'
+import { FAKE_MDBLIST_KEY, fakeTmdb } from '@/test/fakeTmdb'
 
 /**
  * A real raven server for the device app's and Wren's Maestro flows (`apps/raven/app/e2e`,
  * `apps/wren/wren-app/e2e`): an open film library holding a movie, an open series library holding
- * two episodes and an open music library holding a three track FLAC album, with media tickets on. The movie and the first episode are MKVs, which an Apple
- * device plays through the server's HLS remux; the second episode is an MP4 with an English
- * and a Spanish sidecar and a chapter naming its intro, which it plays as it is. Both are matched against a fake TMDB, which knows no
- * MusicBrainz release, so the album keeps its tags and no request leaves the Mac. The music
- * library is not in the hero, so the device app's hero is as it was without it.
- * It listens on a fixed port (`runFixture`). The web's browser suite starts it on a port of its
- * own with the built web app's folder, which it then serves beside its API, as raven's image does.
- * Coming soon reads the same fake TMDB's `/discover`, and its requests go to a fake Radarr and
- * Sonarr that the one fetch answers for (`fixtureRequests.ts`), so a request is made end to end.
- * A flow can switch on signing in by a scanned code (`fixtureDeviceSignIn.ts`), off otherwise.
- * A stand-in Supabase project answers on the same origin (`fixtureAccounts.ts`), silent until a
- * suite asks it to offer its account, so a suite can sign in and approve a TV's code.
+ * two episodes and an open music library holding a three track FLAC album, with media tickets on.
+ * The movie and the first episode are MKVs, which an Apple device plays through the server's HLS
+ * remux; the second episode is an MP4 with an English and a Spanish sidecar and a chapter naming
+ * its intro, which it plays as it is. Both are matched against a fake TMDB, which knows no
+ * MusicBrainz release, so the album keeps its tags and no request leaves the Mac. The music library
+ * is not in the hero, so the device app's hero is as it was without it. It listens on a fixed port
+ * (`runFixture`). The web's browser suite starts it on a port of its own with the built web app's
+ * folder, which it then serves beside its API, as raven's image does. Coming soon reads the same
+ * fake TMDB's `/discover`, with the scores of the one title that is out from a fake MDBList, and
+ * its requests go to a fake Radarr and Sonarr that the one fetch answers for
+ * (`fixtureRequests.ts`), so a request is made end to end. A flow can switch on signing in by a
+ * scanned code (`fixtureDeviceSignIn.ts`), off otherwise. A stand-in Supabase project answers on
+ * the same origin (`fixtureAccounts.ts`), silent until a suite asks it to offer its account, so a
+ * suite can sign in and approve a TV's code.
  */
 const FIXTURE = {
   movie: { folder: 'Kestrel Point (2024)', file: 'Kestrel Point (2024).mkv' },
@@ -73,6 +76,7 @@ const tmdb = fakeTmdb({
     },
     ...UPCOMING_SHOWS,
   ],
+  mdblist: UPCOMING_SCORES,
 })
 
 const CUES = ['1', '00:00:02,000 --> 00:00:05,000', 'The tide is turning.', ''].join('\n')
@@ -104,6 +108,7 @@ await runFixture({
   webDir: fixtureWebDir === '' ? null : resolve(fixtureWebDir),
   metadataFetchFor: () => fixtureRequestsFetch({ tmdb: tmdb.fetch }),
   requests: FIXTURE_REQUESTS,
+  mdblistApiKey: FAKE_MDBLIST_KEY,
   extend: (server) => {
     switchableDeviceSignIn(server)
     registerFixtureAccounts(server)

@@ -15,23 +15,26 @@ import {
   type TitleRequests,
   type Upcoming,
   type UpcomingDetails,
+  type UpcomingShelf,
   type UpcomingTitle,
   castMembers,
   everyoneLineOf,
-  formatAirDate,
   isLibraryRequest,
-  kindOf,
-  requestCardLineOf,
+  requestCardStandingOf,
   requestKeyOf,
+  requestNotesOf,
   requestsOn,
   searchRunOf,
+  titleNotesOf,
+  upcomingRatingsOf,
   upcomingShelvesOf,
+  UPCOMING_SHELF_ROWS,
 } from '@raven/core'
 
 import { CARD_CHECKS, CARD_SHAPES, type Pictures, type ShelfCard, pictureAt } from '@/queries/cards'
 import { BLANK_ITEM_PAGE, type ItemPage, personCardOf } from '@/queries/itemPage'
 import type { GridSection } from '@/queries/libraryGrid'
-import { present } from '@/queries/lines'
+import { type UpcomingFacts, releaseFactOf } from '@/queries/upcomingFacts'
 import { ROUTE_TARGETS, type RouteTarget, itemTarget } from '@/routes'
 
 type PosterOfProps = Pictures & { poster: string | null }
@@ -46,12 +49,13 @@ const upcomingTarget = ({ type, tmdbId }: TitleRequestAsk): RouteTarget => ({
   title: { type, tmdbId },
 })
 
-type PosterCardProps = Pick<ShelfCard, 'key' | 'title' | 'line' | 'picture' | 'target'> &
-  Partial<Pick<ShelfCard, 'check'>>
+type PosterCardProps = Pick<ShelfCard, 'key' | 'title' | 'picture' | 'target'> &
+  Partial<Pick<ShelfCard, 'line' | 'check' | 'upcoming'>>
 
 // A title on Requests as a poster card: nothing to resume or open a menu on, and no check unless it is requested.
-const posterCard = ({ check = null, ...card }: PosterCardProps): ShelfCard => ({
+const posterCard = ({ line = null, check = null, ...card }: PosterCardProps): ShelfCard => ({
   ...card,
+  line,
   check,
   shape: CARD_SHAPES.poster,
   progress: 0,
@@ -64,37 +68,48 @@ type OneRunProps = { key: string; cards: ShelfCard[] }
 const oneRun = ({ key, cards }: OneRunProps): GridSection[] =>
   cards.length === 0 ? [] : [{ key, title: null, count: null, shape: CARD_SHAPES.poster, cards }]
 
-type UpcomingCardProps = Pictures & { card: RequestTitleCard }
+// What Requests' posters are drawn from besides the titles: their pictures, and the viewer's own day as `YYYY-MM-DD`, which says whether a title is out.
+export type PosterReads = Pictures & { today: string }
+
+type UpcomingCardProps = PosterReads & { card: RequestTitleCard }
 
 /**
- * A title out lately or still to come as a library's poster card, the web's: its poster and name
- * over core's line for it, with the requested check where core gives it one. It opens the title's
- * own page, where it can be requested.
+ * A title out lately or still to come as the web's card has it: its poster and name over the day it
+ * comes out, its scores, its kind on a shelf that holds both and where its request stands, with the
+ * requested check where core gives it one. It opens the title's own page, where it can be
+ * requested.
  */
 const upcomingCard = ({
-  card: { key, title, line, isRequested },
+  card: { key, title, notes, standing, isRequested },
+  today,
   api,
   headersFor,
 }: UpcomingCardProps): ShelfCard =>
   posterCard({
     key: `upcoming:${key}`,
     title: title.title,
-    line,
+    upcoming: {
+      released: releaseFactOf({ released: title.released, today }),
+      ratings: upcomingRatingsOf(title),
+      notes,
+      standing,
+    },
     picture: posterOf({ poster: title.poster, api, headersFor }),
     target: upcomingTarget(title),
     check: isRequested ? CARD_CHECKS.requested : null,
   })
 
-type RequestRunProps = Pictures & { list: TitleRequests | undefined; held: HeldTitles }
+type RequestRunProps = PosterReads & { list: TitleRequests | undefined; held: HeldTitles }
 
 type UpcomingSectionsOfProps = RequestRunProps & { upcoming: Upcoming }
 
 /**
  * The Discover page: the popular movies, TV shows, documentaries and anime out lately or on their
- * way, each a run of posters under its heading, the most popular first; an empty shelf is left
- * out.
+ * way, each its first rows of posters under its heading, which leads to the shelf's own page, the
+ * most popular first; an empty shelf is left out.
  */
 export const upcomingSectionsOf = ({
+  today,
   api,
   headersFor,
   ...run
@@ -104,9 +119,37 @@ export const upcomingSectionsOf = ({
     title: heading,
     count: null,
     shape: CARD_SHAPES.poster,
-    isOpenFirst: true,
-    cards: cards.map((card) => upcomingCard({ card, api, headersFor })),
+    way: {
+      target: { kind: ROUTE_TARGETS.upcomingShelf, shelf },
+      label: REQUESTS_COPY.shelfPage.open(heading),
+      rows: UPCOMING_SHELF_ROWS[shelf],
+    },
+    cards: cards.map((card) => upcomingCard({ card, today, api, headersFor })),
   }))
+
+type UpcomingShelfSectionsOfProps = PosterReads & {
+  shelf: UpcomingShelf
+  cards: readonly RequestTitleCard[]
+  // The titles a downloader holds, of those near the screen, which core's cards leave to each app to read.
+  held: HeldTitles
+}
+
+// A shelf's own page: every title read so far as one run of posters; none with none.
+export const upcomingShelfSectionsOf = ({
+  shelf,
+  cards,
+  held,
+  ...reads
+}: UpcomingShelfSectionsOfProps): GridSection[] =>
+  oneRun({
+    key: shelf,
+    cards: cards.map((card) =>
+      upcomingCard({
+        card: { ...card, isRequested: card.isRequested || held.has(requestKeyOf(card.title)) },
+        ...reads,
+      }),
+    ),
+  })
 
 type SearchSectionsOfProps = RequestRunProps & { found: readonly UpcomingTitle[] }
 
@@ -115,13 +158,14 @@ type SearchSectionsOfProps = RequestRunProps & { found: readonly UpcomingTitle[]
  * each naming its kind, as the shelves' cards are; none with none.
  */
 export const searchSectionsOf = ({
+  today,
   api,
   headersFor,
   ...run
 }: SearchSectionsOfProps): GridSection[] =>
   oneRun({
     key: REQUESTS_SEARCH_PLACE,
-    cards: searchRunOf(run).map((card) => upcomingCard({ card, api, headersFor })),
+    cards: searchRunOf(run).map((card) => upcomingCard({ card, today, api, headersFor })),
   })
 
 // Each requested title's TMDB details, by its request's key, once read: its poster and the day it comes out.
@@ -131,21 +175,35 @@ export type RequestDetails = ReadonlyMap<string, UpcomingDetails>
 const requestTargetOf = (request: TitleRequest): RouteTarget =>
   isLibraryRequest(request) ? itemTarget(request.libraryItemId) : upcomingTarget(request)
 
-type RequestCardProps = Pictures & { request: TitleRequest; details: RequestDetails }
+type RequestFactsOfProps = {
+  request: TitleRequest
+  // The title's details; null while they are read.
+  title: UpcomingDetails | null
+  today: string
+}
 
-// One request as a poster card, over core's line for it.
-const requestCard = ({ request, details, api, headersFor }: RequestCardProps): ShelfCard => {
+const requestFactsOf = ({ request, title, today }: RequestFactsOfProps): UpcomingFacts => ({
+  released: releaseFactOf({ released: title === null ? undefined : title.released, today }),
+  ratings: title === null ? [] : upcomingRatingsOf(title),
+  notes: requestNotesOf(request),
+  standing: requestCardStandingOf(request),
+})
+
+type RequestCardProps = PosterReads & { request: TitleRequest; details: RequestDetails }
+
+// One request as a poster card: its day and its scores from the title's own details, its kind and the day it was asked for, and where it stands.
+const requestCard = ({ request, details, today, api, headersFor }: RequestCardProps): ShelfCard => {
   const title = details.get(requestKeyOf(request)) ?? null
   return posterCard({
     key: `request:${requestKeyOf(request)}`,
     title: request.title,
-    line: requestCardLineOf({ request, released: title?.released ?? null }),
+    upcoming: requestFactsOf({ request, title, today }),
     picture: posterOf({ poster: title?.poster ?? null, api, headersFor }),
     target: requestTargetOf(request),
   })
 }
 
-type RequestSectionsOfProps = Pictures & {
+type RequestSectionsOfProps = PosterReads & {
   page: RequestsListPage
   list: TitleRequests | undefined
   details: RequestDetails
@@ -156,14 +214,11 @@ export const requestSectionsOf = ({
   page,
   list,
   details,
-  api,
-  headersFor,
+  ...reads
 }: RequestSectionsOfProps): GridSection[] =>
   oneRun({
     key: page,
-    cards: requestsOn({ page, list }).map((request) =>
-      requestCard({ request, details, api, headersFor }),
-    ),
+    cards: requestsOn({ page, list }).map((request) => requestCard({ request, details, ...reads })),
   })
 
 type EveryoneSectionsOfProps = { requests: readonly MemberRequest[]; names: AccountNames }
@@ -205,27 +260,27 @@ const directorsOf = (credits: readonly Credit[]): string | null => {
   return names.length === 0 ? null : namesListOf(names)
 }
 
-type UpcomingPageOfProps = Pictures & {
+type UpcomingPageOfProps = PosterReads & {
   details: UpcomingDetails
   // What the page says under its request button: where the request stands, who asked, what is left today.
   notes: readonly string[]
 }
 
 /**
- * A Requests title's own page as an item's page draws it, the web's: its backdrop and poster,
- * its name and tagline, the day it comes out with its Metascore once it has one, its kind, length
- * and genres, its directors,
- * its summary and its cast. It has no file, version, episode or shelf.
+ * A Requests title's own page as an item's page draws it, the web's: its backdrop and poster, its
+ * name and tagline, the day it comes out, its kind, length and genres, its scores as a library
+ * title's are drawn, its directors, its summary and its cast. It has no file, version, episode or
+ * shelf.
  */
 export const upcomingPageOf = ({
   details,
   notes,
+  today,
   api,
   headersFor,
 }: UpcomingPageOfProps): ItemPage => {
   const credits = details.credits
   const directors = directorsOf(credits)
-  const score = details.metacritic
   return {
     ...BLANK_ITEM_PAGE,
     hero: {
@@ -235,14 +290,9 @@ export const upcomingPageOf = ({
       title: details.title,
       byline: directors === null ? null : REQUESTS_COPY.directedBy(directors),
       rating: null,
-      ratings: [],
-      facts: present([
-        formatAirDate(details.released),
-        score === null ? null : REQUESTS_COPY.metacritic(score),
-        kindOf(details),
-        details.runtime === null ? null : REQUESTS_COPY.minutes(details.runtime),
-        ...details.genres,
-      ]),
+      ratings: upcomingRatingsOf(details),
+      released: releaseFactOf({ released: details.released, today }),
+      facts: titleNotesOf(details),
       progress: null,
       spot: null,
       check: null,

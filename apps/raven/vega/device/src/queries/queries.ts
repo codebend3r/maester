@@ -4,11 +4,12 @@ import {
   type WatchTarget,
   isApprovedOwner,
 } from '@raven/core'
-import { bingeStateQuery, ravenQueriesFor } from '@raven/ui/queries'
+import { bingeStateQuery, heldTitlesOptions, ravenQueriesFor } from '@raven/ui/queries'
 import {
   queryOptions,
   useInfiniteQuery,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
@@ -157,3 +158,7 @@ export const upcomingDetailsQuery = (ask: TitleRequestAsk) => ({
 // Whether the title's Sonarr or Radarr holds it already, read once; the title's own page reads it again as the requests do.
 export const requestHoldingQuery = (ask: TitleRequestAsk) =>
   queryOptions({ ...queries.requestHoldingQuery(ask), refetchInterval: false })
+
+// Which of the titles shown a downloader holds, so one it took on wears the requested check too.
+export const useHeldTitles = (titles: readonly TitleRequestAsk[]) =>
+  useQueries(heldTitlesOptions({ queries, titles }))

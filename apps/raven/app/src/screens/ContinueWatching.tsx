@@ -13,7 +13,6 @@ import { Grid, Loading } from '@/layouts'
 import type { GridProps } from '@/layouts/gridKit'
 import { type LoadingProps, type PageNotice, wordsNotice } from '@/layouts/loadingKit'
 import { useGoBack } from '@/layouts/useGoBack'
-import type { ShelfCard } from '@/queries/cards'
 import { continueSectionsOf } from '@/queries/libraryGrid'
 import { showArtIdsOf } from '@/queries/showArt'
 import type { AppQueries } from '@/queries/useAppQueries'
@@ -71,7 +70,7 @@ const ServerContinueWatching = ({ session }: ServerContinueWatchingProps) => {
           notice,
           onBack: back,
           onCardsReached: setReached,
-          onOpen: ({ target }: ShelfCard) => router.push(hrefOf(target)),
+          onOpen: ({ target }) => router.push(hrefOf(target)),
           search: null,
           sections,
           title: CONTINUE_WATCHING_SHARED_COPY.title,

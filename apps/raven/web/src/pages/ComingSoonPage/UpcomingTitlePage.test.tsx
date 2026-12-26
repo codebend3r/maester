@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import {
   CREDIT_JOBS,
   ITEM_TYPES,
+  RATING_KINDS,
+  RATING_SOURCES,
+  type Rating,
   REQUEST_STATUSES,
   REQUESTS_COPY,
   type RequestStatus,
@@ -48,7 +51,13 @@ const DUNE: UpcomingDetails = {
   runtime: 160,
   credits: [],
   metacritic: null,
+  ratings: [],
 }
+
+const RATINGS: Rating[] = [
+  { source: RATING_SOURCES.imdb, kind: RATING_KINDS.audience, value: 7.8, votes: null },
+  { source: RATING_SOURCES.metacritic, kind: RATING_KINDS.critic, value: 8.1, votes: null },
+]
 
 const NO_REQUESTS: TitleRequests = {
   requests: [],
@@ -161,13 +170,24 @@ describe('UpcomingTitlePage', () => {
     expect(screen.queryByRole('link', { name: /Denis Villeneuve/ })).toBeNull()
   })
 
-  it('lists the Metascore of a title that is out among its facts, and none for one with no score', async () => {
+  it('shows the scores of a title that is out in the ratings panel, and none for one with no score', async () => {
+    open({ requests: NO_REQUESTS, details: { ...DUNE, released: '2026-10-02', ratings: RATINGS } })
+    const panel = within(await screen.findByRole('list', { name: 'Ratings' }))
+    expect(panel.getAllByRole('listitem').map((item) => item.getAttribute('aria-label'))).toEqual([
+      'Metacritic: 81 out of 100. Weighted critic score.',
+      'IMDb: 7.8 out of 10. Average user rating.',
+    ])
+    expect(screen.queryByText('Metacritic 81')).toBeNull()
+    cleanup()
+    // A server older than the list of ratings sends the Metascore alone.
     open({ requests: NO_REQUESTS, details: { ...DUNE, released: '2026-10-02', metacritic: 81 } })
-    expect(await screen.findByText('Metacritic 81')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('listitem', { name: /^Metacritic: 81 out of 100/ }),
+    ).toBeInTheDocument()
     cleanup()
     open({ requests: NO_REQUESTS, details: { ...DUNE, metacritic: null } })
     expect(await screen.findByText('160 min')).toBeInTheDocument()
-    expect(screen.queryByText(/Metacritic/)).toBeNull()
+    expect(screen.queryByRole('list', { name: 'Ratings' })).toBeNull()
   })
 
   it('shows no cast or directors when the server sends no credits', async () => {

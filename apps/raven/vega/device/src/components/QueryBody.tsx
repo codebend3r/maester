@@ -1,4 +1,4 @@
-import type { UseQueryResult } from '@tanstack/react-query'
+import type { QueryStatus } from '@tanstack/react-query'
 import type { ComponentType, ReactNode } from 'react'
 
 import { Failed, Loading } from '@/components/StatusViews'
@@ -14,8 +14,11 @@ const QUERY_VIEWS = {
   [QUERY_STATUSES.success]: Answered,
 } as const satisfies Record<keyof typeof QUERY_STATUSES, ComponentType<QueryViewProps>>
 
+// What a body needs of a query, one that reads a page at a time included.
+type QueryAnswer = { status: QueryStatus; refetch: () => Promise<unknown> }
+
 type QueryBodyProps = {
-  query: Pick<UseQueryResult<unknown>, 'status' | 'refetch'>
+  query: QueryAnswer
   // What the screen shows once the server has answered.
   children: ReactNode
 }

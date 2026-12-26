@@ -277,6 +277,16 @@ describe('DesignPage', () => {
     expect(screen.getByRole('link', { name: /3 people/ })).toHaveAttribute('href', '/streams')
   })
 
+  it('shows Requests cards with no ratings, then one to four', () => {
+    renderWithProviders({ ui: <DesignPage /> })
+    const cards = within(screen.getByRole('list', { name: 'With no ratings, then one to four' }))
+    const counts = cards.getAllByRole('link').map((link) => {
+      const strip = within(link.closest('li') ?? link).queryByRole('list', { name: 'Ratings' })
+      return strip === null ? 0 : within(strip).getAllByRole('listitem').length
+    })
+    expect(counts).toEqual([0, 1, 2, 3, 4])
+  })
+
   it('says nothing when the copy fails', async () => {
     Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true })
     const write = spyOn(navigator.clipboard, 'writeText').mockImplementation(async () => {

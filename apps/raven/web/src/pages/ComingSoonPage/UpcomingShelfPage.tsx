@@ -1,17 +1,17 @@
 import {
   REQUESTS_COPY,
   type UpcomingShelf,
-  requestKeyOf,
-  uniqueUpcomingTitles,
   REQUESTS_SHELF_KINDS,
+  upcomingShelfCardsOf,
 } from '@raven/core'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
+import { Button } from '@raven/ui'
 import { Loading, SkeletonCards } from '@/components/Skeleton/Skeleton'
 import { TmdbCredit } from '@/components/TmdbCredit/TmdbCredit'
+import { COMMON_COPY } from '@/lib/copy'
 import { requestsQuery, upcomingShelfQuery } from '@/lib/queries'
 import { useOnScreen } from '@/lib/useOnScreen'
-import { REQUESTS_WEB_COPY } from '@/pages/ComingSoonPage/copy'
 import styles from '@/pages/ComingSoonPage/UpcomingShelfPage.module.scss'
 import { UpcomingCard } from '@/pages/ComingSoonPage/UpcomingCard'
 import { useHideRequested } from '@/pages/ComingSoonPage/useHideRequested'
@@ -38,24 +38,25 @@ type ShelfTitlesProps = {
 const ShelfTitles = ({ shelf, isHidingRequested }: ShelfTitlesProps) => {
   const titles = useInfiniteQuery(upcomingShelfQuery(shelf))
   const { ref: endRef, isOnScreen: isEndInReach } = useOnScreen(READ_AHEAD)
-  const { hasNextPage, isFetchingNextPage, isError, fetchNextPage } = titles
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, isError, fetchNextPage } = titles
   // Asks again after each page while the end is still in reach, since a short page leaves it there.
   useEffect(() => {
     if (!isEndInReach || !hasNextPage || isFetchingNextPage || isError) return
     fetchNextPage().catch(() => undefined)
   }, [isEndInReach, hasNextPage, isFetchingNextPage, isError, fetchNextPage])
-  // TMDB's order can shift between its pages and list a title twice; each shows once.
-  const read = uniqueUpcomingTitles(titles.data?.pages.flatMap((page) => page.titles) ?? [])
   // Read for the filter alone; the cards read it for themselves.
   const { data: requests } = useQuery({ ...requestsQuery, enabled: isHidingRequested })
-  const requested = new Set((requests?.requests ?? []).map(requestKeyOf))
-  const shown = isHidingRequested
-    ? read.filter((title) => !requested.has(requestKeyOf(title)))
-    : read
-  const isAllRequested = read.length > 0 && shown.length === 0 && !hasNextPage
+  const { cards, isAllRequested } = upcomingShelfCardsOf({
+    shelf,
+    pages: titles.data?.pages ?? [],
+    list: requests,
+    isHidingRequested,
+  })
   return (
     <>
-      {titles.isError && <Alert tone={ALERT_TONES.muted}>{titles.error.message}</Alert>}
+      {titles.isError && !isFetchNextPageError && (
+        <Alert tone={ALERT_TONES.muted}>{titles.error.message}</Alert>
+      )}
       {titles.isPending && (
         <Loading label={REQUESTS_COPY.loading}>
           <ul className={styles.grid}>
@@ -63,27 +64,33 @@ const ShelfTitles = ({ shelf, isHidingRequested }: ShelfTitlesProps) => {
           </ul>
         </Loading>
       )}
-      {titles.isSuccess && read.length === 0 && !hasNextPage && (
+      {titles.isSuccess && cards.length === 0 && !isAllRequested && !hasNextPage && (
         <p className={styles.message}>{REQUESTS_COPY.empty}</p>
       )}
-      {isAllRequested && <p className={styles.message}>{REQUESTS_WEB_COPY.allRequested}</p>}
-      {shown.length > 0 && (
+      {isAllRequested && !hasNextPage && (
+        <p className={styles.message}>{REQUESTS_COPY.shelfPage.allRequested}</p>
+      )}
+      {cards.length > 0 && (
         <ul className={styles.grid}>
-          {shown.map((title) => (
-            <UpcomingCard
-              key={requestKeyOf(title)}
-              title={title}
-              isKindShown={REQUESTS_SHELF_KINDS[shelf]}
-            />
+          {cards.map(({ key, title }) => (
+            <UpcomingCard key={key} title={title} isKindShown={REQUESTS_SHELF_KINDS[shelf]} />
           ))}
         </ul>
       )}
       {isFetchingNextPage && (
-        <Loading label={REQUESTS_WEB_COPY.loadingMore}>
+        <Loading label={REQUESTS_COPY.shelfPage.loadingMore[shelf]}>
           <ul className={styles.grid}>
             <SkeletonCards picture={CARD_PICTURES.poster} count={FIRST_PAGE_STAND_INS} />
           </ul>
         </Loading>
+      )}
+      {isFetchNextPageError && !isFetchingNextPage && (
+        <div className={styles.failed}>
+          <Alert tone={ALERT_TONES.muted}>{titles.error?.message ?? ''}</Alert>
+          <Button onClick={() => fetchNextPage().catch(() => undefined)}>
+            {COMMON_COPY.tryAgain}
+          </Button>
+        </div>
       )}
       <div ref={endRef} className={styles.end} aria-hidden="true" />
     </>
@@ -108,14 +115,14 @@ export const UpcomingShelfPage = ({ shelf }: UpcomingShelfPageProps) => {
       back={BACK_TO_REQUESTS}
       aside={
         <>
-          <p className={styles.intro}>{REQUESTS_WEB_COPY.shelfIntros[shelf]}</p>
+          <p className={styles.intro}>{REQUESTS_COPY.shelfPage.intros[shelf]}</p>
           <label className={styles.filter}>
             <input
               type="checkbox"
               checked={isHidingRequested}
               onChange={(event) => setHidingRequested(event.target.checked)}
             />
-            {REQUESTS_WEB_COPY.hideRequested}
+            {REQUESTS_COPY.shelfPage.hideRequested}
           </label>
         </>
       }

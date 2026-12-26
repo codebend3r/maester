@@ -37,7 +37,7 @@ export type RowLook = {
   least: number
   // The room between a row's picture and its words.
   gap: number
-  // Whether the line also says the card's facts: its release, score, quality and codec.
+  // Whether the line also says the card's facts, its release, quality and codec, and wears its score's badge.
   hasFacts: boolean
 }
 

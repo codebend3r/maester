@@ -663,6 +663,7 @@ describe('HomePage', () => {
             title: 'Gladiator III',
             released: '2027-11-19',
             poster: '/g3.jpg',
+            ratings: [],
           },
         ],
       }))

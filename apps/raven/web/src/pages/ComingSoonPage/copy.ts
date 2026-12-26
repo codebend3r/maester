@@ -4,13 +4,10 @@ import {
   REQUESTS_COPY,
   REQUESTS_PAGES,
   type RequestsPage,
-  UPCOMING_SHELVES,
-  type UpcomingShelf,
 } from '@raven/core'
 
 // The words only the web's Requests says; every app's shared words are core's `REQUESTS_COPY`.
 export const REQUESTS_WEB_COPY = {
-  loadingMore: 'Finding more',
   // The line under the page's title, which says what the chosen tab holds.
   intros: {
     [REQUESTS_PAGES.discover]: REQUESTS_COPY.intro,
@@ -26,9 +23,6 @@ export const REQUESTS_WEB_COPY = {
     [RELEASE_STATES.coming]: 'not out yet',
     [RELEASE_STATES.out]: 'out already',
   } as const satisfies Record<ReleaseState, string>,
-  // The link at the end of a shelf's heading, which opens the shelf's own page.
-  seeAll: 'See all',
-  seeAllOf: (shelf: string) => `See all: ${shelf}`,
   viewOnTmdb: 'View on TMDB',
   // What a title's request control is called aloud.
   requestHeading: 'Request',
@@ -50,18 +44,4 @@ export const REQUESTS_WEB_COPY = {
     pending: 'Requests on their way',
     added: 'Requests that have arrived',
   },
-  // A shelf page's checkbox, which leaves out the titles someone asked for or a downloader holds.
-  hideRequested: 'Hide requested',
-  allRequested: 'Everything here is requested already. Clear “Hide requested” to see it.',
-  // The line under each shelf's own page's title.
-  shelfIntros: {
-    [UPCOMING_SHELVES.movies]:
-      'Every popular movie out lately or on its way, the most popular first.',
-    [UPCOMING_SHELVES.shows]:
-      'Every popular TV show out lately or on its way, the most popular first.',
-    [UPCOMING_SHELVES.documentaries]:
-      'Every popular documentary film and series out lately or on its way, the most popular first.',
-    [UPCOMING_SHELVES.anime]:
-      'Every popular anime movie and series out lately or on its way, the most popular first.',
-  } as const satisfies Record<UpcomingShelf, string>,
 } as const

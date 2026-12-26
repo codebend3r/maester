@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
 import { ItemActionFace, type ItemActionSizes } from '@/layouts/ItemActionFace'
 
+import { ReleaseLine } from '@/layouts/ReleaseLine'
 import { Text } from '@/layouts/Text'
 import { CARD_SHAPES, type ShelfCard } from '@/queries/cards'
 import { type ItemHero, type ItemPage, type PersonCard, type VersionRow } from '@/queries/itemPage'
@@ -262,6 +263,9 @@ const Hero = ({ hero, actions, links, rating, marks, file, onOpen }: HeroProps) 
           />
           <HeroTitle hero={hero} maxWidth={WORDS_WIDTH} />
           {hero.byline !== null && <Text style={styles.byline}>{hero.byline}</Text>}
+          {!!hero.released && (
+            <ReleaseLine released={hero.released} size={TV_SIZES.textLg} word={TV_SIZES.text} />
+          )}
           {facts !== '' && <Text style={styles.line}>{facts}</Text>}
           {hero.progress !== null && <ProgressLine progress={hero.progress} />}
         </View>

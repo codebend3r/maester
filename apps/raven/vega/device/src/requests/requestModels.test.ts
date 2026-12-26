@@ -3,12 +3,17 @@ import { describe, expect, it } from 'bun:test'
 import {
   ITEM_TYPES,
   type MemberRequest,
+  RATING_KINDS,
+  RATING_SOURCES,
   REQUEST_STATUSES,
   REQUESTS_COPY,
+  STANDING_TONES,
   type TitleRequest,
   type TitleRequests,
   type Upcoming,
   type UpcomingDetails,
+  type UpcomingTitle,
+  UPCOMING_SHELVES,
   accountNamesOf,
   requestDayOf,
   requestKeyOf,
@@ -28,7 +33,8 @@ const DUNE = {
   title: 'Dune: Part Three',
   released: '2026-12-18',
   poster: '/dune.jpg',
-} as const
+  ratings: [],
+} as const satisfies UpcomingTitle
 
 const SILO = {
   type: ITEM_TYPES.show,
@@ -36,7 +42,22 @@ const SILO = {
   title: 'Silo',
   released: '2027-01-15',
   poster: '/silo.jpg',
-} as const
+  ratings: [],
+} as const satisfies UpcomingTitle
+
+// Out already, with a Metascore that an older server sends on its own and a newer one among its ratings.
+const HARBOR = {
+  type: ITEM_TYPES.movie,
+  tmdbId: '9104',
+  title: 'Harbor',
+  released: '2026-11-20',
+  poster: '/harbor.jpg',
+  metacritic: 81,
+  ratings: [
+    { source: RATING_SOURCES.metacritic, kind: RATING_KINDS.critic, value: 8.1, votes: null },
+    { source: RATING_SOURCES.tmdb, kind: RATING_KINDS.audience, value: 7.6, votes: 240 },
+  ],
+} satisfies UpcomingTitle
 
 const UPCOMING: Upcoming = { movies: [DUNE], shows: [], documentaries: [SILO], anime: [] }
 
@@ -75,9 +96,9 @@ const DETAILS: UpcomingDetails = {
 describe('upcomingShelvesOf', () => {
   it("shelves what is announced under the web's headings, leaving an empty shelf out, each card opening its title", () => {
     const shelves = upcomingShelvesOf({ upcoming: UPCOMING, list: undefined, held: new Set() })
-    expect(shelves.map(({ title }) => title)).toEqual([
-      REQUESTS_COPY.shelves.movies,
-      REQUESTS_COPY.shelves.documentaries,
+    expect(shelves.map(({ title, shelf }) => [title, shelf])).toEqual([
+      [REQUESTS_COPY.shelves.movies, UPCOMING_SHELVES.movies],
+      [REQUESTS_COPY.shelves.documentaries, UPCOMING_SHELVES.documentaries],
     ])
     expect(shelves[0]?.cards[0]).toMatchObject({
       title: DUNE.title,
@@ -94,9 +115,40 @@ describe('upcomingShelvesOf', () => {
       held: new Set([requestKeyOf(SILO)]),
     })
     expect(movies?.cards[0]?.isRequested).toBe(true)
-    expect(movies?.cards[0]?.line).toContain(REQUESTS_COPY.statuses.searching.label)
+    expect(movies?.cards[0]).toMatchObject({
+      notes: null,
+      standing: { label: REQUESTS_COPY.statuses.searching.label, tone: STANDING_TONES.quiet },
+    })
     expect(documentaries?.cards[0]?.isRequested).toBe(true)
-    expect(documentaries?.cards[0]?.line).toContain(REQUESTS_COPY.kinds.show)
+    expect(documentaries?.cards[0]).toMatchObject({
+      notes: REQUESTS_COPY.kinds.show,
+      standing: null,
+    })
+  })
+})
+
+describe("a title's day and scores", () => {
+  const cardOf = (title: UpcomingTitle) =>
+    upcomingShelvesOf({
+      upcoming: { movies: [title], shows: [], documentaries: [], anime: [] },
+      list: undefined,
+      held: new Set(),
+    })[0]?.cards[0]
+
+  it('stand apart from its notes and its standing, which say neither', () => {
+    expect(cardOf(HARBOR)).toMatchObject({
+      released: HARBOR.released,
+      isReleaseReading: false,
+      ratings: HARBOR.ratings,
+      notes: null,
+      standing: null,
+    })
+  })
+
+  it("read an older server's lone Metascore as a score too", () => {
+    expect(cardOf({ ...HARBOR, ratings: [] })?.ratings).toMatchObject([
+      { source: RATING_SOURCES.metacritic, value: 8.1 },
+    ])
   })
 })
 
@@ -104,9 +156,10 @@ describe('searchShelvesOf', () => {
   it('lays what a search found out as one run naming each kind, and none for nothing found', () => {
     const [run] = searchShelvesOf({ found: [DUNE, SILO], list: undefined, held: new Set() })
     expect(run?.title).toBeNull()
-    expect(run?.cards.map((card) => card.line)).toEqual([
-      expect.stringContaining(REQUESTS_COPY.kinds.movie),
-      expect.stringContaining(REQUESTS_COPY.kinds.show),
+    expect(run?.shelf).toBeNull()
+    expect(run?.cards.map((card) => card.notes)).toEqual([
+      REQUESTS_COPY.kinds.movie,
+      REQUESTS_COPY.kinds.show,
     ])
     expect(searchShelvesOf({ found: [], list: undefined, held: new Set() })).toEqual([])
   })
@@ -119,16 +172,67 @@ describe('requestCardOf', () => {
       poster: DUNE.poster,
       opens: { kind: SCREEN_KINDS.requestTitle, ask: { type: DUNE.type, tmdbId: DUNE.tmdbId } },
     })
-    expect(card.line).toContain(REQUESTS_COPY.requests.requestedOn(requestDayOf(REQUESTED_AT)))
+    expect(card.notes).toContain(REQUESTS_COPY.requests.requestedOn(requestDayOf(REQUESTED_AT)))
+    expect(card.notes).not.toContain(REQUESTS_COPY.statuses.searching.label)
+  })
+
+  it('has the day and the scores of its details, saying the day is still read until they are', () => {
+    const details: UpcomingDetails = { ...DETAILS, ...HARBOR }
+    expect(requestCardOf({ request: requestOf({}), details })).toMatchObject({
+      released: HARBOR.released,
+      isReleaseReading: false,
+      ratings: HARBOR.ratings,
+    })
+    expect(requestCardOf({ request: requestOf({}), details: undefined })).toMatchObject({
+      released: null,
+      isReleaseReading: true,
+      ratings: [],
+    })
   })
 
   it('opens a request a library holds on its item there, and has no poster while its details are read', () => {
     const added = requestOf({ status: REQUEST_STATUSES.downloaded, libraryItemId: 42 })
     expect(requestCardOf({ request: added, details: undefined })).toMatchObject({
       poster: null,
-      line: expect.stringContaining(REQUESTS_COPY.requests.inLibrary),
+      standing: { label: REQUESTS_COPY.requests.inLibrary, tone: STANDING_TONES.good },
       opens: { kind: SCREEN_KINDS.item, itemId: 42 },
     })
+  })
+})
+
+describe("a request's standing", () => {
+  it('is said with the tone that colours its dot, the same on Discover and My requests', () => {
+    const tonesOf = (request: TitleRequest) => [
+      upcomingShelvesOf({
+        upcoming: UPCOMING,
+        list: listOf({ requests: [request] }),
+        held: new Set(),
+      })[0]?.cards[0]?.standing,
+      requestCardOf({ request, details: undefined }).standing,
+    ]
+    const notFound = requestOf({ status: REQUEST_STATUSES.notDownloadable })
+    const waiting = {
+      label: REQUESTS_COPY.statuses.notDownloadable.label,
+      tone: STANDING_TONES.waiting,
+    }
+    expect(tonesOf(notFound)).toEqual([waiting, waiting])
+    const downloading = {
+      label: REQUESTS_COPY.statuses.downloading.label,
+      tone: STANDING_TONES.good,
+    }
+    expect(tonesOf(requestOf({ status: REQUEST_STATUSES.downloading }))).toEqual([
+      downloading,
+      downloading,
+    ])
+    const unreleased = requestOf({
+      status: REQUEST_STATUSES.notDownloadable,
+      isAwaitingRelease: true,
+    })
+    const awaiting = {
+      label: REQUESTS_COPY.statuses.awaitingRelease.label,
+      tone: STANDING_TONES.quiet,
+    }
+    expect(tonesOf(unreleased)).toEqual([awaiting, awaiting])
   })
 })
 

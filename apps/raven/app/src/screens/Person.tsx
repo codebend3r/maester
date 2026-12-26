@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { type PersonDetails, localDayOf, routeIdOf, routeState } from '@raven/core'
+import { type PersonDetails, routeIdOf, routeState } from '@raven/core'
 import { KeyedView } from '@raven/ui/headless'
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -13,6 +12,7 @@ import { usePictures } from '@/queries/usePictures'
 import { APP_ROUTE_PARAMS, type RouteTarget, hrefOf } from '@/routes'
 import { PERSON_SCREEN_COPY } from '@/screens/copy'
 import { type RouteViewProps, routeViewOf, routeViewsOf } from '@/screens/routeView'
+import { useToday } from '@/screens/useToday'
 
 type ReadyPersonProps = {
   session: AppQueries
@@ -28,8 +28,7 @@ type ReadyPersonProps = {
  */
 const ReadyPerson = ({ session, person, pictures, onOpen, onBack }: ReadyPersonProps) => {
   const list = useQuery(session.queries.requestsQuery)
-  // Read once when the page opens, so a render never reads the clock.
-  const [today] = useState(() => localDayOf(new Date()))
+  const today = useToday()
   return (
     <ItemLayout
       rating={null}

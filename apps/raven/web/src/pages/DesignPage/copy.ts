@@ -251,6 +251,11 @@ export const DESIGN_COPY = {
     ratingChip: 'RatingChip',
     ratingChipNote:
       "Every score a title has in one chip, where a tile has no room for four badges: the lead score and how many more. Hover or focus it for each source's score in a popover.",
+    ratingStrip: 'RatingStrip',
+    ratingStripNote:
+      "Every score a title has, under the day it came out on its card on Requests: the number, a bar in the source's colour and its short name, each a quarter of the card. A title with none draws nothing. The posters are drawn near 264 px wide, never under 248 px, and two across a phone.",
+    ratingStripCards: 'With no ratings, then one to four',
+    ratingStripSmall: "On the smallest phone's cards, two by two",
     streamingPill: 'StreamingPill',
     streamingPillNote:
       'How many people are streaming right now, in the corner of every page, for whoever may manage and only while someone is. It opens Streams, whose menu row wears the same number.',

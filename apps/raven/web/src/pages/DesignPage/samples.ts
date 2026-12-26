@@ -268,6 +268,17 @@ export const SAMPLE_RATINGS: Rating[] = [
   { source: RATING_SOURCES.tmdb, kind: RATING_KINDS.audience, value: 7.8, votes: 1840 },
 ]
 
+type SampleRequestCard = { name: string; released: string; ratings: readonly Rating[] }
+
+// Requests' cards with no scores, for a title still to come, then one, two, three and all four.
+export const SAMPLE_REQUEST_CARDS: readonly SampleRequestCard[] = [
+  { name: 'The Long Winter', released: '2099-01-16', ratings: [] },
+  { name: 'Marrow', released: '2026-12-18', ratings: SAMPLE_RATINGS.slice(2, 3) },
+  { name: 'Saltwater', released: '2026-12-11', ratings: SAMPLE_RATINGS.slice(0, 2) },
+  { name: 'A Quiet Engine: Part One', released: '2026-12-04', ratings: SAMPLE_RATINGS.slice(1) },
+  { name: 'Nightjar', released: '2026-11-21', ratings: SAMPLE_RATINGS },
+]
+
 // The same marks at low scores: a short Letterboxd bar, and Metacritic's yellow.
 export const SAMPLE_RATINGS_LOW: Rating[] = [
   { source: RATING_SOURCES.letterboxd, kind: RATING_KINDS.audience, value: 3.8, votes: null },

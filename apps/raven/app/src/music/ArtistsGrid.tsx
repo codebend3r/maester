@@ -10,7 +10,6 @@ import { useGoBack } from '@/layouts/useGoBack'
 import { ARTISTS_GRID_COPY } from '@/music/copy'
 import type { MusicFrame } from '@/music/MusicPages'
 import { artistListSectionsOf } from '@/music/musicCards'
-import type { ShelfCard } from '@/queries/cards'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { hrefOf } from '@/routes'
 import { pageChromeOf } from '@/screens/PageTools'
@@ -50,7 +49,7 @@ export const ArtistsGrid = ({ session: { queries }, library, frame }: ArtistsGri
       })}
       notice={notice}
       onBack={goBack}
-      onOpen={({ target }: ShelfCard) => router.push(hrefOf(target))}
+      onOpen={({ target }) => router.push(hrefOf(target))}
       search={<SearchField label={ARTISTS_GRID_COPY.search(library.name)} search={search} />}
       sections={artistListSectionsOf(artists.data ?? [])}
       title={library.name}

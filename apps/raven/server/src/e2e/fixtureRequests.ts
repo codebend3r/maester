@@ -5,24 +5,95 @@ import type { OutboundFetch } from '@/outboundFetch'
 import type { RequestsConfig } from '@/requests/requestsConfig'
 import type { FakeMovie, FakeShow } from '@/test/fakeTmdb'
 
-const { held, open, show } = FIXTURE_SERVER.upcoming
+const { held, open, show, out } = FIXTURE_SERVER.upcoming
 
-type UpcomingFixture = (typeof FIXTURE_SERVER.upcoming)[keyof typeof FIXTURE_SERVER.upcoming]
+const { firstId, count, title: moreTitle } = FIXTURE_SERVER.upcomingMore
 
-// A day far enough off that Coming soon always counts it as still to come.
-const RELEASED = '2030-05-17'
+// TMDB's marks for a title, out of 10 as TMDB sends them.
+type Votes = { average: number; count: number }
+
+// A title of Coming soon as the fake TMDB knows it, on a shelf and on its own page alike.
+type UpcomingFixture = {
+  tmdbId: string
+  title: string
+  // The day it comes out, or came.
+  released: string
+  popularity: number
+  // None for a title nobody has seen yet.
+  votes: Votes | null
+}
+
+// TMDB's own figure for how popular a title is: the named ones ahead of the rest.
+const POPULARITY = { named: 10, more: 5 } as const
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * The days the titles come out: one far enough off that Coming soon always counts it as still to
+ * come, and `out`'s, a month before the run, so Coming soon lists it as new and its scores show.
+ */
+const RELEASES = {
+  toCome: '2030-05-17',
+  out: new Date(Date.now() - 30 * DAY_MS).toISOString().slice(0, 10),
+} as const
+
+type ToComeProps = Pick<UpcomingFixture, 'tmdbId' | 'title'>
+
+// One of the named titles still to come.
+const toCome = ({ tmdbId, title }: ToComeProps): UpcomingFixture => ({
+  tmdbId,
+  title,
+  released: RELEASES.toCome,
+  popularity: POPULARITY.named,
+  votes: null,
+})
+
+/**
+ * The movie shelf's titles, the most popular first: the named ones, then those that fill the
+ * shelf's own page past its first read.
+ */
+const SHELF_MOVIES: readonly UpcomingFixture[] = [
+  toCome(held),
+  toCome(open),
+  {
+    ...toCome(out),
+    released: RELEASES.out,
+    votes: { average: out.scores.tmdb / 10, count: 240 },
+  },
+  ...Array.from({ length: count }, (_, index) => ({
+    ...toCome({ tmdbId: String(firstId + index), title: `${moreTitle} ${index + 1}` }),
+    popularity: POPULARITY.more,
+  })),
+]
+
+const SHELF_SHOWS: readonly UpcomingFixture[] = [toCome(show)]
 
 // Coming soon's movies as the fixture's fake TMDB describes them on their own pages.
-export const UPCOMING_MOVIES: FakeMovie[] = [held, open].map(({ tmdbId, title }) => ({
-  id: Number(tmdbId),
-  title,
-  released: RELEASED,
-}))
+export const UPCOMING_MOVIES: FakeMovie[] = SHELF_MOVIES.map(
+  ({ tmdbId, title, released, votes }) => ({
+    id: Number(tmdbId),
+    title,
+    released,
+    ...(votes === null ? {} : { voteAverage: votes.average }),
+  }),
+)
+
+// What the fixture's fake MDBList holds: `out`'s scores alone, so every other title keeps TMDB's.
+export const UPCOMING_SCORES = {
+  [`${ITEM_TYPES.movie}:${out.tmdbId}`]: {
+    metacritic: out.scores.metacritic,
+    letterboxd: out.scores.letterboxd,
+    imdb: out.scores.imdb,
+  },
+}
 
 // Coming soon's show as the fixture's fake TMDB describes it on its own page.
-export const UPCOMING_SHOWS: FakeShow[] = [
-  { id: Number(show.tmdbId), title: show.title, first: RELEASED, seasons: {} },
-]
+export const UPCOMING_SHOWS: FakeShow[] = SHELF_SHOWS.map(({ tmdbId, title, released }) => ({
+  id: Number(tmdbId),
+  title,
+  first: released,
+  seasons: {},
+}))
 
 // Where the fixture's Radarr and Sonarr answer; nothing listens there, the fetch answers for them.
 const ARR_ORIGINS = {
@@ -64,37 +135,39 @@ const QUERY_KEYS = { page: 'page', genres: 'with_genres', tmdbId: 'tmdbId', term
 // The prefix Sonarr's lookup term puts before a TMDB id.
 const TMDB_TERM = 'tmdb:'
 
-// The first page of a `/discover` shelf, which holds every fixture title.
-const FIRST_PAGE = '1'
+// How many results TMDB sends on a page of `/discover`.
+const DISCOVER_PAGE_SIZE = 20
 
 const json = (body: unknown): Response =>
   new Response(JSON.stringify(body), { headers: { [HEADERS.contentType]: CONTENT_TYPES.json } })
 
 // TMDB's `/discover` result for a title, as Coming soon's shelves read one.
-const discovered = ({ tmdbId, title }: UpcomingFixture) => ({
+const discovered = ({ tmdbId, title, released, popularity, votes }: UpcomingFixture) => ({
   id: Number(tmdbId),
   title,
   name: title,
-  release_date: RELEASED,
-  first_air_date: RELEASED,
+  release_date: released,
+  first_air_date: released,
   poster_path: `/poster${tmdbId}.jpg`,
-  popularity: 10,
+  popularity,
+  ...(votes === null ? {} : { vote_average: votes.average, vote_count: votes.count }),
 })
 
-// A `/discover` shelf: no documentaries or anime, the lists made of a genre, and every movie or the show on its first page.
+// A `/discover` shelf: no documentaries or anime, the lists made of a genre, and every movie or the show, a page at a time.
 const discover = (url: URL): Response => {
   const isOfGenre = url.searchParams.has(QUERY_KEYS.genres)
-  const isFirstPage = url.searchParams.get(QUERY_KEYS.page) === FIRST_PAGE
-  const titles = url.pathname === TMDB_DISCOVER_ROUTES.shows ? [show] : [held, open]
-  const results = isOfGenre || !isFirstPage ? [] : titles.map(discovered)
-  return json({ total_results: results.length, results })
+  const listed = url.pathname === TMDB_DISCOVER_ROUTES.shows ? SHELF_SHOWS : SHELF_MOVIES
+  const titles = isOfGenre ? [] : listed
+  const start = (Number(url.searchParams.get(QUERY_KEYS.page) ?? 1) - 1) * DISCOVER_PAGE_SIZE
+  const results = titles.slice(start, start + DISCOVER_PAGE_SIZE).map(discovered)
+  return json({ total_results: titles.length, results })
 }
 
 // The TMDB ids the fixture's arrs hold: `held` from the start, and each title added since.
 const holdings = new Set<string>([held.tmdbId])
 
 const titleOf = (tmdbId: string): string =>
-  [held, open, show].find((each) => each.tmdbId === tmdbId)?.title ?? tmdbId
+  [...SHELF_SHOWS, ...SHELF_MOVIES].find((each) => each.tmdbId === tmdbId)?.title ?? tmdbId
 
 // The arr's record of a title, which it sends back whole to add it; an id once it holds it.
 const recordOf = (tmdbId: string) => ({

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import { ITEM_TYPES } from '@/contract/items'
+import { ITEM_TYPES, RATING_KINDS } from '@/contract/items'
+import { RATING_SOURCES } from '@/contract/libraries'
 import { isUpcomingDetails } from '@/contract/requests'
 import { isUpcomingTitle, uniqueUpcomingTitles } from '@/contract/upcoming'
 import { decoded } from '@/schema'
@@ -20,6 +21,7 @@ const TITLE = {
   title: 'Dune: Part Three',
   released: '2026-11-02',
   poster: '/dune.jpg',
+  ratings: [],
 }
 
 const DETAILS = {
@@ -31,6 +33,23 @@ const DETAILS = {
   runtime: null,
   credits: [],
 }
+
+describe('the ratings of an upcoming title', () => {
+  const RATINGS = [
+    { source: RATING_SOURCES.imdb, kind: RATING_KINDS.audience, value: 7.8, votes: null },
+  ]
+  // As a server older than the ratings sends it.
+  const { ratings: _ratings, ...older } = TITLE
+
+  it('passes a list of scores, and reads an older server that sends none as an empty one', () => {
+    expect(isUpcomingTitle({ ...TITLE, ratings: RATINGS })).toBe(true)
+    expect(isUpcomingTitle({ ...TITLE, ratings: [{ source: 'rotten' }] })).toBe(false)
+    expect(decoded({ guard: isUpcomingTitle, value: older })).toEqual(TITLE)
+    expect(
+      decoded({ guard: isUpcomingDetails, value: { ...DETAILS, ratings: undefined } })?.ratings,
+    ).toEqual([])
+  })
+})
 
 describe('the Metacritic score of an upcoming title', () => {
   it('passes a Metascore, a null and an older server that sends none', () => {

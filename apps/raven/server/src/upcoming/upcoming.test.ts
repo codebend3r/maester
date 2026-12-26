@@ -5,6 +5,8 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import {
   CREDIT_JOBS,
   ITEM_TYPES,
+  RATING_KINDS,
+  RATING_SOURCES,
   isPersonDetails,
   isUpcoming,
   isUpcomingDetails,
@@ -80,6 +82,8 @@ const OUT_AND_SOON = [
     release_date: '2001-05-04',
     poster_path: '/out.jpg',
     popularity: 9,
+    vote_average: 7.25,
+    vote_count: 120,
   },
   {
     id: 6,
@@ -87,6 +91,8 @@ const OUT_AND_SOON = [
     release_date: '2999-12-25',
     poster_path: '/soon.jpg',
     popularity: 4,
+    vote_average: 10,
+    vote_count: 3,
   },
 ]
 
@@ -96,7 +102,7 @@ const scoring = fakeTmdb({
     { id: 5, title: 'Out Already', released: '2001-05-04', popularity: 9, imdbId: 'tt5' },
     { id: 6, title: 'Still To Come', released: '2999-12-25', popularity: 4, imdbId: 'tt6' },
   ],
-  omdb: { tt5: { metacritic: '74/100' }, tt6: { metacritic: '90/100' } },
+  omdb: { tt5: { metacritic: '74/100', imdb: '7.1/10' }, tt6: { metacritic: '90/100' } },
 })
 
 // TMDB's discover answering every movie list with both movies, and every other call as the fake does.
@@ -154,7 +160,7 @@ describe('GET /api/upcoming', () => {
     expect(body.documentaries.map((each) => each.type)).toEqual([ITEM_TYPES.movie, ITEM_TYPES.show])
   })
 
-  it('gives a title that is out its Metacritic score from OMDb, and asks nothing for one still to come', async () => {
+  it('gives a title that is out its scores from OMDb and TMDB, and asks nothing for one still to come', async () => {
     const app = await start({ token: 'test-token', fetch: scored, omdbApiKey: 'omdb-key' })
     const response = await app.inject({ method: 'GET', url: UPCOMING_PATH })
     const body: unknown = response.json()
@@ -162,6 +168,14 @@ describe('GET /api/upcoming', () => {
     expect(body.movies.map(({ title, metacritic }) => ({ title, metacritic }))).toEqual([
       { title: 'Out Already', metacritic: 74 },
       { title: 'Still To Come', metacritic: null },
+    ])
+    expect(body.movies.map(({ ratings }) => ratings)).toEqual([
+      [
+        { source: RATING_SOURCES.metacritic, kind: RATING_KINDS.critic, value: 7.4, votes: null },
+        { source: RATING_SOURCES.imdb, kind: RATING_KINDS.audience, value: 7.1, votes: null },
+        { source: RATING_SOURCES.tmdb, kind: RATING_KINDS.audience, value: 7.25, votes: 120 },
+      ],
+      [],
     ])
     expect(scoring.state.calls.filter((url) => url.includes('i=tt6'))).toEqual([])
     const page: unknown = (

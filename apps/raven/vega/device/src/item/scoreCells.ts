@@ -1,12 +1,13 @@
 import {
   ITEM_TYPES,
   type ItemDetails,
+  type Rating,
   type RatingSource,
   inSourceOrder,
   scoreBarPercent,
   scoreFigure,
 } from '@raven/core'
-import { RATING_PANEL_SHARED_COPY } from '@raven/ui/itemStatus'
+import { RATING_PANEL_SHARED_COPY, ratingSaidOf } from '@raven/ui/itemStatus'
 
 // One review score in the scores panel: its figure and scale, how far its bar fills, and its words.
 export type ScoreCell = {
@@ -18,6 +19,15 @@ export type ScoreCell = {
   // The caption under the bar, drawn in capitals.
   label: string
   // How far along its bar the score reaches, from 0 to 100.
+  fill: number
+  said: string
+}
+
+// One review score in a card's strip: its number, its source's short name, how far its bar fills, and its words.
+export type StripScore = {
+  source: RatingSource
+  figure: string
+  name: string
   fill: number
   said: string
 }
@@ -45,6 +55,16 @@ export const scoreCellsOf = ({ type, ratings }: Scored): ScoreCell[] =>
       said: RATING_PANEL_SHARED_COPY.itemLabel({ site, score, spoken, meaning }),
     }
   })
+
+// A title's scores as its card's strip has them, in the same order; none with none.
+export const stripScoresOf = (ratings: readonly Rating[]): StripScore[] =>
+  inSourceOrder(ratings).map((rating) => ({
+    source: rating.source,
+    figure: scoreFigure(rating),
+    name: RATING_PANEL_SHARED_COPY.sources[rating.source].short,
+    fill: scoreBarPercent(rating),
+    said: ratingSaidOf(rating),
+  }))
 
 // Whether the status panel sits under the scores: with four of them the row is full.
 export const isStatusUnder = (scores: readonly ScoreCell[]): boolean => scores.length >= FULL_ROW

@@ -1,15 +1,10 @@
-import { type AppPath, REQUESTS_COPY, type ShownStatus } from '@raven/core'
+import { type AppPath, type CardStanding, type Rating, REQUESTS_COPY } from '@raven/core'
 import { Icon } from '@raven/ui'
 import { Link } from 'react-router-dom'
 import { TmdbPoster } from '@/components/PosterImage/PosterImage'
+import { RatingStrip } from '@/components/RatingPanel/RatingStrip'
 import { ReleaseDate } from '@/pages/ComingSoonPage/ReleaseDate'
 import styles from '@/pages/ComingSoonPage/TitleCard.module.scss'
-
-// What a card colours its standing by besides a download's status: a title a library holds.
-export const CARD_TONES = { inLibrary: 'inLibrary' } as const
-
-// Where a card's title stands: how far its download got, or in a library.
-export type CardStanding = { label: string; tone: ShownStatus | typeof CARD_TONES.inLibrary }
 
 type TitleCardProps = {
   // Where the poster and the name lead.
@@ -21,7 +16,9 @@ type TitleCardProps = {
   sizes: string
   released: string | null
   isReleaseReading?: boolean
-  // What the card says under the day it comes out: its kind, its Metascore, the day it was asked for.
+  // Every score it has; none while it is still to come.
+  ratings: readonly Rating[]
+  // What the card says under those: its kind, the day it was asked for.
   notes: readonly string[]
   standing: CardStanding | null
   // Whether the poster wears the green check: requested, or held by its downloader.
@@ -31,9 +28,10 @@ type TitleCardProps = {
 /**
  * A title on Requests as a poster card, the same on every tab: its poster and
  * its name, which are one link; the day it comes out on a line of its own;
- * its quieter notes; then where its request stands. The name holds two lines
- * at most, however long, and keeps room for both, so the days under a row of
- * posters line up; the whole name shows when pointed at.
+ * its scores in one small strip; its quieter notes; then where its request
+ * stands. The name holds two lines at most, however long, and keeps room for
+ * both, so the days under a row of posters line up; the whole name shows when
+ * pointed at.
  */
 export const TitleCard = ({
   to,
@@ -42,6 +40,7 @@ export const TitleCard = ({
   sizes,
   released,
   isReleaseReading = false,
+  ratings,
   notes,
   standing,
   isRequested = false,
@@ -62,6 +61,11 @@ export const TitleCard = ({
       <span className={styles.title}>{name}</span>
     </Link>
     <ReleaseDate released={released} isReading={isReleaseReading} className={styles.release} />
+    {ratings.length > 0 && (
+      <div className={styles.ratings}>
+        <RatingStrip ratings={ratings} />
+      </div>
+    )}
     {notes.length > 0 && (
       <span className={styles.facts}>
         {notes.map((note) => (
@@ -72,7 +76,7 @@ export const TitleCard = ({
       </span>
     )}
     {standing !== null && (
-      <span className={styles.status} data-status={standing.tone}>
+      <span className={styles.status} data-tone={standing.tone}>
         {standing.label}
       </span>
     )}

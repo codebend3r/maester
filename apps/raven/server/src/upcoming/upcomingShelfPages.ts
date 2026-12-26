@@ -13,7 +13,7 @@ import {
 } from '@raven/core'
 import { CLOCK, type Clock, utcDayOf } from '@/clock'
 import { TmdbClient, UPCOMING_LISTS } from '@/metadata/tmdbClient'
-import type { DiscoveredPage, DiscoveredTitle } from '@/metadata/tmdbShapes'
+import { type DiscoveredPage, type DiscoveredTitle, tmdbRatingsOf } from '@/metadata/tmdbShapes'
 import { FreshReads } from '@/freshReads'
 import { LibraryTitles } from '@/upcoming/libraryTitles'
 import {
@@ -130,6 +130,7 @@ const upcomingTitleOf = ({ type, title, isShown }: Entry): UpcomingTitle[] =>
           title: title.title,
           released: title.released,
           poster: title.poster,
+          ratings: tmdbRatingsOf(title.rating),
         },
       ]
 
@@ -164,7 +165,7 @@ type PageFromProps = { shelf: UpcomingShelf; cursor: Cursor }
  * months back on, so the popular titles out lately sit among those still to
  * come, documentaries and anime of both kinds merged by popularity, titles
  * with no poster yet or that a library holds left out, and anime kept to its
- * own shelf. Each title that is out carries its Metascore. Requests' own
+ * own shelf. Each title that is out carries its ratings. Requests' own
  * page shows the start of each shelf's first page, so a shelf's page carries
  * on from the very titles it showed. Each of TMDB's pages is kept six hours,
  * so everyone shares one read of it and scrolling on asks TMDB once for each.

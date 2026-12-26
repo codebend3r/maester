@@ -24,6 +24,7 @@ export const COMMON_COPY = {
   signingOut: 'Signing out',
   backToSignIn: 'Back to sign in',
   loading: 'Loading',
+  tryAgain: 'Try again',
   watched: 'Watched',
   favourite: 'Favourite',
   favouriteFailed: 'Could not change the favourite. Try again.',

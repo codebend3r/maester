@@ -20,6 +20,9 @@ export const GRID_SIZE_COPY = {
   sizes: { small: 'Small', medium: 'Medium', large: 'Large' },
 } as const
 
+// The foot of a list read a page at a time, once its next page failed.
+export const GRID_MORE_COPY = { tryAgain: 'Try again' } as const
+
 type CountedProps = { name: string; count: string }
 
 // A library's controls under the thumb: its pages' picker, and the button a phone keeps its search box behind.

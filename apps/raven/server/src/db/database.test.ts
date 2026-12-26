@@ -870,4 +870,24 @@ describe('migrations', () => {
     expect(database.db.prepare('SELECT * FROM cover_art_sizes').all()).toEqual([size])
     database.onModuleDestroy()
   })
+
+  it("keeps a version-75 database's scores as they are, and lets the release before go on writing them", () => {
+    const before = new Sqlite(join(state.dir, 'raven.db'))
+    MIGRATIONS.slice(0, 75).forEach((sql) => before.exec(sql))
+    before.pragma('user_version = 75')
+    // The release before's own statement, which names no audience ratings.
+    const upsert = `INSERT INTO upcoming_scores (type, tmdb_id, imdb_id, metacritic, checked_at)
+       VALUES ('movie', '1', 'tt1', ?, '2026-11-02')
+       ON CONFLICT (type, tmdb_id) DO UPDATE SET metacritic = excluded.metacritic`
+    before.prepare(upsert).run(78)
+    before.close()
+
+    const database = new DatabaseService({ ...readServerConfig({}), dataDir: state.dir })
+    const scores = () =>
+      database.db.prepare('SELECT metacritic, audience_ratings FROM upcoming_scores').all()
+    expect(scores()).toEqual([{ metacritic: 78, audience_ratings: null }])
+    database.db.prepare(upsert).run(80)
+    expect(scores()).toEqual([{ metacritic: 80, audience_ratings: null }])
+    database.onModuleDestroy()
+  })
 })

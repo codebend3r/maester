@@ -6,6 +6,7 @@ import { type Screen, type ScreenKind, SCREEN_KINDS } from '@/navigation/screens
 import { HomeScreen } from '@/screens/HomeScreen'
 import { ItemScreen } from '@/screens/ItemScreen'
 import { PlayerScreen } from '@/screens/PlayerScreen'
+import { RequestShelfScreen } from '@/screens/RequestShelfScreen'
 import { RequestTitleScreen } from '@/screens/RequestTitleScreen'
 import { RequestsScreen } from '@/screens/RequestsScreen'
 import { StreamsScreen } from '@/screens/StreamsScreen'
@@ -19,6 +20,7 @@ const SCREEN_VIEWS = {
   [SCREEN_KINDS.item]: ItemScreen,
   [SCREEN_KINDS.player]: PlayerScreen,
   [SCREEN_KINDS.requests]: RequestsScreen,
+  [SCREEN_KINDS.requestShelf]: RequestShelfScreen,
   [SCREEN_KINDS.requestTitle]: RequestTitleScreen,
   [SCREEN_KINDS.streams]: StreamsScreen,
 } as const satisfies ScreenViews

@@ -10,7 +10,6 @@ import { useGoBack } from '@/layouts/useGoBack'
 import { PLAYLISTS_GRID_COPY } from '@/music/copy'
 import type { MusicFrame } from '@/music/MusicPages'
 import { playlistSectionsOf } from '@/music/musicCards'
-import type { ShelfCard } from '@/queries/cards'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { ROUTE_TARGETS, hrefOf } from '@/routes'
 import { pageChromeOf } from '@/screens/PageTools'
@@ -57,7 +56,7 @@ export const PlaylistsGrid = ({
       line={plural({ n: playlists.data?.length ?? 0, ...MUSIC_COPY.playlists })}
       notice={notice}
       onBack={goBack}
-      onOpen={({ target }: ShelfCard) => router.push(hrefOf(target))}
+      onOpen={({ target }) => router.push(hrefOf(target))}
       search={null}
       sections={playlistSectionsOf(playlists.data ?? [])}
       title={library.name}

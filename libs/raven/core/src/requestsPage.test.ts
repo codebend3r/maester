@@ -3,11 +3,15 @@ import {
   ITEM_TYPES,
   MEMBER_STATUSES,
   type MemberRequest,
+  RATING_KINDS,
+  RATING_SOURCES,
+  type Rating,
   REQUEST_STATUSES,
   type TitleRequest,
   type TitleRequests,
   UPCOMING_KINDS,
   type UpcomingDetails,
+  type UpcomingTitle,
   isUpcoming,
 } from '@/contract'
 import { decoded } from '@/schema'
@@ -15,41 +19,41 @@ import { formatAirDate } from '@/itemFacts'
 import { RELEASE_STATES, REQUESTS_COPY, REQUESTS_PAGES } from '@/requestsCopy'
 import {
   accountNamesOf,
-  dayOrScoreOf,
   everyoneLineOf,
   isApprovedOwner,
   kindOf,
   pagesFor,
-  requestCardLineOf,
   requestControlOf,
   requestDayOf,
   requesterOf,
   requestsOn,
   releaseOf,
   requestNotesOf,
-  titleFactsOf,
+  requestStandingLabelOf,
   titleNotesOf,
   upcomingNotesOf,
-  upcomingCardLineOf,
+  upcomingRatingsOf,
   upcomingTitlesOf,
 } from '@/requestsPage'
 import { REQUEST_STATES } from '@/titleRequests'
 
-const DUNE = {
+const DUNE: UpcomingTitle = {
   type: ITEM_TYPES.movie,
   tmdbId: '693134',
   title: 'Dune: Part Three',
   released: '2026-12-18',
   poster: '/dune.jpg',
-} as const
+  ratings: [],
+}
 
-const SILO = {
+const SILO: UpcomingTitle = {
   type: ITEM_TYPES.show,
   tmdbId: '125988',
   title: 'Silo',
   released: '2027-01-15',
   poster: '/silo.jpg',
-} as const
+  ratings: [],
+}
 
 const ACCOUNT = '6f1c4a2e-1b8d-4c3a-9f0e-2d7b5a1c9e44'
 
@@ -108,12 +112,28 @@ describe('upcomingTitlesOf', () => {
   })
 })
 
-describe('a card in time', () => {
-  it('says the Metascore of a title that is out in place of its day, and the day of one to come', () => {
-    expect(dayOrScoreOf({ released: '2026-10-02', metacritic: 78 })).toBe('Metacritic 78')
-    expect(dayOrScoreOf({ released: DUNE.released, metacritic: null })).toBe(
-      formatAirDate(DUNE.released),
-    )
+describe('upcomingRatingsOf', () => {
+  const METACRITIC: Rating = {
+    source: RATING_SOURCES.metacritic,
+    kind: RATING_KINDS.critic,
+    value: 7.8,
+    votes: null,
+  }
+  const TMDB: Rating = {
+    source: RATING_SOURCES.tmdb,
+    kind: RATING_KINDS.audience,
+    value: 8.1,
+    votes: 40,
+  }
+
+  it('is the list the server sends, or the one Metascore of an older server', () => {
+    expect(upcomingRatingsOf({ ratings: [METACRITIC, TMDB], metacritic: 78 })).toEqual([
+      METACRITIC,
+      TMDB,
+    ])
+    expect(upcomingRatingsOf({ ratings: [], metacritic: 78 })).toEqual([METACRITIC])
+    expect(upcomingRatingsOf({ ratings: [], metacritic: null })).toEqual([])
+    expect(upcomingRatingsOf({ ratings: [] })).toEqual([])
   })
 })
 
@@ -137,11 +157,10 @@ describe('releaseOf', () => {
 })
 
 describe("a card's notes, under the day it comes out", () => {
-  it("says a title's kind only where asked, and its Metascore once it has one", () => {
+  it("says a title's kind only where asked, and never its scores, which have a strip", () => {
     expect(upcomingNotesOf({ title: DUNE, isKindShown: false })).toEqual([])
     expect(upcomingNotesOf({ title: { ...SILO, metacritic: 78 }, isKindShown: true })).toEqual([
       REQUESTS_COPY.kinds.show,
-      'Metacritic 78',
     ])
   })
 
@@ -153,18 +172,7 @@ describe("a card's notes, under the day it comes out", () => {
   })
 })
 
-describe('upcomingCardLineOf', () => {
-  it('says where a request stands first, then the day, and the kind only where asked', () => {
-    expect(upcomingCardLineOf({ title: DUNE, isKindShown: false, request: requestOf({}) })).toBe(
-      `${REQUESTS_COPY.statuses.searching.label} · ${formatAirDate(DUNE.released)}`,
-    )
-    expect(upcomingCardLineOf({ title: SILO, isKindShown: true, request: null })).toBe(
-      `${formatAirDate(SILO.released)} · ${REQUESTS_COPY.kinds.show}`,
-    )
-  })
-})
-
-describe('requestsOn and requestCardLineOf', () => {
+describe('requestsOn and requestStandingLabelOf', () => {
   const pending = requestOf({})
   const added = requestOf({ ...SILO, status: REQUEST_STATUSES.downloaded, libraryItemId: 42 })
   const list = listOf({ requests: [pending, added] })
@@ -175,39 +183,22 @@ describe('requestsOn and requestCardLineOf', () => {
     expect(requestsOn({ page: REQUESTS_PAGES.added, list: undefined })).toEqual([])
   })
 
-  it('says where a request stands, its kind, the day it comes out and the day it was asked for', () => {
-    expect(requestCardLineOf({ request: pending, released: DUNE.released })).toBe(
-      [
-        REQUESTS_COPY.statuses.searching.label,
-        REQUESTS_COPY.kinds.movie,
-        formatAirDate(DUNE.released),
-        REQUESTS_COPY.requests.requestedOn(requestDayOf(REQUESTED_AT)),
-      ].join(REQUESTS_COPY.separator),
-    )
-    expect(requestCardLineOf({ request: added, released: null })).toContain(
-      REQUESTS_COPY.requests.inLibrary,
-    )
+  it('says how far a request got, and that a title in a library is there', () => {
+    expect(requestStandingLabelOf(pending)).toBe(REQUESTS_COPY.statuses.searching.label)
+    expect(requestStandingLabelOf(added)).toBe(REQUESTS_COPY.requests.inLibrary)
   })
 })
 
-describe('kindOf and titleFactsOf', () => {
+describe('kindOf and titleNotesOf', () => {
   it("names a title's kind as the server words it, else its type alone", () => {
     expect(kindOf(DETAILS)).toBe(REQUESTS_COPY.upcomingKinds.movie)
     expect(kindOf({ type: ITEM_TYPES.show })).toBe(REQUESTS_COPY.kinds.show)
   })
 
-  it("lists a title's facts, with its Metascore once it has one", () => {
-    expect(titleFactsOf(DETAILS)).toEqual([
-      formatAirDate(DUNE.released) ?? '',
-      REQUESTS_COPY.upcomingKinds.movie,
-      REQUESTS_COPY.minutes(165),
-      'Science Fiction',
-    ])
-    expect(titleFactsOf({ ...DETAILS, metacritic: 81 })).toContain('Metacritic 81')
-  })
-
-  it('leaves the day out of the facts a page sets it apart from', () => {
-    expect(titleNotesOf(DETAILS)).toEqual(titleFactsOf(DETAILS).slice(1))
+  it("lists a title's facts but its day and its scores, which a page sets apart", () => {
+    const facts = [REQUESTS_COPY.upcomingKinds.movie, REQUESTS_COPY.minutes(165), 'Science Fiction']
+    expect(titleNotesOf(DETAILS)).toEqual(facts)
+    expect(titleNotesOf({ ...DETAILS, metacritic: 81 })).toEqual(facts)
   })
 })
 

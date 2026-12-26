@@ -139,6 +139,7 @@ export {
   watchedEdits,
   withoutEntry,
 } from '@/query/edits'
+export { heldTitlesOptions } from '@/query/heldTitles'
 export { HISTORY_SHOWS, ravenQueriesFor } from '@/query/ravenQueries'
 export type { HistoryShow, RavenQueries } from '@/query/ravenQueries'
 export { shuffledTracksOf } from '@/query/shuffledTracks'
@@ -233,6 +234,7 @@ export {
   RATING_SOURCE_LABELS,
   SAGA_SHARED_COPY,
   SERVER_SWITCHER_SHARED_COPY,
+  ratingSaidOf,
 } from '@/copy/libraryCopy'
 export { NOW_PLAYING_SHARED_COPY, REPEAT_COPY } from '@/copy/musicCopy'
 export { MARK_TONES, WATCHED_TONES, WATCHED_VALUES } from '@/copy/statusCopy'

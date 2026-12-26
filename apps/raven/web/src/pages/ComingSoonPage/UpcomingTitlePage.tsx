@@ -8,6 +8,7 @@ import {
   titleNotesOf,
   UPCOMING_TITLE_PARAMS,
   type UpcomingDetails,
+  upcomingRatingsOf,
 } from '@raven/core'
 import { QueryView } from '@raven/ui/headless'
 import { useQuery } from '@tanstack/react-query'
@@ -15,6 +16,7 @@ import { useId } from 'react'
 import { useParams } from 'react-router-dom'
 import { BackButton } from '@/components/BackButton/BackButton'
 import { CastRow } from '@/components/CastRow/CastRow'
+import { RatingPanel } from '@/components/RatingPanel/RatingPanel'
 import { Loading } from '@/components/Skeleton/Skeleton'
 import { TmdbCredit } from '@/components/TmdbCredit/TmdbCredit'
 import { api } from '@/lib/api'
@@ -54,7 +56,7 @@ type TitleDetailsProps = {
   details: UpcomingDetails
 }
 
-// The title's picture, poster, name, the day it comes out, facts (its Metascore among them), directors, request, summary and cast.
+// The title's picture, poster, name, the day it comes out, facts, scores, directors, request, summary and cast.
 const TitleDetails = ({ ask, details }: TitleDetailsProps) => {
   const headingId = useId()
   const credits = details.credits
@@ -94,6 +96,7 @@ const TitleDetails = ({ ask, details }: TitleDetailsProps) => {
               </li>
             ))}
           </ul>
+          <RatingPanel ratings={upcomingRatingsOf(details)} />
           {directors !== null && (
             <p className={styles.directors}>{REQUESTS_COPY.directedBy(directors)}</p>
           )}
@@ -133,7 +136,7 @@ const UpcomingTitle = ({ ask }: UpcomingTitleProps) => {
 
 /**
  * `/coming-soon/<type>/<tmdbId>`: a movie or show out lately or still to
- * come, as TMDB describes it, with its Metascore once it is out, and the
+ * come, as TMDB describes it, with its scores once it is out, and the
  * button that asks for it to be downloaded for everyone, or where that
  * request stands.
  */
