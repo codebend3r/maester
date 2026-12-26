@@ -301,6 +301,7 @@ export const fakeServer = ({
   const asked: { copies: Record<number, number>; cues: string[] } = { copies: {}, cues: [] }
   const missing = (what: string) => new Error(`The fake server has no ${what}.`)
   const server: DownloadServer = {
+    serverId: () => null,
     api: {
       getMedia: mock(async (id: number) => {
         const found = media.find((each) => each.id === id)

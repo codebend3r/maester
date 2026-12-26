@@ -30,7 +30,7 @@ const filesFor = ({ kind, files }: FilesForProps): string => {
   switch (kind) {
     case DOWNLOAD_KINDS.movie:
     case DOWNLOAD_KINDS.saga:
-      return DOWNLOAD_DIALOG_COPY.movies(files)
+      return COMMON_COPY.movies(files)
     case DOWNLOAD_KINDS.episode:
     case DOWNLOAD_KINDS.season:
     case DOWNLOAD_KINDS.show:

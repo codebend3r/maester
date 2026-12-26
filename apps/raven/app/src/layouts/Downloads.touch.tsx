@@ -12,6 +12,7 @@ import type {
   ShownGroup,
   ShownLibrarySection,
 } from '@/layouts/downloadsKit'
+import { LibraryDownloadsList } from '@/layouts/LibraryDownloads.touch'
 import { touchPicker } from '@/layouts/Picker.touch'
 import { SortableList } from '@/layouts/SortableList.touch'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
@@ -239,4 +240,8 @@ const useStyles = themedStyles((colours) =>
   }),
 )
 
-export const touchDownloads: DownloadsKit = { DownloadsLayout, canDownload: CAN_DOWNLOAD.touch }
+export const touchDownloads: DownloadsKit = {
+  DownloadsLayout,
+  LibraryDownloadsList,
+  canDownload: CAN_DOWNLOAD.touch,
+}

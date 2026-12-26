@@ -32,6 +32,8 @@ export const POSTER_SIZES = {
   album: '(max-width: 40rem) calc(100vw - 2rem), 16rem',
   // The now-playing bar's cover, a control tall.
   bar: '3rem',
+  // A title on a library's Downloads, 5rem wide.
+  downloadedTitle: '5rem',
   // An album or playlist's cover on Downloads, a control tall.
   download: '3rem',
   // Now Playing's cover: most of a phone's width, 26.4rem past it.
@@ -74,6 +76,7 @@ const NARROWEST: Record<PosterSizes, number> = {
   [POSTER_SIZES.showCard]: 96,
   [POSTER_SIZES.movieTile]: 72,
   [POSTER_SIZES.sagaFilm]: 56,
+  [POSTER_SIZES.downloadedTitle]: 56,
   [POSTER_SIZES.list]: 36,
   [POSTER_SIZES.bingeRow]: 48,
   [POSTER_SIZES.duplicate]: 56,

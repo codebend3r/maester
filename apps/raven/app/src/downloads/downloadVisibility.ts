@@ -8,6 +8,7 @@ import {
   type VideoEntry,
   isDone,
   isLockedEntry,
+  libraryOfEntry,
 } from '@/downloads/downloadEntries'
 
 // Every download by its key, as the store holds them.
@@ -25,6 +26,27 @@ type IsVisibleProps = {
  */
 export const isVisible = ({ entry, isUnlocked }: IsVisibleProps): boolean =>
   isUnlocked || !isLockedEntry(entry)
+
+type LibraryEntriesOfProps = {
+  entries: Entries
+  serverId: string
+  libraryId: number
+  isUnlocked: boolean
+}
+
+// The downloads a viewer may see now of one library on one server, wherever each stands.
+export const libraryEntriesOf = ({
+  entries,
+  serverId,
+  libraryId,
+  isUnlocked,
+}: LibraryEntriesOfProps): DownloadEntry[] =>
+  Object.values(entries).filter(
+    (entry) =>
+      entry.serverId === serverId &&
+      (libraryOfEntry(entry)?.id ?? null) === libraryId &&
+      isVisible({ entry, isUnlocked }),
+  )
 
 type DownloadedOfProps = {
   entries: Entries

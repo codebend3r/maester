@@ -36,6 +36,7 @@ import { useSearch } from '@raven/ui/headless'
 import { SECTION_IDS } from '@/pages/DesignPage/contents'
 import { DESIGN_COPY } from '@/pages/DesignPage/copy'
 import { DesignSection, Specimen } from '@/pages/DesignPage/DesignSection'
+import { LibraryDownloadsDemo } from '@/pages/DesignPage/LibraryDownloadsDemo'
 import { IconSet } from '@/pages/DesignPage/IconSet'
 import {
   FEATURED_SAMPLE,
@@ -277,6 +278,10 @@ export const ComponentsSection = () => (
         <RatingChip ratings={SAMPLE_RATINGS_LOW} />
         <RatingChip ratings={SAMPLE_RATINGS.slice(0, 1)} />
       </div>
+    </Specimen>
+
+    <Specimen name={COPY.libraryDownloads} isWide note={COPY.libraryDownloadsNote}>
+      <LibraryDownloadsDemo />
     </Specimen>
 
     <Specimen name={COPY.reviewCards} note={COPY.reviewCardsNote}>

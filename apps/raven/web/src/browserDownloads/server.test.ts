@@ -42,6 +42,7 @@ const served = ({ origin = null }: ServedProps = {}) => {
   }
   const clock = fakeClock()
   const server = mediaServerFor({
+    serverId: () => null,
     api: createApiClient({ fetch }),
     fetch,
     origin: () => origin,

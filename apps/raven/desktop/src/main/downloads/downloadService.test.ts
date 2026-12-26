@@ -1009,6 +1009,7 @@ describe('list and views', () => {
         {
           downloadId: newer.downloadId,
           serverId: SERVER_ID,
+          fromServerId: null,
           label: 'S01E01 Good News',
           group: { kind: 'season', key: 'show:4', title: 'Severance', order: 10_001 },
           serverName: SERVER_NAME,
@@ -2279,5 +2280,33 @@ describe('deleting once watched', () => {
     await until(() => world.service.views()[0]?.deletesAt !== null)
     world.service.dispose()
     expect(delays(world)).not.toContain(7 * MINUTE)
+  })
+})
+
+describe('the server a download came from', () => {
+  it("is null for the home server's and names any other", () => {
+    const world = setup({
+      initial: {
+        ...EMPTY_DOWNLOADS,
+        entries: [
+          entryFor({ mediaId: 11 }),
+          entryFor({
+            downloadId: '0f8fad5b-d9cb-469f-a165-70867728950f',
+            mediaId: 12,
+            serverId: OTHER_SERVER_ID,
+            createdAt: NOW,
+          }),
+        ],
+      },
+    })
+    const fromById = new Map(
+      world.service.views().map(({ serverId, fromServerId }) => [serverId, fromServerId]),
+    )
+    expect(fromById).toEqual(
+      new Map([
+        [SERVER_ID, null],
+        [OTHER_SERVER_ID, OTHER_SERVER_ID],
+      ]),
+    )
   })
 })

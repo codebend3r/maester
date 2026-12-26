@@ -1,9 +1,8 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test'
-import { ROUTES, WATCH_TARGET_KINDS, type WatchedChange } from '@raven/core'
+import { ROUTES, WATCH_TARGET_KINDS, type WatchedChange, seasonLabel } from '@raven/core'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import { CONTROLS_COPY, SETTINGS_MENU_COPY, SHORTCUTS_TIP_COPY, STAGE_COPY } from '@/player/copy'
 import { MENU_TITLES } from '@/player/menus'
-import { SEASON_GRID_COPY } from '@/components/SeasonGrid/copy'
 import { COMMON_COPY } from '@/lib/copy'
 import { SEASON_COPY } from '@/pages/SeasonPage/copy'
 import { openFromShelf } from '@/e2e/shell'
@@ -124,7 +123,7 @@ type PlayEpisodeProps = PageProps & { number: EpisodeNumber }
 // Plays an episode of the fixture's series from its season's page, so it plays in that season.
 export const playEpisode = async ({ page, number }: PlayEpisodeProps) => {
   await openFromShelf({ page, library: show.library, title: show.title })
-  await page.getByRole('link', { name: new RegExp(`^${SEASON_GRID_COPY.season(1)}`, 'u') }).click()
+  await page.getByRole('link', { name: new RegExp(`^${seasonLabel(1)}`, 'u') }).click()
   await page
     .getByRole('link', { name: SEASON_COPY.playEpisode(show.episodes[number - 1]), exact: true })
     .click()

@@ -63,6 +63,8 @@ export const deviceKindOf = ({ platform, isPad }: DeviceKindOfProps): DeviceKind
 
 // What sets one device apart from the others that share its build.
 type DeviceKindTraits = {
+  // What it is called where the app speaks of it: "on this iPhone".
+  name: string
   // How it moves between pages.
   nav: NavKind
   // Whether its pages offer the side menu: its header's menu button and the scroll-home plate.
@@ -72,15 +74,36 @@ type DeviceKindTraits = {
 }
 
 export const DEVICE_KIND_TRAITS = {
-  [DEVICE_KINDS.iphone]: { nav: NAV_KINDS.tabs, hasSideMenu: false, canRenameServers: true },
-  [DEVICE_KINDS.ipad]: { nav: NAV_KINDS.drawer, hasSideMenu: true, canRenameServers: true },
-  [DEVICE_KINDS.androidPhone]: {
+  [DEVICE_KINDS.iphone]: {
+    name: 'iPhone',
     nav: NAV_KINDS.tabs,
     hasSideMenu: false,
     canRenameServers: true,
   },
-  [DEVICE_KINDS.tvos]: { nav: NAV_KINDS.focus, hasSideMenu: false, canRenameServers: false },
-  [DEVICE_KINDS.androidTv]: { nav: NAV_KINDS.focus, hasSideMenu: false, canRenameServers: false },
+  [DEVICE_KINDS.ipad]: {
+    name: 'iPad',
+    nav: NAV_KINDS.drawer,
+    hasSideMenu: true,
+    canRenameServers: true,
+  },
+  [DEVICE_KINDS.androidPhone]: {
+    name: 'phone',
+    nav: NAV_KINDS.tabs,
+    hasSideMenu: false,
+    canRenameServers: true,
+  },
+  [DEVICE_KINDS.tvos]: {
+    name: 'Apple TV',
+    nav: NAV_KINDS.focus,
+    hasSideMenu: false,
+    canRenameServers: false,
+  },
+  [DEVICE_KINDS.androidTv]: {
+    name: 'TV',
+    nav: NAV_KINDS.focus,
+    hasSideMenu: false,
+    canRenameServers: false,
+  },
 } as const satisfies Record<DeviceKind, DeviceKindTraits>
 
 // How a device is driven: the remote's focus on a TV, a finger everywhere else.

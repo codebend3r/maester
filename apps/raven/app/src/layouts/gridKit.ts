@@ -1,6 +1,6 @@
 import { type JumpScale, LIBRARY_VIEWS, type LibraryIconName, type LibraryView } from '@raven/core'
 import type { IconName } from '@raven/ui/iconDrawings'
-import type { ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 
 import type { PageNotice } from '@/layouts/loadingKit'
 import type { ShelfCard } from '@/queries/cards'
@@ -67,6 +67,11 @@ export type GridProps = {
   // Whether the search box holds text, so a phone's library, which keeps the box behind a button, shows it.
   isSearched?: boolean
   sections: GridSection<GridCell>[]
+  /**
+   * What the touch grid draws under its header in place of cards, for a page whose entries are no
+   * cards: a library's downloads. A TV lists no such page, and its grid draws none.
+   */
+  body?: ReactElement
   view: LibraryView
   /**
    * Whether a poster keeps its words under it on a TV, where a library's posters are the picture

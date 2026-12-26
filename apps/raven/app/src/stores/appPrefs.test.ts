@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it } from 'bun:test'
-import { DEFAULT_THEME, DEFAULT_THEME_CHOICE, MAX_HEIGHTS, THEMES, THEME_MODES } from '@raven/core'
+import {
+  DEFAULT_THEME,
+  DEFAULT_THEME_CHOICE,
+  LIBRARY_DOWNLOADS_SORTS,
+  MAX_HEIGHTS,
+  THEMES,
+  THEME_MODES,
+} from '@raven/core'
 import type { StateStorage } from 'zustand/middleware'
 
 import {
@@ -40,6 +47,7 @@ const prefsOf = () => {
     awayMaxHeight,
     gridSize,
     downloadsGrouping,
+    libraryDownloadsSort,
   } = useAppPrefs.getState()
   return {
     themeMode,
@@ -51,6 +59,7 @@ const prefsOf = () => {
     awayMaxHeight,
     gridSize,
     downloadsGrouping,
+    libraryDownloadsSort,
   }
 }
 
@@ -65,6 +74,7 @@ describe('useAppPrefs', () => {
       awayMaxHeight: MAX_HEIGHTS.fullHd,
       gridSize: GRID_SIZES.medium,
       downloadsGrouping: DOWNLOAD_GROUPINGS.all,
+      libraryDownloadsSort: LIBRARY_DOWNLOADS_SORTS.newest,
     })
   })
 
@@ -78,6 +88,7 @@ describe('useAppPrefs', () => {
     change({ shouldPreferDirectPlay: false })
     change({ gridSize: GRID_SIZES.large })
     change({ downloadsGrouping: DOWNLOAD_GROUPINGS.byLibrary })
+    change({ libraryDownloadsSort: LIBRARY_DOWNLOADS_SORTS.title })
 
     // What the next launch reads is what this one wrote, before anything there changes it.
     const relaunch = memoryStorage([...items])
@@ -93,6 +104,7 @@ describe('useAppPrefs', () => {
       awayMaxHeight: MAX_HEIGHTS.hd,
       gridSize: GRID_SIZES.large,
       downloadsGrouping: DOWNLOAD_GROUPINGS.byLibrary,
+      libraryDownloadsSort: LIBRARY_DOWNLOADS_SORTS.title,
     })
   })
 
@@ -108,6 +120,7 @@ describe('useAppPrefs', () => {
         awayMaxHeight: 480,
         gridSize: 'huge',
         downloadsGrouping: 'byShelf',
+        libraryDownloadsSort: 'loudest',
       },
       version: 0,
     }

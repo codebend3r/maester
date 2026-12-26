@@ -4,7 +4,7 @@ import { coverSources } from '@/components/AlbumCover/AlbumCover'
 import { Picture } from '@/components/PosterImage/PosterImage'
 import { api } from '@/lib/api'
 import { type PosterSizes, posterSources } from '@/lib/posters'
-import { useDownloadsHost } from '@/stores/downloadsHost'
+import { useDownloadsHostOrNone } from '@/stores/downloadsHost'
 
 type Source = ComponentProps<typeof Picture>['sources'][number]
 
@@ -57,8 +57,8 @@ type DownloadArtworkProps = {
  * server's, else the first letter. The frame is the container's to give, as a poster's is everywhere else.
  */
 export const DownloadArtwork = ({ artwork, saved, initial, sizes }: DownloadArtworkProps) => {
-  const host = useDownloadsHost()
-  const savedUrl = saved === null ? null : host.pictureUrl(saved)
+  const host = useDownloadsHostOrNone()
+  const savedUrl = saved === null ? null : (host?.pictureUrl(saved) ?? null)
   return (
     <Picture
       sources={[

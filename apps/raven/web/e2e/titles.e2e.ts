@@ -1,6 +1,6 @@
 import { type Page, expect, test } from '@playwright/test'
+import { seasonLabel } from '@raven/core'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
-import { SEASON_GRID_COPY } from '@/components/SeasonGrid/copy'
 import { PLAYABLE_ITEM_VIEW_COPY } from '@/components/PlayableItemView/copy'
 import { USER_RATING_COPY } from '@/components/UserRating/copy'
 import { WATCHED_VALUES } from '@raven/ui/headless'
@@ -95,12 +95,8 @@ test.describe("A title's page", () => {
   }) => {
     await openFromShelf({ page, library: show.library, title: show.title })
     await expectActionsInside({ page })
-    await page
-      .getByRole('link', { name: new RegExp(`^${SEASON_GRID_COPY.season(1)}`, 'u') })
-      .click()
-    await expect(
-      page.getByRole('heading', { level: 1, name: SEASON_GRID_COPY.season(1) }),
-    ).toBeVisible()
+    await page.getByRole('link', { name: new RegExp(`^${seasonLabel(1)}`, 'u') }).click()
+    await expect(page.getByRole('heading', { level: 1, name: seasonLabel(1) })).toBeVisible()
     await expectActionsInside({ page })
   })
 
@@ -118,12 +114,8 @@ test.describe("A title's page", () => {
     await binging.click()
     await expect(binging).toHaveText(BINGE_COPY.off)
 
-    await page
-      .getByRole('link', { name: new RegExp(`^${SEASON_GRID_COPY.season(1)}`, 'u') })
-      .click()
-    await expect(
-      page.getByRole('heading', { level: 1, name: SEASON_GRID_COPY.season(1) }),
-    ).toBeVisible()
+    await page.getByRole('link', { name: new RegExp(`^${seasonLabel(1)}`, 'u') }).click()
+    await expect(page.getByRole('heading', { level: 1, name: seasonLabel(1) })).toBeVisible()
     const episodes = page.getByRole('region', { name: SEASON_COPY.episodes })
     await expect(episodes.getByRole('link', { name: secondEpisode, exact: true })).toBeVisible()
 

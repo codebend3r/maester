@@ -1,0 +1,66 @@
+appId: tv.maester.raven
+name: A library lists a Downloads page while one of its films is on the device, and only then
+tags:
+  - touch
+---
+- runFlow: signIn.yaml
+# A clean install holds no downloads, so Films lists its other pages and no Downloads.
+- runFlow: steps/openFilms.touch.yaml
+- runFlow: steps/noLibraryDownloads.touch.yaml
+- runFlow: steps/back.yaml
+- extendedWaitUntil:
+    visible: Films
+    timeout: 30000
+- runFlow: steps/downloadFilm.touch.yaml
+- tapOn: Home
+# With the film on the device Films lists Downloads: in the pages' sheet on a phone, with how
+# many it holds, and as a button of its own on an iPad.
+- runFlow: steps/openFilms.touch.yaml
+- runFlow:
+    when:
+      true: ${output.isPhone !== false}
+    commands:
+      - retry:
+          maxRetries: 1
+          commands:
+            - tapOn: 'Section: .*'
+            - extendedWaitUntil:
+                visible: Downloads, 1
+                timeout: 10000
+      - tapOn: Downloads, 1
+- runFlow:
+    when:
+      true: ${output.isPhone === false}
+    commands:
+      - tapOn: Show Downloads
+# The page says how many and how much, and lists the film with its Play.
+- extendedWaitUntil:
+    visible: 1 download · .* on this (iPhone|iPad|phone)
+    timeout: 30000
+- assertVisible: Play Kestrel Point
+- assertVisible: 'Sort: Newest download'
+# A phone keeps Delete behind the film's More, and an iPad stands it as a button. Either asks
+# first, in the system's alert, whose title and buttons Android can draw in capitals.
+- runFlow:
+    when:
+      true: ${output.isPhone !== false}
+    commands:
+      - tapOn: More for Kestrel Point
+      - extendedWaitUntil:
+          visible: Delete download
+          timeout: 10000
+      - tapOn: Delete download
+- runFlow:
+    when:
+      true: ${output.isPhone === false}
+    commands:
+      - tapOn: Delete Kestrel Point
+- extendedWaitUntil:
+    visible: Keep|KEEP
+    timeout: 10000
+- tapOn: Delete download|DELETE DOWNLOAD
+# Its last download gone, the page goes too, and the library is back on the page it opens on.
+- extendedWaitUntil:
+    visible: 'Sort: Rating(, Highest first)?'
+    timeout: 30000
+- runFlow: steps/noLibraryDownloads.touch.yaml

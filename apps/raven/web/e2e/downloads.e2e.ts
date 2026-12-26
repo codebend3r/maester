@@ -3,9 +3,11 @@ import { ROUTES, pathFor } from '@raven/core'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import { DOWNLOAD_DIALOG_COPY } from '@/downloads/DownloadDialog/copy'
 import { DOWNLOAD_ROW_COPY, DOWNLOADS_PAGE_COPY } from '@/downloads/DownloadsPage/copy'
+import { LIBRARY_DOWNLOADS_COPY } from '@/downloads/LibraryDownloads/copy'
 import { pauseByKey, timeOf } from '@/e2e/playerView'
-import { markWatchedAndBack, openDownloads, openFromShelf } from '@/e2e/shell'
+import { markWatchedAndBack, openDownloads, openFromShelf, openLibraryFromHome } from '@/e2e/shell'
 import { COMMON_COPY } from '@/lib/copy'
+import { LIBRARY_COPY } from '@/pages/LibraryPage/copy'
 import { CACHE_NAMES } from '@/serviceWorker/fetchStrategy'
 
 const { movie } = FIXTURE_SERVER
@@ -111,6 +113,50 @@ test.describe('Downloads in the browser', () => {
     await resume.click()
     await expect(play).toBeVisible({ timeout: 90_000 })
     await expect(page.getByText(DOWNLOAD_ROW_COPY.paused, { exact: true })).toHaveCount(0)
+  })
+
+  test("lists a library's downloads in the library's own menu, plays one there and takes the entry away with the last", async ({
+    page,
+  }) => {
+    test.setTimeout(150_000)
+    const entry = page
+      .getByRole('navigation', { name: LIBRARY_COPY.sections })
+      .getByRole('link', { name: new RegExp(`^${COMMON_COPY.downloads}`, 'u') })
+    const card = page
+      .getByRole('list', { name: LIBRARY_DOWNLOADS_COPY.downloaded })
+      .getByRole('listitem')
+      .filter({ hasText: movie.title })
+
+    // Nothing of the library is kept here yet, so its menu has no Downloads.
+    await openLibraryFromHome({ page, name: movie.library })
+    await expect(page.getByRole('navigation', { name: LIBRARY_COPY.sections })).toBeVisible()
+    await expect(entry).toHaveCount(0)
+
+    await downloadFilm({ page })
+    await expect(rowButton({ page, action: COMMON_COPY.play })).toBeVisible({ timeout: 90_000 })
+
+    await openLibraryFromHome({ page, name: movie.library })
+    await entry.click()
+    await expect(card).toBeVisible()
+    await card
+      .getByRole('button', {
+        name: LIBRARY_DOWNLOADS_COPY.playTitle({ title: movie.title, season: null }),
+      })
+      .click()
+    await expectPlayingFromDisk({ page })
+    await pauseByKey({ page })
+
+    // Its last download gone, the section says so, and the entry is not there on the next visit.
+    await page.goBack()
+    await card.getByRole('button', { name: DOWNLOAD_ROW_COPY.deleteLabel(movie.title) }).click()
+    await card.getByRole('button', { name: COMMON_COPY.delete, exact: true }).click()
+    await expect(page.getByText(LIBRARY_DOWNLOADS_COPY.empty(movie.library))).toBeVisible()
+    await openLibraryFromHome({ page, name: movie.library })
+    await expect(entry).toHaveCount(0)
+
+    // The play and its spot reached the server: leave it as it was found.
+    await openFromShelf({ page, library: movie.library, title: movie.title })
+    await markWatchedAndBack({ page })
   })
 
   test('asks before it deletes a download, keeps it on Cancel and frees it on Delete', async ({

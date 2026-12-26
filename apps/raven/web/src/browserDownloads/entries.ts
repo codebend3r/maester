@@ -32,6 +32,7 @@ import {
   nullable,
   object,
   oneOf,
+  optional,
 } from '@raven/core'
 import { BROWSER_DOWNLOAD_COPY } from '@/browserDownloads/copy'
 import type { DiskPath } from '@/browserDownloads/disk'
@@ -120,6 +121,8 @@ const ENTRY_FIELDS = {
   createdAt: isNumber,
   artwork: isDownloadArtwork,
   library: nullable(isDownloadLibrary),
+  // The server it came from, null for the home one; a page from before servers were kept left it out.
+  fromServerId: optional(nullable(isOpaqueId)),
   // The item whose poster and title art the video wears: its show's for an episode.
   titleItemId: nullable(isNumber),
   pictures: object({
@@ -344,6 +347,7 @@ const viewStatusOf = (status: BrowserStatus): DownloadStatus => {
 export const viewOf = (entry: BrowserEntry): DownloadView => ({
   downloadId: entry.downloadId,
   serverId: BROWSER_SERVER.id,
+  fromServerId: entry.fromServerId ?? null,
   label: entry.label,
   group: entry.group,
   serverName: BROWSER_SERVER.name,

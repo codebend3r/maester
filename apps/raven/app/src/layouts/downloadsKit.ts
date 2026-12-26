@@ -55,6 +55,15 @@ export type DownloadsLayoutProps = {
   onBack: () => void
 }
 
+// What a page of downloads does with each: the same on Downloads and on a library's own page of them.
+export type DownloadHandlers = Pick<
+  DownloadsLayoutProps,
+  'onCancel' | 'onRetry' | 'onPlay' | 'onPlayGroup' | 'onDelete' | 'onDeleteGroup'
+>
+
+export type LibraryDownloadsListProps = DownloadHandlers &
+  Pick<DownloadsLayoutProps, 'underway' | 'finished'>
+
 type PlayRowProps = { group: ShownGroup; row: FinishedRow }
 
 /**
@@ -64,6 +73,8 @@ type PlayRowProps = { group: ShownGroup; row: FinishedRow }
  */
 export type DownloadsKit = {
   DownloadsLayout: (props: DownloadsLayoutProps) => ReactNode
+  // The cards of a library's own Downloads page, which its grid draws under its header.
+  LibraryDownloadsList: (props: LibraryDownloadsListProps) => ReactNode
   // Whether this device downloads at all, which puts Download on the item and music pages.
   canDownload: boolean
 }

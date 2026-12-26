@@ -1,7 +1,6 @@
 import { expect, type Page } from '@playwright/test'
-import { shortcutRows, stepSpeed } from '@raven/core'
+import { seasonLabel, shortcutRows, stepSpeed } from '@raven/core'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
-import { SEASON_GRID_COPY } from '@/components/SeasonGrid/copy'
 import {
   PLAYER_COPY,
   PLAYER_MENUS,
@@ -178,9 +177,7 @@ test.describe("The player's keys", () => {
 
     // Nothing is open now, so Escape leaves for the season the episode was played from.
     await page.keyboard.press(ESCAPE_KEY)
-    await expect(
-      page.getByRole('heading', { level: 1, name: SEASON_GRID_COPY.season(1) }),
-    ).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: seasonLabel(1) })).toBeVisible()
     await expect(page.locator('video')).toHaveCount(0)
   })
 })

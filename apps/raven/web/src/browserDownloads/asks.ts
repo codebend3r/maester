@@ -48,9 +48,18 @@ export type DownloadAsks = {
   clear: () => void
 }
 
-type HeldAsk = { accountId: string; expansion: Extract<Expansion, { ok: true }>; at: number }
+type HeldAsk = {
+  accountId: string
+  // The server that was asked, which the file's ids name.
+  fromServerId: string | null
+  expansion: Extract<Expansion, { ok: true }>
+  at: number
+}
 
-type EntryOfFileProps = { file: ExpandedFile; accountId: string; createdAt: number }
+type EntryOfFileProps = Pick<HeldAsk, 'accountId' | 'fromServerId'> & {
+  file: ExpandedFile
+  createdAt: number
+}
 
 /**
  * What the page asks before a title downloads: the files it comes to, the room they take and the
@@ -67,7 +76,12 @@ export const createDownloadAsks = ({
 }: DownloadAsksDeps): DownloadAsks => {
   const held = new Map<string, HeldAsk>()
 
-  const entryOfFile = ({ file, accountId, createdAt }: EntryOfFileProps): BrowserEntry => {
+  const entryOfFile = ({
+    file,
+    accountId,
+    fromServerId,
+    createdAt,
+  }: EntryOfFileProps): BrowserEntry => {
     const way = downloadWayOf({ media: file.media, canPlay })
     return {
       downloadId: newId(),
@@ -82,6 +96,7 @@ export const createDownloadAsks = ({
       createdAt,
       artwork: file.artwork,
       library: file.library,
+      fromServerId,
       titleItemId: file.titleItemId,
       pictures: { art: null, logo: null, isComplete: false },
       subtitles: [],
@@ -115,6 +130,8 @@ export const createDownloadAsks = ({
       if (accountId === null) {
         return { ok: true, value: askOf({ kind: DOWNLOAD_ASK_KINDS.account }) }
       }
+      // Read before the wait, since the viewer may switch servers meanwhile.
+      const fromServerId = server.serverId()
       const expansion = await expandTarget({ api: server.api, target, shouldSkip: hasMedia })
       if (!expansion.ok) {
         return expansion.reason === EXPAND_REASONS.locked
@@ -149,19 +166,19 @@ export const createDownloadAsks = ({
       held.forEach((each, askId) => {
         if (now - each.at > ASK_TTL_MS) held.delete(askId)
       })
-      held.set(ask.askId, { accountId, expansion: { ...expansion, files }, at: now })
+      held.set(ask.askId, { accountId, fromServerId, expansion: { ...expansion, files }, at: now })
       return { ok: true, value: ask }
     },
     confirm: (askId) => {
       const ask = held.get(askId)
       held.delete(askId)
       if (ask === undefined || ask.accountId !== store.account()) return null
-      const { accountId } = ask
+      const { accountId, fromServerId } = ask
       const createdAt = clock.now()
       // A file queued since the ask, by another ask, is not queued twice.
       return ask.expansion.files
         .filter(({ media }) => !hasMedia(media.id))
-        .map((file) => entryOfFile({ file, accountId, createdAt }))
+        .map((file) => entryOfFile({ file, accountId, fromServerId, createdAt }))
     },
     decline: (askId) => {
       held.delete(askId)

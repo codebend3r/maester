@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { Library } from '@raven/core'
 import { Icon } from '@raven/ui'
 import { Link, useNavigate } from 'react-router-dom'
+import { useLibraryDownloads } from '@/downloads/LibraryDownloads/useLibraryDownloads'
 import { libraryCountsQuery, playlistsQuery } from '@/lib/queries'
 import {
   LIBRARY_SECTIONS,
@@ -41,16 +42,19 @@ export const LibraryTabs = ({ library, current }: LibraryTabsProps) => {
     ...playlistsQuery,
     enabled: hasSection({ kind: library.settings.kind, section: LIBRARY_SECTIONS.playlists }),
   })
+  const downloads = useLibraryDownloads(library.id)
   const tallies: Partial<Tallies> = {
     itemCount: library.itemCount,
     unmatchedCount: library.unmatchedCount,
     ...counts.data,
     listed: listedCount({ library, counts: counts.data }),
     ...(playlists.data && { playlists: playlists.data.length }),
+    downloads: downloads.views?.length ?? 0,
   }
   const navigate = useNavigate()
   const listed = sectionsFor(library.settings.kind)
-    .filter((section) => isListed({ section, tallies }))
+    // The open tab stays while it is read, though its last entry has just gone.
+    .filter((section) => section === current || isListed({ section, tallies }))
     .map((section) => ({ section, text: countText({ section, tallies }) }))
   // The picker's choice, opened in place of this tab as a link's is.
   const open = async (value: string) => {

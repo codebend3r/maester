@@ -53,6 +53,7 @@ export const COMMON_COPY = {
   // Between the entries of a list read as one: "Alice, Bob".
   listSeparator: ', ',
   episodes: (n: number) => plural({ n, one: 'episode', many: 'episodes' }),
+  movies: (n: number) => plural({ n, one: 'movie', many: 'movies' }),
   videos: (n: number) => plural({ n, one: 'video', many: 'videos' }),
   tracks: (n: number) => plural({ n, one: 'track', many: 'tracks' }),
   shows: (n: number) => plural({ n, one: 'show', many: 'shows' }),

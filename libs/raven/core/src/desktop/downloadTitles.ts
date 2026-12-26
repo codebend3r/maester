@@ -54,8 +54,37 @@ export const episodeLabel = ({ season, episode, title }: EpisodeLabelProps): str
   return code === null ? title : `${code} ${title}`
 }
 
+// The kinds whose files are a show's episodes.
+const SHOW_KINDS = [DOWNLOAD_KINDS.episode, DOWNLOAD_KINDS.season, DOWNLOAD_KINDS.show] as const
+
+// How many places a season's episodes take in a group's order.
+const SEASON_ORDERS = 10_000
+
 const episodeOrder = ({ season, episode }: EpisodePlace): number =>
-  (season ?? 0) * 10_000 + (episode ?? 0)
+  (season ?? 0) * SEASON_ORDERS + (episode ?? 0)
+
+// Where a downloaded episode stands in its show, and its own name.
+export type DownloadedEpisode = { season: number; episode: number; name: string }
+
+type DownloadedEpisodeOfProps = { group: DownloadGroup; label: string }
+
+/**
+ * The episode a download is, read back from its place in its group and its label; null for a
+ * movie, a saga's film, a track, or an episode the server never placed in a season.
+ */
+export const downloadedEpisodeOf = ({
+  group,
+  label,
+}: DownloadedEpisodeOfProps): DownloadedEpisode | null => {
+  if (!SHOW_KINDS.some((kind) => kind === group.kind)) return null
+  const season = Math.floor(group.order / SEASON_ORDERS)
+  const episode = group.order % SEASON_ORDERS
+  if (episode === 0) return null
+  const code = `${episodeCode({ season, episode })} `
+  // An episode with no season is ordered as season 0's are, but only a special's label carries its code.
+  if (season === 0 && !label.startsWith(code)) return null
+  return { season, episode, name: label.startsWith(code) ? label.slice(code.length) : label }
+}
 
 type ShowGroupKeyProps = Pick<ItemSummary, 'id' | 'type' | 'show'>
 

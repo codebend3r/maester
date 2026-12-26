@@ -1,0 +1,253 @@
+// How many files are here over their cards.
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+// How many files are here and the room they take, with the order of the titles at its end.
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'held sort';
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+
+  @media (max-width: 48rem) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'held'
+      'sort';
+  }
+}
+
+.held {
+  grid-area: held;
+  color: var(--color-lichen);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+// The cards on their way over the titles that are here.
+.lists,
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+// A card is a container, so its parts lay out by its own width, whatever the menus take.
+.card {
+  container-type: inline-size;
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--color-line-faint);
+  border-radius: var(--radius-xl);
+  background: var(--color-canopy);
+}
+
+// A title: its picture beside its name over its line and its chip, and its buttons at the end.
+.head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto auto auto 1fr;
+  grid-template-areas:
+    'art . tools'
+    'art name tools'
+    'art line tools'
+    'art chips tools'
+    'art . tools';
+  gap: var(--space-0) var(--space-3);
+  padding: var(--space-3);
+}
+
+// A download on its way: its name over where it stands and its gauge.
+.underway {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'art name tools'
+    'art standing tools'
+    'art progress tools';
+  gap: var(--space-1) var(--space-3);
+  align-content: center;
+  align-items: center;
+  padding: var(--space-3);
+}
+
+.art {
+  --poster-letter: var(--font-size-xl);
+
+  grid-area: art;
+  display: grid;
+  // The area a poster's picture and its letter are placed in.
+  grid-template-areas: 'picture';
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-self: center;
+  width: var(--space-8);
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border: 1px solid var(--color-line-faint);
+  border-radius: var(--radius-md);
+  background: var(--color-night);
+}
+
+.underway .art {
+  width: var(--space-7);
+}
+
+// An album's cover is square, never cropped to a poster's shape.
+.square {
+  aspect-ratio: 1;
+}
+
+.name {
+  grid-area: name;
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.line {
+  grid-area: line;
+  color: var(--color-lichen);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.chips {
+  grid-area: chips;
+  display: grid;
+  justify-content: start;
+}
+
+.tools {
+  grid-area: tools;
+  display: grid;
+  grid-auto-flow: column;
+  gap: var(--space-1);
+  align-self: center;
+  align-items: center;
+}
+
+// The file's name at one end and how far along it is at the other.
+.standing {
+  grid-area: standing;
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--color-lichen);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.progress {
+  grid-area: progress;
+  display: grid;
+}
+
+.files {
+  display: grid;
+}
+
+.file {
+  display: grid;
+  border-top: 1px solid var(--color-line-faint);
+}
+
+.fileLine {
+  display: grid;
+  grid-template-columns: var(--space-6) minmax(0, 1fr) auto auto;
+  grid-template-areas: 'mark name size tools';
+  gap: var(--space-0) var(--space-2);
+  align-items: center;
+  padding: var(--space-0) var(--space-1) var(--space-0) var(--space-3);
+}
+
+.mark {
+  grid-area: mark;
+  color: var(--color-lichen);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.fileName {
+  grid-area: name;
+  overflow-wrap: anywhere;
+}
+
+.size {
+  grid-area: size;
+  color: var(--color-lichen);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.fileTools {
+  grid-area: tools;
+  display: grid;
+  grid-auto-flow: column;
+}
+
+// The question before a delete takes the card, or the file's row, while it is open.
+.asking {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'question confirm';
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+}
+
+// A phone's card: the buttons under the words, a file's size under its name, and the question over its answers.
+@container (max-width: 34rem) {
+  .head {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto auto auto 1fr;
+    grid-template-areas:
+      'art .'
+      'art name'
+      'art line'
+      'art chips'
+      'art tools'
+      'art .';
+  }
+
+  .underway {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'art name'
+      'art standing'
+      'art progress'
+      'art tools';
+  }
+
+  .tools {
+    justify-content: start;
+    padding-top: var(--space-0);
+  }
+
+  .standing {
+    grid-auto-flow: row;
+    gap: var(--space-0);
+  }
+
+  .fileLine {
+    grid-template-columns: var(--space-6) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'mark name tools'
+      'mark size tools';
+  }
+
+  .asking {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'question'
+      'confirm';
+  }
+}

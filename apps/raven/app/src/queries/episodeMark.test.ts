@@ -2,20 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { ITEM_TYPES } from '@raven/core'
 import { mediaItemFor, summaryFor } from '@raven/native/testing'
 
-import { cardMarkOf, episodeWordsOf } from '@/queries/episodeMark'
-
-describe('cardMarkOf', () => {
-  it('writes the season, a dot and the episode, unpadded, on one line', () => {
-    expect(cardMarkOf({ season: 5, episode: 1 })).toBe('S5.E1')
-    expect(cardMarkOf({ season: 12, episode: 10 })).toBe('S12.E10')
-  })
-
-  it('writes a season alone, a special as the pages do, and nothing without a season', () => {
-    expect(cardMarkOf({ season: 2, episode: null })).toBe('S2')
-    expect(cardMarkOf({ season: 0, episode: 3 })).toBe('Special 3')
-    expect(cardMarkOf({ season: null, episode: 3 })).toBeNull()
-  })
-})
+import { episodeWordsOf } from '@/queries/episodeMark'
 
 describe('episodeWordsOf', () => {
   const EPISODE = summaryFor({

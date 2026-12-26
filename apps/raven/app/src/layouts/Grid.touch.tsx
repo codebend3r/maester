@@ -351,6 +351,7 @@ const Grid = ({
   ends,
   isSearched,
   sections,
+  body,
   view,
   jump,
   onOpen,
@@ -492,6 +493,11 @@ const Grid = ({
                 toolbar={toolbar}
               />
             </View>
+          }
+          ListFooterComponent={
+            <>
+              {body}
+            </>
           }
           renderItem={renderRow}
           style={styles.ground}

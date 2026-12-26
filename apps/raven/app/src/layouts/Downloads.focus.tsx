@@ -8,4 +8,11 @@ const DownloadsLayout = ({ onBack }: DownloadsLayoutProps) => (
   <focusItem.ItemNotice notice={DOWNLOAD_COPY.notHere} onBack={onBack} />
 )
 
-export const focusDownloads: DownloadsKit = { DownloadsLayout, canDownload: CAN_DOWNLOAD.focus }
+// No library lists a Downloads page on a TV, so its cards are never asked for.
+const LibraryDownloadsList = () => null
+
+export const focusDownloads: DownloadsKit = {
+  DownloadsLayout,
+  LibraryDownloadsList,
+  canDownload: CAN_DOWNLOAD.focus,
+}

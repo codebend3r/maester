@@ -27,11 +27,16 @@ export const seasonTag = (season: number): string => `S${pad(season)}`
 // "E02", an episode's mark beside its season's.
 export const episodeNumberTag = (episode: number): string => `E${pad(episode)}`
 
-// How `episodeTag` names season 0's episodes, which have no number worth padding.
+// The words for a season and its place, season 0's among them, which has no number worth padding.
 const EPISODE_TAG_COPY = {
+  season: (season: number) => `Season ${season}`,
   specials: 'Specials',
   special: (episode: number) => `Special ${episode}`,
 } as const
+
+// A season's name: "Season 3", or "Specials" for season 0.
+export const seasonLabel = (season: number): string =>
+  season === 0 ? EPISODE_TAG_COPY.specials : EPISODE_TAG_COPY.season(season)
 
 /**
  * An episode's place in short, as the player and an episode's page set it apart: "S01 · E02",
@@ -42,6 +47,15 @@ export const episodeTag = ({ season, episode }: EpisodeCodeProps): string | null
   if (season === 0)
     return episode == null ? EPISODE_TAG_COPY.specials : EPISODE_TAG_COPY.special(episode)
   return episode == null ? seasonTag(season) : `${seasonTag(season)} · ${episodeNumberTag(episode)}`
+}
+
+/**
+ * An episode's place as a card says it, on one line and unpadded: "S5.E1", or "S5" for a
+ * season; a special reads as `episodeTag` says it. Null without a season.
+ */
+export const cardMarkOf = ({ season, episode }: EpisodeCodeProps): string | null => {
+  if (season === null || season === 0) return episodeTag({ season, episode })
+  return episode === null ? `S${season}` : `S${season}.E${episode}`
 }
 
 // "The Matrix (1999)", or "Severance · S01E02 · Half Loop" for an episode.

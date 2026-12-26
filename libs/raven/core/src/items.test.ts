@@ -2,6 +2,7 @@ import { formatAirDate } from '@/itemFacts'
 import { describe, expect, it } from 'bun:test'
 import {
   artItemIdOf,
+  cardMarkOf,
   cardTitle,
   episodeCode,
   episodeLine,
@@ -15,6 +16,7 @@ import {
   primaryVersion,
   scoreBarPercent,
   scoreFigure,
+  seasonLabel,
   tileWords,
 } from '@/items'
 import { ITEM_TYPES } from '@/contract'
@@ -40,6 +42,26 @@ describe('episodeTag', () => {
   it('names a special and the specials in words', () => {
     expect(episodeTag({ season: 0, episode: 5 })).toBe('Special 5')
     expect(episodeTag({ season: 0, episode: null })).toBe('Specials')
+  })
+})
+
+describe('cardMarkOf', () => {
+  it('writes the season, a dot and the episode, unpadded, on one line', () => {
+    expect(cardMarkOf({ season: 5, episode: 1 })).toBe('S5.E1')
+    expect(cardMarkOf({ season: 12, episode: 10 })).toBe('S12.E10')
+  })
+
+  it('writes a season alone, a special as the pages do, and nothing without a season', () => {
+    expect(cardMarkOf({ season: 2, episode: null })).toBe('S2')
+    expect(cardMarkOf({ season: 0, episode: 3 })).toBe('Special 3')
+    expect(cardMarkOf({ season: null, episode: 3 })).toBeNull()
+  })
+})
+
+describe('seasonLabel', () => {
+  it('names a season by its number, and season 0 as the specials', () => {
+    expect(seasonLabel(3)).toBe('Season 3')
+    expect(seasonLabel(0)).toBe('Specials')
   })
 })
 

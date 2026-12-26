@@ -21,6 +21,14 @@ import { Library } from '@/screens/Library'
 import { useActiveServer } from '@/stores/activeServer'
 import { useLibraryViews } from '@/stores/libraryViews'
 import { useReduceMotion } from '@/stores/reduceMotion'
+import { useDownloads } from '@/stores/downloads'
+import {
+  DONE_STATUS,
+  SEASON_GROUP,
+  SERIES_LIBRARY,
+  recordOf,
+  videoEntryOf,
+} from '@/test/downloadFixtures'
 import { FILMS, NAS, SERIES } from '@/test/homeServer'
 import {
   ARCHIVE,
@@ -175,6 +183,25 @@ describe('Library on a TV', () => {
         [`${NAS.id}/${SERIES.id}`]: { sort: MEDIA_SORTS.title },
       },
     })
+  })
+
+  it('lists no Downloads page, whatever a download store holds', async () => {
+    useDownloads.setState({
+      entries: recordOf([
+        {
+          ...videoEntryOf({
+            id: 1,
+            status: DONE_STATUS,
+            group: { ...SEASON_GROUP, library: { ...SERIES_LIBRARY, id: FILMS.id } },
+          }),
+          serverId: NAS.id,
+        },
+      ]),
+    })
+    await renderLibrary({ id: FILMS.id })
+    expect(await screen.findByRole('button', { name: 'Show Favourites' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Show Downloads' })).toBeNull()
+    useDownloads.setState({ entries: {} })
   })
 
   it("shows raven's loading mark, never a line of words, while the library's videos are read", async () => {

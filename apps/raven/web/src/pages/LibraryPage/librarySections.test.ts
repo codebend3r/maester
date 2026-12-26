@@ -19,6 +19,7 @@ describe('the tabs of a library', () => {
       'all',
       'in-progress',
       'favourites',
+      'downloads',
       'sagas',
       'studios',
       'not-matched',
@@ -34,6 +35,7 @@ describe('the tabs of a library', () => {
       'all',
       'in-progress',
       'favourites',
+      'downloads',
       'studios',
       'not-matched',
       'dolby-vision',
@@ -43,6 +45,7 @@ describe('the tabs of a library', () => {
       'all',
       'in-progress',
       'favourites',
+      'downloads',
       'dolby-vision',
       'finished',
     ])
@@ -76,6 +79,7 @@ describe('the tabs of a library', () => {
       'unmatched-albums',
       'in-progress',
       'favourites',
+      'downloads',
       'finished',
     ])
   })
@@ -95,7 +99,7 @@ describe('the tabs of a library', () => {
       unmatchedAlbums: 9,
     })
     const countOf = (section: LibrarySection) =>
-      countText({ section, tallies: { ...library, ...counts, playlists: 7 } })
+      countText({ section, tallies: { ...library, ...counts, playlists: 7, downloads: 8 } })
     expect(Object.values(LIBRARY_SECTIONS).map(countOf)).toEqual([
       '1,204',
       '1,480',
@@ -104,6 +108,7 @@ describe('the tabs of a library', () => {
       '9',
       '2',
       '5',
+      '8',
       '3',
       '18',
       '0',
@@ -114,6 +119,7 @@ describe('the tabs of a library', () => {
     const waiting = (section: LibrarySection) => countText({ section, tallies: library })
     expect(Object.values(LIBRARY_SECTIONS).map(waiting)).toEqual([
       '1,204',
+      null,
       null,
       null,
       null,

@@ -62,10 +62,10 @@ export const { LockedNotice, PinPad } = byInput({
 })
 
 /**
- * Downloads, under the thumb only: the page of what is on the device and on its way, and
- * whether the item pages offer Download. A TV downloads nothing.
+ * Downloads, under the thumb only: the page of what is on the device and on its way, the cards
+ * of a library's own page of them, and whether the item pages offer Download. A TV downloads nothing.
  */
-export const { DownloadsLayout, canDownload } = byInput({
+export const { DownloadsLayout, LibraryDownloadsList, canDownload } = byInput({
   [INPUT_KINDS.focus]: focusDownloads,
   [INPUT_KINDS.touch]: touchDownloads,
 })
