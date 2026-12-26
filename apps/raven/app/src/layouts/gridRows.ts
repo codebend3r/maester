@@ -4,19 +4,25 @@ import {
   type CardFaces,
   type GridCell,
   type GridSection as AnyGridSection,
+  type SectionWay,
 } from '@/queries/libraryGrid'
 
 // A section as a grid lays it out, its cells read or waiting.
 type GridSection = AnyGridSection<GridCell>
 
-// A grid as a list draws it: one row at a time, a bucket's heading or a run of cards.
-export const GRID_ROWS = { header: 'header', cards: 'cards' } as const
+// A grid as a list draws it: one row at a time, a bucket's heading, a heading that leads to its section's page, or a run of cards.
+export const GRID_ROWS = { header: 'header', way: 'way', cards: 'cards' } as const
 
-// How a run of cards is drawn, which sets how many fit a row: their shape, and what they are drawn as.
-export type CardRun = { shape: CardShape; faces: CardFaces }
+/**
+ * How a run of cards is drawn, which sets how many fit a row: their shape, what they are drawn as,
+ * and whether they are the first of a section with a page of its own, which a TV lays out as one
+ * shelf.
+ */
+export type CardRun = { shape: CardShape; faces: CardFaces; isShelf: boolean }
 
 export type GridRow =
   | { kind: typeof GRID_ROWS.header; key: string; section: GridSection; isOpen: boolean }
+  | { kind: typeof GRID_ROWS.way; key: string; title: string; way: SectionWay }
   | ({ kind: typeof GRID_ROWS.cards; key: string; cards: GridCell[] } & CardRun)
 
 export type GridRowKind = GridRow['kind']
@@ -44,13 +50,15 @@ export const gridColumnsOf = ({ room, gap, leastOf }: GridColumnsOfProps) => {
   return { columnsOf, widthOf }
 }
 
-// Whether a section folds: a bucket does, and the untitled run of a plain grid never.
-export const isBucket = (section: GridSection): boolean => section.title !== null
+// Whether a section folds: a bucket does; the untitled run of a plain grid and a section whose heading leads to its page never.
+export const isBucket = ({ title, way }: GridSection): boolean =>
+  title !== null && way === undefined
 
 // How a section's cards are drawn.
 const cardRunOf = (section: GridSection): CardRun => ({
   shape: section.shape,
   faces: section.faces ?? CARD_FACES.cards,
+  isShelf: section.way !== undefined,
 })
 
 type CardRowsProps = { section: GridSection; columns: number }
@@ -69,10 +77,14 @@ type GridRowsOfProps = {
   columnsOf: (run: CardRun) => number
 }
 
-// The rows of a grid: each bucket's heading, then its cards when it is open, `columnsOf` to a row.
+// The rows of a grid: each bucket's heading, then its cards when it is open, `columnsOf` to a row; a section with a page of its own shows its heading and the first rows of its cards.
 export const gridRowsOf = ({ sections, open, columnsOf }: GridRowsOfProps): GridRow[] =>
   sections.flatMap((section) => {
     const cards = cardRows({ section, columns: columnsOf(cardRunOf(section)) })
+    if (section.way !== undefined) {
+      const { key, title, way } = section
+      return [{ kind: GRID_ROWS.way, key, title, way }, ...cards.slice(0, way.rows)]
+    }
     if (!isBucket(section)) return cards
     const isOpen = open.has(section.key)
     const header: GridRow = { kind: GRID_ROWS.header, key: section.key, section, isOpen }

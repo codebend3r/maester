@@ -8,6 +8,7 @@ import {
   uniqueUpcomingTitles,
 } from '@raven/core'
 import { TmdbClient } from '@/metadata/tmdbClient'
+import { tmdbRatingsOf } from '@/metadata/tmdbShapes'
 import { LibraryTitles } from '@/upcoming/libraryTitles'
 import { UpcomingScores } from '@/upcoming/upcomingScores'
 
@@ -19,7 +20,7 @@ type Ranked = UpcomingTitle & { popularity: number }
 /**
  * Searches all of TMDB for Requests: movies and shows with a poster that no
  * library holds, out already or still to come, the most popular first, each
- * that is out with its Metascore.
+ * that is out with its ratings.
  */
 @Injectable()
 export class UpcomingSearch {
@@ -35,8 +36,20 @@ export class UpcomingSearch {
     const found = await Promise.all(
       SEARCHED_TYPES.map(async (type) =>
         (await this.tmdb.searchDated({ type, query })).flatMap(
-          ({ tmdbId, title, released, poster, popularity }): Ranked[] =>
-            poster == null ? [] : [{ type, tmdbId, title, released, poster, popularity }],
+          ({ tmdbId, title, released, poster, popularity, rating }): Ranked[] =>
+            poster == null
+              ? []
+              : [
+                  {
+                    type,
+                    tmdbId,
+                    title,
+                    released,
+                    poster,
+                    popularity,
+                    ratings: tmdbRatingsOf(rating),
+                  },
+                ],
         ),
       ),
     )

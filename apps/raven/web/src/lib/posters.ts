@@ -40,6 +40,12 @@ export const POSTER_SIZES = {
   nowPlaying: '(max-width: 40rem) calc(100vw - 4rem), 26.4rem',
   // Home's rows: two, four, eight, ten, then twelve across the page's full width.
   row: 'auto, (max-width: 40rem) calc(50vw - 1.5rem), (max-width: 64rem) calc(23vw - 0.75rem), (max-width: 120rem) calc(12.5vw - 2rem), (max-width: 160rem) 10vw, 8.5vw',
+  /**
+   * Requests' posters (`poster-columns`): two across a phone, and 248 px at
+   * least wherever two that wide fit. Two that just miss fitting a third are
+   * the widest it lays out: 380 px.
+   */
+  request: 'auto, (max-width: 40rem) calc(50vw - 1.5rem), 23.75rem',
   // A saga's deck: 55% of its card, in a grid of `minmax(min(15rem, 100%), 1fr)`.
   deck: 'auto, (max-width: 40rem) calc(55vw - 1.75rem), (max-width: 48rem) 12rem, (max-width: 64rem) 16.5rem, 12rem',
   // A season in its show's row: `9rem`.
@@ -70,6 +76,7 @@ const NARROWEST: Record<PosterSizes, number> = {
   [POSTER_SIZES.grid]: 128,
   [POSTER_SIZES.cover]: 104,
   [POSTER_SIZES.row]: 70,
+  [POSTER_SIZES.request]: 132,
   [POSTER_SIZES.deck]: 118,
   [POSTER_SIZES.season]: 144,
   [POSTER_SIZES.showTile]: 64,

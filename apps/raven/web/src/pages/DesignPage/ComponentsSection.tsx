@@ -26,6 +26,7 @@ import { MediaTiles, MediaTilesSkeleton } from '@/components/MediaTiles/MediaTil
 import { PlaybackNote } from '@/components/PlaybackNote/PlaybackNote'
 import { PlayButtons } from '@/components/PlayButtons/PlayButtons'
 import { RatingBadge, RatingChip, RatingPanel } from '@/components/RatingPanel/RatingPanel'
+import { RatingStrip } from '@/components/RatingPanel/RatingStrip'
 import { ReviewCards } from '@/components/ReviewCards/ReviewCards'
 import { ScanStatus } from '@/components/ScanStatus/ScanStatus'
 import { SectionHeading } from '@/components/SectionHeading/SectionHeading'
@@ -37,6 +38,7 @@ import { WatchedToggle } from '@/components/WatchedToggle/WatchedToggle'
 import { useSearch } from '@raven/ui/headless'
 import { SECTION_IDS } from '@/pages/DesignPage/contents'
 import { DESIGN_COPY } from '@/pages/DesignPage/copy'
+import { TitleCard } from '@/pages/ComingSoonPage/TitleCard'
 import { DesignSection, Specimen } from '@/pages/DesignPage/DesignSection'
 import { LibraryDownloadsDemo } from '@/pages/DesignPage/LibraryDownloadsDemo'
 import { IconSet } from '@/pages/DesignPage/IconSet'
@@ -48,6 +50,7 @@ import {
   SAMPLE_RATINGS,
   SAMPLE_RATINGS_LOW,
   SAMPLE_RATINGS_RED,
+  SAMPLE_REQUEST_CARDS,
   SAMPLE_REVIEWS,
   SAMPLE_SCANS,
   SAMPLE_SHOWS,
@@ -55,6 +58,7 @@ import {
 import styles from '@/pages/DesignPage/DesignPage.module.scss'
 import { CARD_PICTURES } from '@/lib/cardPictures'
 import { APP_PATHS } from '@/lib/appPaths'
+import { POSTER_SIZES } from '@/lib/posters'
 
 const COPY = DESIGN_COPY.components
 
@@ -280,6 +284,33 @@ export const ComponentsSection = () => (
         <RatingChip ratings={SAMPLE_RATINGS_LOW} />
         <RatingChip ratings={SAMPLE_RATINGS.slice(0, 1)} />
       </div>
+    </Specimen>
+
+    <Specimen name={COPY.ratingStrip} isWide note={COPY.ratingStripNote}>
+      <ul className={styles.requestCards} aria-label={COPY.ratingStripCards}>
+        {SAMPLE_REQUEST_CARDS.map(({ name, released, ratings }) => (
+          <TitleCard
+            key={name}
+            to={APP_PATHS.comingSoon}
+            name={name}
+            poster={null}
+            sizes={POSTER_SIZES.request}
+            released={released}
+            ratings={ratings}
+            notes={[]}
+            standing={null}
+          />
+        ))}
+      </ul>
+      <ul className={styles.smallStrips} aria-label={COPY.ratingStripSmall}>
+        {SAMPLE_REQUEST_CARDS.filter(({ ratings }) => ratings.length > 0).map(
+          ({ name, ratings }) => (
+            <li key={name}>
+              <RatingStrip ratings={ratings} />
+            </li>
+          ),
+        )}
+      </ul>
     </Specimen>
 
     <Specimen name={COPY.streamingPill} note={COPY.streamingPillNote}>

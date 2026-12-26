@@ -23,6 +23,7 @@ const cardsRow = (keys: readonly string[]): GridRow => ({
   key: keys.join(),
   shape: CARD_SHAPES.wide,
   faces: CARD_FACES.cards,
+  isShelf: false,
   cards: keys.map(card),
 })
 

@@ -39,6 +39,7 @@ const DUNE_DETAILS: UpcomingDetails = {
     { personId: 9, name: 'Zendaya', job: CREDIT_JOBS.cast, role: 'Chani', photoVersion: null },
   ],
   metacritic: null,
+  ratings: [],
 }
 
 const NO_REQUESTS: TitleRequests = {

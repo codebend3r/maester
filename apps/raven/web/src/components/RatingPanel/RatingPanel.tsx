@@ -8,6 +8,7 @@ import {
   scoreBarPercent,
   scoreFigure,
 } from '@raven/core'
+import { ratingSaidOf } from '@raven/ui/headless'
 import { RATING_PANEL_COPY } from '@/components/RatingPanel/copy'
 import styles from '@/components/RatingPanel/RatingPanel.module.scss'
 import { SOURCE_COLOUR_CLASSES } from '@/components/SourceColour/sourceColour'
@@ -208,15 +209,7 @@ type RatingChipFaceProps = { scored: readonly Rating[]; first: Rating }
 
 const RatingChipFace = ({ scored, first }: RatingChipFaceProps) => {
   const more = scored.length - 1
-  const spoken = scored
-    .map((rating) =>
-      RATING_PANEL_COPY.chipEntry({
-        site: SOURCES[rating.source].site,
-        score: scoreFigure(rating),
-        spoken: SOURCES[rating.source].spoken,
-      }),
-    )
-    .join(COMMON_COPY.listSeparator)
+  const spoken = scored.map(ratingSaidOf).join(COMMON_COPY.listSeparator)
   return (
     <span
       className={styles.chip}

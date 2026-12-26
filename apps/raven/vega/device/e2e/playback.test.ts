@@ -1,13 +1,18 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import {
   episodeNumberTag,
+  ITEM_TYPES,
   type ItemDetails,
   type MediaItem,
   primaryVersion,
   progressOf,
+  RATING_KINDS,
+  RATING_SOURCES,
+  type Rating,
   REQUESTS_COPY,
   STREAMING_COPY,
   steppedUserRating,
+  UPCOMING_SHELVES,
   WATCH_TARGET_KINDS,
 } from '@raven/core'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
@@ -15,7 +20,7 @@ import { RATING_PANEL_SHARED_COPY, WATCHED_VALUES } from '@raven/ui/itemStatus'
 
 import { VEGA_COPY } from '@/copy'
 import { NUDGES, sheetStartOf } from '@/item/ratingSheet'
-import { scoreCellsOf } from '@/item/scoreCells'
+import { scoreCellsOf, stripScoresOf } from '@/item/scoreCells'
 import { STATUS_CELL_KINDS, type StatusCellKind, statusCellsOf } from '@/item/statusCells'
 import { progressIn, timeLeftIn } from '@/item/underWay'
 import { PROGRESS_EVERY_MS } from '@/player/remote'
@@ -55,6 +60,25 @@ const NEXT_SAVE_MS = PROGRESS_EVERY_MS + 5_000
 
 // How long the episode plays again from Continue watching before it is paused.
 const RESUME_PLAY_MS = 6_000
+
+// Requests' movie shelf, its heading on Discover, and the last of its titles, which only its second page holds.
+const MOVIE_SHELF = REQUESTS_COPY.shelves[UPCOMING_SHELVES.movies]
+const { upcoming, upcomingMore } = FIXTURE_SERVER
+const LAST_MOVIE = `${upcomingMore.title} ${upcomingMore.count}`
+
+// The scores of the movie that is out already, which the fixture holds out of 100 and the server sends out of 10.
+const OUT_RATINGS: readonly Rating[] = Object.values(RATING_SOURCES).map((source) => ({
+  source,
+  kind: RATING_KINDS.audience,
+  value: upcoming.out.scores[source] / 10,
+  votes: null,
+}))
+
+// How many presses of Down at most reach the shelf's last row from its first, the next page read on the way.
+const ROW_PRESSES = 8
+
+// How long the next page has to come and be drawn before Down is pressed again.
+const PAGE_MS = 1_500
 
 // How many presses of Left or Right at most cross the status panel's cells.
 const MARK_PRESSES = 3
@@ -207,7 +231,7 @@ describe('Raven on Vega OS against the fixture', () => {
   // The film's page as the server has it now.
   const filmNow = (): Promise<ItemDetails> => fixture.getItem(film.id)
 
-  // Presses `key` until the remote is on the control labelled `label`, or the panel's end is passed.
+  // Presses `key` until the remote is on the control labelled `label`, or a panel's worth of presses is spent.
   const acrossTo = async ({ label, key }: AcrossToProps): Promise<void> => {
     const presses = Array.from({ length: MARK_PRESSES }, (_, index) => index)
     await presses.reduce<Promise<void>>(async (before) => {
@@ -425,6 +449,63 @@ describe('Raven on Vega OS against the fixture', () => {
     await pressKey({ key: REMOTE_KEYS.up })
     expect(await (await waitForFocusOn(REQUESTS_COPY.title)).isExisting()).toBe(true)
     expect(await isLabelled(STREAMING_COPY.title)).toBe(false)
+  })
+
+  it("opens a Requests section on its own page, reads more on the way down, and comes back to the title's card", async () => {
+    await pressKey({ key: REMOTE_KEYS.select })
+    const heading = REQUESTS_COPY.shelfPage.open(MOVIE_SHELF)
+    await waitForSelector(byLabel(heading))
+    await acrossTo({ label: heading, key: REMOTE_KEYS.down })
+    await waitForFocusOn(heading)
+    await pressKey({ key: REMOTE_KEYS.select })
+    expect(
+      await (await waitFor(REQUESTS_COPY.shelfPage.intros[UPCOMING_SHELVES.movies])).isExisting(),
+    ).toBe(true)
+    // The held title is first, wears the check, and has the remote as the page opens.
+    const held = `${upcoming.held.title}, ${REQUESTS_COPY.request.requested}`
+    expect(await (await waitForFocusOn(held)).isExisting()).toBe(true)
+
+    // The movie that is out wears its four scores under its poster, and shows them in the panel on its own page.
+    const strip = stripScoresOf(OUT_RATINGS)
+    expect(await Promise.all(strip.map(({ said }) => isLabelled(said)))).toEqual(
+      strip.map(() => true),
+    )
+    await pressKey({ key: REMOTE_KEYS.right })
+    await waitForFocusOn(upcoming.open.title)
+    await pressKey({ key: REMOTE_KEYS.right })
+    await waitForFocusOn(upcoming.out.title)
+    await pressKey({ key: REMOTE_KEYS.select })
+    await waitFor(REQUESTS_COPY.request.request)
+    const cells = scoreCellsOf({ type: ITEM_TYPES.movie, ratings: [...OUT_RATINGS] })
+    expect(await Promise.all(cells.map(({ said }) => isLabelled(said)))).toEqual(
+      cells.map(() => true),
+    )
+    await pressKey({ key: REMOTE_KEYS.back })
+    await waitForFocusOn(upcoming.out.title)
+    await pressKey({ key: REMOTE_KEYS.left })
+    await waitForFocusOn(upcoming.open.title)
+    await pressKey({ key: REMOTE_KEYS.left })
+    await waitForFocusOn(held)
+
+    // The first page holds twenty titles: the last of them all is there only once the second came.
+    const presses = Array.from({ length: ROW_PRESSES }, (_, index) => index)
+    await presses.reduce<Promise<void>>(async (before) => {
+      await before
+      if (await isLabelled(LAST_MOVIE)) return
+      await pressKey({ key: REMOTE_KEYS.down })
+      await sleep(PAGE_MS)
+    }, Promise.resolve())
+    const last = await waitForSelector(byLabel(LAST_MOVIE))
+
+    await last.click()
+    await waitFor(REQUESTS_COPY.request.request)
+    await pressKey({ key: REMOTE_KEYS.back })
+    expect(await (await waitForFocusOn(LAST_MOVIE)).isExisting()).toBe(true)
+
+    await pressKey({ key: REMOTE_KEYS.back })
+    await waitForSelector(byLabel(heading))
+    await pressKey({ key: REMOTE_KEYS.back })
+    expect(await (await waitForFocusOn(FIXTURE_SERVER.movie.title)).isExisting()).toBe(true)
   })
 
   it('reaches the series with the remote and plays an episode as it is', async () => {

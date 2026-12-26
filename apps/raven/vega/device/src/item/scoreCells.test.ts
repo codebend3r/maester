@@ -7,7 +7,7 @@ import {
 } from '@raven/core'
 import { describe, expect, it } from 'bun:test'
 
-import { isStatusUnder, scoreCellsOf } from '@/item/scoreCells'
+import { isStatusUnder, scoreCellsOf, stripScoresOf } from '@/item/scoreCells'
 
 type ScoreOfProps = { source: RatingSource; value: number }
 
@@ -87,6 +87,46 @@ describe('scoreCellsOf', () => {
   it('holds a bar inside its track', () => {
     const [over] = cellsOf([scoreOf({ source: RATING_SOURCES.tmdb, value: 12 })])
     expect(over?.fill).toBe(100)
+  })
+})
+
+describe('stripScoresOf', () => {
+  it("has a card's scores in the panel's order, each its number, its short name, its bar and its words", () => {
+    expect(stripScoresOf([TMDB, IMDB, LETTERBOXD, METACRITIC])).toEqual([
+      {
+        source: RATING_SOURCES.metacritic,
+        figure: '86',
+        name: 'Meta',
+        fill: 86,
+        said: 'Metacritic 86 out of 100',
+      },
+      {
+        source: RATING_SOURCES.letterboxd,
+        figure: '4.1',
+        name: 'LB',
+        fill: 82,
+        said: 'Letterboxd 4.1 out of 5',
+      },
+      {
+        source: RATING_SOURCES.imdb,
+        figure: '9.2',
+        name: 'IMDb',
+        fill: 92,
+        said: 'IMDb 9.2 out of 10',
+      },
+      {
+        source: RATING_SOURCES.tmdb,
+        figure: '8.5',
+        name: 'TMDB',
+        fill: 85,
+        said: 'TMDB 8.5 out of 10',
+      },
+    ])
+  })
+
+  it('leaves out a source with no score, and has none for a title still to come', () => {
+    expect(stripScoresOf([TMDB, METACRITIC]).map(({ name }) => name)).toEqual(['Meta', 'TMDB'])
+    expect(stripScoresOf([])).toEqual([])
   })
 })
 

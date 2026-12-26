@@ -51,12 +51,24 @@ export const FIXTURE_SERVER = {
   /**
    * Coming soon's titles, from the fixture's fake TMDB, and what its fake Radarr and Sonarr hold:
    * `held` is in Radarr already, so it is never requested; `open` and `show` are free to request.
+   * Those three are still to come, so they have no scores; `out` came out lately and has all four,
+   * each a mark out of 100, from the fixture's fake MDBList and TMDB.
    */
   upcoming: {
     held: { tmdbId: '9101', title: 'Harbour Lights' },
     open: { tmdbId: '9102', title: 'Quiet Meridian' },
     show: { tmdbId: '9103', title: 'The Long Thaw' },
+    out: {
+      tmdbId: '9104',
+      title: 'Copper Season',
+      scores: { metacritic: 81, letterboxd: 82, imdb: 78, tmdb: 76 },
+    },
   },
+  /**
+   * The less popular movies after those, "Slow River 1" and on, all still to come and free to
+   * request: enough that the shelf's own page reads a second page as a viewer goes down it.
+   */
+  upcomingMore: { firstId: 9201, count: 24, title: 'Slow River' },
   /**
    * The fixture's stand-in Supabase project, served from the fixture's own origin so a suite can
    * sign in and approve a TV's code (`@raven/server`'s `e2e/fixtureAccounts.ts`). The fixture stays

@@ -13,6 +13,7 @@ export const PALETTE_TOKENS = {
   onAccent: '--color-on-leaf',
   quiet: '--color-moss',
   notice: '--color-amber',
+  good: '--color-fern',
   error: '--color-leaf-bright',
   track: '--color-moss',
   played: '--color-leaf-bright',

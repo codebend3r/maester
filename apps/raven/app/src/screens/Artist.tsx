@@ -22,7 +22,6 @@ import { useGoBack } from '@/layouts/useGoBack'
 import { AlbumsSort } from '@/music/AlbumsSort'
 import { artistSectionsOf } from '@/music/musicCards'
 import { useDateFormat } from '@/queries/accountPreferences'
-import type { ShelfCard } from '@/queries/cards'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { ServerScreen } from '@/screens/ServerScreen'
 import { usePictures } from '@/queries/usePictures'
@@ -67,7 +66,7 @@ const ArtistGrid = ({ session: { server, api }, details }: ArtistGridProps) => {
       line={plural({ n: albums.length, ...MUSIC_COPY.albums })}
       notice={null}
       onBack={goBack}
-      onOpen={({ target }: ShelfCard) => router.push(hrefOf(target))}
+      onOpen={({ target }) => router.push(hrefOf(target))}
       search={null}
       sections={sections}
       title={artist.name}

@@ -2,6 +2,7 @@ import { requestKeyOf } from '@raven/core'
 import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
 import { SectionHeading } from '@/components/SectionHeading/SectionHeading'
+import { POSTER_SIZES } from '@/lib/posters'
 import { upcomingSearchQuery } from '@/lib/queries'
 import { UpcomingCard } from '@/pages/ComingSoonPage/UpcomingCard'
 import { HOME_COPY } from '@/pages/HomePage/copy'
@@ -28,7 +29,12 @@ export const NotAvailableResults = ({ query }: NotAvailableResultsProps) => {
         <p className={styles.message}>{HOME_COPY.notAvailableHint}</p>
         <ul className={frames.row}>
           {titles.map((title) => (
-            <UpcomingCard key={requestKeyOf(title)} title={title} isKindShown />
+            <UpcomingCard
+              key={requestKeyOf(title)}
+              title={title}
+              isKindShown
+              sizes={POSTER_SIZES.row}
+            />
           ))}
         </ul>
       </section>

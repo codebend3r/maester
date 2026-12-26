@@ -156,7 +156,7 @@ const Pane = ({
     gap: GAP,
     leastOf: () => LEAST_POSTERS[screen],
   })
-  const run = { shape: CARD_SHAPES.poster, faces: CARD_FACES.cards }
+  const run = { shape: CARD_SHAPES.poster, faces: CARD_FACES.cards, isShelf: false }
   const rows = studioRowsOf({ shelves: studio.shelves, columns: columnsOf(run) })
   const width = widthOf(run)
 

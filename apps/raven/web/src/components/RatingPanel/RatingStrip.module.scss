@@ -1,0 +1,111 @@
+// The card's width, which the strip measures its scores by.
+.card {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+// One frame round the scores, each a quarter of the card inside the frame's two edges.
+.strip {
+  --strip-item: calc((100cqi - 2px) / 4);
+
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--strip-item);
+  justify-self: start;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-night-wash);
+  list-style: none;
+}
+
+.item {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-hair);
+  padding: var(--space-0);
+  line-height: var(--line-tight);
+
+  & + & {
+    border-inline-start: 1px solid var(--color-line);
+  }
+}
+
+.value {
+  color: var(--color-bark);
+  font-family: var(--font-display);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  height: 2px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-track);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--source-colour);
+}
+
+.name {
+  color: var(--color-birch);
+  font-size: var(--font-size-3xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+// A large card's strip grows with it.
+@container (min-width: 14rem) {
+  .strip {
+    border-radius: var(--radius-lg);
+  }
+
+  .item {
+    gap: var(--space-0);
+    padding: var(--space-0) var(--space-1);
+  }
+
+  .value {
+    font-size: var(--font-size-lg);
+  }
+
+  .track {
+    height: 3px;
+  }
+
+  .name {
+    font-size: var(--font-size-sm);
+  }
+}
+
+// The smallest phone's cards have no room for four names in a row, so the scores go two by two.
+@container (max-width: 9.5rem) {
+  .strip {
+    --strip-item: calc((100cqi - 2px) / 2);
+  }
+
+  .strip:has(> :nth-child(2)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, var(--strip-item));
+  }
+
+  .item:nth-child(odd) {
+    border-inline-start: 0;
+  }
+
+  .item:nth-child(n + 3) {
+    border-block-start: 1px solid var(--color-line);
+  }
+
+  // A third score on a row of its own runs the strip's width.
+  .item:nth-child(3):last-child {
+    grid-column: 1 / -1;
+  }
+}

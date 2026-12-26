@@ -50,6 +50,7 @@ import {
   watchedCheckOf,
 } from '@/queries/cards'
 import { ITEM_PAGE_COPY } from '@/queries/copy'
+import type { ReleaseFact } from '@/queries/upcomingFacts'
 import { ROUTE_TARGETS, type RouteTarget, itemTargetIn } from '@/routes'
 
 // How far through something the viewer is, and what that is in words.
@@ -86,6 +87,8 @@ export type ItemHero = {
   rating: string | null
   // Every score it has, one per source, as the web's ratings panel shows them; none for a season.
   ratings: readonly Rating[]
+  // The day it comes out, on a line of its own over the facts: a Requests title's; left out on a library's page.
+  released?: ReleaseFact
   facts: string[]
   // How much of a season is watched, as a line with its words; null on any other page.
   progress: Progress | null

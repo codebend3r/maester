@@ -27,6 +27,7 @@ import { ServerScreen } from '@/screens/ServerScreen'
 import { usePictures } from '@/queries/usePictures'
 import { APP_ROUTE_PARAMS, type RouteTarget, hrefOf } from '@/routes'
 import { type RouteViewProps, routeViewOf, routeViewsOf } from '@/screens/routeView'
+import { useToday } from '@/screens/useToday'
 import { APP_ICONS } from '@/theme/icons'
 
 const REQUEST_KEY = 'request'
@@ -88,6 +89,7 @@ const UpcomingTitle = ({ session, ask, details, pictures, onBack }: UpcomingTitl
   const { api, queries } = session
   const router = useRouter()
   const queryClient = useQueryClient()
+  const today = useToday()
   const ownerId = useOwnerId(session)
   const userId = useAccountSession((state) => state.session?.userId ?? null)
   const account = useQuery(queries.accountQuery(userId))
@@ -127,7 +129,7 @@ const UpcomingTitle = ({ session, ask, details, pictures, onBack }: UpcomingTitl
       links={[]}
       onBack={onBack}
       onOpen={(target: RouteTarget) => router.push(hrefOf(target))}
-      page={upcomingPageOf({ details, notes: control.notes, ...pictures })}
+      page={upcomingPageOf({ details, notes: control.notes, today, ...pictures })}
     />
   )
 }

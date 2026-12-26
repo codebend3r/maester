@@ -1,3 +1,5 @@
+@use '@/pages/ComingSoonPage/posterColumns';
+
 .intro {
   max-width: var(--measure);
   color: var(--color-lichen);
@@ -5,6 +7,7 @@
 
 // The Upcoming tab's shelves, one under the next.
 .panel {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
@@ -58,35 +61,26 @@
   color: var(--color-lichen);
 }
 
-// Eight to a row, as home's rows and `POSTER_SIZES.row` measure them.
+// As many posters to a row as `poster-columns` fits, counted out below so a shelf can end on a whole row.
 .shelf {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: var(--space-5) var(--space-3);
+  @include posterColumns.poster-columns;
 }
 
 /*
  * A shelf keeps to its rows at every width: the server sends a full shelf at
  * eight across, and as fewer fit a row the cards past the last row drop out.
+ * Each width is where one column fewer fits: so many posters at their least
+ * and the 1rem gaps between them.
  */
-@media (max-width: 64rem) {
-  .shelf {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .twoRows > :nth-child(n + 9),
-  .oneRow > :nth-child(n + 5) {
+@mixin ends-at($columns) {
+  .twoRows > :nth-child(n + #{2 * $columns + 1}),
+  .oneRow > :nth-child(n + #{$columns + 1}) {
     display: none;
   }
 }
 
-@media (max-width: 40rem) {
-  .shelf {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .twoRows > :nth-child(n + 5),
-  .oneRow > :nth-child(n + 3) {
-    display: none;
+@for $columns from 2 through 7 {
+  @container (max-width: #{($columns + 1) * posterColumns.$least + $columns * 1rem - 0.01rem}) {
+    @include ends-at($columns);
   }
 }

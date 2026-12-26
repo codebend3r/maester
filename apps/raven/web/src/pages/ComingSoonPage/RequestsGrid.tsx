@@ -7,13 +7,12 @@ import {
   type RequestsState,
   type TitleRequest,
   type TitleRequests,
-  isLibraryRequest,
+  requestCardStandingOf,
   requestKeyOf,
   requestNotesOf,
-  requestStandingLabelOf,
   requestsOn,
   requestsStateOf,
-  shownStatusOf,
+  upcomingRatingsOf,
 } from '@raven/core'
 import { type UseQueryResult, useQuery } from '@tanstack/react-query'
 import type { ComponentType, ReactNode } from 'react'
@@ -25,7 +24,7 @@ import { REQUESTS_WEB_COPY } from '@/pages/ComingSoonPage/copy'
 import { ReleaseLabel } from '@/pages/ComingSoonPage/ReleaseDate'
 import { requestPathOf } from '@/pages/ComingSoonPage/requestPath'
 import styles from '@/pages/ComingSoonPage/RequestsGrid.module.scss'
-import { CARD_TONES, type CardStanding, TitleCard } from '@/pages/ComingSoonPage/TitleCard'
+import { TitleCard } from '@/pages/ComingSoonPage/TitleCard'
 import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 type RequestCardProps = { request: TitleRequest }
@@ -56,15 +55,9 @@ const Nothing = ({ page }: RequestsViewProps) => (
   <p className={styles.message}>{REQUESTS_COPY.requests.none[page]}</p>
 )
 
-// Where a request stands on its card: in a library, or how far its download got.
-const standingOf = (request: TitleRequest): CardStanding => ({
-  label: requestStandingLabelOf(request),
-  tone: isLibraryRequest(request) ? CARD_TONES.inLibrary : shownStatusOf(request),
-})
-
 /**
- * One request as a poster card: TMDB's poster and the day it comes out, both
- * read from the title's own details, its name, its kind and the day it was
+ * One request as a poster card: TMDB's poster, the day it comes out and its
+ * scores, all read from the title's own details, its name, its kind and the day it was
  * asked for, then where it stands.
  */
 const PosterCard = ({ request }: RequestCardProps) => {
@@ -74,11 +67,12 @@ const PosterCard = ({ request }: RequestCardProps) => {
       to={requestPathOf(request)}
       name={request.title}
       poster={details?.poster ?? null}
-      sizes={POSTER_SIZES.grid}
+      sizes={POSTER_SIZES.request}
       released={details?.released ?? null}
       isReleaseReading={details === undefined}
+      ratings={details === undefined ? [] : upcomingRatingsOf(details)}
       notes={requestNotesOf(request)}
-      standing={standingOf(request)}
+      standing={requestCardStandingOf(request)}
     />
   )
 }

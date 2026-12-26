@@ -8,6 +8,7 @@ import { HomeScrollView } from '@/layouts/ScrollHome.touch'
 import { TouchFactChips } from '@/layouts/FactChips'
 import { RATING_PANEL_SIZES, RatingPanel } from '@/layouts/RatingPanel'
 import { TouchStatusPanel } from '@/layouts/StatusPanel.touch'
+import { ReleaseLine } from '@/layouts/ReleaseLine'
 import { Text } from '@/layouts/Text'
 import { CARD_SHAPES } from '@/queries/cards'
 import {
@@ -213,6 +214,9 @@ const Hero = ({ hero, actions, links, rating, marks, onOpen }: HeroProps) => {
           />
           <HeroTitle hero={hero} maxWidth={width} />
           {hero.byline !== null && <Text style={styles.byline}>{hero.byline}</Text>}
+          {!!hero.released && (
+            <ReleaseLine released={hero.released} size={SIZES.text} word={SIZES.textXs} />
+          )}
           {facts !== '' && <Text style={styles.small}>{facts}</Text>}
           {hero.progress !== null && <ProgressLine progress={hero.progress} />}
           {isWide && <Synopsis hero={hero} isBeside />}

@@ -46,6 +46,8 @@ type RunFixtureProps = {
   settle?: (api: ApiClient) => Promise<void>
   // Coming soon's requests, the Sonarr and Radarr `metadataFetchFor` answers for; off when absent.
   requests?: RequestsConfig
+  // The key of the MDBList `metadataFetchFor` answers for, which gives titles their scores; off when absent.
+  mdblistApiKey?: string
   // Adds what only this fixture answers, before the server starts.
   extend?: (props: FixtureExtendProps) => void
 }
@@ -66,6 +68,7 @@ export const runFixture = async ({
   prepare,
   settle = async () => undefined,
   requests,
+  mdblistApiKey,
   extend = () => undefined,
 }: RunFixtureProps): Promise<void> => {
   const root = await mkdtemp(join(tmpdir(), `raven-${name.toLowerCase().replaceAll(' ', '-')}-`))
@@ -96,6 +99,7 @@ export const runFixture = async ({
         port,
         tmdbApiToken: 'fixture-token',
         ...(requests === undefined ? {} : { requests }),
+        ...(mdblistApiKey === undefined ? {} : { mdblistApiKey }),
         mediaPlane: {
           origins: [],
           webOrigins: [],

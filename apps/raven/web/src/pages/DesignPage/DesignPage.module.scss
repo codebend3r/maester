@@ -1,3 +1,5 @@
+@use '@/pages/ComingSoonPage/posterColumns';
+
 /*
  * The contents bar is the article's own child, beside the sections rather
  * than in the header, so it stays stuck for the whole page. The sections'
@@ -437,6 +439,20 @@
 .noteTitle {
   font-family: var(--font-display);
   font-size: var(--font-size-lg);
+}
+
+// Requests' cards, laid out as its pages lay them out.
+.requestCards {
+  @include posterColumns.poster-columns;
+}
+
+// Strips as wide as a card on a phone 320 px across.
+.smallStrips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, min(8.5rem, 100%));
+  align-items: start;
+  gap: var(--space-3);
+  list-style: none;
 }
 
 .cardSample {

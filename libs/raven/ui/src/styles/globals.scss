@@ -266,6 +266,8 @@
   // Code, keys and anything typed exactly.
   --font-mono: ui-monospace, 'SF Mono', menlo, consolas, monospace;
 
+  // The names under a card's strip of ratings, on a phone's cards: 10px.
+  --font-size-3xs: 0.625rem;
   // Badges over a poster, the tab bar's labels and the server under a pinned library's name: 11px.
   --font-size-2xs: 0.6875rem;
   --font-size-xs: 0.8rem;

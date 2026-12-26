@@ -6,6 +6,9 @@ import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { type ShelfCard, cardLabelOf } from '@/queries/cards'
 import { CardPicture } from '@/layouts/Card'
 import { ResumeCard } from '@/layouts/ResumeCard'
+import { touchCaptionScaleOf } from '@/layouts/captionScales'
+import { UpcomingCaption, upcomingRowHeightOf } from '@/layouts/UpcomingCaption'
+import { type GridCell, isReadCell } from '@/queries/libraryGrid'
 import { LINE_RATIO, linesHeightOf } from '@/layouts/textHeights'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { themedStyles } from '@/theme/useTheme'
@@ -13,6 +16,36 @@ import { themedStyles } from '@/theme/useTheme'
 // How tall a touch card's caption stands, from its picture's foot: its title, then its line.
 export const touchCaptionHeightOf = (fontScale: number): number =>
   SIZES.space1 + linesHeightOf({ sizes: [SIZES.textSm, SIZES.textXs], fontScale })
+
+// Whether a card has no caption under its picture: a resume card says its words over it.
+const isCaptionless = (card: Pick<ShelfCard, 'resume'>): boolean => !!card.resume
+
+type TouchRowCaptionHeightOfProps = {
+  cells: readonly GridCell[]
+  // How wide each card stands.
+  width: number
+  fontScale: number
+}
+
+/**
+ * How tall the captions under a grid's row of touch cards stand: Requests' posters as tall as the
+ * fullest one's words, and a row of resume cards none.
+ */
+export const touchRowCaptionHeightOf = ({
+  cells,
+  width,
+  fontScale,
+}: TouchRowCaptionHeightOfProps): number => {
+  const upcoming = upcomingRowHeightOf({
+    cells,
+    width,
+    scale: touchCaptionScaleOf(width),
+    fontScale,
+  })
+  if (upcoming !== null) return SIZES.space1 + upcoming
+  const isBare = cells.every((cell) => isReadCell(cell) && isCaptionless(cell))
+  return isBare ? 0 : touchCaptionHeightOf(fontScale)
+}
 
 type TouchCardProps = {
   card: ShelfCard
@@ -27,9 +60,6 @@ const CARD_LOOKS = { plain: 'plain', resume: 'resume' } as const
 
 type CardLook = (typeof CARD_LOOKS)[keyof typeof CARD_LOOKS]
 
-// Whether a card has no caption under its picture: a resume card says its words over it.
-export const isCaptionless = (card: Pick<ShelfCard, 'resume'>): boolean => !!card.resume
-
 /**
  * A card under the thumb, on a shelf or in a grid: its picture, its title and its line. A card
  * with title art wears it on the picture in the title's place, so the words are left out unless
@@ -40,6 +70,7 @@ const PlainCard = ({ card, width, isOverPicture, onPress }: TouchCardProps) => {
   const { onLongPress, menu } = useTouchCard({ card })
   const styles = useStyles({ isOverPicture })
   const logo = card.logo ?? null
+  const upcoming = card.upcoming ?? null
   const hasLogo = logo !== null && logo.uri !== failedLogo
   return (
     <Pressable
@@ -50,18 +81,28 @@ const PlainCard = ({ card, width, isOverPicture, onPress }: TouchCardProps) => {
       style={({ pressed }) => [styles.card, { width }, pressed && styles.pressed]}
     >
       <CardPicture card={card} onLogoError={() => setFailedLogo(logo?.uri ?? null)} width={width} />
-      <View>
-        {!hasLogo && (
-          <Text variant={TEXT_VARIANTS.display} numberOfLines={1} style={styles.title}>
-            {card.title}
-          </Text>
-        )}
-        {card.line !== null && (
-          <Text numberOfLines={1} style={styles.line}>
-            {card.line}
-          </Text>
-        )}
-      </View>
+      {upcoming !== null && (
+        <UpcomingCaption
+          facts={upcoming}
+          scale={touchCaptionScaleOf(width)}
+          title={card.title}
+          width={width}
+        />
+      )}
+      {upcoming === null && (
+        <View>
+          {!hasLogo && (
+            <Text variant={TEXT_VARIANTS.display} numberOfLines={1} style={styles.title}>
+              {card.title}
+            </Text>
+          )}
+          {card.line !== null && (
+            <Text numberOfLines={1} style={styles.line}>
+              {card.line}
+            </Text>
+          )}
+        </View>
+      )}
       {menu}
     </Pressable>
   )

@@ -1,32 +1,48 @@
 import {
   type AccountNames,
+  type CardStanding,
   type HeldTitles,
   type MemberRequest,
   REQUESTS_SEARCH_PLACE,
+  type Rating,
   type RequestTitleCard,
   type TitleRequest,
   type TitleRequestAsk,
   type TitleRequests,
   type Upcoming,
   type UpcomingDetails,
+  type UpcomingShelf,
   type UpcomingTitle,
   askOf,
   everyoneLineOf,
   isLibraryRequest,
-  requestCardLineOf,
+  requestCardStandingOf,
   requestKeyOf,
+  requestNotesOf,
+  requestsLineOf,
   searchRunOf,
+  upcomingRatingsOf,
   upcomingShelvesOf as upcomingRunsOf,
 } from '@raven/core'
 
 import { type Screen, SCREEN_KINDS } from '@/navigation/screens'
 
-// One poster on Requests: its title, its poster path on TMDB, its line, whether it wears the green check, and the screen it opens.
+// One poster on Requests, and the screen it opens.
 export type RequestCard = {
   key: string
   title: string
+  // Its poster's path on TMDB.
   poster: string | null
-  line: string | null
+  // The day it comes out, `YYYY-MM-DD`; null while TMDB has none or it is still read.
+  released: string | null
+  isReleaseReading: boolean
+  // Every score it has; none while it is still to come.
+  ratings: readonly Rating[]
+  // Its quieter facts on one line, such as its kind; null with none.
+  notes: string | null
+  // Where its request stands, on a line of its own under the notes; null while nobody asked for it.
+  standing: CardStanding | null
+  // Whether it wears the green check.
   isRequested: boolean
   opens: Screen
 }
@@ -43,15 +59,33 @@ const opensOf = (request: TitleRequest): Screen =>
     ? { kind: SCREEN_KINDS.item, itemId: request.libraryItemId }
     : titleScreenOf(request)
 
-// A run of posters under its heading; the heading is null for a page that is one run.
-export type RequestShelf = { key: string; title: string | null; cards: RequestCard[] }
+/**
+ * A run of posters under its heading. `shelf` is the one of Discover's its heading opens on a page
+ * of its own; both are null for a page that is one run.
+ */
+export type RequestShelf = {
+  key: string
+  title: string | null
+  shelf: UpcomingShelf | null
+  cards: RequestCard[]
+}
 
-// A title's card as core words it, opening the title's own page.
-const titleCardOf = ({ key, title, line, isRequested }: RequestTitleCard): RequestCard => ({
+// A title's card, opening the title's own page: its day, its scores, its notes and its request's standing each apart.
+export const titleCardOf = ({
+  key,
+  title,
+  notes,
+  standing,
+  isRequested,
+}: RequestTitleCard): RequestCard => ({
   key,
   title: title.title,
   poster: title.poster,
-  line,
+  released: title.released,
+  isReleaseReading: false,
+  ratings: upcomingRatingsOf(title),
+  notes: requestsLineOf(notes),
+  standing,
   isRequested,
   opens: titleScreenOf(title),
 })
@@ -65,6 +99,7 @@ export const upcomingShelvesOf = (props: UpcomingShelvesOfProps): RequestShelf[]
   upcomingRunsOf(props).map(({ shelf, heading, cards }) => ({
     key: shelf,
     title: heading,
+    shelf,
     cards: cards.map(titleCardOf),
   }))
 
@@ -74,20 +109,31 @@ type SearchShelvesOfProps = RequestRunProps & { found: readonly UpcomingTitle[] 
 export const searchShelvesOf = (props: SearchShelvesOfProps): RequestShelf[] =>
   props.found.length === 0
     ? []
-    : [{ key: REQUESTS_SEARCH_PLACE, title: null, cards: searchRunOf(props).map(titleCardOf) }]
+    : [
+        {
+          key: REQUESTS_SEARCH_PLACE,
+          title: null,
+          shelf: null,
+          cards: searchRunOf(props).map(titleCardOf),
+        },
+      ]
 
 type RequestCardOfProps = {
   request: TitleRequest
-  // The title's TMDB details, its poster and the day it comes out; undefined while they are read.
+  // The title's TMDB details: its poster, the day it comes out and its scores; undefined while they are read.
   details: UpcomingDetails | undefined
 }
 
-// One of the caller's requests as a poster: where it stands, its kind, the day it comes out and the day it was asked for.
+// One of the caller's requests as a poster: its kind and the day it was asked for, then where it stands.
 export const requestCardOf = ({ request, details }: RequestCardOfProps): RequestCard => ({
   key: `request:${requestKeyOf(request)}`,
   title: request.title,
   poster: details?.poster ?? null,
-  line: requestCardLineOf({ request, released: details?.released ?? null }),
+  released: details?.released ?? null,
+  isReleaseReading: details === undefined,
+  ratings: details === undefined ? [] : upcomingRatingsOf(details),
+  notes: requestsLineOf(requestNotesOf(request)),
+  standing: requestCardStandingOf(request),
   isRequested: false,
   opens: opensOf(request),
 })

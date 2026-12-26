@@ -1,10 +1,11 @@
-import type { MediaItem, TitleRequestAsk } from '@raven/core'
+import type { MediaItem, TitleRequestAsk, UpcomingShelf } from '@raven/core'
 
 export const SCREEN_KINDS = {
   home: 'home',
   item: 'item',
   player: 'player',
   requests: 'requests',
+  requestShelf: 'requestShelf',
   requestTitle: 'requestTitle',
   streams: 'streams',
 } as const
@@ -15,6 +16,8 @@ type ScreenParams = {
   [SCREEN_KINDS.item]: { itemId: number }
   [SCREEN_KINDS.player]: { media: MediaItem }
   [SCREEN_KINDS.requests]: Record<never, never>
+  // One of Discover's shelves on a page of its own, and the key of the card it was last left from; null until a title is opened.
+  [SCREEN_KINDS.requestShelf]: { shelf: UpcomingShelf; leftFrom: string | null }
   // A movie or show no library holds yet, on its own page, where it can be requested.
   [SCREEN_KINDS.requestTitle]: { ask: TitleRequestAsk }
   // Who is streaming now, the owner's alone.

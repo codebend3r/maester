@@ -1,3 +1,5 @@
+@use '@/pages/ComingSoonPage/posterColumns';
+
 .intro {
   max-width: var(--measure);
   color: var(--color-lichen);
@@ -17,23 +19,16 @@
   color: var(--color-lichen);
 }
 
-// Eight to a row, as the shelf on Requests' Discover tab, whose rows these carry on from.
+// As the shelf on Requests' Discover tab, whose rows these carry on from.
 .grid {
+  @include posterColumns.poster-columns;
+}
+
+// Why the next page did not come, and the button that asks for it again, where it would have stood.
+.failed {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: var(--space-5) var(--space-3);
-}
-
-@media (max-width: 64rem) {
-  .grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 40rem) {
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  justify-items: start;
+  gap: var(--space-2);
 }
 
 // What the page watches for to read the next page; it takes no room.

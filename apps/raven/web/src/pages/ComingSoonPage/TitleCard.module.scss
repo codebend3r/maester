@@ -6,6 +6,7 @@
   grid-template-areas:
     'link'
     'release'
+    'ratings'
     'facts'
     'status';
   grid-template-columns: minmax(0, 1fr);
@@ -106,6 +107,14 @@
   font-size: var(--font-size-xs);
 }
 
+// The scores a title that is out has, clear of the day over them and the lines under.
+.ratings {
+  grid-area: ratings;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: var(--space-0);
+}
+
 .facts {
   grid-area: facts;
   color: var(--color-lichen);
@@ -133,15 +142,12 @@
 }
 
 // Nothing found yet reads as a note, not as good news.
-.status[data-status='notDownloadable']::before {
+.status[data-tone='waiting']::before {
   color: var(--color-amber);
 }
 
 // Found, downloading, downloaded or in a library: it is going well.
-.status[data-status='willDownload']::before,
-.status[data-status='downloading']::before,
-.status[data-status='downloaded']::before,
-.status[data-status='inLibrary']::before {
+.status[data-tone='good']::before {
   color: var(--color-fern);
 }
 

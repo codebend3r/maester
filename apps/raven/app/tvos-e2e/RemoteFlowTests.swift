@@ -21,6 +21,15 @@ final class RemoteFlowTests: RemoteTestCase {
     /// has one title, so they stand by name.
     static let showStudio = "Network One"
     static let filmStudio = "Warner Bros."
+    /// Requests' first movie, which the fixture's Radarr holds, so its card goes on to say so.
+    static let firstUpcoming = "Harbour Lights"
+    /// The movies past the twenty that the movies' own page reads first. A card goes on after its
+    /// title to say its day, so each is matched with the comma that follows it.
+    static let secondPage = (18...24).map { "Slow River \($0)," }
+    /// A movie on Requests that is out, and its scores as its card says them, in the strip's order.
+    static let scoredUpcoming = "Copper Season"
+    static let upcomingScores =
+      "Metacritic 81 out of 100, Letterboxd 4.1 out of 5, IMDb 7.8 out of 10, TMDB 7.6 out of 10"
   }
 
   /// The test ids the item page gives what has no words of its own to be found by.
@@ -59,6 +68,10 @@ final class RemoteFlowTests: RemoteTestCase {
     static let seeAllInSeries = "See all in Series"
     static let seeAllInFilms = "See all in Films"
     static let nothingMatches = "Nothing in any library matches \"nowhere\"."
+    static let requests = "Requests"
+    /// The heading over Requests' movies, a link to their own page.
+    static let seeAllMovies = "See all: New and upcoming movies"
+    static let hideRequested = "Hide requested: Off"
     static let libraries = "Libraries"
     static let studios = "Studios"
     static let playSomething = "Play something"
@@ -66,7 +79,7 @@ final class RemoteFlowTests: RemoteTestCase {
     static let previousStudio = "Previous studio, "
     static let settings = "Settings"
     static let menuRows: Set<String> = [
-      search, studios, continueWatching, "Binge", "Requests", "Favourites", libraries, settings,
+      search, studios, continueWatching, "Binge", requests, "Favourites", libraries, settings,
       "Keep menu open", "Fold menu away",
     ]
     /// The side menu's theme row says the theme worn: "Theme: Patina".
@@ -380,6 +393,52 @@ final class RemoteFlowTests: RemoteTestCase {
       waitForFocus(timeout: 30) { $0 == Copy.studios },
       "Menu goes back to Home, on the side menu's Studios"
     )
+  }
+
+  /// Requests, in the side menu, opens on its first heading, which opens the movies' own page
+  /// instead of folding them. Going down that page reads its second page by itself, and Menu goes
+  /// back to the heading. A movie that is out says every score it has on its card.
+  func testARequestsHeadingOpensItsOwnPageWhichReadsOnByItself() throws {
+    launchHome()
+    moveToMenuRow(Copy.requests)
+    press(.select)
+    XCTAssertTrue(
+      waitForFocus(timeout: 60) { $0 == Copy.seeAllMovies },
+      "Requests opens on the heading over its movies"
+    )
+    attachScreenshot(named: "requests")
+
+    press(.select)
+    XCTAssertTrue(shows(Copy.hideRequested), "The heading opens the movies' own page")
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0.hasPrefix(Fixture.firstUpcoming) },
+      "The page opens on its first movie"
+    )
+    attachScreenshot(named: "requests-movies")
+    XCTAssertTrue(
+      waitForFocus(pressing: .down, tries: 12) { label in
+        Fixture.secondPage.contains { label.hasPrefix($0) }
+      },
+      "Down reaches movies that only the second page holds"
+    )
+    attachScreenshot(named: "requests-second-page")
+
+    press(.menu)
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0 == Copy.seeAllMovies },
+      "Menu goes back to Requests, on the heading"
+    )
+    XCTAssertTrue(
+      waitForFocus(pressing: .down, tries: 3) { $0.hasPrefix(Fixture.firstUpcoming) },
+      "Down from the heading goes to its row"
+    )
+    XCTAssertTrue(
+      waitForFocus(pressing: .right, tries: 4) {
+        $0.hasPrefix(Fixture.scoredUpcoming) && $0.contains(Fixture.upcomingScores)
+      },
+      "Right along the row reaches the movie that is out, whose card says its scores"
+    )
+    attachScreenshot(named: "requests-scores")
   }
 
   /// The film's page marks it watched and takes the mark off again, the mark saying each time

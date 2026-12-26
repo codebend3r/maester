@@ -9,12 +9,17 @@ import {
   type TitleRequest,
   type TitleRequests,
   UPCOMING_KINDS,
+  UPCOMING_SHELVES,
+  RATING_SOURCES,
+  RELEASE_STATES,
+  STANDING_TONES,
   type Upcoming,
   type UpcomingDetails,
+  type UpcomingTitle,
   createApiClient,
-  requestCardLineOf,
   requestKeyOf,
-  upcomingCardLineOf,
+  requestNotesOf,
+  upcomingShelfCardsOf,
 } from '@raven/core'
 
 import { CARD_CHECKS } from '@/queries/cards'
@@ -24,7 +29,9 @@ import {
   searchSectionsOf,
   upcomingPageOf,
   upcomingSectionsOf,
+  upcomingShelfSectionsOf,
 } from '@/queries/upcomingCards'
+import { COPPER_RATINGS } from '@/test/ratings'
 import { ROUTE_TARGETS, itemTarget } from '@/routes'
 
 const ORIGIN = 'https://raven.test'
@@ -32,23 +39,27 @@ const ORIGIN = 'https://raven.test'
 const pictures = {
   api: createApiClient({ baseUrl: ORIGIN, fetch: async () => Promise.reject(new Error('unused')) }),
   headersFor: () => ({}),
+  // Between the two titles' days, so one is out and the other still to come.
+  today: '2026-12-24',
 }
 
-const DUNE = {
+const DUNE: UpcomingTitle = {
   type: ITEM_TYPES.movie,
   tmdbId: '693134',
   title: 'Dune: Part Three',
   released: '2026-12-18',
   poster: '/dune.jpg',
-} as const
+  ratings: [],
+}
 
-const SILO = {
+const SILO: UpcomingTitle = {
   type: ITEM_TYPES.show,
   tmdbId: '125988',
   title: 'Silo',
   released: '2027-01-15',
   poster: '/silo.jpg',
-} as const
+  ratings: [],
+}
 
 const UPCOMING: Upcoming = { movies: [DUNE], shows: [], documentaries: [SILO], anime: [] }
 
@@ -112,20 +123,64 @@ describe('upcomingSectionsOf', () => {
     })
   })
 
-  it("wears core's line, naming the kind only on a shelf that holds movies and shows", () => {
-    const request = requestOf({})
-    const [movies, documentaries] = upcomingSectionsOf({
+  it("leads each heading to its shelf's own page, and says so aloud", () => {
+    const sections = upcomingSectionsOf({
       upcoming: UPCOMING,
-      list: listOf({ requests: [request] }),
+      list: undefined,
       held: new Set(),
       ...pictures,
     })
-    expect(movies?.cards[0]?.line).toBe(
-      upcomingCardLineOf({ title: DUNE, isKindShown: false, request }),
-    )
-    expect(documentaries?.cards[0]?.line).toBe(
-      upcomingCardLineOf({ title: SILO, isKindShown: true, request: null }),
-    )
+    expect(sections.map(({ way }) => way)).toEqual([
+      {
+        target: { kind: ROUTE_TARGETS.upcomingShelf, shelf: UPCOMING_SHELVES.movies },
+        label: REQUESTS_COPY.shelfPage.open(REQUESTS_COPY.shelves.movies),
+        rows: 2,
+      },
+      {
+        target: { kind: ROUTE_TARGETS.upcomingShelf, shelf: UPCOMING_SHELVES.documentaries },
+        label: REQUESTS_COPY.shelfPage.open(REQUESTS_COPY.shelves.documentaries),
+        rows: 1,
+      },
+    ])
+  })
+
+  it('says the day, the scores and where a request stands, and the kind only where both sit together', () => {
+    const [movies, documentaries] = upcomingSectionsOf({
+      upcoming: { ...UPCOMING, movies: [{ ...DUNE, ratings: COPPER_RATINGS }] },
+      list: listOf({ requests: [requestOf({})] }),
+      held: new Set(),
+      ...pictures,
+    })
+    expect(movies?.cards[0]).toMatchObject({
+      line: null,
+      upcoming: {
+        released: { release: { state: RELEASE_STATES.out }, isReading: false },
+        ratings: COPPER_RATINGS,
+        notes: [],
+        standing: {
+          label: REQUESTS_COPY.statuses.searching.label,
+          tone: STANDING_TONES.quiet,
+        },
+      },
+    })
+    expect(documentaries?.cards[0]?.upcoming).toMatchObject({
+      released: { release: { state: RELEASE_STATES.coming }, isReading: false },
+      ratings: [],
+      notes: [REQUESTS_COPY.kinds.show],
+      standing: null,
+    })
+  })
+
+  it("stands an older server's one Metascore in for the scores it does not send", () => {
+    const [movies] = upcomingSectionsOf({
+      upcoming: { ...UPCOMING, movies: [{ ...DUNE, metacritic: 81 }] },
+      list: undefined,
+      held: new Set(),
+      ...pictures,
+    })
+    expect(movies?.cards[0]?.upcoming?.ratings).toEqual([
+      expect.objectContaining({ source: RATING_SOURCES.metacritic, value: 8.1 }),
+    ])
   })
 
   it('checks a title requested through raven, and one its downloader holds, as the web card does', () => {
@@ -148,6 +203,37 @@ describe('upcomingSectionsOf', () => {
   })
 })
 
+describe('upcomingShelfSectionsOf', () => {
+  const shelf = UPCOMING_SHELVES.documentaries
+  const { cards } = upcomingShelfCardsOf({
+    shelf,
+    pages: [{ titles: [DUNE, SILO], next: null }],
+    list: listOf({ requests: [requestOf({})] }),
+    isHidingRequested: false,
+  })
+
+  it('lays every title read out as one run under no heading, checking the requested and the held', () => {
+    const [run, ...others] = upcomingShelfSectionsOf({
+      shelf,
+      cards,
+      held: new Set([requestKeyOf(SILO)]),
+      ...pictures,
+    })
+    expect(others).toEqual([])
+    expect(run?.title).toBeNull()
+    expect(run?.cards.map(({ title, check }) => [title, check])).toEqual([
+      [DUNE.title, CARD_CHECKS.requested],
+      [SILO.title, CARD_CHECKS.requested],
+    ])
+  })
+
+  it('checks nothing no one asked for and no downloader holds, and is empty with no title', () => {
+    const [run] = upcomingShelfSectionsOf({ shelf, cards, held: new Set(), ...pictures })
+    expect(run?.cards.map(({ check }) => check)).toEqual([CARD_CHECKS.requested, null])
+    expect(upcomingShelfSectionsOf({ shelf, cards: [], held: new Set(), ...pictures })).toEqual([])
+  })
+})
+
 describe('searchSectionsOf', () => {
   it('lays what a search found out as one run of posters naming their kinds, and checks the requested', () => {
     const list = listOf({ requests: [requestOf({})] })
@@ -157,7 +243,7 @@ describe('searchSectionsOf', () => {
       [DUNE.title, CARD_CHECKS.requested],
       [SILO.title, null],
     ])
-    expect(run?.cards[1]?.line).toContain(REQUESTS_COPY.kinds.show)
+    expect(run?.cards[1]?.upcoming?.notes).toEqual([REQUESTS_COPY.kinds.show])
     expect(run?.cards[1]?.target).toEqual({
       kind: ROUTE_TARGETS.upcoming,
       title: { type: SILO.type, tmdbId: SILO.tmdbId },
@@ -180,9 +266,11 @@ describe('requestSectionsOf', () => {
     libraryItemId: 40,
   })
   const list = listOf({ requests: [pending, added] })
-  const details = new Map([[`${DUNE.type}:${DUNE.tmdbId}`, DETAILS]])
+  const details = new Map([
+    [`${DUNE.type}:${DUNE.tmdbId}`, { ...DETAILS, ratings: COPPER_RATINGS }],
+  ])
 
-  it('keeps a request on its way under Pending, with its poster from its own details', () => {
+  it('keeps a request on its way under Pending, with its poster, day and scores from its own details', () => {
     const [section] = requestSectionsOf({
       page: REQUESTS_PAGES.pending,
       list,
@@ -191,12 +279,15 @@ describe('requestSectionsOf', () => {
     })
     expect(section?.cards.map(({ title }) => title)).toEqual([DUNE.title])
     expect(section?.cards[0]?.picture?.uri).toContain('/api/images/poster/dune.jpg')
-    expect(section?.cards[0]?.line).toBe(
-      requestCardLineOf({ request: pending, released: DETAILS.released }),
-    )
+    expect(section?.cards[0]?.upcoming).toMatchObject({
+      released: { release: { state: RELEASE_STATES.out }, isReading: false },
+      ratings: COPPER_RATINGS,
+      notes: requestNotesOf(pending),
+      standing: { label: REQUESTS_COPY.statuses.searching.label },
+    })
   })
 
-  it('opens a request a library holds on its page there', () => {
+  it('opens a request a library holds on its page there, its day still being read', () => {
     const [section] = requestSectionsOf({
       page: REQUESTS_PAGES.added,
       list,
@@ -204,7 +295,11 @@ describe('requestSectionsOf', () => {
       ...pictures,
     })
     expect(section?.cards[0]).toMatchObject({ title: SILO.title, target: itemTarget(40) })
-    expect(section?.cards[0]?.line).toContain(REQUESTS_COPY.requests.inLibrary)
+    expect(section?.cards[0]?.upcoming).toMatchObject({
+      released: { release: null, isReading: true },
+      ratings: [],
+      standing: { label: REQUESTS_COPY.requests.inLibrary, tone: STANDING_TONES.good },
+    })
   })
 
   it('holds no section with nothing requested', () => {
@@ -246,18 +341,18 @@ describe('upcomingPageOf', () => {
       summary: DETAILS.summary,
       notes: ['A note'],
     })
-    expect(page.hero.facts).toEqual(
-      expect.arrayContaining([
-        REQUESTS_COPY.upcomingKinds.movie,
-        REQUESTS_COPY.minutes(165),
-        'Science Fiction',
-      ]),
-    )
-    expect(page.hero.facts).not.toContain(REQUESTS_COPY.metacritic(81))
+    expect(page.hero).toMatchObject({
+      released: { release: { state: RELEASE_STATES.out }, isReading: false },
+      ratings: [],
+      facts: [REQUESTS_COPY.upcomingKinds.movie, REQUESTS_COPY.minutes(165), 'Science Fiction'],
+    })
     expect(
-      upcomingPageOf({ details: { ...DETAILS, metacritic: 81 }, notes: [], ...pictures }).hero
-        .facts,
-    ).toContain('Metacritic 81')
+      upcomingPageOf({
+        details: { ...DETAILS, ratings: COPPER_RATINGS },
+        notes: [],
+        ...pictures,
+      }).hero.ratings,
+    ).toEqual(COPPER_RATINGS)
     expect(page.hero.backdrop?.uri).toContain('/api/images/backdrop/dune-wide.jpg')
     expect(page.cast.map(({ name }) => name)).toEqual(['Zendaya'])
     expect(page.cast.map(({ target }) => target)).toEqual([

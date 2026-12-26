@@ -4,6 +4,7 @@ import {
   STUDIO_PATHS,
   type StudioMark,
   type TitleRequestAsk,
+  type UpcomingShelf,
   type ViewingSession,
   sessionQueryOf,
 } from '@raven/core'
@@ -29,6 +30,8 @@ export const APP_ROUTES = {
   continueWatching: '/continue-watching',
   binge: '/binge',
   comingSoon: '/coming-soon',
+  // One of Requests' shelves whole, at the path the web keeps it; a title's page is a segment longer.
+  comingSoonShelf: '/coming-soon/[shelf]',
   comingSoonTitle: '/coming-soon/[type]/[tmdbId]',
   // A person's page, at the path raven web keeps it.
   person: '/people/[id]',
@@ -59,6 +62,7 @@ export const APP_ROUTE_PARAMS = {
   query: 'q',
   at: 'at',
   from: 'from',
+  shelf: 'shelf',
   type: 'type',
   tmdbId: 'tmdbId',
   studioKey: STUDIO_PARAM,
@@ -87,6 +91,7 @@ export const APP_SCREENS = {
   continueWatching: 'continue-watching',
   binge: 'binge',
   comingSoon: 'coming-soon/index',
+  comingSoonShelf: 'coming-soon/[shelf]',
   comingSoonTitle: 'coming-soon/[type]/[tmdbId]',
   person: 'people/[id]',
   libraries: 'libraries',
@@ -101,7 +106,7 @@ export const APP_SCREENS = {
 /**
  * Where a card or a link takes the viewer: an item's page, its Edit images, the player, a
  * library, an album, an artist, a saga, one of the account's playlists, a title still to come,
- * a person's page or a studio's.
+ * one of Requests' shelves, a person's page or a studio's.
  */
 export const ROUTE_TARGETS = {
   item: 'item',
@@ -113,6 +118,7 @@ export const ROUTE_TARGETS = {
   saga: 'saga',
   playlist: 'playlist',
   upcoming: 'upcoming',
+  upcomingShelf: 'upcomingShelf',
   person: 'person',
   studio: 'studio',
 } as const
@@ -161,6 +167,8 @@ export type RouteTarget =
   | { kind: typeof ROUTE_TARGETS.playlist; playlistId: number }
   // A title still to come, on its own Coming soon page, by its type and TMDB id.
   | { kind: typeof ROUTE_TARGETS.upcoming; title: TitleRequestAsk }
+  // Every title on one of Requests' shelves.
+  | { kind: typeof ROUTE_TARGETS.upcomingShelf; shelf: UpcomingShelf }
   // A person's page and filmography, by raven's id for them.
   | { kind: typeof ROUTE_TARGETS.person; personId: number }
   // A studio's page, with one library's titles alone when it names one.
@@ -270,6 +278,11 @@ export const hrefOf = (target: RouteTarget): Href => {
           [APP_ROUTE_PARAMS.type]: target.title.type,
           [APP_ROUTE_PARAMS.tmdbId]: target.title.tmdbId,
         },
+      }
+    case ROUTE_TARGETS.upcomingShelf:
+      return {
+        pathname: APP_ROUTES.comingSoonShelf,
+        params: { [APP_ROUTE_PARAMS.shelf]: target.shelf },
       }
     case ROUTE_TARGETS.person:
       return {

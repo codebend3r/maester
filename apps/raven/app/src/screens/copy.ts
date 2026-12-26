@@ -1,4 +1,4 @@
-import type { UsernameProblem } from '@raven/core'
+import { REQUESTS_COPY as REQUESTS_PAGE_COPY, type UsernameProblem } from '@raven/core'
 import {
   BINGE_SHARED_COPY,
   FAVOURITES_SHARED_COPY,
@@ -74,6 +74,14 @@ export const ITEM_COPY = {
 } as const
 
 type FinishedEmptyProps = { name: string; percent: number }
+
+// One of Requests' shelves on its own page, beside core's words for it.
+export const UPCOMING_SHELF_COPY = {
+  missing: 'Requests has no such list.',
+  // What the filter's button says aloud: "Hide requested: Off".
+  hideRequested: (isOn: boolean) =>
+    `${REQUESTS_PAGE_COPY.shelfPage.hideRequested}: ${isOn ? ITEM_COPY.on : ITEM_COPY.off}`,
+} as const
 
 export const LIBRARY_COPY = {
   library: 'Library',

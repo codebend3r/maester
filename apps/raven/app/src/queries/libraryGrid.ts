@@ -20,13 +20,14 @@ import {
   libraryVideoCard,
   showCard,
   showPanelCard,
-  showRowFacts,
-  videoRowFacts,
+  showRowWords,
+  videoRowWords,
   videoShapeFor,
 } from '@/queries/cards'
 import { LIBRARY_GRID_COPY } from '@/queries/copy'
 import { continueCard } from '@/queries/homeShelves'
 import type { ShowArts } from '@/queries/showArt'
+import type { RouteTarget } from '@/routes'
 
 // A place in a library's listing: its entry once the page holding it is read, null until then.
 type Slot<Entry> = Entry | null
@@ -47,6 +48,9 @@ export const isWaitingCell = (cell: GridCell): cell is WaitingCell => 'isWaiting
 
 export const isReadCell = (cell: GridCell): cell is ShelfCard => !isWaitingCell(cell)
 
+// Where a section's heading leads, what it says aloud, and how many whole rows of its cards the section itself shows.
+export type SectionWay = { target: RouteTarget; label: string; rows: number }
+
 /**
  * What a run's cards are drawn as whatever the view: as the view lays cards out (`cards`), as
  * panels, the web's wide show cards, the poster beside its words on a wash of its own colours,
@@ -60,18 +64,22 @@ export type CardFaces = (typeof CARD_FACES)[keyof typeof CARD_FACES]
 export type SizedFace = Exclude<CardFaces, typeof CARD_FACES.cards>
 
 /**
- * One run of a library's grid. A section with a title is a bucket, folded until opened, as
- * the web's are; the one untitled section of a plain grid is always open. A library's paged
- * run holds a cell for every place in its listing, read or not.
+ * What stands over a section: a heading that leads to a page of its own, as Requests' shelves have,
+ * which never folds; a bucket's; or none.
  */
-export type GridSection<Cell extends GridCell = ShelfCard> = {
+type SectionHeading = { title: string; way: SectionWay } | { title: string | null; way?: undefined }
+
+/**
+ * One run of a library's grid. A section with a title is a bucket, folded until opened, as the
+ * web's are, unless its heading leads to a page of its own; the one untitled section of a plain
+ * grid is always open. A library's paged run holds a cell for every place in its listing, read or
+ * not.
+ */
+export type GridSection<Cell extends GridCell = ShelfCard> = SectionHeading & {
   key: string
-  title: string | null
   count: string | null
   shape: CardShape
   cards: Cell[]
-  // Whether a titled section starts open, as Coming soon's shelves do; a library's buckets start shut.
-  isOpenFirst?: boolean
   // What its cards are drawn as; left out, as the view lays cards out.
   faces?: CardFaces
 }
@@ -149,7 +157,7 @@ const fileCardOf = ({ settings, now, media, ...pictures }: FileCardOfProps): She
     order: { sort: settings.sort, now },
     ...pictures,
   }),
-  rowFacts: videoRowFacts({ media, source: settings.ratingsSource }),
+  ...videoRowWords({ media, source: settings.ratingsSource }),
 })
 
 const videos = (n: number): string => plural({ n, ...LIBRARY_GRID_COPY.videos })
@@ -217,7 +225,7 @@ const showSections = ({
       shape: CARD_SHAPES.poster,
       cardOf: (entry) => ({
         ...showCardOf({ entry, order, ...pictures }),
-        rowFacts: showRowFacts({ entry, source: settings.ratingsSource }),
+        ...showRowWords({ entry, source: settings.ratingsSource }),
       }),
     }),
   }
@@ -231,7 +239,7 @@ const showSections = ({
     shape: CARD_SHAPES.wide,
     cards: folder.files.map((media) => ({
       ...frameCard({ media, order, ...pictures }),
-      rowFacts: videoRowFacts({ media, source: settings.ratingsSource }),
+      ...videoRowWords({ media, source: settings.ratingsSource }),
     })),
   }))
   return [...shown, ...folders]

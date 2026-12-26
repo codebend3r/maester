@@ -2,6 +2,9 @@ import {
   type Account,
   MEMBER_STATUSES,
   type MemberRequest,
+  RATING_KINDS,
+  RATING_SOURCES,
+  type Rating,
   type RequestBudget,
   type TitleHolding,
   type TitleRequest,
@@ -147,51 +150,34 @@ export const releaseOf = ({ released, today }: ReleaseOfProps): TitleRelease | n
   return { state, day, date }
 }
 
-type DayOrScoreOfProps = Pick<UpcomingTitle, 'released' | 'metacritic'>
+// A Metascore out of 100 as the one rating it is; none for a title with no score.
+export const metascoreRatingsOf = (metacritic: number | null): Rating[] =>
+  metacritic === null
+    ? []
+    : [
+        {
+          source: RATING_SOURCES.metacritic,
+          kind: RATING_KINDS.critic,
+          value: metacritic / 10,
+          votes: null,
+        },
+      ]
 
-// What a title's card says of it in time: its Metascore once it is out and has one, else the day it comes out.
-export const dayOrScoreOf = ({ released, metacritic }: DayOrScoreOfProps): string | null => {
-  const score = metacritic ?? null
-  return score === null ? formatAirDate(released) : REQUESTS_COPY.metacritic(score)
-}
+type UpcomingRatingsOfProps = Pick<UpcomingTitle, 'ratings' | 'metacritic'>
 
-type UpcomingFactsOfProps = {
+// Every score a title has, for its card's strip or its page's panel: the server's list, or the one Metascore an older server sends.
+export const upcomingRatingsOf = ({ ratings, metacritic }: UpcomingRatingsOfProps): Rating[] =>
+  ratings.length > 0 ? ratings : metascoreRatingsOf(metacritic ?? null)
+
+type UpcomingNotesOfProps = {
   title: UpcomingTitle
   // Whether the card names its kind: only where movies and shows sit together.
   isKindShown: boolean
 }
 
-// A title's facts on its card: its Metascore or the day it comes out, and its kind where movies and shows sit together.
-const upcomingFactsOf = ({ title, isKindShown }: UpcomingFactsOfProps): string[] =>
-  saidOf([dayOrScoreOf(title), isKindShown ? REQUESTS_COPY.kinds[title.type] : null])
-
-/**
- * What a title's card says under the day it comes out, where that day has a line of its own: its
- * kind where movies and shows sit together, and its Metascore once it has one.
- */
-export const upcomingNotesOf = ({ title, isKindShown }: UpcomingFactsOfProps): string[] => {
-  const score = title.metacritic ?? null
-  return saidOf([
-    isKindShown ? REQUESTS_COPY.kinds[title.type] : null,
-    score === null ? null : REQUESTS_COPY.metacritic(score),
-  ])
-}
-
-type UpcomingCardLineOfProps = UpcomingFactsOfProps & { request: TitleRequest | null }
-
-/**
- * A title's card as one line: where its request stands first, since a card's line is cut at its
- * width, then its facts.
- */
-export const upcomingCardLineOf = ({
-  title,
-  isKindShown,
-  request,
-}: UpcomingCardLineOfProps): string | null =>
-  requestsLineOf([
-    request === null ? null : REQUESTS_COPY.statuses[shownStatusOf(request)].label,
-    ...upcomingFactsOf({ title, isKindShown }),
-  ])
+// What a title's card says in words under the day it comes out and its scores, where those have lines of their own: its kind where movies and shows sit together.
+export const upcomingNotesOf = ({ title, isKindShown }: UpcomingNotesOfProps): string[] =>
+  isKindShown ? [REQUESTS_COPY.kinds[title.type]] : []
 
 // What a request's card says of where it stands: in the library, or how far its download got.
 export const requestStandingLabelOf = (request: TitleRequest): string =>
@@ -199,29 +185,11 @@ export const requestStandingLabelOf = (request: TitleRequest): string =>
     ? REQUESTS_COPY.requests.inLibrary
     : REQUESTS_COPY.statuses[shownStatusOf(request)].label
 
-type RequestFactsOfProps = {
-  request: TitleRequest
-  // The day the title comes out, from its details once read; null while they are not.
-  released: string | null
-}
-
 // What a request's card says under the day it comes out, where that day has a line of its own: its kind and the day it was asked for.
 export const requestNotesOf = (request: TitleRequest): string[] => [
   REQUESTS_COPY.kinds[request.type],
   REQUESTS_COPY.requests.requestedOn(requestDayOf(request.requestedAt)),
 ]
-
-// A request's facts on its card: its kind, the day it comes out and the day it was asked for.
-const requestFactsOf = ({ request, released }: RequestFactsOfProps): string[] =>
-  saidOf([
-    REQUESTS_COPY.kinds[request.type],
-    formatAirDate(released),
-    REQUESTS_COPY.requests.requestedOn(requestDayOf(request.requestedAt)),
-  ])
-
-// A request's card as one line: where it stands first, since a card's line is cut at its width, then its facts.
-export const requestCardLineOf = (props: RequestFactsOfProps): string | null =>
-  requestsLineOf([requestStandingLabelOf(props.request), ...requestFactsOf(props)])
 
 type KindOfProps = Pick<UpcomingDetails, 'kind' | 'type'>
 
@@ -229,20 +197,13 @@ type KindOfProps = Pick<UpcomingDetails, 'kind' | 'type'>
 export const kindOf = ({ kind, type }: KindOfProps): string =>
   kind === undefined ? REQUESTS_COPY.kinds[type] : REQUESTS_COPY.upcomingKinds[kind]
 
-// A title's facts on its own page but the day it comes out, which a page may set apart: its Metascore once it has one, its kind, its length and its genres.
-export const titleNotesOf = (details: UpcomingDetails): string[] => {
-  const score = details.metacritic
-  return saidOf([
-    score === null ? null : REQUESTS_COPY.metacritic(score),
+// A title's facts on its own page but the day it comes out and its scores, which a page sets apart: its kind, its length and its genres.
+export const titleNotesOf = (details: UpcomingDetails): string[] =>
+  saidOf([
     kindOf(details),
     details.runtime === null ? null : REQUESTS_COPY.minutes(details.runtime),
     ...details.genres,
   ])
-}
-
-// A title's facts on its own page: the day it comes out, its Metascore once it has one, its kind, its length and its genres.
-export const titleFactsOf = (details: UpcomingDetails): string[] =>
-  saidOf([formatAirDate(details.released), ...titleNotesOf(details)])
 
 // An account's email by its id, as the owner reads the members.
 export type AccountNames = ReadonlyMap<string, string>

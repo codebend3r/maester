@@ -1,4 +1,11 @@
-import { ITEM_TYPES, type MatchItemType, UPCOMING_SEARCH_SIZE, requestKeyOf } from '@raven/core'
+import {
+  ITEM_TYPES,
+  type MatchItemType,
+  RATING_KINDS,
+  RATING_SOURCES,
+  UPCOMING_SEARCH_SIZE,
+  requestKeyOf,
+} from '@raven/core'
 import { describe, expect, it } from 'vitest'
 import type { DiscoveredTitle } from '@/metadata/tmdbShapes'
 import { UpcomingSearch } from '@/upcoming/upcomingSearch'
@@ -23,6 +30,7 @@ const found = ({
   popularity,
   genreIds: [],
   originalLanguage: null,
+  rating: { value: 7.5, votes: 40 },
 })
 
 type SetUpProps = {
@@ -44,7 +52,11 @@ const setUp = ({ answers, held = [], scores = {} }: SetUpProps) => {
     { heldOf: (asks) => new Set(asks.map(requestKeyOf).filter((key) => held.includes(key))) },
     {
       scored: async (titles) =>
-        titles.map((title) => ({ ...title, metacritic: scores[requestKeyOf(title)] ?? null })),
+        titles.map((title) => ({
+          ...title,
+          metacritic: scores[requestKeyOf(title)] ?? null,
+          ratings: [...title.ratings],
+        })),
     },
   )
   return { search, asked }
@@ -76,6 +88,9 @@ describe('UpcomingSearch', () => {
       released: '2026-12-01',
       poster: '/p4.jpg',
       metacritic: null,
+      ratings: [
+        { source: RATING_SOURCES.tmdb, kind: RATING_KINDS.audience, value: 7.5, votes: 40 },
+      ],
     })
     expect(titles[0]?.metacritic).toBe(67)
     expect(asked.toSorted()).toEqual(['movie:gladiator', 'show:gladiator'])

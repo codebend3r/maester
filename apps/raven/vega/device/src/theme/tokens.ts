@@ -10,6 +10,12 @@ export const COLOURS = {
   requested: '#237a46',
   onPicture: '#f1ece2',
   lichen: '#9db0a8',
+  // A small name over the page's own ground: --color-birch.
+  birch: '#cfdcd2',
+  // The word before a day still to come: --color-amber.
+  amber: '#e3b45f',
+  // The dot of a request that is neither going well nor waiting: --color-moss-line.
+  mossLine: '#5d736c',
   // Who is streaming: --color-fern for the dot, and the pill's wash and edge, 12% and 38% of it.
   fern: '#8fcf9f',
   fernWash: 'rgba(143, 207, 159, 0.12)',
@@ -100,3 +106,41 @@ export const STREAMING = {
 
 // A poster's width on a shelf; its height keeps the 2:3 of a film poster.
 export const POSTER = { width: 200, height: 300 } as const
+
+// How far a poster's height grows while the remote is on it, inside the room a shelf keeps over its cards.
+export const POSTER_GROWTH = 15
+
+// A poster on Requests, on every one of its pages.
+export const REQUEST_POSTER = { width: 232, height: 348 } as const
+
+/**
+ * What stands under a poster on Requests, whose lines are sized so four scores, each a quarter of
+ * the card, are never cut. With its poster a card is 482 high, 588 with its notes and where its
+ * request stands under them, two rows each.
+ */
+export const REQUEST_CARD = {
+  gap: 9,
+  name: { fontSize: 19.5, lineHeight: 25 },
+  day: { fontSize: 17, lineHeight: 22 },
+  // The word before the day.
+  release: { fontSize: 14 },
+  // The dot before where its request stands, and the room between the two.
+  dot: { size: 9, gap: 7 },
+  strip: {
+    padding: 6,
+    gap: 4,
+    radius: 10,
+    bar: 3,
+    figure: { fontSize: 18, lineHeight: 20 },
+    source: { fontSize: 13, lineHeight: 15 },
+  },
+} as const
+
+// The posters of a shelf's own page on Requests: seven fill the screen's 1920 points between its edges.
+export const POSTER_GRID = {
+  columns: 7,
+  across: 28,
+  down: 34,
+  // The bars that stand in for a card's name and line while it is read.
+  bars: { height: 18, name: 180, line: 120 },
+} as const

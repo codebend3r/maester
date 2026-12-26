@@ -9,13 +9,17 @@ import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { CARD_SHAPES, type CardShape, type ShelfCard, cardLabelOf } from '@/queries/cards'
 import { CARD_FACES, type SizedFace, isReadCell } from '@/queries/libraryGrid'
 import { CardPicture, pictureHeightOf } from '@/layouts/Card'
+import { RatingBadge } from '@/layouts/RatingBadge'
 import { RowRatings, rowRatingsHeightOf } from '@/layouts/RatingPanel'
 import { SCROLL_EVERY_MS, ScrollHomeButton, useScrollHome } from '@/layouts/ScrollHome.touch'
+import { ghostRowOf } from '@/layouts/GridMore'
+import { TouchGridMore } from '@/layouts/GridMore.touch'
+import { SectionHeading, TouchCardsFrame } from '@/layouts/GridShelf.touch'
 import { GRID_HEADERS, gridHeaderKindOf } from '@/layouts/GridHeader.touch'
 import { PageRail, RAIL_GAP, RAIL_WIDTH } from '@/layouts/LibraryPages.touch'
 import { LIBRARY_LAYOUTS } from '@/layouts/libraryLayout'
 import { TouchNav } from '@/layouts/TouchNav'
-import { TouchCard, isCaptionless, touchCaptionHeightOf } from '@/layouts/TouchCard'
+import { TouchCard, touchRowCaptionHeightOf } from '@/layouts/TouchCard'
 import { useCardsReached, useRowSpan } from '@/layouts/cardsReached'
 import { PanelFace, type PanelScale, panelHeightOf } from '@/layouts/PanelCard'
 import {
@@ -24,6 +28,7 @@ import {
   type StudioTileScale,
   studioTileHeightOf,
 } from '@/layouts/StudioTile'
+import { captionedPosterLeastOf } from '@/layouts/captionedPosters'
 import { fitJumpMarks } from '@/layouts/jumpMarks'
 import { type RowLook, rowLineOf, rowLookOf } from '@/layouts/rowLooks'
 import { SCREEN_CLASSES, type ScreenClass, screenClassOf } from '@/layouts/screenSizes'
@@ -137,6 +142,7 @@ const RowCard = ({ card, look, onPress }: RowCardProps) => {
   const text = useTheme((theme) => theme.palette.text)
   const { onLongPress, menu } = useTouchCard({ card })
   const line = rowLineOf({ card, look })
+  const score = look.hasFacts ? (card.rowScore ?? null) : null
   return (
     <Pressable
       accessibilityLabel={cardLabelOf({ card })}
@@ -157,13 +163,21 @@ const RowCard = ({ card, look, onPress }: RowCardProps) => {
         >
           {card.title}
         </Text>
-        {line !== null && (
-          <Text
-            numberOfLines={1}
-            style={[styles.rowLine, { fontSize: look.line, lineHeight: look.line * LINE_RATIO }]}
-          >
-            {line}
-          </Text>
+        {(line !== null || score !== null) && (
+          <View style={styles.rowFacts}>
+            {line !== null && (
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.rowLine,
+                  { fontSize: look.line, lineHeight: look.line * LINE_RATIO },
+                ]}
+              >
+                {line}
+              </Text>
+            )}
+            {score !== null && <RatingBadge line={look.line} rating={score} />}
+          </View>
         )}
         <RowRatings card={card} sizes={SIZES} />
       </View>
@@ -219,6 +233,7 @@ type GridRowContext = {
   rowLook: RowLook | null
   // How tall a studio's tile stands at the viewer's text size.
   studioHeight: number
+  gap: number
   heightOf: (row: GridRow) => number
   widthOf: (run: CardRun) => number
   toggle: ReturnType<typeof useGrid>['toggle']
@@ -315,13 +330,23 @@ const BucketRow = ({ row, grid }: BucketRowProps) => {
   )
 }
 
-// A run of cards stands in a row of its own, the cards side by side.
-const useCardsStyle = () => useStyles().cards
+type WayRowProps = GridRowPartProps<typeof GRID_ROWS.way>
+
+// The heading of a section with a page of its own, pressed to open that page.
+const WayRow = ({ row, grid }: WayRowProps) => (
+  <SectionHeading
+    height={grid.heightOf(row)}
+    label={row.way.label}
+    onPress={() => grid.onOpen(row.way)}
+    title={row.title}
+  />
+)
 
 const GridRowView = gridScaffoldFor<GridRowContext>({
   cells: GRID_CELLS,
   BucketRow,
-  useCardsStyle,
+  WayRow,
+  CardsFrame: TouchCardsFrame,
 })
 
 // No pages and no actions, one stable list each so a grid handed none keeps the same across renders.
@@ -354,6 +379,8 @@ const Grid = ({
   body,
   view,
   jump,
+  hasPosterCaptions = false,
+  more = null,
   onOpen,
   onBack,
   onCardsReached,
@@ -389,7 +416,10 @@ const Grid = ({
   const { columnsOf, widthOf } = gridColumnsOf({
     room,
     gap: GAP,
-    leastOf: (run) => leastOf({ run, look: rowLook, screen: screenClass }),
+    leastOf: (run) =>
+      hasPosterCaptions && rowLook === null
+        ? captionedPosterLeastOf({ room, gap: GAP })
+        : leastOf({ run, look: rowLook, screen: screenClass }),
   })
   const studioHeight = studioTileHeightOf({ scale: STUDIO_SCALE, fontScale: screen.fontScale })
   const faceHeights = {
@@ -398,7 +428,7 @@ const Grid = ({
     [CARD_FACES.studios]: studioHeight + GAP,
   } as const satisfies Record<SizedFace, number>
   const heightOf = (row: GridRow): number => {
-    if (row.kind === GRID_ROWS.header) return headerHeightOf(screen.fontScale)
+    if (row.kind !== GRID_ROWS.cards) return headerHeightOf(screen.fontScale)
     if (row.faces !== CARD_FACES.cards) return faceHeights[row.faces]
     if (rowLook !== null) {
       const picture =
@@ -416,9 +446,11 @@ const Grid = ({
     }
     return (
       pictureHeightOf({ shape: row.shape, width: widthOf(row) }) +
-      (row.cards.every((cell) => isReadCell(cell) && isCaptionless(cell))
-        ? 0
-        : touchCaptionHeightOf(screen.fontScale)) +
+      touchRowCaptionHeightOf({
+        cells: row.cards,
+        width: widthOf(row),
+        fontScale: screen.fontScale,
+      }) +
       ROW_GAP
     )
   }
@@ -436,7 +468,16 @@ const Grid = ({
 
   type RenderRowProps = { item: GridRow }
 
-  const grid: GridRowContext = { view, rowLook, studioHeight, heightOf, widthOf, toggle, onOpen }
+  const grid: GridRowContext = {
+    view,
+    rowLook,
+    studioHeight,
+    gap: GAP,
+    heightOf,
+    widthOf,
+    toggle,
+    onOpen,
+  }
 
   const renderRow = ({ item: row }: RenderRowProps) => <GridRowView grid={grid} row={row} />
 
@@ -497,6 +538,9 @@ const Grid = ({
           ListFooterComponent={
             <>
               {body}
+              {more !== null && (
+                <TouchGridMore ghosts={ghostRowOf({ columnsOf, widthOf, gap: GAP })} more={more} />
+              )}
             </>
           }
           renderItem={renderRow}
@@ -547,12 +591,12 @@ const useStyles = themedStyles((colours) =>
       fontWeight: 'bold',
     },
     count: { color: colours.muted, fontSize: SIZES.textSm },
-    cards: { flexDirection: 'row', gap: GAP },
     rowCard: { flexDirection: 'row', alignItems: 'center', paddingVertical: SIZES.space2 },
     words: { flex: 1 },
     // A row's gap and type sizes are its look's, set where the row is drawn.
     rowTitle: { color: colours.text },
-    rowLine: { color: colours.muted },
+    rowFacts: { flexDirection: 'row', alignItems: 'center', gap: SIZES.space2 },
+    rowLine: { flexShrink: 1, color: colours.muted },
     stripSlot: { position: 'absolute', width: STRIP_WIDTH, justifyContent: 'center' },
     strip: { alignItems: 'center' },
     unit: { color: colours.muted, fontSize: SIZES.textXs, lineHeight: SIZES.textXs * LINE_RATIO },

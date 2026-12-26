@@ -1,4 +1,10 @@
-import { ITEM_TYPES, type MatchItemType, RATING_SOURCES } from '@raven/core'
+import {
+  ITEM_TYPES,
+  type MatchItemType,
+  RATING_KINDS,
+  RATING_SOURCES,
+  type Rating,
+} from '@raven/core'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { SCORE_ANSWERS, type ScoreAnswer, type ScoreTitle } from '@/metadata/scoreSources'
 import { manualClock } from '@/test/clock'
@@ -23,6 +29,7 @@ type SetUpProps = {
   hasOmdbKey?: boolean
   dailyLimit?: number
   omdbAnswering?: Answering
+  mdblistAnswering?: Answering
 }
 
 const DATED = '2026-10-01'
@@ -33,6 +40,7 @@ const askOf = ({ type, tmdbId, released = DATED }: AskOfProps): ScoreAsk => ({
   type,
   tmdbId,
   released,
+  ratings: [],
 })
 
 const movie = (tmdbId: string): ScoreAsk => askOf({ type: ITEM_TYPES.movie, tmdbId })
@@ -65,6 +73,7 @@ describe('UpcomingScores', () => {
     hasOmdbKey = true,
     dailyLimit = 1000,
     omdbAnswering,
+    mdblistAnswering,
   }: SetUpProps) => {
     const asked: { mdblist: string[]; tmdb: string[]; omdb: string[] } = {
       mdblist: [],
@@ -77,9 +86,10 @@ describe('UpcomingScores', () => {
       database.get(),
       {
         enabled: () => mdblist !== undefined,
-        lookUp: async ({ type, tmdbId }) => {
-          const key = `${type}:${tmdbId}`
+        lookUp: async (title) => {
+          const key = `${title.type}:${title.tmdbId}`
           asked.mdblist.push(key)
+          if (mdblistAnswering) return mdblistAnswering(title)
           const score = mdblist?.[key]
           return score === undefined ? SCORE_ANSWERS.unknown : metacriticOf(score)
         },
@@ -118,6 +128,72 @@ describe('UpcomingScores', () => {
     expect(asked.mdblist).toHaveLength(2)
   })
 
+  describe('every score', () => {
+    const TMDB: Rating = {
+      source: RATING_SOURCES.tmdb,
+      kind: RATING_KINDS.audience,
+      value: 7.6,
+      votes: 210,
+    }
+    const METACRITIC: Rating = {
+      source: RATING_SOURCES.metacritic,
+      kind: RATING_KINDS.critic,
+      value: 8.1,
+      votes: null,
+    }
+    const LETTERBOXD: Rating = {
+      source: RATING_SOURCES.letterboxd,
+      kind: RATING_KINDS.audience,
+      value: 8.2,
+      votes: 90,
+    }
+    const IMDB: Rating = {
+      source: RATING_SOURCES.imdb,
+      kind: RATING_KINDS.audience,
+      value: 7.8,
+      votes: 1200,
+    }
+    const rated = (ask: ScoreAsk): ScoreAsk => ({ ...ask, ratings: [TMDB] })
+
+    // MDBList's answer with all three of its scores, in an order of its own.
+    const answerAll = async (): Promise<ScoreAnswer> => [
+      { source: RATING_SOURCES.imdb, value: 7.8, votes: 1200 },
+      { source: RATING_SOURCES.letterboxd, value: 8.2, votes: 90 },
+      { source: RATING_SOURCES.metacritic, value: 8.1, votes: null },
+    ]
+
+    it('is kept from the one answer and set beside what TMDB gave, in the panel order', async () => {
+      const { scores, asked } = setUp({ mdblist: {}, mdblistAnswering: answerAll })
+      const all = [METACRITIC, LETTERBOXD, IMDB, TMDB]
+      const [first] = await scores.scored([rated(movie('1'))])
+      expect(first?.ratings).toEqual(all)
+      const page = await scores.scoresOf({ ...rated(movie('1')), imdbId: null })
+      expect(page).toEqual({ metacritic: 81, ratings: all })
+      expect(asked.mdblist).toEqual(['movie:1'])
+    })
+
+    it('is what TMDB gave alone while no source knows the title, and nothing for one still to come', async () => {
+      const { scores } = setUp({ mdblist: {}, hasOmdbKey: false })
+      const soon = rated(askOf({ type: ITEM_TYPES.show, tmdbId: '3', released: '2026-12-25' }))
+      const read = await scores.scored([rated(show('2')), soon])
+      expect(read.map(({ ratings }) => ratings)).toEqual([[TMDB], []])
+    })
+
+    it('is the Metascore and TMDB for a title the last release scored, asked no sooner for it', async () => {
+      database
+        .get()
+        .db.prepare(
+          `INSERT INTO upcoming_scores (type, tmdb_id, imdb_id, metacritic, checked_at)
+           VALUES ('movie', '1', NULL, 81, '2026-11-09T00:00:00.000Z')`,
+        )
+        .run()
+      const { scores, asked } = setUp({ mdblist: {}, mdblistAnswering: answerAll })
+      const [first] = await scores.scored([rated(movie('1'))])
+      expect(first?.ratings).toEqual([METACRITIC, TMDB])
+      expect(asked.mdblist).toEqual([])
+    })
+  })
+
   it('asks OMDb for a movie MDBList does not know, and never for a show', async () => {
     const { scores, asked } = setUp({ mdblist: {}, imdbIds: { '1': 'tt1' }, omdb: { tt1: 71 } })
     expect(scoresIn(await scores.scored([movie('1'), show('2')]))).toEqual({ 'movie:1': 71 })
@@ -147,8 +223,8 @@ describe('UpcomingScores', () => {
 
   it('takes the IMDb id a title page has, and asks OMDb nothing for a title with none', async () => {
     const { scores, asked } = setUp({ omdb: { tt9: 90 } })
-    expect(await scores.metascoreOf({ ...movie('9'), imdbId: 'tt9' })).toBe(90)
-    expect(await scores.metascoreOf({ ...movie('8'), imdbId: null })).toBeNull()
+    expect((await scores.scoresOf({ ...movie('9'), imdbId: 'tt9' })).metacritic).toBe(90)
+    expect((await scores.scoresOf({ ...movie('8'), imdbId: null })).metacritic).toBeNull()
     expect(asked.tmdb).toEqual([])
     expect(asked.omdb).toEqual(['tt9'])
   })

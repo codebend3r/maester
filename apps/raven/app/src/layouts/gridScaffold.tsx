@@ -1,6 +1,6 @@
 import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
-import { type ComponentType, useState } from 'react'
-import { type LayoutChangeEvent, type StyleProp, View, type ViewStyle } from 'react-native'
+import { type ComponentType, type ReactElement, useState } from 'react'
+import { type LayoutChangeEvent, View } from 'react-native'
 
 import type { ShelfCard } from '@/queries/cards'
 import { type GridCell, isWaitingCell } from '@/queries/libraryGrid'
@@ -16,6 +16,8 @@ import {
 // What every grid's rows read beyond the row itself; each kit adds its own.
 type ScaffoldContext = {
   view: GridProps['view']
+  // The room between a run's cards.
+  gap: number
   heightOf: (row: GridRow) => number
   widthOf: (run: CardRun) => number
 }
@@ -27,26 +29,40 @@ export type GridRowPartProps<K extends GridRowKind, Context> = {
   grid: Context
 }
 
+export type CardsFrameProps = {
+  // How the run lays its cards out.
+  layout: CardLayout
+  // Whether the run is the first of a section with a page of its own.
+  isShelf: boolean
+  gap: number
+  height: number
+  // The run's cards, one element each.
+  children: ReactElement[]
+}
+
 type GridScaffoldProps<Context> = {
   // How a read card is drawn, by how its run lays cards out.
   cells: Record<CardLayout, ComponentType<GridCellProps<Context>>>
   // A bucket's heading, pressed to open or fold it.
   BucketRow: ComponentType<GridRowPartProps<typeof GRID_ROWS.header, Context>>
-  // The style a run of cards stands in, by how it lays them out, beside the row's own height.
-  useCardsStyle: (layout: CardLayout) => StyleProp<ViewStyle>
+  // The heading of a section with a page of its own, pressed to open that page.
+  WayRow: ComponentType<GridRowPartProps<typeof GRID_ROWS.way, Context>>
+  // What a run of cards stands in, as tall as its row.
+  CardsFrame: ComponentType<CardsFrameProps>
 }
 
 type GridRowViewProps<Context> = { row: GridRow; grid: Context }
 
 /**
  * The rows both grid kits draw, the same under the thumb and on a TV: a run of cards, each place
- * its card once its page is read and an empty card its width until then, and a bucket's heading,
- * each row drawn by its kind. A kit hands in how it draws a card and a heading.
+ * its card once its page is read and an empty card its width until then, and a section's heading,
+ * each row drawn by its kind. A kit hands in how it draws a card, a run and each heading.
  */
 export const gridScaffoldFor = <Context extends ScaffoldContext>({
   cells,
   BucketRow,
-  useCardsStyle,
+  WayRow,
+  CardsFrame,
 }: GridScaffoldProps<Context>): ComponentType<GridRowViewProps<Context>> => {
   type ReadSlotProps = GridCellProps<Context> & { layout: CardLayout }
 
@@ -89,10 +105,9 @@ export const gridScaffoldFor = <Context extends ScaffoldContext>({
   // A run of cards across the grid.
   const CardsRow = ({ row, grid }: CardsRowProps) => {
     const layout = cardLayoutOf({ view: grid.view, faces: row.faces })
-    const style = useCardsStyle(layout)
     const width = grid.widthOf(row)
     return (
-      <View style={[style, { height: grid.heightOf(row) }]}>
+      <CardsFrame gap={grid.gap} height={grid.heightOf(row)} isShelf={row.isShelf} layout={layout}>
         {row.cards.map((cell) => (
           <KeyedView<SlotViewsProps>
             key={cell.key}
@@ -100,7 +115,7 @@ export const gridScaffoldFor = <Context extends ScaffoldContext>({
             views={SLOT_VIEWS}
           />
         ))}
-      </View>
+      </CardsFrame>
     )
   }
 
@@ -111,6 +126,7 @@ export const gridScaffoldFor = <Context extends ScaffoldContext>({
 
   const GRID_ROW_VIEWS = {
     [GRID_ROWS.header]: BucketRow,
+    [GRID_ROWS.way]: WayRow,
     [GRID_ROWS.cards]: CardsRow,
   } as const satisfies ViewsOf<GridRowViewsProps>
 

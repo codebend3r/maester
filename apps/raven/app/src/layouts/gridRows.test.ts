@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { UPCOMING_SHELVES } from '@raven/core'
 
 import { CARD_SHAPES, type ShelfCard } from '@/queries/cards'
 import { CARD_FACES, type GridSection } from '@/queries/libraryGrid'
@@ -39,9 +40,7 @@ const section = ({ key, title = null, cards }: SectionProps): GridSection => ({
 
 const keysOf = (rows: ReturnType<typeof gridRowsOf>) =>
   rows.map((row) =>
-    row.kind === GRID_ROWS.header
-      ? `[${row.section.key}]`
-      : row.cards.map(({ key }) => key).join(' '),
+    row.kind === GRID_ROWS.cards ? row.cards.map(({ key }) => key).join(' ') : `[${row.key}]`,
   )
 
 describe('gridColumnsOf', () => {
@@ -51,6 +50,7 @@ describe('gridColumnsOf', () => {
     gridColumnsOf({ room, gap, leastOf: () => least }).columnsOf({
       shape: CARD_SHAPES.poster,
       faces: CARD_FACES.cards,
+      isShelf: false,
     })
 
   it('fits as many columns as the least width allows, with the gaps between them', () => {
@@ -70,8 +70,8 @@ describe('gridColumnsOf', () => {
       gap: 16,
       leastOf: ({ shape }) => (shape === CARD_SHAPES.poster ? 128 : 240),
     })
-    const posters = { shape: CARD_SHAPES.poster, faces: CARD_FACES.cards }
-    const frames = { shape: CARD_SHAPES.wide, faces: CARD_FACES.cards }
+    const posters = { shape: CARD_SHAPES.poster, faces: CARD_FACES.cards, isShelf: false }
+    const frames = { shape: CARD_SHAPES.wide, faces: CARD_FACES.cards, isShelf: false }
     expect(columns(posters)).toBe(2)
     expect(widthOf(posters)).toBe(192)
     expect(columns(frames)).toBe(1)
@@ -84,8 +84,9 @@ describe('gridColumnsOf', () => {
       gap: 16,
       leastOf: ({ faces }) => (faces === CARD_FACES.panels ? 280 : 128),
     })
-    expect(columns({ shape: CARD_SHAPES.poster, faces: CARD_FACES.panels })).toBe(1)
-    expect(columns({ shape: CARD_SHAPES.poster, faces: CARD_FACES.cards })).toBe(2)
+    const poster = { shape: CARD_SHAPES.poster, isShelf: false }
+    expect(columns({ ...poster, faces: CARD_FACES.panels })).toBe(1)
+    expect(columns({ ...poster, faces: CARD_FACES.cards })).toBe(2)
   })
 })
 
@@ -113,6 +114,44 @@ describe('gridRowsOf', () => {
       false,
       true,
     ])
+  })
+})
+
+describe('gridRowsOf for a section with a page of its own', () => {
+  const way = {
+    target: { kind: ROUTE_TARGETS.upcomingShelf, shelf: UPCOMING_SHELVES.movies },
+    label: 'See all: Movies',
+    rows: 2,
+  } as const
+  const shelfOf = (cards: string[]): GridSection => ({
+    ...section({ key: 'movies', cards }),
+    title: 'Movies',
+    way,
+  })
+  const shelf = shelfOf(['a', 'b', 'c'])
+
+  it('never folds it: its heading leads to its page and its cards always show', () => {
+    const rows = gridRowsOf({ sections: [shelf], open: new Set(), columnsOf: () => 2 })
+    expect(keysOf(rows)).toEqual(['[movies]', 'a b', 'c'])
+    expect(rows[0]).toEqual({ kind: GRID_ROWS.way, key: 'movies', title: 'Movies', way })
+  })
+
+  it('ends on its last whole row, however many cards that is across', () => {
+    const cards = Array.from({ length: 16 }, (_, at) => String(at + 1))
+    const long = shelfOf(cards)
+    const rowsAt = (columns: number) =>
+      keysOf(gridRowsOf({ sections: [long], open: new Set(), columnsOf: () => columns }))
+    expect(rowsAt(2)).toEqual(['[movies]', '1 2', '3 4'])
+    expect(rowsAt(5)).toEqual(['[movies]', '1 2 3 4 5', '6 7 8 9 10'])
+  })
+
+  it('says its run is a shelf, so a TV lays it all in one row', () => {
+    const rows = gridRowsOf({
+      sections: [shelf, section({ key: 'all', cards: ['d', 'e'] })],
+      open: new Set(),
+      columnsOf: ({ isShelf }) => (isShelf ? Number.MAX_SAFE_INTEGER : 1),
+    })
+    expect(keysOf(rows)).toEqual(['[movies]', 'a b c', 'd', 'e'])
   })
 })
 

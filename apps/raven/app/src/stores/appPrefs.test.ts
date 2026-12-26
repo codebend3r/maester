@@ -48,6 +48,7 @@ const prefsOf = () => {
     gridSize,
     downloadsGrouping,
     libraryDownloadsSort,
+    isHidingRequested,
   } = useAppPrefs.getState()
   return {
     themeMode,
@@ -60,6 +61,7 @@ const prefsOf = () => {
     gridSize,
     downloadsGrouping,
     libraryDownloadsSort,
+    isHidingRequested,
   }
 }
 
@@ -75,6 +77,7 @@ describe('useAppPrefs', () => {
       gridSize: GRID_SIZES.medium,
       downloadsGrouping: DOWNLOAD_GROUPINGS.all,
       libraryDownloadsSort: LIBRARY_DOWNLOADS_SORTS.newest,
+      isHidingRequested: false,
     })
   })
 
@@ -89,6 +92,7 @@ describe('useAppPrefs', () => {
     change({ gridSize: GRID_SIZES.large })
     change({ downloadsGrouping: DOWNLOAD_GROUPINGS.byLibrary })
     change({ libraryDownloadsSort: LIBRARY_DOWNLOADS_SORTS.title })
+    change({ isHidingRequested: true })
 
     // What the next launch reads is what this one wrote, before anything there changes it.
     const relaunch = memoryStorage([...items])
@@ -105,6 +109,7 @@ describe('useAppPrefs', () => {
       gridSize: GRID_SIZES.large,
       downloadsGrouping: DOWNLOAD_GROUPINGS.byLibrary,
       libraryDownloadsSort: LIBRARY_DOWNLOADS_SORTS.title,
+      isHidingRequested: true,
     })
   })
 
@@ -121,6 +126,7 @@ describe('useAppPrefs', () => {
         gridSize: 'huge',
         downloadsGrouping: 'byShelf',
         libraryDownloadsSort: 'loudest',
+        isHidingRequested: 'yes',
       },
       version: 0,
     }

@@ -1,5 +1,7 @@
 type MarkSaidProps = { value: string; select: string }
 
+type ToggleWordsProps = { words: string; isOn: boolean }
+
 // Every word the Vega app shows or says aloud.
 export const VEGA_COPY = {
   loading: 'Loading',
@@ -57,6 +59,11 @@ export const VEGA_COPY = {
     hint: 'Left and right change it by one. Hold to move faster.',
     stepperSaid: (value: number) =>
       `Your rating: ${value} out of 100. Left and right change it by one. Select saves it.`,
+  },
+  // A Requests shelf's page: what its Hide requested button says of itself, and why no more came.
+  requestShelf: {
+    toggle: ({ words, isOn }: ToggleWordsProps) => `${words}: ${isOn ? 'On' : 'Off'}`,
+    moreFailed: 'Could not load more. Move along the posters to try again.',
   },
   continueWatching: 'Continue watching',
   noWayToPlay: 'This video has no way to play on this device.',

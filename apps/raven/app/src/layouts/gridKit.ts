@@ -37,6 +37,13 @@ export type GridAction = {
   onPress: () => void
 }
 
+// What a list read a page at a time says at its foot: that its next page is on its way, or that reading it failed.
+export const GRID_MORES = { loading: 'loading', failed: 'failed' } as const
+
+export type GridMore =
+  | { kind: typeof GRID_MORES.loading; label: string }
+  | { kind: typeof GRID_MORES.failed; message: string; onRetry: () => void }
+
 export type GridProps = {
   title: string
   // The library's icon, the one the side menu's pinned row wears; null while no library is known.
@@ -50,8 +57,9 @@ export type GridProps = {
   // The pickers over the cards.
   toolbar: ReactNode
   /**
-   * A TV's own row under the name, for a page that searches and sorts there because its toolbar
-   * is full of a library's pages: the studios'. The touch grid has `search` and `toolbar`.
+   * A TV's own row under the name, for a page that searches there: the studios', whose toolbar is
+   * full of a library's pages, and Requests', which looks through what no library holds, as Home's
+   * search cannot. The touch grid has `search` and `toolbar`.
    */
   finder?: ReactNode
   /**
@@ -74,9 +82,9 @@ export type GridProps = {
   body?: ReactElement
   view: LibraryView
   /**
-   * Whether a poster keeps its words under it on a TV, where a library's posters are the picture
-   * alone: Coming soon's, whose words say what the poster does not, when it comes and where its
-   * request stands.
+   * Whether the posters are Requests', whose words say what the picture does not: the day a title
+   * comes out, its scores and where its request stands. They stand wide enough to read those, and
+   * keep them on a TV too, where a library's posters are the picture alone.
    */
   hasPosterCaptions?: boolean
   /**
@@ -84,9 +92,12 @@ export type GridProps = {
    * The studios' tiles stand at one size.
    */
   hasSizes?: boolean
+  // What stands at the list's foot while its next page is read, or once that failed; none for a list with no more on its way.
+  more?: GridMore | null
   // The strip that jumps through the order, as the web's; null for an order with none.
   jump: JumpScale | null
-  onOpen: (card: ShelfCard) => void
+  // Goes where a card, or a section's heading with a page of its own, leads.
+  onOpen: (opened: Pick<ShelfCard, 'target'>) => void
   onBack: () => void
   /**
    * Told how many cards, from the first, are on or near the screen as the list scrolls, for a

@@ -9,7 +9,8 @@ import {
   accountNamesOf,
   requestControlOf,
   requestsLineOf,
-  titleFactsOf,
+  titleNotesOf,
+  upcomingRatingsOf,
   withMadeRequest,
 } from '@raven/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -18,6 +19,9 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { ActionButton } from '@/components/ActionButton'
 import { QueryBody } from '@/components/QueryBody'
+import { ReleaseDate } from '@/components/ReleaseDate'
+import { ScoresPanel } from '@/components/ScoresPanel'
+import { scoreCellsOf } from '@/item/scoreCells'
 import { type Screen, SCREEN_KINDS } from '@/navigation/screens'
 import {
   REQUESTS_REFETCH_MS,
@@ -31,7 +35,7 @@ import {
   useRequests,
 } from '@/queries/queries'
 import { api } from '@/server/server'
-import { COLOURS, FONT_SIZES, POSTER, RADII, SPACE } from '@/theme/tokens'
+import { COLOURS, FONT_SIZES, PAGE_PICTURES, RADII, SPACE } from '@/theme/tokens'
 
 type RequestButtonProps = { isRequesting: boolean; onRequest: () => void }
 
@@ -154,13 +158,14 @@ type TitlePageProps = { ask: TitleRequestAsk; details: UpcomingDetails }
 
 /**
  * A movie or show no library holds yet, as the web's title page: its poster, its name and
- * tagline, the day it comes out with its Metascore once it has one, its kind, length and genres,
- * and its request: the button, where it stands, who asked and what is left today. Its summary
- * comes last.
+ * tagline, the day it comes out, its kind, length and genres, its scores in the panel a library's
+ * title has, and its request: the button, where it stands, who asked and what is left today. Its
+ * summary comes last.
  */
 const TitlePage = ({ ask, details }: TitlePageProps) => {
   const Panel = REQUEST_PANELS[useIsOwner() ? VIEWERS.owner : VIEWERS.member]
-  const facts = requestsLineOf(titleFactsOf(details))
+  const facts = requestsLineOf(titleNotesOf(details))
+  const scores = scoreCellsOf({ type: details.type, ratings: upcomingRatingsOf(details) })
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <View style={styles.hero}>
@@ -176,7 +181,9 @@ const TitlePage = ({ ask, details }: TitlePageProps) => {
             {details.title}
           </Text>
           {details.tagline !== null && <Text style={styles.tagline}>{details.tagline}</Text>}
+          <ReleaseDate released={details.released} isLarge />
           {facts !== null && <Text style={styles.facts}>{facts}</Text>}
+          <ScoresPanel scores={scores} />
           <Panel ask={ask} />
         </View>
       </View>
@@ -200,7 +207,7 @@ export const RequestTitleScreen = ({ screen }: RequestTitleScreenProps) => {
 const styles = StyleSheet.create({
   page: { gap: SPACE.large, padding: SPACE.edge },
   hero: { flexDirection: 'row', gap: SPACE.large, alignItems: 'flex-start' },
-  poster: { width: POSTER.width, height: POSTER.height, borderRadius: RADII.card },
+  poster: { ...PAGE_PICTURES.poster, borderRadius: RADII.card },
   words: { flex: 1, gap: SPACE.medium, alignItems: 'flex-start' },
   eyebrow: { color: COLOURS.lichen, fontSize: FONT_SIZES.body },
   title: { color: COLOURS.bark, fontSize: FONT_SIZES.hero },

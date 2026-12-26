@@ -1,4 +1,4 @@
-import { isMatchItemType } from '@/contract/items'
+import { isMatchItemType, isRating } from '@/contract/items'
 import {
   type Infer,
   defaulted,
@@ -40,6 +40,18 @@ export const UPCOMING_SHELF_SIZES = {
   [UPCOMING_SHELVES.anime]: 8,
 } as const satisfies Record<UpcomingShelf, number>
 
+/**
+ * How many rows of posters each shelf shows on Discover before its own page, however many fit
+ * across: two of movies and of TV shows, one of documentaries and of anime. A TV's shelves are
+ * one row each, whatever this says.
+ */
+export const UPCOMING_SHELF_ROWS = {
+  [UPCOMING_SHELVES.movies]: 2,
+  [UPCOMING_SHELVES.shows]: 2,
+  [UPCOMING_SHELVES.documentaries]: 1,
+  [UPCOMING_SHELVES.anime]: 1,
+} as const satisfies Record<UpcomingShelf, number>
+
 // How many titles a page of a shelf of its own holds at most.
 export const UPCOMING_PAGE_SIZE = 20
 
@@ -63,7 +75,9 @@ export const isMetascore = wholeNumberIn({ min: 0, max: 100 })
  * A popular movie or show TMDB says is out lately or still to come. Its
  * `metacritic` is its Metascore once it is out and OMDb has one, null while
  * there is none (always for a title still to come); an older server leaves
- * it out.
+ * it out. Its `ratings` are every score it has once it is out, the Metascore
+ * among them, one a source; none for a title still to come or from an older
+ * server.
  */
 export const isUpcomingTitle = object({
   type: isMatchItemType,
@@ -74,6 +88,7 @@ export const isUpcomingTitle = object({
   // TMDB's poster path, served through `/api/images/poster`.
   poster: isString,
   metacritic: optional(nullable(isMetascore)),
+  ratings: defaulted({ guard: listOf(isRating), fallback: [] }),
 })
 
 export type UpcomingTitle = Infer<typeof isUpcomingTitle>

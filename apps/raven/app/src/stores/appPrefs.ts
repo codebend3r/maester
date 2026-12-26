@@ -57,6 +57,8 @@ export type AppPrefsValues = ThemeChoice & {
   downloadsGrouping: DownloadsGrouping
   // The order every library's own Downloads page lists its titles in, one for all of them.
   libraryDownloadsSort: LibraryDownloadsSort
+  // Whether a Requests shelf's own page leaves out what is requested already, as the web keeps it.
+  isHidingRequested: boolean
 }
 
 type AppPrefs = AppPrefsValues & {
@@ -77,6 +79,7 @@ export const DEFAULT_APP_PREFS: AppPrefsValues = {
   gridSize: GRID_SIZES.medium,
   downloadsGrouping: DOWNLOAD_GROUPINGS.all,
   libraryDownloadsSort: LIBRARY_DOWNLOADS_SORTS.newest,
+  isHidingRequested: false,
 }
 
 // What was read back, each preference kept only where it is one, the default otherwise.
@@ -100,6 +103,9 @@ const prefsOf = (saved: unknown): AppPrefsValues => {
     libraryDownloadsSort: isLibraryDownloadsSort(kept.libraryDownloadsSort)
       ? kept.libraryDownloadsSort
       : DEFAULT_APP_PREFS.libraryDownloadsSort,
+    isHidingRequested: isBoolean(kept.isHidingRequested)
+      ? kept.isHidingRequested
+      : DEFAULT_APP_PREFS.isHidingRequested,
   }
 }
 
@@ -129,6 +135,7 @@ export const useAppPrefs = create<AppPrefs>()(
         gridSize,
         downloadsGrouping,
         libraryDownloadsSort,
+        isHidingRequested,
       }) => ({
         themeMode,
         theme,
@@ -140,6 +147,7 @@ export const useAppPrefs = create<AppPrefs>()(
         gridSize,
         downloadsGrouping,
         libraryDownloadsSort,
+        isHidingRequested,
       }),
       merge: (saved, current) => ({ ...current, ...prefsOf(saved) }),
     },

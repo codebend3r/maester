@@ -1,5 +1,5 @@
 appId: tv.maester.raven
-name: Requests lists the titles on their way, and a title's page says whether it can be requested
+name: Requests lists the titles on their way and the scores of one that is out, a heading opens its section's own page, and a title's page says whether it can be requested
 tags:
   - touch
 ---
@@ -8,14 +8,45 @@ tags:
     file: steps/openMorePage.touch.yaml
     env:
       PAGE: Requests
-# The page opens on Discover: the fixture's two films under their heading, each a poster.
+# The page opens on Discover: the fixture's films under their heading, each a poster. The heading
+# is a link to the section's own page, and says so aloud.
 - extendedWaitUntil:
-    visible: New and upcoming movies
+    visible: 'See all: New and upcoming movies'
     timeout: 30000
 - extendedWaitUntil:
     visible: Harbour Lights.*
     timeout: 30000
 - assertVisible: Quiet Meridian.*
+# The heading opens the movies' own page and folds nothing. The page reads twenty titles at a time
+# and the fixture has twenty-seven, so its last one shows only once going down has read the second
+# page. The two scrolls go faster than Maestro's own pace, which took a minute and a half of an
+# Android phone's run.
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: 'See all: New and upcoming movies'
+      - extendedWaitUntil:
+          visible: 'Hide requested: Off'
+          timeout: 15000
+- extendedWaitUntil:
+    visible: Harbour Lights.*
+    timeout: 30000
+- scrollUntilVisible:
+    element: Slow River 24.*
+    direction: DOWN
+    centerElement: true
+    speed: 80
+    timeout: 120000
+# Back is in the header, which scrolls away with the page, so it is at the top again to press.
+- scrollUntilVisible:
+    element: Back
+    direction: UP
+    speed: 80
+    timeout: 120000
+- runFlow: steps/back.yaml
+- extendedWaitUntil:
+    visible: 'See all: New and upcoming movies'
+    timeout: 30000
 # Its other pages are a button apiece in the toolbar, each named for where it goes. The flow
 # requests nothing, since a request cannot be taken back and every lane shares the fixture, so
 # it says nothing of what Pending holds: only that the page changes and comes back.
@@ -50,12 +81,33 @@ tags:
           visible: Request download|Requested
           timeout: 30000
 - runFlow: steps/back.yaml
-# The shows have a heading of their own under the films', further down a phone.
+# Copper Season came out a month ago with every score. Its card says the day and then each one, in
+# the order its strip draws them, and its page wears the badges a library's titles have.
+- scrollUntilVisible:
+    element: 'Copper Season.*Released .*Metacritic 81 out of 100, Letterboxd 4\.1 out of 5, IMDb 7\.8 out of 10, TMDB 7\.6 out of 10.*'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: Copper Season.*
+      - extendedWaitUntil:
+          visible: 'Metacritic: 81 out of 100.*'
+          timeout: 30000
+- assertVisible: 'Letterboxd: 4\.1 out of 5.*'
+- assertVisible: 'IMDb: 7\.8 out of 10.*'
+- assertVisible: 'TMDB: 7\.6 out of 10.*'
+- runFlow: steps/back.yaml
+- extendedWaitUntil:
+    visible: Copper Season.*
+    timeout: 30000
+# The shows have a heading of their own under the films' two rows, further down a phone.
 # The iPhone's tab bar covers the foot of the page, and iOS still reports what scrolls under it as
 # on screen, so a scroll brings its target to the middle, clear of the bar.
 - scrollUntilVisible:
     element: The Long Thaw.*
     direction: DOWN
     centerElement: true
-    timeout: 30000
-- assertVisible: New and upcoming TV shows
+    timeout: 60000
+- assertVisible: 'See all: New and upcoming TV shows'

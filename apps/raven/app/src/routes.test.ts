@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
-import { ITEM_TYPES, SESSION_KINDS, SESSION_PARAMS } from '@raven/core'
+import { ITEM_TYPES, SESSION_KINDS, SESSION_PARAMS, UPCOMING_SHELVES } from '@raven/core'
 
 import { LIBRARY_PAGES } from '@/libraryPages'
 import {
@@ -73,6 +73,15 @@ describe('hrefOf', () => {
     ).toEqual({
       pathname: APP_ROUTES.comingSoonTitle,
       params: { [APP_ROUTE_PARAMS.type]: ITEM_TYPES.movie, [APP_ROUTE_PARAMS.tmdbId]: '603' },
+    })
+  })
+
+  it("opens one of Requests' shelves on its own page, at the path the web keeps it", () => {
+    expect(
+      hrefOf({ kind: ROUTE_TARGETS.upcomingShelf, shelf: UPCOMING_SHELVES.documentaries }),
+    ).toEqual({
+      pathname: APP_ROUTES.comingSoonShelf,
+      params: { [APP_ROUTE_PARAMS.shelf]: UPCOMING_SHELVES.documentaries },
     })
   })
 

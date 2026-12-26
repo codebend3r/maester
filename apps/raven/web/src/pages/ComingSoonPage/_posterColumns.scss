@@ -1,0 +1,21 @@
+// The narrowest a poster stands: 248 px.
+$least: 15.5rem;
+
+/**
+ * Requests' posters, on every tab and on each shelf's own page: as many to a row as fit at 248 px
+ * wide or wider, which draws them near 264 px, eight at most, and two where even those do not fit,
+ * as on a phone. A module reads it with `@use '@/pages/ComingSoonPage/posterColumns';`, and
+ * `POSTER_SIZES.request` measures it. Each share is a pixel short, so rounding never costs a row
+ * its last poster.
+ */
+@mixin poster-columns {
+  --half: calc((100% - var(--space-3)) / 2 - 1px);
+  --eighth: calc((100% - 7 * var(--space-3)) / 8 - 1px);
+
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(min(#{$least}, var(--half)), var(--eighth)), 1fr)
+  );
+  gap: var(--space-5) var(--space-3);
+}
