@@ -43,9 +43,8 @@ tags:
 - extendedWaitUntil:
     visible: Position, 0:00 of .*
     timeout: 10000
-# Right along the row are skip back, Play and skip forward, and Down from it the pickers in a row
-# of their own: Audio, then Subtitles, each said with its choice. The film has an English
-# subtitle track, off at first.
+# Right along the row are skip back, Play and skip forward, then the settings at its end: Audio,
+# then Subtitles, each said with its choice. The film has an English subtitle track, off at first.
 - pressKey: Remote Dpad Right
 - extendedWaitUntil:
     visible:
@@ -64,7 +63,7 @@ tags:
       text: Forward 10 seconds
       focused: true
     timeout: 10000
-- pressKey: Remote Dpad Down
+- pressKey: Remote Dpad Right
 - extendedWaitUntil:
     visible:
       text: 'Audio: English.*'

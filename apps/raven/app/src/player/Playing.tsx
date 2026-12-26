@@ -38,6 +38,7 @@ import { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from
 import { SelectedTrackType, type VideoRef } from 'react-native-video'
 
 import { PlayerChrome, canDrawPictureSubtitles, hasFilmStrip, shouldDrawCaptions } from '@/layouts'
+import { chosenLabelOf } from '@/layouts/gridKit'
 import { PLAYER_COPY, type VideoSurface } from '@/layouts/playerKit'
 import { DEVICE_TRAITS } from '@/platform/devicePlatform'
 import { captionsFor, sidecarIdsOf } from '@/player/captions'
@@ -52,11 +53,12 @@ import { viewingOf } from '@/player/viewing'
 import { AUDIO_HEARINGS } from '@/player/droppedAudio'
 import {
   SUBTITLE_CHOICES,
+  audioChoiceOf,
   audioOptionsOf,
   audioPlaceFor,
   playingChannelsOf,
 } from '@/player/playerTracks'
-import { qualityKeyOf } from '@/player/qualityOptions'
+import { qualityChoiceOf, qualityKeyOf } from '@/player/qualityOptions'
 import { usePlaybackSession } from '@/player/usePlaybackSession'
 import { isStillServed } from '@/player/stallCheck'
 import { useServerWarmUp } from '@/player/useServerWarmUp'
@@ -418,6 +420,7 @@ export const Playing = ({
           tracks === null || tracks.audio.length < 2 || ladder === null
             ? null
             : {
+                choice: audioChoiceOf({ tracks, audio: audioPlaying }),
                 options: audioOptionsOf(tracks),
                 value: audioValue,
                 onChoose: pickAudio,
@@ -450,6 +453,7 @@ export const Playing = ({
           ladder === null || !hasQuality
             ? null
             : {
+                choice: qualityChoiceOf({ mode, quality: ladder.quality }),
                 options: qualityOptions,
                 value: qualityKeyOf({ mode, quality: ladder.quality }),
                 onChoose: pickQuality,
@@ -462,6 +466,10 @@ export const Playing = ({
           subtitleOptions.length < 2 || ladder === null
             ? null
             : {
+                choice: chosenLabelOf({
+                  options: subtitleOptions,
+                  value: subtitle ?? SUBTITLE_CHOICES.off,
+                }),
                 options: subtitleOptions,
                 value: subtitle ?? SUBTITLE_CHOICES.off,
                 onChoose: pickSubtitle,

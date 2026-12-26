@@ -40,8 +40,12 @@ type PlayerNext = { label: string; onPlay: () => void }
 // What plays next, with its words for the card that offers it: "Lucky · S01 · E02 · Make 'em Dance".
 type PlayerUpNext = PlayerNext & { words: string }
 
-// A track picker: what it offers, which is picked, and what to do with a pick; the chrome names it.
-export type TrackPicker = Omit<PickerProps<string>, 'label' | 'icon'>
+/**
+ * A track picker: what it offers, which is picked, and what to do with a pick; the chrome names it.
+ * `choice` is the pick in a word or two ("English 5.1"), for a button that says what is set; null
+ * until it is known.
+ */
+export type TrackPicker = Omit<PickerProps<string>, 'label' | 'icon'> & { choice: string | null }
 
 // The transport, once there is a video to drive.
 export type Transport = {
@@ -143,6 +147,8 @@ type PLAYER_COPYOfProps = { at: string; length: string }
 
 type PLAYER_COPYChapterProps = { name: string; at: string }
 
+type PLAYER_COPYPlaceProps = { place: number; count: number }
+
 export const PLAYER_COPY = {
   play: 'Play',
   leave: 'Back',
@@ -186,6 +192,10 @@ export const PLAYER_COPY = {
   chapters: 'Chapters',
   // An untitled chapter by its place: "Chapter 3".
   chapter: (place: number) => `Chapter ${place}`,
+  // Which chapter plays, on the button that opens them: "4 of 8".
+  chapterPlace: ({ place, count }: PLAYER_COPYPlaceProps) => `${place} of ${count}`,
+  // When the video ends if it plays on from here: "Ends 9:13 PM".
+  ends: (clock: string) => `Ends ${clock}`,
   // A chapter as read out: "Chapter 3, The Dam, at 12:04".
   chapterLabel: ({ name, at }: PLAYER_COPYChapterProps) => `${name}, at ${at}`,
   separator: ' · ',
@@ -248,7 +258,11 @@ const pictureChipsOf = ({ mode, heading, channels }: PictureChipsOfProps): FactP
     { kind: FACT_PART_KINDS.text, text: channels },
   ].flatMap(({ kind, text }) => (text === null ? [] : [{ kind, text }]))
 
-type CornerFactsOfProps = PictureChipsOfProps & { clock: string }
+type CornerFactsOfProps = PictureChipsOfProps & {
+  clock: string
+  // When the video ends, "Ends 9:13 PM", for a player that says it; null until its length is known.
+  ends?: string | null
+}
 
 // What a player's top right corner shows, one under another, and the words it is read out in.
 type CornerFacts = { clock: string; chips: FactPart[]; way: string | null; label: string }
@@ -259,10 +273,11 @@ export const cornerFactsOf = ({
   heading,
   channels,
   clock,
+  ends = null,
 }: CornerFactsOfProps): CornerFacts => {
   const chips = pictureChipsOf({ mode, heading, channels })
   const way = mode === null ? null : PLAYBACK_MODE_NAMES[mode]
-  const label = [clock, ...chips.map(({ text }) => text), way]
+  const label = [clock, ends, ...chips.map(({ text }) => text), way]
     .filter((part): part is string => part !== null)
     .join(', ')
   return { clock, chips, way, label }

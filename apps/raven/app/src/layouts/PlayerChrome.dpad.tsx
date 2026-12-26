@@ -33,16 +33,18 @@ import {
   remoteAnswerOf,
   remoteHolderOf,
 } from '@/layouts/remoteKeys'
+import { requestTVFocus } from '@/layouts/tvFocus'
 import { useControlsLinger } from '@/layouts/useControlsLinger'
 import { TV_CAPTION_BASE, TV_CAPTION_WIDTH } from '@/player/captionLook'
 import { useHeldSeek } from '@/layouts/useHeldSeek'
 import { useRemote } from '@/layouts/useRemote'
 import { useSkipMark } from '@/layouts/useSkipMark'
 import { TV_GUTTER, TV_SIZES } from '@/theme/tvSizes'
-import { useDpadChromeStyles } from '@/layouts/PlayerChromeStyles.dpad'
+import { FRAME_EDGES, useDpadChromeStyles } from '@/layouts/PlayerChromeStyles.dpad'
+import { PlayerShade } from '@/layouts/PlayerShade.dpad'
 import { FilmStrip } from '@/layouts/PlayerFilmStrip.dpad'
 import { READOUT_HEIGHT, SkipMark } from '@/layouts/PlayerSeekMarks.dpad'
-import type { Focusable } from '@/layouts/PlayerParts.dpad'
+import type { Focusable } from '@/layouts/PlayerButtons.dpad'
 
 // The navigator actions a back press sends, which clear the controls before they leave.
 export const BACK_ACTIONS = { goBack: 'GO_BACK', pop: 'POP' } as const
@@ -90,7 +92,7 @@ const ControlsCatcher = ({ onPress }: ControlsCatcherProps) => {
   )
 }
 
-type DpadPlayerProps = PlayerChromeProps
+type DpadPlayerProps = Omit<PlayerChromeProps, 'onBack'>
 
 /**
  * raven's own controls over ExoPlayer, driven by the d-pad. They fade once left untouched for the
@@ -128,7 +130,6 @@ const DpadPlayer = ({
   credits,
   chapters,
   film,
-  onBack,
 }: DpadPlayerProps) => {
   const [spot, setSpot] = useState<RemoteSpot>(REMOTE_SPOTS.buttons)
   const [isPicking, setPicking] = useState(false)
@@ -152,28 +153,27 @@ const DpadPlayer = ({
   const holder = remoteHolderOf({ isVisible, isUpNextOffered: offer !== null, isIntroPrompting })
 
   /**
-   * Back clears the controls first, for an unobstructed picture, and only a second press leaves.
+   * Back folds the chapters while they stand open, then clears the controls, for an unobstructed
+   * picture, and only then leaves.
    * The navigator holds the pop (`usePreventRemove`), never `BackHandler`, which would take Menu
    * from tvOS's native stack. A picker's open list is its own to close, and anything but a pop
    * (the next episode's replace) goes straight through.
    */
   const [isLeaving, setLeaving] = useState(false)
-  const disablePrevention = usePreventRemove(
-    isVisible && !isPicking && !isLeaving,
-    ({ data, repeat }) => {
-      if (Object.values(BACK_ACTIONS).some((back) => back === data.action.type)) {
-        hide()
-        return
-      }
+  const chaptersButton: Focusable = useRef(null)
+  usePreventRemove(isVisible && !isPicking && !isLeaving, ({ data, repeat }) => {
+    if (Object.values(BACK_ACTIONS).every((back) => back !== data.action.type)) {
       setLeaving(true)
       repeat()
-    },
-  )
-  const leave = () => {
-    setLeaving(true)
-    disablePrevention()
-    onBack()
-  }
+      return
+    }
+    if (spot === REMOTE_SPOTS.chapters) {
+      setSpot(REMOTE_SPOTS.buttons)
+      requestTVFocus(chaptersButton.current)
+      return
+    }
+    hide()
+  })
 
   // Where the focus lands as the controls next come up, set by the press that brings them.
   const [landing, setLanding] = useState<ControlsLanding>(CONTROLS_LANDINGS.play)
@@ -210,6 +210,9 @@ const DpadPlayer = ({
   // A held key's film strip, once the server has made some of the video's frames.
   const strip = held.hold === null || film === null ? null : { ...film, hold: held.hold }
   const isStripShown = strip !== null
+
+  // How far the bar reaches up from the bottom of the screen.
+  const foot = bottomHeight + FRAME_EDGES.foot
 
   // How far the subtitles, raven's cues or the player's own, rise to stand clear of the controls.
   const lift = isVisible ? bottomHeight + TV_SIZES.space4 : 0
@@ -252,10 +255,8 @@ const DpadPlayer = ({
           importantForAccessibility={isVisible ? 'auto' : 'no-hide-descendants'}
           style={[StyleSheet.absoluteFill, { opacity }]}
         >
-          <View
-            pointerEvents="none"
-            style={[styles.scrim, isStripShown && styles.scrimUnderStrip]}
-          />
+          {isStripShown && <View pointerEvents="none" style={styles.stripScrim} />}
+          {!isStripShown && <PlayerShade />}
           <Controls
             audio={audio}
             channels={channels}
@@ -263,7 +264,8 @@ const DpadPlayer = ({
             mode={mode}
             next={next}
             previous={previous}
-            onBack={leave}
+            chaptersButton={chaptersButton}
+            foot={foot}
             onBottomHeight={setBottomHeight}
             onPicking={setPicking}
             onSkip={skipBy}
@@ -281,7 +283,7 @@ const DpadPlayer = ({
           />
         </Animated.View>
       )}
-      {strip !== null && <FilmStrip {...strip} foot={bottomHeight + TV_GUTTER} />}
+      {strip !== null && <FilmStrip {...strip} foot={foot} />}
       {skipped !== null && !isStripShown && <SkipMark key={skipped.count} step={skipped.step} />}
       {offer !== null && <UpNextCard lift={lift} offer={offer} />}
       {holder === REMOTE_HOLDERS.intro && introOffer !== null && (

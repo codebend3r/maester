@@ -11,6 +11,7 @@ import {
 import {
   type PictureWays,
   SUBTITLE_CHOICES,
+  audioChoiceOf,
   audioOptionsOf,
   audioPlaceFor,
   filePlaceFor,
@@ -20,6 +21,31 @@ import {
   subtitlePlaceFor,
 } from '@/player/playerTracks'
 import { SUBTITLE_CODECS } from '@/test/subtitleCodecs'
+
+// English in 5.1 with a title of its own, then Japanese with its channels unknown.
+const TRACKS_OF_CHOICE: MediaTracks = {
+  audio: [
+    {
+      index: 0,
+      codec: AUDIO_CODECS.truehd,
+      channels: 6,
+      language: 'en',
+      title: 'Surround',
+      default: true,
+    },
+    {
+      index: 1,
+      codec: AUDIO_CODECS.aac,
+      channels: null,
+      language: 'ja',
+      title: null,
+      default: false,
+    },
+  ],
+  subtitles: [],
+  defaultAudio: 0,
+  frameRate: 24,
+}
 
 const subtitle = (track: Partial<SubtitleTrack> & Pick<SubtitleTrack, 'id'>): SubtitleTrack => ({
   source: SUBTITLE_SOURCES.embedded,
@@ -242,5 +268,23 @@ describe('playingChannelsOf', () => {
   it('says nothing until the track and the way it plays are known', () => {
     expect(playingChannelsOf({ mode: null, tracks: SURROUND, audio: 0 })).toBeNull()
     expect(playingChannelsOf({ mode: PLAYBACK_MODES.direct, tracks: null, audio: 0 })).toBeNull()
+  })
+})
+
+describe('audioChoiceOf', () => {
+  const [first] = TRACKS_OF_CHOICE.audio
+
+  it('says the playing track by its language and its channels alone', () => {
+    expect(audioChoiceOf({ tracks: TRACKS_OF_CHOICE, audio: first?.index ?? null })).toBe(
+      'English 5.1',
+    )
+  })
+
+  it('says the language alone while the channels are unknown', () => {
+    expect(audioChoiceOf({ tracks: TRACKS_OF_CHOICE, audio: 1 })).toBe('Japanese')
+  })
+
+  it('says nothing until a track is known to play', () => {
+    expect(audioChoiceOf({ tracks: TRACKS_OF_CHOICE, audio: null })).toBeNull()
   })
 })

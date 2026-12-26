@@ -16,6 +16,7 @@ import {
   formatDuration,
   isRecord,
   isString,
+  remainingTimeOf,
   SESSION_COPY,
 } from '@raven/core'
 import type { ApiForProps } from '@raven/native'
@@ -40,6 +41,7 @@ import { AUDIO_SETTLE_SECONDS } from '@/player/droppedAudio'
 import { NAS } from '@/test/homeServer'
 import {
   BUSBOYS_DUAL,
+  DUAL_CHAPTERS,
   DUAL_FRAMES,
   BUSBOYS_MP4,
   BUSBOYS_PICTURES,
@@ -52,6 +54,7 @@ import {
   PICTURE_LANGUAGE,
   playerApi,
 } from '@/test/playerServer'
+import { GOOD_NEWS_ABOUT_HELL, SEVERANCE } from '@/test/itemServer'
 import { createScreenClient, renderScreen, untilIdle } from '@/test/renderScreen'
 import { appThemeOf } from '@/theme/appTheme'
 import { DISPLAY_FONT } from '@/theme/fonts'
@@ -270,9 +273,74 @@ describe('Player on Android TV', () => {
     expect(pause().props.hasTVPreferredFocus).toBe(false)
   })
 
-  it('names a picker on its plate', async () => {
+  it("says each setting's pick on its button, in a word or two", async () => {
+    await playing({ id: BUSBOYS_DUAL.id })
+    const words = (name: RegExp) => within(screen.getByRole('button', { name }))
+    expect(words(/^Audio: English/u).getByText('English Stereo')).toBeTruthy()
+    expect(words(/^Quality: Direct play/u).getByText('Original')).toBeTruthy()
+    expect(screen.queryByText(PLAYER_COPY.quality)).toBeNull()
+  })
+
+  it('says a film with no title art once, on the bar, and a show over its episode', async () => {
     await playing({ id: BUSBOYS_UNSUBTITLED.id })
-    expect(screen.getByText(PLAYER_COPY.quality)).toBeTruthy()
+    expect(screen.getAllByText(/^Busboys/u)).toHaveLength(1)
+    await cleanup()
+    await playing({ id: GOOD_NEWS_MP4.id })
+    expect(await screen.findByText(SEVERANCE.title)).toBeTruthy()
+    expect(screen.getByText(GOOD_NEWS_ABOUT_HELL.title)).toBeTruthy()
+  })
+
+  it('draws no Back of its own, since the remote has one', async () => {
+    await playing({ id: BUSBOYS_UNSUBTITLED.id })
+    expect(screen.queryByRole('button', { name: PLAYER_COPY.leave })).toBeNull()
+  })
+
+  it('says how long is left at the end of the line, and when that is', async () => {
+    const props = await playing({ id: BUSBOYS_UNSUBTITLED.id })
+    await moveVideoTo({ props, seconds: 100 })
+    const length = BUSBOYS_MP4.duration ?? 0
+    expect(screen.getByText(remainingTimeOf({ position: 100, length }))).toBeTruthy()
+    expect(screen.getByText(/^Ends \d{1,2}:\d{2}/u)).toBeTruthy()
+  })
+
+  it('stands the time over the line only while the remote is on it', async () => {
+    const props = await playing({ id: BUSBOYS_UNSUBTITLED.id })
+    await moveVideoTo({ props, seconds: 100 })
+    const times = () => screen.getAllByText(formatDuration(100)).length
+    expect(times()).toBe(1)
+    await fireEvent(scrubber(), NATIVE_EVENTS.focus)
+    expect(times()).toBe(2)
+    await fireEvent(scrubber(), NATIVE_EVENTS.blur)
+    expect(times()).toBe(1)
+  })
+
+  it('says which chapter plays, and opens them over the bar on the one playing', async () => {
+    const props = await playing({ id: BUSBOYS_DUAL.id })
+    await moveVideoTo({ props, seconds: 100 })
+    const place = PLAYER_COPY.chapterPlace({ place: 2, count: DUAL_CHAPTERS.length })
+    const chapters = await screen.findByRole('button', { name: `Chapters: ${place}` })
+    expect(within(chapters).getByText(place)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^The Depot/u })).toBeNull()
+    await fireEvent.press(chapters)
+    const playingNow = screen.getByRole('button', { name: /^The Depot/u })
+    expect(playingNow.props.accessibilityState).toMatchObject({ selected: true })
+    await fireEvent.press(screen.getByRole('button', { name: /^Chapter 3/u }))
+    expect(drawnVideo.seek).toHaveBeenLastCalledWith(DUAL_CHAPTERS[2].start)
+    expect(screen.queryByRole('button', { name: /^The Depot/u })).toBeNull()
+  })
+
+  it('folds the chapters on Back, with the remote on their button and the controls still up', async () => {
+    await playing({ id: BUSBOYS_DUAL.id })
+    const name = /^Chapters: /u
+    await fireEvent.press(await screen.findByRole('button', { name }))
+    const [isPrevented, onPrevent] = mockPrevent.mock.calls.at(-1)!
+    expect(isPrevented).toBe(true)
+    await act(async () => {
+      onPrevent!({ data: { action: { type: BACK_ACTIONS.goBack } }, repeat: jest.fn() })
+    })
+    expect(screen.queryByRole('button', { name: /^The Depot/u })).toBeNull()
+    expect(screen.getByRole('button', { name })).toBeTruthy()
+    expect(askedFor().at(-1)).toMatch(name)
   })
 
   it('seeks ten seconds either way as the d-pad presses left and right on the scrubber, and further when pressed quickly', async () => {
@@ -291,7 +359,7 @@ describe('Player on Android TV', () => {
     expect(drawnVideo.seek).toHaveBeenCalledTimes(4)
   })
 
-  it('keeps the focus on the scrubber as left and right are pressed, so the system never carries it off to Back', async () => {
+  it('keeps the focus on the scrubber as left and right are pressed, so the system never carries it off the line', async () => {
     await playing({ id: BUSBOYS_UNSUBTITLED.id })
     const guide = (() => {
       let at = scrubber().parent
@@ -375,7 +443,7 @@ describe('Player on Android TV', () => {
     expect(screen.queryByText(CUE_TEXT)).toBeNull()
   })
 
-  it("keeps its icon buttons and the lists they open the player's dark glass under Patina", async () => {
+  it("keeps its buttons and the lists they open in the player's own colours under Patina", async () => {
     usePlayerPrefs.setState({ subtitles: { on: true, language: null } })
     useAppPrefs.setState({ theme: PATINA })
     const { palette, overPicture } = appThemeOf(PATINA)
@@ -384,26 +452,27 @@ describe('Player on Android TV', () => {
     const chip = screen.getByRole('button', { name: 'Subtitles: English' })
     expect(overPicture.quiet).not.toBe(palette.quiet)
     expect(overPicture.text).not.toBe(palette.text)
-    ;['Subtitles: English', 'Pause', PLAYER_COPY.leave].forEach((name) => {
-      const plate = screen.getByRole('button', { name })
-      expect(styleOf(plate)?.backgroundColor ?? null).toBe(overPicture.quiet)
-      // An icon, not words: the label is said, never drawn.
-      expect(within(plate).queryByText(name)).toBeNull()
+    const fillOf = (name: string) =>
+      styleOf(screen.getByRole('button', { name }))?.backgroundColor ?? null
+    ;['Subtitles: English', 'Pause'].forEach((name) => {
+      // Clear over the picture until the remote is on it.
+      expect(fillOf(name)).toBeNull()
+      expect(within(screen.getByRole('button', { name })).queryByText(name)).toBeNull()
     })
-    expect(styleOf(screen.getByText(formatDuration(BUSBOYS_MP4.duration)))?.color ?? null).toBe(
-      overPicture.text,
-    )
+    const left = remainingTimeOf({
+      position: BUSBOYS_MP4.position,
+      length: BUSBOYS_MP4.duration ?? 0,
+    })
+    expect(styleOf(screen.getByText(left))?.color ?? null).toBe(overPicture.text)
 
     await fireEvent(chip, NATIVE_EVENTS.focus)
-    expect(
-      styleOf(screen.getByRole('button', { name: 'Subtitles: English' }))?.borderColor ?? null,
-    ).toBe(overPicture.text)
+    expect(fillOf('Subtitles: English')).toBe(overPicture.text)
     await fireEvent.press(screen.getByRole('button', { name: 'Subtitles: English' }))
     const list = screen.getByLabelText(PLAYER_COPY.subtitles)
-    expect(styleOf(list)?.backgroundColor ?? null).toBe(overPicture.raised)
+    expect(styleOf(list)?.backgroundColor ?? null).toBe(overPicture.ground)
     expect(
       styleOf(within(list).getByRole('header', { name: PLAYER_COPY.subtitles }))?.color ?? null,
-    ).toBe(overPicture.text)
+    ).toBe(overPicture.muted)
   })
 
   it('steps down to the remux when ExoPlayer plays the file without any of its sound', async () => {
@@ -500,15 +569,13 @@ describe('Player on Android TV', () => {
     expect(askedFor().slice(asked)).toContain(PLAYER_COPY.pause)
   })
 
-  it('saves the spot and goes back when Back is pressed', async () => {
+  it('saves the spot as the player is left', async () => {
     const { unmount } = await renderPlayer({
       [APP_ROUTE_PARAMS.mediaId]: String(BUSBOYS_UNSUBTITLED.id),
     })
     const props = await loadedVideo()
     await startVideo({ props, duration: BUSBOYS_MP4.duration ?? 0 })
     await moveVideoTo({ props, seconds: 42 })
-    await fireEvent.press(screen.getByRole('button', { name: 'Back' }))
-    expect(mockBack).toHaveBeenCalled()
     unmount()
     await waitFor(() => expect(savedSpots().at(-1)).toEqual({ position: 42, audio: AUDIO_PLAYED }))
   })
@@ -660,7 +727,9 @@ describe('Player on Android TV', () => {
   // Which of a video's frames a picture's address names.
   const FRAME_INDEX = /\/frames\/(\d+)/u
 
-  const isFramePicture = (source: unknown): source is { uri: string } =>
+  type FramePicture = { uri: string }
+
+  const isFramePicture = (source: unknown): source is FramePicture =>
     isRecord(source) && isString(source.uri) && FRAME_INDEX.test(source.uri)
 
   it("runs a held right along the video's own frames once the server has them, and nothing else", async () => {
@@ -674,7 +743,7 @@ describe('Player on Android TV', () => {
       .queryAll(({ props: { source } }) => isFramePicture(source))
       .map(({ props: { source } }) => (isFramePicture(source) ? source.uri : ''))
     // The one at 1:40 in the middle, two either side, and two more past each end read ahead.
-    expect(frames.map((uri) => Number(FRAME_INDEX.exec(uri)?.[1]))).toEqual([
+    expect(frames.map((uri) => Number(FRAME_INDEX.exec(uri)?.[1] ?? NaN))).toEqual([
       6, 7, 8, 9, 10, 11, 12, 13, 14,
     ])
     expect(frames[0]).toContain(DUAL_FRAMES.version)

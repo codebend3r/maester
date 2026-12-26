@@ -3,8 +3,9 @@ import { StyleSheet, View } from 'react-native'
 
 import { PLAYER_COPY, type PlayerChromeProps } from '@/layouts/playerKit'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
-import { PlateButton } from '@/layouts/tvControls'
-import { TV_GUTTER, TV_SIZES } from '@/theme/tvSizes'
+import { PillButton } from '@/layouts/PlayerButtons.dpad'
+import { PlayerCardSlot } from '@/layouts/PlayerCardSlot.dpad'
+import { TV_SIZES } from '@/theme/tvSizes'
 import { pictureStyles } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
@@ -41,11 +42,7 @@ export const useUpNextOffer = ({
   return { words: next.words, secondsLeft, hasSceneAfter, onPlay: next.onPlay, onDismiss: dismiss }
 }
 
-type UpNextCardProps = {
-  offer: UpNextOffer
-  // How far the card stands up from the bottom of the screen, clear of the controls while they show.
-  lift: number
-}
+type UpNextCardProps = { offer: UpNextOffer; lift: number }
 
 /**
  * What plays next, at the bottom right over the video whether or not the controls show: its
@@ -56,7 +53,7 @@ export const UpNextCard = ({ offer, lift }: UpNextCardProps) => {
   const styles = useStyles()
   const { words, secondsLeft, hasSceneAfter, onPlay, onDismiss } = offer
   return (
-    <View pointerEvents="box-none" style={[styles.slot, { paddingBottom: TV_GUTTER + lift }]}>
+    <PlayerCardSlot lift={lift}>
       <View style={styles.card}>
         <Text style={styles.lead}>{PLAYER_COPY.upNext}</Text>
         <Text variant={TEXT_VARIANTS.display} numberOfLines={2} style={styles.title}>
@@ -69,34 +66,21 @@ export const UpNextCard = ({ offer, lift }: UpNextCardProps) => {
         )}
         {hasSceneAfter && <Text style={styles.line}>{PLAYER_COPY.sceneAfter}</Text>}
         <View style={styles.actions}>
-          <PlateButton
+          <PillButton
             icon={APP_ICONS.play}
-            isOverPicture
-            label={PLAYER_COPY.playNow}
             onPress={onPlay}
             shouldFocusOnMount
             text={PLAYER_COPY.playNow}
           />
-          <PlateButton
-            isOverPicture
-            label={PLAYER_COPY.watchCredits}
-            onPress={onDismiss}
-            text={PLAYER_COPY.watchCredits}
-          />
+          <PillButton onPress={onDismiss} text={PLAYER_COPY.watchCredits} />
         </View>
       </View>
-    </View>
+    </PlayerCardSlot>
   )
 }
 
 const useStyles = pictureStyles((colours) =>
   StyleSheet.create({
-    slot: {
-      ...StyleSheet.absoluteFill,
-      alignItems: 'flex-end',
-      justifyContent: 'flex-end',
-      paddingHorizontal: TV_GUTTER,
-    },
     card: {
       gap: TV_SIZES.space2,
       maxWidth: TV_SIZES.measure,

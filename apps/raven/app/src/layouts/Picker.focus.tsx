@@ -20,7 +20,7 @@ import { themedStyles, useTheme } from '@/theme/useTheme'
 // What a picker does as its list opens or closes unless told more: nothing.
 const NOTHING_ON_OPEN = (): void => undefined
 
-type PickerListProps<K extends string> = Pick<
+export type PickerListProps<K extends string> = Pick<
   PickerProps<K>,
   'label' | 'options' | 'value' | 'onChoose' | 'isOverPicture'
 > & { isOpen: boolean; onClose: () => void }

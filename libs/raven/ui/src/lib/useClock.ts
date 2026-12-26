@@ -22,7 +22,11 @@ export const clockTextOf = (parts: readonly Intl.DateTimeFormatPart[]): string =
 // How often the clock looks at the time; it re-renders only as the minute turns.
 const TICK_MS = 1000
 
-const now = (): string => clockTextOf(CLOCK.formatToParts(new Date()))
+// The time of day `seconds` from now: when a video with that much left ends.
+export const clockAfter = (seconds: number): string =>
+  clockTextOf(CLOCK.formatToParts(new Date(Date.now() + seconds * 1000)))
+
+const now = (): string => clockAfter(0)
 
 // The time of day, kept to the minute while the component is on screen.
 export const useClock = (): string => {

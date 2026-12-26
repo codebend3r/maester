@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'bun:test'
-import { CONTAINERS, HLS_COPY_AUDIO_CODECS, PLAYBACK_MODES, VIDEO_CODECS } from '@raven/core'
+import {
+  CONTAINERS,
+  HLS_COPY_AUDIO_CODECS,
+  PLAYBACK_MODES,
+  STREAM_QUALITIES,
+  VIDEO_CODECS,
+} from '@raven/core'
 import { mediaItemFor } from '@raven/native/testing'
 
 import {
   QUALITY_CHOICES,
   pickedQualityOf,
+  qualityChoiceOf,
   qualityKeyOf,
   qualityOptionsOf,
 } from '@/player/qualityOptions'
@@ -88,5 +95,14 @@ describe('the quality picker', () => {
     expect(qualityKeyOf({ mode: transcode, quality: null })).toBe('')
     expect(pickedQualityOf('low720')).toBe('low720')
     expect(pickedQualityOf(QUALITY_CHOICES.direct)).toBeNull()
+  })
+
+  it('says what plays in a word or two: the original, a size by its name, or what the server picked', () => {
+    expect(qualityChoiceOf({ mode: direct, quality: null })).toBe('Original')
+    expect(qualityChoiceOf({ mode: transcode, quality: 'low720' })).toBe(
+      STREAM_QUALITIES.low720.label,
+    )
+    expect(qualityChoiceOf({ mode: remux, quality: null })).toBe('Auto')
+    expect(qualityChoiceOf({ mode: transcode, quality: null })).toBe('Auto')
   })
 })

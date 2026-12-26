@@ -1,14 +1,8 @@
-import { StyleSheet, View } from 'react-native'
-
 import type { IntroOffer } from '@/layouts/introOffer'
-import { PlateButton } from '@/layouts/tvControls'
-import { TV_GUTTER } from '@/theme/tvSizes'
+import { PillButton } from '@/layouts/PlayerButtons.dpad'
+import { PlayerCardSlot } from '@/layouts/PlayerCardSlot.dpad'
 
-type IntroCardProps = {
-  offer: IntroOffer
-  // How far the card stands up from the bottom of the screen, clear of the controls while they show.
-  lift: number
-}
+type IntroCardProps = { offer: IntroOffer; lift: number }
 
 /**
  * Skip intro, or Undo skip, at the bottom right over the video while the intro prompts, whether
@@ -16,22 +10,7 @@ type IntroCardProps = {
  * press skips; once the prompt is over the controls carry it while the intro lasts.
  */
 export const IntroCard = ({ offer, lift }: IntroCardProps) => (
-  <View pointerEvents="box-none" style={[styles.slot, { paddingBottom: TV_GUTTER + lift }]}>
-    <PlateButton
-      isOverPicture
-      label={offer.label}
-      onPress={offer.onPress}
-      shouldFocusOnMount
-      text={offer.label}
-    />
-  </View>
+  <PlayerCardSlot lift={lift}>
+    <PillButton isOnGlass onPress={offer.onPress} shouldFocusOnMount text={offer.label} />
+  </PlayerCardSlot>
 )
-
-const styles = StyleSheet.create({
-  slot: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'flex-end',
-    justifyContent: 'flex-end',
-    paddingHorizontal: TV_GUTTER,
-  },
-})

@@ -69,7 +69,7 @@ export { useHostPlayer, useHostServices, usePlayerServices } from '@/stores/play
 export { playerQueriesFor } from '@/lib/playerQueries'
 export { SUBTITLE_STATUSES, type SubtitleStatus, useTrackCues } from '@/lib/useTrackCues'
 export { usePictureCues } from '@/lib/usePictureCues'
-export { useClock } from '@/lib/useClock'
+export { clockAfter, useClock } from '@/lib/useClock'
 export { useLongPress } from '@/lib/useLongPress'
 export { usePasswordReset } from '@/lib/usePasswordReset'
 export type { LongPressHandlers } from '@/lib/useLongPress'
