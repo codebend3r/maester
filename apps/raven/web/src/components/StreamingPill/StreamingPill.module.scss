@@ -1,0 +1,79 @@
+// As tall as the corner's round buttons, in the green of what is going well.
+.pill {
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--field-size);
+  padding-inline: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-fern) 38%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-fern) 12%, var(--color-night-glass));
+  backdrop-filter: blur(12px);
+  color: var(--color-bark);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    background: color-mix(in srgb, var(--color-fern) 22%, var(--color-night-glass));
+    color: var(--color-bark);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+  }
+}
+
+.dot {
+  width: var(--space-1);
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-fern);
+}
+
+.number {
+  display: none;
+}
+
+@mixin number-alone {
+  .pill {
+    padding-inline: var(--space-2);
+  }
+
+  .words {
+    display: none;
+  }
+
+  .number {
+    display: inline;
+  }
+}
+
+// A phone's corner has room for the dot and the number beside the theme and account buttons.
+@media (max-width: 48rem) {
+  @include number-alone;
+}
+
+// So does Raven's frame while the browsing places need the row.
+@container (max-width: 64rem) {
+  @include number-alone;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pill {
+    transition: background-color 150ms var(--ease-out);
+  }
+
+  .dot {
+    animation: streaming 2s ease-in-out infinite;
+  }
+}
+
+@keyframes streaming {
+  50% {
+    opacity: 0.35;
+  }
+}

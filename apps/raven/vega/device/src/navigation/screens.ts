@@ -6,6 +6,7 @@ export const SCREEN_KINDS = {
   player: 'player',
   requests: 'requests',
   requestTitle: 'requestTitle',
+  streams: 'streams',
 } as const
 
 // What each screen is opened with.
@@ -16,6 +17,8 @@ type ScreenParams = {
   [SCREEN_KINDS.requests]: Record<never, never>
   // A movie or show no library holds yet, on its own page, where it can be requested.
   [SCREEN_KINDS.requestTitle]: { ask: TitleRequestAsk }
+  // Who is streaming now, the owner's alone.
+  [SCREEN_KINDS.streams]: Record<never, never>
 }
 
 export type ScreenKind = keyof ScreenParams
@@ -28,3 +31,5 @@ export type Screen<K extends ScreenKind = ScreenKind> = {
 export const HOME_SCREEN = { kind: SCREEN_KINDS.home } as const satisfies Screen
 
 export const REQUESTS_SCREEN = { kind: SCREEN_KINDS.requests } as const satisfies Screen
+
+export const STREAMS_SCREEN = { kind: SCREEN_KINDS.streams } as const satisfies Screen

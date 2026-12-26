@@ -38,6 +38,8 @@ export const APP_ROUTES = {
   studio: '/studios/[key]',
   settings: '/settings',
   downloads: '/downloads',
+  // Who is streaming now, the owner's alone.
+  streams: '/streams',
   // Where a phone or a tablet approves the code a TV shows, the path raven web approves it at.
   link: DEVICE_LINK_PATH,
 } as const
@@ -92,6 +94,7 @@ export const APP_SCREENS = {
   studio: 'studios/[key]',
   settings: 'settings',
   downloads: 'downloads',
+  streams: 'streams',
   link: 'link',
 } as const
 

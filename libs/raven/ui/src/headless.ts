@@ -150,6 +150,7 @@ export { useChooseArtistBackground } from '@/query/useChooseArtistBackground'
 export { useChooseAlbumCover } from '@/query/useChooseAlbumCover'
 export { imageChoiceOf, useChooseItemImage } from '@/query/useChooseItemImage'
 export { useIsOwner } from '@/query/useIsOwner'
+export { useStreamingPeople } from '@/query/useStreamingPeople'
 export { type Suspension, useSuspension } from '@/query/useSuspension'
 export {
   musicFavouritesFor,

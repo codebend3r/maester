@@ -183,14 +183,15 @@ type PlateButtonProps = PlateFace & {
   // A mark that is on, as a favourite's heart: filled in the primary tone and said as selected.
   isOn?: boolean
   onFocused?: () => void
+  onBlurred?: () => void
   onPress: () => void
 }
 
 /**
  * A button on a plate, the remote's to press: its face is its `text`, its `icon` or both, `label` is
  * what it is called aloud, `isPreferred` asks the remote's focus for it as it appears, `onFocused`
- * hears each time it gets the focus, `isOverPicture` gives it the player's dark glass in every
- * theme, and `isOn` fills a mark that is on.
+ * and `onBlurred` hear each time it gets and loses the focus, `isOverPicture` gives it the
+ * player's dark glass in every theme, and `isOn` fills a mark that is on.
  */
 export const PlateButton = ({
   label,
@@ -202,6 +203,7 @@ export const PlateButton = ({
   isLarge = false,
   view: held,
   onFocused = NOTHING_ON_FOCUS,
+  onBlurred,
   onPress,
   ...face
 }: PlateButtonProps) => {
@@ -221,6 +223,7 @@ export const PlateButton = ({
       accessibilityRole={accessibilityRole}
       accessibilityState={{ selected: isOn }}
       hasTVPreferredFocus={isPreferred}
+      onBlur={onBlurred}
       onFocus={() => {
         note(view.current)
         onFocused()

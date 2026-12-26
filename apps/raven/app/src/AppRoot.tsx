@@ -217,6 +217,7 @@ const AppRoutes = () => {
               <Stack.Screen name={APP_SCREENS.studio} />
               <Stack.Screen name={APP_SCREENS.settings} />
               <Stack.Screen name={APP_SCREENS.downloads} />
+              <Stack.Screen name={APP_SCREENS.streams} />
               <Stack.Screen name={APP_SCREENS.link} />
             </Stack.Protected>
             <Stack.Screen

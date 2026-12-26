@@ -33,6 +33,9 @@ export const APP_OWNER_CALLS = {
   // Edit images on a movie's, a show's or a season's page.
   getItemImages: ROUTES.getItemImages,
   chooseItemImage: ROUTES.chooseItemImage,
+  // Who is streaming: the indicator, the badge and the Streams page, with its Stop.
+  listLiveStreams: ROUTES.listLiveStreams,
+  stopStream: ROUTES.stopStream,
 } as const satisfies Record<string, AppClientCall>
 
 /**

@@ -37,6 +37,7 @@ const mockPathname = jest.fn<() => string>(() => APP_ROUTES.home)
 const mockDeviceKind = jest.fn<() => DeviceKind>(() => DEVICE_KINDS.iphone)
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useRouter: () => ({ push: mockPush, replace: mockReplace, dismissTo: mockDismissTo }),
   usePathname: () => mockPathname(),
 }))

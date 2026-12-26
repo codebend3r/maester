@@ -6,7 +6,7 @@ import {
   type MediaItem,
   PLAYBACK_MODES,
   type PlaybackMode,
-  STREAM_PURPOSES,
+  STREAM_MODE_LABELS,
   STREAM_QUALITIES,
   type StreamQuality,
   VIDEO_RANGE_LABELS,
@@ -20,12 +20,15 @@ import {
   formatBytes,
   formatChannels,
   formatDuration,
+  isLiveDownload,
   mediaLabel,
   pictureParts,
   pictureRestParts,
   plural,
   rangeLabel,
   resolutionLabel,
+  streamingPeopleIn,
+  watcherWordsOf,
   wordPart,
 } from '@raven/core'
 import { BUTTON_TONES, Button, FactParts } from '@raven/ui'
@@ -34,15 +37,13 @@ import { HOME } from '@/components/BackButton/BackButton'
 import { ForManagers } from '@/components/NotAuthorized/NotAuthorized'
 import { ResumeBar } from '@/components/ResumeBar/ResumeBar'
 import { Bone, Loading } from '@/components/Skeleton/Skeleton'
-import { STREAMS_COPY, STREAMS_MODE_COPY } from '@/pages/StreamsPage/copy'
+import { STREAMS_COPY } from '@/pages/StreamsPage/copy'
 import { api } from '@/lib/api'
 import { liveStreamsQuery, mediaStreamsQuery, tracksQuery } from '@/lib/queries'
 import styles from '@/pages/StreamsPage/StreamsPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { Alert } from '@/components/Alert/Alert'
 import { MENU_PAGE_SPACINGS, MenuPage } from '@/components/MenuPage/MenuPage'
-
-const MODE_LABELS = STREAMS_MODE_COPY satisfies Record<PlaybackMode, string>
 
 type Fact = { term: string; value: ReactNode }
 
@@ -86,14 +87,6 @@ const progressWords = ({ stream }: ProgressWordsProps): string => {
     duration: formatDuration(stream.media.duration),
   })
 }
-
-type WatcherWordsProps = { stream: LiveStream }
-
-// Who is watching on what: "sam@example.com on iPhone", or the client alone on a server without accounts.
-const watcherWords = ({ stream }: WatcherWordsProps): string =>
-  stream.viewer == null
-    ? STREAMS_COPY.client({ device: stream.device, browser: stream.browser })
-    : STREAMS_COPY.watcher({ viewer: stream.viewer, device: stream.device })
 
 type SentVideoProps = {
   mode: PlaybackMode
@@ -224,7 +217,7 @@ const StreamDetails = ({ id, stream, track }: StreamDetailsProps) => {
             value: formatBitrate(stream.sendRate) ?? STREAMS_COPY.measuring,
           },
           { term: STREAMS_COPY.fileAverage, value: formatBitrate(media.bitrate) },
-          { term: STREAMS_COPY.mode, value: MODE_LABELS[mode] },
+          { term: STREAMS_COPY.mode, value: STREAM_MODE_LABELS[mode] },
         ]}
       />
     </div>
@@ -270,7 +263,7 @@ const CardTop = ({ stream, title }: CardTopProps) => {
               </span>{' '}
             </>
           )}
-          <span>{watcherWords({ stream })}</span>
+          <span>{watcherWordsOf(stream)}</span>
           <span aria-hidden="true">{COMMON_COPY.separator}</span>
           <span>{stream.libraryName}</span>
         </p>
@@ -316,7 +309,7 @@ const StreamRow = ({ stream }: StreamRowProps) => {
             </li>
           )}
           {rate != null && <li className={styles.tag}>{rate}</li>}
-          <li className={styles.tag}>{MODE_LABELS[stream.mode]}</li>
+          <li className={styles.tag}>{STREAM_MODE_LABELS[stream.mode]}</li>
         </ul>
         <div className={styles.progress}>
           <ResumeBar
@@ -434,30 +427,21 @@ const Section = ({ heading, summary, children }: SectionProps) => {
   )
 }
 
-type CountedProps = { n: number; one: string; many: string; none: string }
-
-const counted = ({ n, one, many, none }: CountedProps): string =>
-  n === 0 ? none : plural({ n, one, many })
-
-const isDownload = (stream: LiveStream): stream is LiveDownload =>
-  stream.purpose === STREAM_PURPOSES.download
-
 type SectionsProps = { streams: readonly LiveStream[] }
 
 // The streams being watched over the downloads, each kind in a section of its own.
 const Sections = ({ streams }: SectionsProps) => {
-  const downloads = streams.filter(isDownload)
-  const plays = streams.filter((stream) => !isDownload(stream))
+  const downloads = streams.filter(isLiveDownload)
+  const plays = streams.filter((stream) => !isLiveDownload(stream))
   return (
     <>
       <Section
         heading={STREAMS_COPY.streaming}
-        summary={counted({
-          n: plays.length,
-          one: STREAMS_COPY.stream,
-          many: STREAMS_COPY.streams,
-          none: STREAMS_COPY.nobodyStreaming,
-        })}
+        summary={
+          plays.length === 0
+            ? STREAMS_COPY.nobodyStreaming
+            : STREAMS_COPY.people(streamingPeopleIn(streams))
+        }
       >
         {plays.length > 0 && (
           <ul className={styles.list}>
@@ -469,12 +453,15 @@ const Sections = ({ streams }: SectionsProps) => {
       </Section>
       <Section
         heading={STREAMS_COPY.downloading}
-        summary={counted({
-          n: downloads.length,
-          one: STREAMS_COPY.download,
-          many: STREAMS_COPY.downloads,
-          none: STREAMS_COPY.nothingDownloading,
-        })}
+        summary={
+          downloads.length === 0
+            ? STREAMS_COPY.nothingDownloading
+            : plural({
+                n: downloads.length,
+                one: STREAMS_COPY.download,
+                many: STREAMS_COPY.downloads,
+              })
+        }
       >
         {downloads.length > 0 && (
           <ul className={styles.list}>
@@ -521,12 +508,12 @@ const StreamsList = () => {
 
 /**
  * `/streams`: what the server is sending right now, in two sections: the
- * streams being watched, one card per viewer and video, newest last, with
- * who is watching, on what, how it plays and how far along it is, and the
- * downloads Raven is fetching, with how much has come and how fast. Each
- * card has Stop. It is for the admin, or the owner once
- * accounts are on, so it asks only while the viewer may manage, and says so
- * otherwise. The list is read every couple of seconds.
+ * streams being watched, one card per viewer and video, newest last, with who
+ * is watching, on what, how it plays and how far along it is, and the downloads
+ * Raven is fetching, with how much has come and how fast. Each card has Stop.
+ * It is for the admin, or the owner once accounts are on, so it asks only while
+ * the viewer may manage, and says so otherwise. The list is read every couple
+ * of seconds while the page is in view.
  */
 export const StreamsPage = () => (
   <ForManagers>

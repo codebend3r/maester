@@ -38,6 +38,7 @@ const mockApi = jest.fn((server: AppServer) => adminApi(mockServer)(server))
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn(), canGoBack: () => true, dismissTo: jest.fn() }),
+  useIsFocused: () => true,
 }))
 jest.mock('@raven/native', () => ({
   ...jest.requireActual<typeof Native>('@raven/native'),

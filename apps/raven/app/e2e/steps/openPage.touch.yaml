@@ -15,8 +15,13 @@ name: Open ${PAGE} from the phone's tab bar or the iPad's side menu
     when:
       notVisible: More
     commands:
-      - tapOn: Open menu
-      - extendedWaitUntil:
-          visible: ${PAGE}
-          timeout: 10000
+      # A simulator still busy from starting can lose the first press, so one that opened nothing is
+      # made once more.
+      - retry:
+          maxRetries: 1
+          commands:
+            - tapOn: Open menu
+            - extendedWaitUntil:
+                visible: ${PAGE}
+                timeout: 10000
       - tapOn: ${PAGE}

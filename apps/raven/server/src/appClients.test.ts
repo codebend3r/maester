@@ -34,13 +34,14 @@ const routeOf = ({ method, path }: AppClientCall) =>
 
 /**
  * The spec's writes (progress, plays, watched, the favourites), and the admin lock's
- * unlock, ruled in by Task 17; the PIN's unlock and lock, by the owner's unlock on the iPad;
- * and the account's playlists and its album and artist favourites, by the audio spec's PR 7;
- * and the account's scrobbling links, a playlist's sharing and its copies, by the music spec's
- * PR 10; and the account's binge list, by the device Home's binge cards; and a Coming soon
- * title's request, by the app's Coming soon page; and the downloads' permits, which only let a
- * download already asked for finish past the PIN's relock; and the owner's own,
- * which only `APP_OWNER_CALLS` lists, by the app's admin settings and Edit images.
+ * unlock, ruled in by Task 17; the PIN's unlock and lock, by the owner's unlock on the
+ * iPad; and the account's playlists and its album and artist favourites, by the audio
+ * spec's PR 7; and the account's scrobbling links, a playlist's sharing and its copies,
+ * by the music spec's PR 10; and the account's binge list, by the device Home's binge
+ * cards; and a Coming soon title's request, by the app's Coming soon page; and the
+ * downloads' permits, which only let a download already asked for finish past the PIN's
+ * relock; and the owner's own, which only `APP_OWNER_CALLS` lists, by the app's admin
+ * settings, Edit images and Streams' Stop.
  */
 const WRITES = [
   APP_CLIENT_CALLS.saveProgress,
@@ -85,6 +86,7 @@ const WRITES = [
   APP_OWNER_CALLS.setAlbumCover,
   APP_OWNER_CALLS.deleteMedia,
   APP_OWNER_CALLS.chooseItemImage,
+  APP_OWNER_CALLS.stopStream,
 ]
 
 const ownerCallNames: readonly string[] = Object.keys(APP_OWNER_CALLS)
@@ -213,6 +215,7 @@ describe('the calls raven’s app may make', () => {
         libraryId: 1,
         choice: { source: IMAGE_SOURCES.local },
       }),
+      api.stopStream('stream-1'),
     ])
     expect(heard).toEqual(WRITES)
   })

@@ -81,7 +81,7 @@ const libraryFor = ({ id, name, kind }: LibraryForProps) =>
 export const FILMS = libraryFor({ id: 1, name: 'Films', kind: LIBRARY_KINDS.movies })
 export const SERIES = libraryFor({ id: 2, name: 'Series', kind: LIBRARY_KINDS.shows })
 
-const BUSBOYS = mediaItemFor({
+export const BUSBOYS = mediaItemFor({
   id: 20,
   libraryId: FILMS.id,
   title: 'Busboys',
@@ -90,7 +90,7 @@ const BUSBOYS = mediaItemFor({
   item: summaryFor({ id: 40, title: 'Busboys' }),
 })
 
-const NIGHT_TRAIN = mediaItemFor({
+export const NIGHT_TRAIN = mediaItemFor({
   id: 21,
   libraryId: FILMS.id,
   title: 'Night Train',

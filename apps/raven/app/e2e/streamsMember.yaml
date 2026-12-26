@@ -1,0 +1,38 @@
+appId: tv.maester.raven
+name: A member is never told that someone is streaming
+tags:
+  - touch
+# As `streamsOwner.yaml`, with the fixture's account a member's.
+env:
+  FIXTURE: ${FIXTURE || 'http://127.0.0.1:8490'}
+  EMAIL: friend@maester.test
+  PASSWORD: fixture-password
+onFlowComplete:
+  - evalScript: "${http.post(FIXTURE + '/e2e/accounts/reset', { body: '' })}"
+  - launchApp
+  - setOrientation: PORTRAIT
+---
+- runFlow: steps/signInAccount.touch.yaml
+- runFlow: steps/startStream.yaml
+# The owner's app asks every ten seconds, so a member's is given longer than that to show one.
+- extendedWaitUntil:
+    visible: .*Open Streams
+    timeout: 15000
+    optional: true
+- assertNotVisible: .*Open Streams
+- assertNotVisible: .*person streaming
+# Nor does the menu offer Streams: Libraries' tab stays on a phone, so its sheet is told by Downloads.
+- runFlow:
+    when:
+      true: ${output.isPhone !== false}
+    commands:
+      - tapOn: More
+- runFlow:
+    when:
+      true: ${output.isPhone === false}
+    commands:
+      - tapOn: Open menu
+- extendedWaitUntil:
+    visible: Downloads
+    timeout: 10000
+- assertNotVisible: Streams.*

@@ -1,12 +1,15 @@
 import { libraryPath } from '@raven/core'
 import { Icon } from '@raven/ui'
 import { useActiveServer } from '@raven/ui/headless'
-import { type ReactNode, useEffect, useId } from 'react'
+import { type ComponentType, type ReactNode, useEffect, useId } from 'react'
 import { Link } from 'react-router-dom'
 import { AdminOnly } from '@/components/AdminOnly/AdminOnly'
 import { APP_SHELL_COPY } from '@/components/AppShell/copy'
 import { pinnedPages, useIsCurrent } from '@/components/AppShell/currentPage'
+import { NAV_PLACES } from '@/components/AppShell/navPlaces'
 import styles from '@/components/AppShell/MoreSheet.module.scss'
+import { useStreamsCount } from '@/components/AppShell/useStreamsCount'
+import { CountedIcon } from '@/components/CountedIcon/CountedIcon'
 import { LibraryIcon } from '@/components/LibraryIcon/LibraryIcon'
 import { SEARCH_ASK } from '@/components/SiteSearch/SiteSearch'
 import { APP_PATHS } from '@/lib/appPaths'
@@ -23,12 +26,23 @@ type SheetTileProps = {
   label: string
   // A line in very small type under the name: a pinned library's server, when there are several.
   detail?: string
+  // What a count over its icon is of, said after its name.
+  note?: string
   isCurrent: boolean
   onChoose: () => void
 }
 
 // A tile of the sheet: its icon over its name, marked while its page is open.
-const SheetTile = ({ to, state, icon, label, detail, isCurrent, onChoose }: SheetTileProps) => (
+const SheetTile = ({
+  to,
+  state,
+  icon,
+  label,
+  detail,
+  note,
+  isCurrent,
+  onChoose,
+}: SheetTileProps) => (
   <li className={styles.item}>
     <Link
       to={to}
@@ -47,25 +61,40 @@ const SheetTile = ({ to, state, icon, label, detail, isCurrent, onChoose }: Shee
           </span>
         )}
       </span>
+      {!!note && <span className="visually-hidden">{APP_SHELL_COPY.noteSuffix(note)}</span>}
     </Link>
   </li>
 )
 
-type MoreTileProps = TabTarget & { onChoose: () => void }
+type MoreTileProps = TabTarget & {
+  onChoose: () => void
+  // A count over its icon, none at 0, and what it is of, said after its name.
+  count?: number
+  note?: string | undefined
+}
 
 // One of the sheet's pages.
-const MoreTile = ({ to, patterns, icon, label, onChoose }: MoreTileProps) => {
+const MoreTile = ({ to, patterns, icon, label, onChoose, count = 0, note }: MoreTileProps) => {
   const isCurrent = useIsCurrent(patterns)
   return (
     <SheetTile
       to={to}
-      icon={<Icon name={icon} size={24} />}
+      icon={<CountedIcon icon={icon} count={count} size={24} />}
       label={label}
+      note={note}
       isCurrent={isCurrent}
       onChoose={onChoose}
     />
   )
 }
+
+// Streams, with how many people are streaming over its icon while anyone is.
+const StreamsTile = (props: MoreTileProps) => <MoreTile {...props} {...useStreamsCount()} />
+
+// The places whose tile says more than its name, by their path.
+const PLACE_TILES: ReadonlyMap<string, ComponentType<MoreTileProps>> = new Map([
+  [NAV_PLACES.streams.to, StreamsTile],
+])
 
 type SearchTileProps = { onChoose: () => void }
 
@@ -237,9 +266,10 @@ export const MoreSheet = ({
             {APP_SHELL_COPY.manage}
           </h3>
           <ul className={styles.tiles} aria-labelledby={manageId}>
-            {manageEntries.map((entry) => (
-              <MoreTile key={entry.to} {...entry} onChoose={onChoose} />
-            ))}
+            {manageEntries.map((entry) => {
+              const Tile = PLACE_TILES.get(entry.to) ?? MoreTile
+              return <Tile key={entry.to} {...entry} onChoose={onChoose} />
+            })}
           </ul>
         </AdminOnly>
       </section>

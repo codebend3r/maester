@@ -4,6 +4,7 @@ import { APP_SHELL_COPY } from '@/components/AppShell/copy'
 import { isAnyOf } from '@/components/AppShell/currentPage'
 import { MoreSheet } from '@/components/AppShell/MoreSheet'
 import { NAV_PLACES } from '@/components/AppShell/navPlaces'
+import { useStreamsCount } from '@/components/AppShell/useStreamsCount'
 import { Tab, TabButton, TabStrip, type TabTarget } from '@/components/TabStrip/TabStrip'
 import { APP_PATHS } from '@/lib/appPaths'
 import type { PinnedLibrary } from '@/lib/pins'
@@ -62,6 +63,7 @@ const OfflineTabBar = () => {
 const OnlineTabBar = ({ hasMusic, pinned, servers }: TabBarProps) => {
   const { pathname } = useLocation()
   const hostTabs = useHostTabs()
+  const streams = useStreamsCount()
   const moreButton = useRef<HTMLButtonElement>(null)
   const [openedOn, setOpenedOn] = useState<string | null>(null)
   // A new page closes the sheet, whichever way it came.
@@ -99,6 +101,7 @@ const OnlineTabBar = ({ hasMusic, pinned, servers }: TabBarProps) => {
           label={APP_SHELL_COPY.more}
           isMarked={isOpen || isMoreCurrent}
           isExpanded={isOpen}
+          {...streams}
           onClick={() => setOpenedOn(pathname)}
         />
       </TabStrip>
@@ -131,8 +134,9 @@ const TAB_BARS = {
  * music library exists, Studios, Requests, Play history, Notifications,
  * Downloads wherever the page keeps any, Settings, then the pinned
  * libraries, the servers to switch between while there are several, and for
- * whoever may manage, Admin, Streams and Reports. More is marked while its sheet is open
- * or one of its pages is. The sheet closes on a choice, Escape, a tap on the
+ * whoever may manage, Admin, Streams and Reports. More is marked while its
+ * sheet is open or one of its pages is, and wears the count its Streams tile
+ * does while anyone streams. The sheet closes on a choice, Escape, a tap on the
  * page or a new page. While the server cannot be reached, the bar keeps only
  * Downloads and Settings, with no More.
  */

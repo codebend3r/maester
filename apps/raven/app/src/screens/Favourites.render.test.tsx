@@ -20,6 +20,7 @@ let mockHeld: ServerFavourites = {}
 const mockApi = jest.fn((): ApiClient => favouritesApi({ read: () => mockHeld }))
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }),
 }))
 jest.mock('@raven/native', () => ({

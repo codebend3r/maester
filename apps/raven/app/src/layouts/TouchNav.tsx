@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 
 import { openPickerSheet } from '@/layouts/Picker.touch'
 import { SearchFade } from '@/layouts/SearchFade'
+import { StreamingPill } from '@/layouts/StreamingPill.touch'
 import { TouchBack } from '@/layouts/TouchBack'
 import { isTabletClass } from '@/layouts/screenSizes'
 import { useScreenClass } from '@/layouts/useScreenClass'
@@ -117,14 +118,16 @@ type TouchNavProps = {
   search?: ReactNode
   // The page's own buttons, before the theme swap: a phone's library keeps its search box behind one.
   tools?: ReactNode
+  // Whether the owner's header says how many people are streaming; Streams itself says so in its heading.
+  hasStreaming?: boolean
 }
 
 /**
  * The header every touch page opens with, once for all of them: Back, Home and the menu at the
- * left, the theme swap at the right, and the search field where a page has one: under them on
- * a phone, and on an iPad in their row, between the menu button and the theme swap. Home stays
- * out of Home's own header; the player has its own chrome. An iPhone moves by its tab bar, so
- * only an iPad's header has the menu button.
+ * left, the owner's streaming pill and the theme swap at the right, and the search field where a
+ * page has one: under them on a phone, and on an iPad in their row, between the menu button and the
+ * theme swap. Home stays out of Home's own header; the player has its own chrome. An iPhone moves
+ * by its tab bar, so only an iPad's header has the menu button.
  */
 export const TouchNav = ({
   onBack,
@@ -132,6 +135,7 @@ export const TouchNav = ({
   isHome = false,
   search,
   tools,
+  hasStreaming = true,
 }: TouchNavProps) => {
   const styles = useStyles()
   const isTablet = isTabletClass(useScreenClass())
@@ -148,6 +152,7 @@ export const TouchNav = ({
         {isInRow && <View style={styles.inRow}>{search}</View>}
         <View style={styles.side}>
           {tools}
+          {hasStreaming && <StreamingPill isRaised={isRaised} />}
           <ThemeButton isRaised={isRaised} />
         </View>
       </View>

@@ -59,6 +59,7 @@ const mockAccountFetch: FetchLike = (url, init) => accountFetchOf(mockAccount)(u
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }),
+  useIsFocused: () => true,
 }))
 jest.mock('@raven/native', () => ({
   ...jest.requireActual<typeof Native>('@raven/native'),

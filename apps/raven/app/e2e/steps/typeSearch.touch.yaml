@@ -1,0 +1,13 @@
+appId: tv.maester.raven
+name: Type ${WORDS} into the search box named ${BOX}, and see that it holds them
+# A simulator that stalls while it is typed into drops the letters that waited, and a search for
+# what is left lists other titles. So the box is emptied and typed into once more when it does
+# not hold every letter. Emptied first, it holds nothing from the try before.
+---
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: ${BOX}
+      - eraseText: 10
+      - inputText: ${WORDS}
+      - assertVisible: ${WORDS}

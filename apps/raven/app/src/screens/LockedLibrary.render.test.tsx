@@ -85,6 +85,7 @@ const mockLockedServer = (): ApiClient =>
 const mockParams = jest.fn((): Record<string, string> => ({}))
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => mockParams(),
 }))

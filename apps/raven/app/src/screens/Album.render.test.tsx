@@ -41,6 +41,7 @@ const writes = (): HeardRequest[] =>
   mockHeard.filter((request) => request.method !== HTTP_METHODS.get)
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => mockParams(),
 }))

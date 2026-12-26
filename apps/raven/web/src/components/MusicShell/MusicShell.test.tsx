@@ -8,6 +8,7 @@ import { useDesktopBridge } from '@/stores/desktop'
 import { APP_HOST_OF, APP_HOSTS, useAppHostStore } from '@/stores/appHost'
 import { useServerReach } from '@/stores/serverReach'
 import { asDesktop, downloadsMain } from '@/test/desktop'
+import { liveStream } from '@/test/fixtures'
 import { musicLibrary } from '@/test/music'
 import { renderWithProviders } from '@/test/render'
 import { atViewportWidth } from '@/test/viewport'
@@ -101,6 +102,14 @@ describe('MusicShell', () => {
     expect(namesOf(side())).toEqual(['RavenMusic', 'Downloads', 'Back to raven'])
     expect(namesOf(tabs())).toEqual(['Downloads', 'raven'])
     expect(screen.queryByRole('button', { name: 'Account' })).toBeNull()
+  })
+
+  it('says who is streaming in its corner too', async () => {
+    spyOn(api, 'listLiveStreams').mockResolvedValue([liveStream()])
+    renderShell(MUSIC_PATHS.root)
+    expect(
+      await screen.findByRole('link', { name: '1 person streaming. Open Streams' }),
+    ).toHaveAttribute('href', '/streams')
   })
 
   it('fits a 320px screen with a label on every control', () => {

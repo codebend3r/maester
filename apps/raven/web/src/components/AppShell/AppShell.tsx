@@ -2,7 +2,7 @@ import { musicLibrariesOf, libraryPath } from '@raven/core'
 import { useQuery } from '@tanstack/react-query'
 import { type ComponentType, type ReactNode, useId } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { BUTTON_TONES, Button, Icon, type IconName, classNames, useKeyShortcut } from '@raven/ui'
+import { BUTTON_TONES, Button, Icon, classNames, useKeyShortcut } from '@raven/ui'
 import { ShellOutlet } from '@/components/ShellOutlet/ShellOutlet'
 import { APP_SHELL_COPY } from '@/components/AppShell/copy'
 import { isAnyOf, pinnedPages, useIsCurrent } from '@/components/AppShell/currentPage'
@@ -12,6 +12,8 @@ import { NavTip } from '@/components/AppShell/NavTip'
 import { TabBar } from '@/components/AppShell/TabBar'
 import { useIsMediumScreen } from '@/components/AppShell/useIsMediumScreen'
 import { pinnedKeyOf, usePinnedShortcuts } from '@/components/AppShell/usePinnedShortcuts'
+import { useStreamsCount } from '@/components/AppShell/useStreamsCount'
+import { CountBadge, CountedIcon } from '@/components/CountedIcon/CountedIcon'
 import { LibraryIcon } from '@/components/LibraryIcon/LibraryIcon'
 import { ServerSwitcher } from '@/components/ServerSwitcher/ServerSwitcher'
 import { Logo } from '@/components/Logo/Logo'
@@ -129,20 +131,44 @@ const PinnedNavItem = ({ pinned, isIconsOnly, keyShortcut }: PinnedNavItemProps)
   )
 }
 
+type PlaceNavItemProps = {
+  place: TabTarget
+  isIconsOnly: boolean
+  // A count over its icon, none at 0, and what it is of, said after its name.
+  count?: number
+  note?: string | undefined
+}
+
+// A place's row: its icon and its name.
+const PlaceNavItem = ({ place, isIconsOnly, count = 0, note }: PlaceNavItemProps) => (
+  <NavItem
+    to={place.to}
+    patterns={place.patterns}
+    icon={<CountedIcon icon={place.icon} count={count} />}
+    label={place.label}
+    isIconsOnly={isIconsOnly}
+    note={note}
+  />
+)
+
+// Streams' row, with how many people are streaming over its icon while anyone is.
+const StreamsNavItem = (props: PlaceNavItemProps) => (
+  <PlaceNavItem {...props} {...useStreamsCount()} />
+)
+
+// The places whose row says more than its name, by their path.
+const PLACE_ITEMS: ReadonlyMap<string, ComponentType<PlaceNavItemProps>> = new Map([
+  [NAV_PLACES.streams.to, StreamsNavItem],
+])
+
 type NavItemsProps = { places: readonly TabTarget[]; isIconsOnly: boolean }
 
 // Rows of the side menu, one for each place, in the order given.
 const NavItems = ({ places, isIconsOnly }: NavItemsProps) =>
-  places.map((place) => (
-    <NavItem
-      key={place.to}
-      to={place.to}
-      patterns={place.patterns}
-      icon={<Icon name={place.icon} />}
-      label={place.label}
-      isIconsOnly={isIconsOnly}
-    />
-  ))
+  places.map((place) => {
+    const Item = PLACE_ITEMS.get(place.to) ?? PlaceNavItem
+    return <Item key={place.to} place={place} isIconsOnly={isIconsOnly} />
+  })
 
 // Libraries while a pinned library is open, which that library's own row marks instead.
 const PINNED_LIBRARIES = {
@@ -205,20 +231,6 @@ const APP_PLACES = [
   NAV_PLACES.shortcuts,
 ] as const satisfies readonly TabTarget[]
 
-type CountedIconProps = { icon: IconName; count: number }
-
-// An icon with a count over its corner, for the eye only: the row's name says the count.
-const CountedIcon = ({ icon, count }: CountedIconProps) => (
-  <span className={styles.counted}>
-    <Icon name={icon} />
-    {count > 0 && (
-      <span className={styles.badge} aria-hidden="true">
-        {count}
-      </span>
-    )}
-  </span>
-)
-
 type HostNavItemProps = { isIconsOnly: boolean }
 
 type DownloadsNavItemProps = HostNavItemProps
@@ -243,16 +255,19 @@ type ManageGroupProps = { isIconsOnly: boolean; children: ReactNode }
 /**
  * Libraries to Settings under a Manage button that folds them away and
  * remembers it, the menu open or down to its icons, where the button keeps
- * only its chevron and names itself in a tooltip.
+ * only its chevron and names itself in a tooltip. Folded, it carries the
+ * number of people streaming that the row it hides would.
  */
 const ManageGroup = ({ isIconsOnly, children }: ManageGroupProps) => {
   const groupId = useId()
   const isOpen = useSideMenu((state) => state.isManageOpen)
   const toggleManage = useSideMenu((state) => state.toggleManage)
+  const { count, note } = useStreamsCount()
+  const suffix = !isOpen && !!note ? APP_SHELL_COPY.noteSuffix(note) : ''
   return (
     <>
       <NavTip
-        text={isOpen ? APP_SHELL_COPY.hideManage : APP_SHELL_COPY.showManage}
+        text={`${isOpen ? APP_SHELL_COPY.hideManage : APP_SHELL_COPY.showManage}${suffix}`}
         isOn={isIconsOnly}
       >
         {(handlers) => (
@@ -261,11 +276,17 @@ const ManageGroup = ({ isIconsOnly, children }: ManageGroupProps) => {
             className={styles.manageToggle}
             aria-expanded={isOpen}
             aria-controls={groupId}
-            aria-label={isIconsOnly ? APP_SHELL_COPY.manage : undefined}
+            aria-label={isIconsOnly ? `${APP_SHELL_COPY.manage}${suffix}` : undefined}
             onClick={toggleManage}
             {...handlers}
           >
-            {!isIconsOnly && <span className={styles.manageLabel}>{APP_SHELL_COPY.manage}</span>}
+            {!isIconsOnly && (
+              <span className={styles.manageLabel}>
+                {APP_SHELL_COPY.manage}
+                <span className="visually-hidden">{suffix}</span>
+              </span>
+            )}
+            <CountBadge count={isOpen ? 0 : count} className={styles.manageCount} />
             <span className={styles.chevron}>
               <Icon name="expand" size={16} />
             </span>
@@ -302,33 +323,34 @@ const PINNED_MARKS = {
 
 /**
  * The frame around every browsing page. Beside the page, the side menu
- * holds still as the page scrolls: the logo, Home and Studios, then under a Pinned
- * heading the account's pinned libraries (the first four opened by 1 to 4 too)
- * on every server it keeps, each with its type's icon
- * (with a lock on it for a locked one, whatever its type) and, while the
- * account keeps more than one server, that server's name in very small type,
- * an open one marked instead of Libraries; one on another server switches to
- * it. At its foot, while there are several servers, the server in use, which
- * switches between them; then Libraries and Settings, under
- * a rule and a Manage button that folds them away, open menu or icons alone,
- * then Shortcuts, which never folds, over Raven's version and the toggle. The menu collapses to its icons with B or
- * the toggle and stays that way across visits; on a medium screen it is
- * down to its icons whatever the toggle says, so there the toggle and B
- * step aside. A phone has no side menu but a tab bar along the foot of the
- * screen. Over every page, a bar holds a row of the browsing places,
- * Continue watching, Binge, Coming soon (what TMDB says is on its way),
- * Favourites and, while a music library exists, Music (the music mode at
- * `/music`), down to their icons on a medium screen and left to the tab bar
- * on a phone; level with them in its corner, the theme button and, for
- * whoever is signed in, the account button with Sign out; under them the
- * search through every library; on a phone, as in the phone app, only Home
- * keeps the search, and elsewhere the corner sits level with the page's way
- * back. While the frame is open, what the pages show
- * follows the server's changes, and the admin lock coming on or going off.
- * The player leaves the frame behind for the whole screen. Inside Raven
- * player the menu adds Downloads over Settings, and the
- * window is dragged by a strip along its top; while the app cannot reach
- * its server, the frame keeps only those two and what needs no server.
+ * holds still as the page scrolls: the logo, Home and Studios, then under a
+ * Pinned heading the account's pinned libraries (the first four opened by 1
+ * to 4 too) on every server it keeps, each with its type's icon (with a
+ * lock on it for a locked one, whatever its type) and, while the account
+ * keeps more than one server, that server's name in very small type, an
+ * open one marked instead of Libraries; one on another server switches to
+ * it. At its foot, while there are several servers, the server in use,
+ * which switches between them; then Libraries and Settings, under a rule
+ * and a Manage button that folds them away, open menu or icons alone, then
+ * Shortcuts, which never folds, over Raven's version and the toggle. The
+ * menu collapses to its icons with B or the toggle and stays that way
+ * across visits; on a medium screen it is down to its icons whatever the
+ * toggle says, so there the toggle and B step aside. A phone has no side
+ * menu but a tab bar along the foot of the screen. Over every page, a bar
+ * holds a row of the browsing places, Continue watching, Binge, Coming soon
+ * (what TMDB says is on its way), Favourites and, while a music library
+ * exists, Music (the music mode at `/music`), down to their icons on a
+ * medium screen and left to the tab bar on a phone; level with them in its
+ * corner, how many people are streaming for whoever may manage while anyone
+ * is, the theme button and, for whoever is signed in, the account button
+ * with Sign out; under them the search through every library; on a phone,
+ * as in the phone app, only Home keeps the search, and elsewhere the corner
+ * sits level with the page's way back. While the frame is open, what the
+ * pages show follows the server's changes, and the admin lock coming on or
+ * going off. The player leaves the frame behind for the whole screen.
+ * Inside Raven player the menu adds Downloads over Settings, and the window
+ * is dragged by a strip along its top; while the app cannot reach its
+ * server, the frame keeps only those two and what needs no server.
  */
 export const AppShell = () => {
   usePageTitle()

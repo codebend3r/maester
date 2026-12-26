@@ -5,6 +5,7 @@ import {
   type Library,
   type PosterEntry,
   REQUESTS_COPY,
+  STREAMING_COPY,
 } from '@raven/core'
 import { type ComponentType, createElement } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
@@ -14,10 +15,11 @@ import { QueryBody } from '@/components/QueryBody'
 import { Message } from '@/components/StatusViews'
 import { PosterCard } from '@/components/PosterCard'
 import { Shelf } from '@/components/Shelf'
+import { StreamingPill } from '@/components/StreamingPill'
 import { VEGA_COPY } from '@/copy'
 import { useNavigation } from '@/navigation/navigation'
-import { REQUESTS_SCREEN, SCREEN_KINDS } from '@/navigation/screens'
-import { useHome, useLibraries } from '@/queries/queries'
+import { REQUESTS_SCREEN, SCREEN_KINDS, STREAMS_SCREEN } from '@/navigation/screens'
+import { useHome, useIsOwner, useLibraries, usePeopleStreaming } from '@/queries/queries'
 import { posterOf, screenForMedia } from '@/screens/cards'
 import type { Api } from '@/server/server'
 import { SPACE } from '@/theme/tokens'
@@ -123,12 +125,31 @@ type HomeAnswer = Awaited<ReturnType<Api['getHome']>>
 
 type HomeShelvesProps = { home: HomeAnswer }
 
-// The way to Requests above the shelves, as every other Raven's menu has one: Vega has no menu yet.
+/**
+ * The ways to Requests and, for the owner, Streams above the shelves, as every other Raven's menu
+ * has them: Vega has no menu yet. While people are streaming, Streams counts them and the pill
+ * says so in the corner.
+ */
 const PlacesRow = () => {
   const open = useNavigation((state) => state.open)
+  const isOwner = useIsOwner()
+  const people = usePeopleStreaming()
   return (
-    <View style={styles.places}>
-      <ActionButton label={REQUESTS_COPY.title} onPress={() => open(REQUESTS_SCREEN)} />
+    <View style={styles.top}>
+      <View style={styles.places}>
+        <ActionButton label={REQUESTS_COPY.title} onPress={() => open(REQUESTS_SCREEN)} />
+        {isOwner && (
+          <ActionButton
+            label={STREAMING_COPY.title}
+            accessibilityLabel={
+              people > 0 ? STREAMING_COPY.openStreams(people) : STREAMING_COPY.title
+            }
+            count={people}
+            onPress={() => open(STREAMS_SCREEN)}
+          />
+        )}
+      </View>
+      {people > 0 && <StreamingPill people={people} />}
     </View>
   )
 }
@@ -166,5 +187,11 @@ export const HomeScreen = () => {
 
 const styles = StyleSheet.create({
   shelves: { gap: SPACE.large, paddingVertical: SPACE.edge },
-  places: { flexDirection: 'row', gap: SPACE.medium, paddingHorizontal: SPACE.edge },
+  top: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACE.edge,
+  },
+  places: { flexDirection: 'row', gap: SPACE.medium },
 })

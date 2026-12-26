@@ -1,4 +1,4 @@
-import { REQUESTS_COPY, STUDIOS_COPY } from '@raven/core'
+import { REQUESTS_COPY, STREAMING_COPY, STUDIOS_COPY } from '@raven/core'
 
 import { DOWNLOAD_COPY } from '@/downloads/copy'
 import { BINGE_COPY } from '@/queries/bingeCards'
@@ -22,6 +22,7 @@ export const TOUCH_NAV_COPY = {
   comingSoon: REQUESTS_COPY.title,
   downloads: DOWNLOAD_COPY.title,
   libraries: LIBRARIES_ENTRY.label,
+  streams: STREAMING_COPY.title,
 } as const
 
 // How long the menu takes to slide, in milliseconds.

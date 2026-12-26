@@ -45,6 +45,7 @@ const mockLockServer = (): ApiClient =>
   })
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true }),
 }))
 jest.mock('@raven/native', () => ({

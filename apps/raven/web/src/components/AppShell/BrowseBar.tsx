@@ -14,7 +14,7 @@ type BrowseLinkProps = { place: TabTarget; isIconsOnly: boolean }
 const BrowseLink = ({ place, isIconsOnly }: BrowseLinkProps) => {
   const isCurrent = useIsCurrent(place.patterns)
   return (
-    <li>
+    <li className={styles.item}>
       <NavTip text={place.label} isOn={isIconsOnly}>
         {(handlers) => (
           <Link

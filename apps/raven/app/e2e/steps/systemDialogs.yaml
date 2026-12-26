@@ -7,9 +7,11 @@ name: Clear what the system lays over the app as it launches
 # to the front.
 # iOS asks before a link opens the app, and a flow that failed with the question still up leaves it
 # over every flow after it, through each relaunch, so it is answered no here.
+# Only iOS asks, and a step that waits for what never comes costs seven seconds in every flow.
 ---
 - runFlow:
     when:
+      platform: iOS
       visible: Open in .Raven.\?
     commands:
       - tapOn: Cancel

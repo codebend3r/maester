@@ -1,6 +1,8 @@
 import { useNavigation, useRoute } from 'expo-router'
+import { oneOf } from '@raven/core'
+import { pressedKeyOf } from '@raven/native/headless'
 import { type RefObject, useCallback, useEffect, useRef } from 'react'
-import type { LayoutChangeEvent } from 'react-native'
+import { type LayoutChangeEvent, TVEventHandler } from 'react-native'
 
 import { requestTVFocus } from '@/layouts/tvFocus'
 import {
@@ -122,13 +124,45 @@ type UseReturnAsksProps = {
  */
 const LAST_ASK_MS = 400
 
+// The Siri Remote's swipes, as the fork names them, which move the remote as its arrows do.
+const SWIPES = {
+  left: 'swipeLeft',
+  right: 'swipeRight',
+  up: 'swipeUp',
+  down: 'swipeDown',
+} as const
+
+const isSwipe = oneOf(Object.values(SWIPES))
+
+type WaitForLastAskProps = { onAsk: () => void }
+
 /**
- * The asks of the card the screen `screen` names as taking the focus back: once as it is
- * returning, again as the transition that brings the screen back ends (`asked`), and a last
- * time `LAST_ASK_MS` later while the screen is still in front, for tvOS, whose engine can
- * refuse that one too. Each follows the
- * store's word in an effect, so a layout that reads the same word in a layout effect (Home's
- * shelves, which bring the card's shelf into view) acts before it.
+ * Calls `onAsk` once `LAST_ASK_MS` have passed, unless the remote is pressed first: the viewer has
+ * moved on by then, and an ask would take the remote back from where they went. Gives the way to
+ * stop waiting.
+ */
+const waitForLastAsk = ({ onAsk }: WaitForLastAskProps): (() => void) => {
+  const stop = () => {
+    clearTimeout(timer)
+    remote.remove()
+  }
+  const timer = setTimeout(() => {
+    stop()
+    onAsk()
+  }, LAST_ASK_MS)
+  const remote = TVEventHandler.addListener((event) => {
+    if (pressedKeyOf(event) !== null || isSwipe(event.eventType)) stop()
+  })
+  return stop
+}
+
+/**
+ * The asks of the card the screen `screen` names as taking the focus back: once as it is returning,
+ * again as the transition that brings the screen back ends (`asked`), and a last time `LAST_ASK_MS`
+ * later while the screen is still in front and the remote has not been pressed, for tvOS, whose
+ * engine can refuse that one too. Each follows the store's word in an effect, so a layout that
+ * reads the same word in a layout effect (Home's shelves, which bring the card's shelf into view)
+ * acts before it.
  */
 export const useReturnAsks = ({ screen, card, view, isInFront }: UseReturnAsksProps): void => {
   const isReturning = useScreenFocus(
@@ -139,13 +173,8 @@ export const useReturnAsks = ({ screen, card, view, isInFront }: UseReturnAsksPr
     (state) =>
       screen !== null && isCardInPhase({ state, screen, card, phase: RESTORE_PHASES.asked }),
   )
-  const lastAsk = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(
-    () => () => {
-      if (lastAsk.current !== null) clearTimeout(lastAsk.current)
-    },
-    [],
-  )
+  const stopLastAsk = useRef<(() => void) | null>(null)
+  useEffect(() => () => stopLastAsk.current?.(), [])
   useEffect(() => {
     if (isReturning) requestTVFocus(view.current)
   }, [isReturning, view])
@@ -158,9 +187,11 @@ export const useReturnAsks = ({ screen, card, view, isInFront }: UseReturnAsksPr
      * view goes. A screen pushed over this one within the wait keeps the focus: asked from a
      * screen behind it, the card took the remote off Android TV's screen altogether.
      */
-    lastAsk.current = setTimeout(() => {
-      if (isInFront({ screen })) requestTVFocus(view.current)
-    }, LAST_ASK_MS)
+    stopLastAsk.current = waitForLastAsk({
+      onAsk: () => {
+        if (isInFront({ screen })) requestTVFocus(view.current)
+      },
+    })
   }, [isAsked, isInFront, screen, view])
 }
 

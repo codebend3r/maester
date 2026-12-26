@@ -37,6 +37,7 @@ export const APP_ICONS = {
   pause: 'pause',
   pin: 'pin',
   play: 'play',
+  playback: 'playback',
   plus: 'plus',
   popcorn: 'popcorn',
   rescan: 'rescan',

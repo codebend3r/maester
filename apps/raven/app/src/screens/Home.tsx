@@ -162,6 +162,7 @@ const HomeShelves = ({
 
   return (
     <Shelves
+      isBingeFirst={hasBinge}
       isFullBleed={isAboveShelves}
       notice={notice}
       libraries={libraries}

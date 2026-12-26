@@ -20,6 +20,8 @@ import { touchSearch } from '@/layouts/Search.touch'
 import { touchPicker } from '@/layouts/Picker.touch'
 import { focusShelf } from '@/layouts/Shelf.focus'
 import { touchShelf } from '@/layouts/Shelf.touch'
+import { focusStreams } from '@/layouts/Streams.focus'
+import { touchStreams } from '@/layouts/Streams.touch'
 import { focusHero } from '@/layouts/HomeHero.focus'
 import { touchHero } from '@/layouts/HomeHero.touch'
 import { focusStudio } from '@/layouts/Studio.focus'
@@ -68,6 +70,15 @@ export const { LockedNotice, PinPad } = byInput({
 export const { DownloadsLayout, LibraryDownloadsList, canDownload } = byInput({
   [INPUT_KINDS.focus]: focusDownloads,
   [INPUT_KINDS.touch]: touchDownloads,
+})
+
+/**
+ * Who is streaming now, the owner's page: cards the remote moves between their Stops on a TV,
+ * cards under the thumb everywhere else.
+ */
+export const { StreamsLayout } = byInput({
+  [INPUT_KINDS.focus]: focusStreams,
+  [INPUT_KINDS.touch]: touchStreams,
 })
 
 // Home's shelves: rows the remote moves along on a TV, rows under the thumb everywhere else.

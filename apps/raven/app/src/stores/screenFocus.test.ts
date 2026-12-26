@@ -9,6 +9,7 @@ import {
   openOn,
   leaveScreen,
   rememberOpener,
+  reopenScreen,
   restoreIn,
   restoringCardOf,
   returnScreen,
@@ -47,6 +48,14 @@ describe('screen focus', () => {
     settleScreen({ screen: HOME })
     expect(isOpeningIn({ state: useScreenFocus.getState(), screen: HOME })).toBe(false)
     expect(isOpeningIn({ state: useScreenFocus.getState(), screen: ITEM })).toBe(true)
+  })
+
+  it('opens again when the control the remote was on has gone, forgetting any opener', () => {
+    settleScreen({ screen: HOME })
+    remember({ card: NIGHT_TRAIN })
+    reopenScreen({ screen: HOME })
+    expect(isOpeningIn({ state: useScreenFocus.getState(), screen: HOME })).toBe(true)
+    expect(phaseOf({ screen: HOME, card: NIGHT_TRAIN })).toBe(RESTORE_PHASES.none)
   })
 
   it('hands the opener back once, and only to the card it names, with its shelf', () => {

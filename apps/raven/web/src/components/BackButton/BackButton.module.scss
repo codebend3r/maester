@@ -45,6 +45,10 @@
  * with no pill around them, and Home as its icon beside it.
  */
 @media (max-width: 40rem) {
+  .way {
+    max-width: calc(100% - var(--corner-room, 0px));
+  }
+
   .way .back {
     padding-inline: 0 var(--space-1);
     border-color: transparent;

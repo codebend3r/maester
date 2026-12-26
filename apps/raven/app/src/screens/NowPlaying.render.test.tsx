@@ -41,6 +41,7 @@ const mockWindow = jest.fn(() => PHONE)
 const mockPush = jest.fn()
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }),
 }))
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({

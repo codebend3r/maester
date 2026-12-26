@@ -92,6 +92,15 @@ export const settleScreen = ({ screen }: SettleScreenProps): void => {
     change({ screen, to: { hasSettled: true } })
 }
 
+type ReopenScreenProps = { screen: string }
+
+/**
+ * The control the remote was on has gone and none beside it can take the focus, so the screen
+ * gives its opening focus again.
+ */
+export const reopenScreen = ({ screen }: ReopenScreenProps): void =>
+  change({ screen, to: { hasSettled: false, restore: NOTHING } })
+
 type OpenOnProps = { screen: string } & RestoredCard
 
 // The card at `card` takes the screen's opening focus: it is asked again as the transition ends.

@@ -64,6 +64,7 @@ name: Press ${PLAY}, wait for the video it opens to play, then pause it with the
       - extendedWaitUntil:
           visible: Show the controls|Pause the video|Play
           timeout: 30000
+      - evalScript: ${output.isPressed = false}
       - runFlow:
           when:
             visible: Show the controls
@@ -73,8 +74,10 @@ name: Press ${PLAY}, wait for the video it opens to play, then pause it with the
                 repeat: 2
                 delay: 1000
                 waitToSettleTimeoutMs: 500
+            - evalScript: ${output.isPressed = true}
       - runFlow:
           when:
+            true: ${!output.isPressed}
             visible: Pause the video
           commands:
             - tapOn:
