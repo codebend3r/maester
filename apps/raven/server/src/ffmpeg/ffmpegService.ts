@@ -4,7 +4,7 @@ import { type Chapter, ENCODER_KINDS, HW_ACCELS, type MediaStreams } from '@rave
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { SettingsRepository } from '@/settings/settingsRepository'
 import { ScanControl } from '@/scanner/scanControl'
-import { encoderTestArgs } from '@/ffmpeg/args'
+import { encoderTestArgs, frameArgs } from '@/ffmpeg/args'
 import { parseChapters } from '@/ffmpeg/chapters'
 import { SOFTWARE, type VideoEncoder, encoderCandidates } from '@/ffmpeg/encoder'
 import { type HlsDialect, hlsDialectOf, toolMismatch } from '@/ffmpeg/ffmpegVersion'
@@ -22,6 +22,8 @@ type FfmpegServiceFingerprintProps = { path: string; start: number; seconds: num
 
 type FfmpegServicePictureStatsProps = { path: string; start: number }
 
+type FfmpegServiceFrameProps = Parameters<typeof frameArgs>[0]
+
 type FfmpegServiceAnalyseErrProps = { args: string[]; timeoutSeconds: number }
 
 /**
@@ -31,6 +33,9 @@ type FfmpegServiceAnalyseErrProps = { args: string[]; timeoutSeconds: number }
  */
 const PICTURE_FILTERS =
   'fps=1,scale=320:-2,signalstats,blackframe=amount=0:threshold=32,metadata=mode=print:file=-'
+
+// One small frame takes well under a second; a share that takes longer than this is not answering.
+const FRAME_TIMEOUT_SECONDS = 20
 
 // What one probe of a file reads: its facts, tracks, chapters and streams.
 type ProbedFile = {
@@ -158,6 +163,22 @@ export class FfmpegService implements OnApplicationBootstrap {
       '-',
     ])
     return parsePictureStats({ text: out.toString(), start })
+  }
+
+  /**
+   * One small JPEG of the file, at the lowest CPU priority. It is made for someone watching that
+   * very file, so it neither waits for their conversion, which lasts as long as they watch, nor
+   * stops with the scans.
+   */
+  async frame(props: FfmpegServiceFrameProps): Promise<Buffer> {
+    const { stdout } = await this.processes.run({
+      tool: TOOLS.ffmpeg,
+      args: frameArgs(props),
+      timeoutSeconds: FRAME_TIMEOUT_SECONDS,
+      maxBuffer: 4 * 1024 * 1024,
+      isBackground: true,
+    })
+    return stdout
   }
 
   // Whether ffmpeg is converting a file for someone watching, which background analysis gives way to.

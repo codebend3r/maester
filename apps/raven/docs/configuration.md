@@ -40,6 +40,7 @@ Part of [Raven's README](../README.md).
 | `AI_DAILY_LIMIT`              | `200`                          | AI lookups a day                             |
 | `TRANSCODE_CACHE_GB`          | `20`                           | GiB of tracks converted to AAC (`/api/media/:id/transcode`) kept under `DATA_DIR/transcodes`; past it the least recently served go first, swept at start and every 6 hours |
 | `DEVICE_DOWNLOAD_CACHE_GB`    | `300`                          | GiB of MP4 copies made for [device downloads](playback.md#device-downloads) kept under `DATA_DIR/device-downloads`; past it the least recently served go first |
+| `FRAMES_CACHE_GB`             | `20`                           | GiB of the small frames TVs show while [fast forwarding](thumbnails.md#film-strip-frames) kept under `DATA_DIR/frames`; past it the least recently used go first |
 | `LOUDNESS_SCAN`               | `on`                           | Measure the loudness (EBU R128) of music tracks whose tags carry no ReplayGain, in the background, giving way to playback, for their track and album gains; `off` stops it |
 | `LASTFM_API_KEY`, `LASTFM_API_SECRET` | unset                | Raven's Last.fm API account, for scrobbling; both set turn Last.fm on, either missing leaves it off. Each account links its own Last.fm, and ListenBrainz needs no server key. Never logged |
 | `LIBRARY_PIN`                 | unset                          | The PIN that opens locked libraries          |

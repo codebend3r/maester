@@ -70,6 +70,7 @@ export const RAVEN_ENV = {
   aiDailyLimit: 'AI_DAILY_LIMIT',
   transcodeCacheGb: 'TRANSCODE_CACHE_GB',
   deviceDownloadCacheGb: 'DEVICE_DOWNLOAD_CACHE_GB',
+  framesCacheGb: 'FRAMES_CACHE_GB',
   loudnessScan: 'LOUDNESS_SCAN',
   lastFmApiKey: 'LASTFM_API_KEY',
   lastFmApiSecret: 'LASTFM_API_SECRET',
@@ -90,6 +91,9 @@ const THEAUDIODB_FREE_KEY = '123'
 
 // GiB of MP4 copies for device downloads kept unless `DEVICE_DOWNLOAD_CACHE_GB` says otherwise.
 const DEVICE_DOWNLOAD_CACHE_GB = 300
+
+// GiB of film strips' frames kept unless `FRAMES_CACHE_GB` says otherwise: some 3,000 videos'.
+const FRAMES_CACHE_GB = 20
 
 // raven's Last.fm API account, which signs every call it makes for an account.
 export type LastFmKeys = { apiKey: string; apiSecret: string }
@@ -184,6 +188,8 @@ export type ServerConfig = ListenConfig & {
    * kept; the least recently served go first past it.
    */
   deviceDownloadCacheBytes: number
+  // How many bytes of the small frames TVs show while seeking are kept; the least recently served go first past it.
+  framesCacheBytes: number
   // Whether the tracks whose tags carry no ReplayGain are measured in the background for their loudness.
   shouldScanLoudness: boolean
   // Last.fm's API key and shared secret, for scrobbling; null keeps Last.fm off. Never logged or sent to a client.
@@ -294,6 +300,7 @@ export const readServerConfig = (env: NodeJS.ProcessEnv = process.env): ServerCo
   transcodeCacheBytes: (wholeNumber(env[RAVEN_ENV.transcodeCacheGb]) ?? 20) * GIB,
   deviceDownloadCacheBytes:
     (wholeNumber(env[RAVEN_ENV.deviceDownloadCacheGb]) ?? DEVICE_DOWNLOAD_CACHE_GB) * GIB,
+  framesCacheBytes: (wholeNumber(env[RAVEN_ENV.framesCacheGb]) ?? FRAMES_CACHE_GB) * GIB,
   shouldScanLoudness: flag({ value: env[RAVEN_ENV.loudnessScan], fallback: true }),
   lastFm: lastFmKeysFrom(env),
   libraryPin: text({ value: env[RAVEN_ENV.libraryPin], fallback: null }),

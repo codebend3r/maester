@@ -2,6 +2,10 @@ type MarkSaidProps = { value: string; select: string }
 
 type ToggleWordsProps = { words: string; isOn: boolean }
 
+type SkippedProps = { isBack: boolean; seconds: number }
+
+type HeldProps = { isBack: boolean; rate: number }
+
 // Every word the Vega app shows or says aloud.
 export const VEGA_COPY = {
   loading: 'Loading',
@@ -66,6 +70,14 @@ export const VEGA_COPY = {
     moreFailed: 'Could not load more. Move along the posters to try again.',
   },
   continueWatching: 'Continue watching',
+  // The player while the remote seeks.
+  seek: {
+    rate: (rate: number) => `${rate}×`,
+    skipped: ({ isBack, seconds }: SkippedProps) =>
+      `${isBack ? 'Back' : 'Forward'} ${seconds} seconds`,
+    held: ({ isBack, rate }: HeldProps) =>
+      `${isBack ? 'Rewinding' : 'Fast forwarding'} at ${rate}× speed`,
+  },
   noWayToPlay: 'This video has no way to play on this device.',
   playbackFailed: 'This video stopped playing.',
   signInTitle: 'Sign in comes next',

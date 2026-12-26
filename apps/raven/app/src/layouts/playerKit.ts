@@ -7,6 +7,7 @@ import {
   PLAYBACK_MODES,
   type PictureCue,
   type PlaybackMode,
+  type VideoFrames,
   formatDuration,
 } from '@raven/core'
 import type { ComponentProps, ReactNode } from 'react'
@@ -18,6 +19,7 @@ import type { IconName } from '@raven/ui/iconDrawings'
 
 import type { PickerProps } from '@/layouts/gridKit'
 import type { PlayerHeading } from '@/layouts/playerHeading'
+import type { Picture } from '@/queries/cards'
 
 // How far a skip button moves, in seconds, either way.
 export const SKIP_SECONDS = 10
@@ -57,6 +59,12 @@ export type Transport = {
  * chrome draws it under everything, with what only its platform's player takes.
  */
 export type VideoSurface = ComponentProps<typeof Video>
+
+/**
+ * The small frames of the video playing, which the server makes as it plays: which are ready, and
+ * each one's picture.
+ */
+export type PlayerFrames = { frames: VideoFrames; pictureOf: (index: number) => Picture }
 
 // Whether the chrome has a video to draw yet, or only the line in its place.
 export const SURFACE_STATES = { waiting: 'waiting', ready: 'ready' } as const
@@ -109,6 +117,8 @@ export type PlayerChromeProps = {
   credits: Marker | null
   // The file's chapters, in order, for a platform that offers them to jump to; empty while none are known.
   chapters: readonly Chapter[]
+  // The video's frames for a held key's film strip, for a platform that shows one; null until some are ready.
+  film: PlayerFrames | null
   onBack: () => void
 }
 
@@ -125,6 +135,8 @@ export type PlayerChromeKit = {
    * plays the file as it is: ExoPlayer does, AVPlayer does not. A stream never carries them.
    */
   canDrawPictureSubtitles: boolean
+  // Whether a held key runs along a strip of the video's frames, which the server then makes.
+  hasFilmStrip: boolean
 }
 
 type PLAYER_COPYOfProps = { at: string; length: string }
@@ -149,11 +161,10 @@ export const PLAYER_COPY = {
   volumeHint: 'Hold to show the volume slider',
   back: (seconds: number) => `Back ${seconds} seconds`,
   forward: (seconds: number) => `Forward ${seconds} seconds`,
-  // How far a skip went, beside its icon: "20s".
-  seconds: (seconds: number) => `${seconds}s`,
-  // The speed a held finger plays at, beside its icon: "2×".
+  // The speed of a held finger or a held key on the remote, beside its icon: "2×".
   rate: (rate: number) => `${rate}×`,
   holdForward: (rate: number) => `Playing at ${rate}× speed`,
+  runForward: (rate: number) => `Fast forwarding at ${rate}× speed`,
   holdBack: (rate: number) => `Rewinding at ${rate}× speed`,
   seek: 'Position',
   of: ({ at, length }: PLAYER_COPYOfProps) => `${at} of ${length}`,
@@ -187,18 +198,6 @@ const SEEK_ACTION_LIST: AccessibilityActionInfo[] = [
   { name: SEEK_ACTIONS.increment },
   { name: SEEK_ACTIONS.decrement },
 ]
-
-type WithinProps = { value: number; length: number }
-
-// `value` kept between the start and `length`.
-export const within = ({ value, length }: WithinProps): number =>
-  Math.min(length, Math.max(0, value))
-
-type PlayedShareOfProps = { at: number; duration: number }
-
-// How far along the line the spot `at` is, as a width or an offset: `'40%'`.
-export const playedShareOf = ({ at, duration }: PlayedShareOfProps): `${number}%` =>
-  duration > 0 ? `${(within({ value: at, length: duration }) / duration) * 100}%` : '0%'
 
 type ScrubberAccessibilityOfProps = Pick<Transport, 'position' | 'onSeek'> & {
   shown: number

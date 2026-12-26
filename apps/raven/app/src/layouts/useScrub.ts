@@ -1,7 +1,8 @@
+import { playedShareOf, withinLength } from '@raven/core'
 import { useState } from 'react'
 import type { GestureResponderEvent, ViewProps } from 'react-native'
 
-import { playedShareOf, scrubberAccessibilityOf, within } from '@/layouts/playerKit'
+import { scrubberAccessibilityOf } from '@/layouts/playerKit'
 
 type UseScrubProps = {
   // Where the video or track is, in seconds.
@@ -49,7 +50,7 @@ export const useScrub = ({ position, duration, onSeek, inset, canDrag }: UseScru
   const timeAt = (event: GestureResponderEvent): number =>
     rail <= 0
       ? position
-      : within({
+      : withinLength({
           value: ((event.nativeEvent.locationX - inset) / rail) * duration,
           length: duration,
         })

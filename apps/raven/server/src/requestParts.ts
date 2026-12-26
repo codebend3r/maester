@@ -10,6 +10,7 @@ export const ROUTE_PARAMS = {
   use: 'use',
   file: 'file',
   key: 'key',
+  index: 'index',
 } as const
 
 // A request's params and query, as far as a guard reads them.

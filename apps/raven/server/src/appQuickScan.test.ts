@@ -1,4 +1,4 @@
-import { copyFile, mkdtemp, rename, rm } from 'node:fs/promises'
+import { chmod, copyFile, mkdtemp, rename, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
@@ -128,6 +128,30 @@ describe('a quick scan', () => {
     const { scan: after } = await library()
     expect(after.state).toBe('idle')
     expect(after.quickScannedAt).not.toBe(before.quickScannedAt)
+  })
+
+  it('keeps a folder it could not read, and its videos are not new once it can', async () => {
+    const folder = at('Zoolander (2001)')
+    const film = 'Zoolander (2001).mp4'
+    await encodeClip({ path: join(folder, film), seconds: 2 })
+    await quickScan()
+    const before = byName(await listMedia()).get(film)
+
+    await chmod(folder, 0o000)
+    try {
+      await api().scanLibrary(state.libraryId)
+      await settle()
+      expect((await library()).scan.error).toBe(`Could not read ${folder}.`)
+      expect(byName(await listMedia()).get(film)?.id).toBe(before?.id)
+    } finally {
+      await chmod(folder, 0o755)
+    }
+
+    await api().scanLibrary(state.libraryId)
+    await settle()
+    expect((await library()).scan.error).toBeNull()
+    const after = byName(await listMedia()).get(film)
+    expect(after).toMatchObject({ id: before?.id, addedAt: before?.addedAt })
   })
 
   it('still says when each scan was after a restart', async () => {

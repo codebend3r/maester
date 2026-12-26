@@ -242,6 +242,8 @@ export const ROUTES = {
   mediaTicket: { method: GET, path: '/api/media/:id/ticket', account: approved },
   nextInSession: { method: GET, path: '/api/media/:id/next', account: approved },
   markers: { method: GET, path: '/api/media/:id/markers', account: approved },
+  frames: { method: GET, path: '/api/media/:id/frames', account: approved },
+  frame: { method: GET, path: '/api/media/:id/frames/:index', account: approved },
   tracks: { method: GET, path: '/api/media/:id/tracks', account: approved },
   people: { method: GET, path: '/api/people', account: approved },
   person: { method: GET, path: '/api/people/:id', account: approved },

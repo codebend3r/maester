@@ -39,6 +39,8 @@ final class RemoteFlowTests: RemoteTestCase {
 
   private enum Copy {
     static let play = "Play"
+    /// The player's line, whose value says where the video is: "0:12 of 1:00".
+    static let seek = "Position"
     /// The music strip's main plate, and the X at its end.
     static let openNowPlaying = "Open Now Playing"
     static let closePlayer = "Stop the music and close the player"
@@ -172,6 +174,49 @@ final class RemoteFlowTests: RemoteTestCase {
     // On Home, Menu is tvOS's: the app goes to the background.
     press(.menu)
     XCTAssertTrue(app.wait(for: .runningBackground, timeout: 15), "Menu on Home leaves the app")
+  }
+
+  /// Holds Right on the paused film, which runs on and stays paused where the key came up, then
+  /// plays it and holds Left, after which it plays on by itself.
+  func testHoldingRightAndLeftRunsTheFilm() throws {
+    addTeardownBlock {
+      self.launchHome()
+      self.clearAnySavedSpot()
+    }
+    launchHome()
+    moveDownToTheFilm()
+    press(.select)
+    XCTAssertTrue(waitForFocus(timeout: 30) { $0 == Copy.play }, "The film's page opens on Play")
+    press(.select)
+    sleep(6)
+
+    press(.playPause)
+    XCTAssertTrue(waitForFocus(timeout: 10) { $0 == Copy.play }, "Paused, the remote is on Play")
+    let paused = try XCTUnwrap(playedSeconds())
+
+    remote.press(.right, forDuration: 2)
+    sleep(2)
+    let ahead = try XCTUnwrap(playedSeconds())
+    XCTAssertGreaterThan(ahead, paused + 15, "Two seconds held go further than a skip")
+    XCTAssertLessThan(ahead, 60, "The film has not run out")
+    // Left alone the controls go, paused or not, and Up brings them back on Play.
+    sleep(6)
+    press(.up)
+    XCTAssertTrue(waitForFocus(timeout: 10) { $0 == Copy.play }, "Still paused, the remote is on Play")
+    XCTAssertEqual(playedSeconds(), ahead, "Paused before the hold, it stays paused after it")
+    attachScreenshot(named: "held-right-paused")
+    XCTAssertTrue(
+      waitForFocus(pressing: .up, tries: 2) { $0 == Copy.seek }, "Up from Play reaches the line")
+
+    // On the line, Select plays.
+    press(.select)
+    remote.press(.left, forDuration: 1.5)
+    sleep(1)
+    let back = try XCTUnwrap(playedSeconds())
+    XCTAssertLessThan(back, ahead, "Left held runs the film back")
+    sleep(3)
+    XCTAssertGreaterThan(
+      try XCTUnwrap(playedSeconds()), back, "Playing before the hold, it plays on after it")
   }
 
   /// A show's card on Home leads to its page, its season, an episode's row and the episode's
@@ -612,6 +657,15 @@ final class RemoteFlowTests: RemoteTestCase {
       waitForFocus(pressing: .down, tries: 14) { $0 == row },
       "Down walks the side menu to \(row)"
     )
+  }
+
+  /// Where the player's line says the video is, in seconds: 12 of "0:12 of 1:00".
+  private func playedSeconds() -> Int? {
+    guard let value = element(matching: "label == %@", Copy.seek).value as? String,
+      let time = value.components(separatedBy: " ").first
+    else { return nil }
+    let parts = time.components(separatedBy: ":").compactMap { Int($0) }
+    return parts.isEmpty ? nil : parts.reduce(0) { $0 * 60 + $1 }
   }
 
   /// Down from the hero's buttons stops on its bar of titles, then can on the shelf's title row,

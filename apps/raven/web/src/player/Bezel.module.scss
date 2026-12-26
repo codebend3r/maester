@@ -13,12 +13,8 @@
   color: var(--color-on-picture);
   backdrop-filter: var(--filter-glass);
   pointer-events: none;
-  /*
-   * Without motion it stays out of sight, as it always ended; the player's
-   * live region says the same words.
-   */
-  opacity: 0;
 
+  // Without motion it stands still until the player takes it away.
   @media (prefers-reduced-motion: no-preference) {
     animation: bezel 700ms ease-out forwards;
   }
@@ -46,6 +42,14 @@
 .text {
   font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.figure {
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-tight);
   white-space: nowrap;
 }
 

@@ -6,6 +6,7 @@ import {
   essentialShortcutRows,
   shortcutFor,
   shortcutRows,
+  skipLabelOf,
   stepCaptionSize,
   stepSkip,
   stepSpeed,
@@ -122,6 +123,21 @@ describe('stepSkip', () => {
         { direction: -1, at: 3_000 },
       ]),
     ).toEqual([10, 20, -10, -20, -10])
+  })
+})
+
+describe('skipLabelOf', () => {
+  it("signs a skip's seconds by its way", () => {
+    expect([10, 20, 30].map((seconds) => skipLabelOf({ direction: 1, seconds }))).toEqual([
+      '+10',
+      '+20',
+      '+30',
+    ])
+    expect([10, 20, 30].map((seconds) => skipLabelOf({ direction: -1, seconds }))).toEqual([
+      '-10',
+      '-20',
+      '-30',
+    ])
   })
 })
 

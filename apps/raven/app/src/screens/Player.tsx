@@ -74,6 +74,7 @@ const Waiting = ({ notice, onBack }: WaitingProps) => (
     intro={null}
     credits={null}
     chapters={NO_CHAPTERS}
+    film={null}
     next={null}
     previous={null}
     quality={null}

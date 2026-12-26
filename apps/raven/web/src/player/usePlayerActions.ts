@@ -17,6 +17,7 @@ import {
   nextPlayRepeat,
   playerVolumeOf,
   resolvePlayerAction,
+  skipLabelOf,
   stepCaptionSize,
   stepSpeed,
 } from '@raven/core'
@@ -149,6 +150,7 @@ export const usePlayerActions = ({
     if (action.type === PLAYER_ACTIONS.skip && step !== null) {
       flash({
         icon: step.direction < 0 ? 'rewind' : 'forward',
+        figure: skipLabelOf(step),
         text: PLAYER_ACTIONS_COPY.skip({ isBack: step.direction < 0, seconds: step.seconds }),
       })
       return

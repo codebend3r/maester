@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { seasonLabel, shortcutRows, stepSpeed } from '@raven/core'
+import { seasonLabel, shortcutRows, skipLabelOf, stepSpeed } from '@raven/core'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import {
   PLAYER_COPY,
@@ -31,6 +31,8 @@ const KEYS = {
   faster: '>',
   slower: '<',
   subtitles: 'c',
+  further: 'l',
+  backAgain: 'j',
   start: 'Home',
   shortcuts: '?',
 } as const
@@ -92,6 +94,26 @@ test.describe("The player's keys", () => {
 
     await page.keyboard.press(KEYS.start)
     await expect.poll(() => timeOf({ page })).toBeLessThan(SEEK_SLACK_SECONDS)
+  })
+
+  test('say how far each skip went as quick presses go further', async ({ page }) => {
+    await playEpisode({ page, number: 1 })
+    await pauseByKey({ page })
+    const start = await timeOf({ page })
+
+    await page.keyboard.press(KEYS.forward)
+    await expect(page.getByText(skipLabelOf({ direction: 1, seconds: SKIP_SECONDS }))).toBeVisible()
+    await page.keyboard.press(KEYS.further)
+    await expect(
+      page.getByText(skipLabelOf({ direction: 1, seconds: 2 * SKIP_SECONDS })),
+    ).toBeVisible()
+    await expectNear({ page, seconds: start + 3 * SKIP_SECONDS })
+    // Turning round starts the count over.
+    await page.keyboard.press(KEYS.backAgain)
+    await expect(
+      page.getByText(skipLabelOf({ direction: -1, seconds: SKIP_SECONDS })),
+    ).toBeVisible()
+    await expectNear({ page, seconds: start + 2 * SKIP_SECONDS })
   })
 
   test('play and pause with Space, and change the volume, the mute and the speed', async ({

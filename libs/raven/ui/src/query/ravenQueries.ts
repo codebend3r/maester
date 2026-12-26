@@ -25,6 +25,7 @@ import {
   type UpcomingPage,
   type TitleRequestAsk,
   type UpcomingShelf,
+  type VideoFrames,
   type ViewingSession,
   asksServerForNext,
   streamingPeopleIn,
@@ -41,6 +42,18 @@ const ARTIST_ABOUT_STALE_MS = 60 * 60_000
 
 // How often a page that shows requests asks again where they stand: the server reads each arr as often.
 const REQUESTS_REFETCH_MS = 30_000
+
+// How often a playing video's frames are looked for while the server makes more, well inside the minute it goes on unasked.
+const FRAMES_REFETCH_MS = 10_000
+
+// And how often until the first of them are there, so a key held soon after Play has some to show.
+const FRAMES_FIRST_REFETCH_MS = 2_000
+
+// How long until a video's frames are looked for again; false once no more will come.
+const framesRefetchOf = (frames: VideoFrames | undefined): number | false => {
+  if (frames === undefined || frames.isDone) return false
+  return frames.step === null ? FRAMES_FIRST_REFETCH_MS : FRAMES_REFETCH_MS
+}
 
 // What a history lists: what was watched by the library's own measure, or everything that played.
 export const HISTORY_SHOWS = { watched: 'watched', all: 'all' } as const
@@ -199,6 +212,19 @@ export const ravenQueriesFor = (api: ApiClient) => {
       queryKey: [...KEY_PREFIXES.media(id), R.markers],
       queryFn: id == null ? skipToken : () => api.getMarkers(id),
       staleTime: Infinity,
+    })
+
+  /**
+   * The small frames of a video for a TV's film strip, which asking for has the server make: asked
+   * again while more come, which also keeps the server at them. A server that has no such frames
+   * answers an error, which is asked no second time.
+   */
+  const videoFramesQuery = (id: number | null) =>
+    queryOptions({
+      queryKey: [...KEY_PREFIXES.media(id), R.frames],
+      queryFn: id == null ? skipToken : () => api.getVideoFrames(id),
+      retry: false,
+      refetchInterval: ({ state }) => framesRefetchOf(state.data),
     })
 
   // The account's playlists and every account's shared ones, most recently changed first.
@@ -486,6 +512,8 @@ export const ravenQueriesFor = (api: ApiClient) => {
       }),
 
     markersQuery,
+
+    videoFramesQuery,
 
     // A file's tracks only change when the file does, and the scan stores them.
     tracksQuery: playerQueries.tracks,

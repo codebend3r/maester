@@ -168,6 +168,7 @@ export type Pictures = {
     | 'tmdbPosterSources'
     | 'tmdbBackdropUrl'
     | 'studioLogoUrl'
+    | 'videoFrameUrl'
   >
   headersFor: (uri: string) => Record<string, string>
 }

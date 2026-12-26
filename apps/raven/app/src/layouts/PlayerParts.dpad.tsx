@@ -1,3 +1,4 @@
+import { type Hold, playedShareOf } from '@raven/core'
 import type { ComponentRef, RefObject } from 'react'
 import { Pressable, TVFocusGuideView, View } from 'react-native'
 
@@ -12,9 +13,9 @@ import {
   type Transport,
   type TrackPicker,
   cornerFactsOf,
-  playedShareOf,
   scrubberAccessibilityOf,
 } from '@/layouts/playerKit'
+import { HoldReadout, HoldStretch } from '@/layouts/PlayerSeekMarks.dpad'
 import { PlateButton } from '@/layouts/tvControls'
 import type { IconName } from '@raven/ui/iconDrawings'
 import { useClock } from '@raven/ui/headless'
@@ -32,7 +33,12 @@ export type Focusable = RefObject<ComponentRef<typeof Pressable> | null>
 
 type ScrubberProps = {
   view: Focusable
+  // While a key is held its position is where the hold is, not where the video stands.
   transport: Transport
+  // The held left or right running the playhead; null with none.
+  hold: Hold | null
+  // Whether the film strip over the line says the hold's speed and time, so the line does not.
+  isStripShown: boolean
   // The file's chapters, notched along the line, the one playing a shade lighter than the rest.
   chapters: PlayerChromeProps['chapters']
   onScrubbing: (isScrubbing: boolean) => void
@@ -41,14 +47,24 @@ type ScrubberProps = {
 /**
  * Where the video is, as a line the remote stands on: while it has the focus, left and right
  * skip ten seconds (the chrome hears them) and a press plays or pauses. Up from Play reaches it,
- * and the controls come up on it after a seek, so the remote stays on it while it seeks. TalkBack reads it as
- * the time of the length and skips by its own gesture.
+ * and the controls come up on it after a seek, so the remote stays on it while it seeks. A held
+ * left or right rides the line with its speed and time over the thumb (`HoldReadout`), unless the
+ * film strip says them. TalkBack reads it as the time of the length and skips by its own gesture.
  */
-export const Scrubber = ({ view, transport, chapters, onScrubbing }: ScrubberProps) => {
+export const Scrubber = ({
+  view,
+  transport,
+  hold,
+  isStripShown,
+  chapters,
+  onScrubbing,
+}: ScrubberProps) => {
   const { position, onSeek, onTogglePlay } = transport
   const styles = useDpadChromeStyles()
   const duration = transport.duration ?? 0
   const share = playedShareOf({ at: position, duration })
+  // A hold forward leaves the played line where it was; the stretch beyond it is the hold's.
+  const played = playedShareOf({ at: Math.min(position, hold?.from ?? position), duration })
   const marks = chapterMarksOf({ chapters, duration, at: position })
   return (
     /**
@@ -69,7 +85,8 @@ export const Scrubber = ({ view, transport, chapters, onScrubbing }: ScrubberPro
           <>
             <View style={[styles.line, focused && styles.lineFocused]}>
               {marks.current !== null && <View style={[styles.chapterSpan, marks.current]} />}
-              <View style={[styles.played, { width: share }]} />
+              <View style={[styles.played, { width: played }]} />
+              {hold !== null && <HoldStretch duration={duration} hold={hold} />}
               {marks.notches.map((notch) => (
                 <View key={notch.key} style={[styles.chapterNotch, { left: notch.left }]} />
               ))}
@@ -84,6 +101,7 @@ export const Scrubber = ({ view, transport, chapters, onScrubbing }: ScrubberPro
           </>
         )}
       </Pressable>
+      {hold !== null && !isStripShown && <HoldReadout duration={duration} hold={hold} />}
     </TVFocusGuideView>
   )
 }

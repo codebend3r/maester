@@ -165,6 +165,64 @@ describe('walkVideos', () => {
     expect(result.files[0]?.root).toBe(at('TV'))
   })
 
+  /**
+   * What a share does as it drops partway through a walk: every call on a path `isLost` names
+   * fails with `code`, the calls before it having been answered.
+   */
+  describe('when the share drops partway', () => {
+    type DroppingProps = { isLost: (call: number) => boolean; code: string }
+    const dropping = ({ isLost, code }: DroppingProps): Gate => {
+      const calls = { made: 0 }
+      return {
+        run: (task) => {
+          calls.made += 1
+          return isLost(calls.made)
+            ? Promise.reject(Object.assign(new Error('lost'), { code }))
+            : task()
+        },
+      }
+    }
+
+    type WalkMoviesProps = { gate: Gate; places?: readonly string[] }
+
+    // One folder at a time, so the calls come in order: the path, its folder, then each file.
+    const walkMovies = ({ gate, places }: WalkMoviesProps) =>
+      walkVideos({
+        extensions: VIDEO_EXTENSIONS,
+        roots: [at('TV')],
+        ...(places === undefined ? {} : { places }),
+        limit: 1,
+        gate,
+      })
+
+    it.each(['EHOSTDOWN', 'ENOENT'])(
+      'names a folder it could not read (%s), so the index keeps what it had there',
+      async (code) => {
+        // The library path is looked at, then listed; the show's folder is the third call.
+        const result = await walkMovies({ gate: dropping({ isLost: (call) => call > 2, code }) })
+        expect(result).toEqual({ files: [], unreadable: [at('TV', 'Show')] })
+      },
+    )
+
+    it('names a file it could not read, so the index keeps it', async () => {
+      const result = await walkMovies({
+        gate: dropping({ isLost: (call) => call > 4, code: 'EHOSTDOWN' }),
+      })
+      expect(result).toEqual({
+        files: [],
+        unreadable: [at('TV', 'Show', 'Season 1', 'Show - S01E01.mp4')],
+      })
+    })
+
+    it('does not take a place it could not look at for one that has gone', async () => {
+      const result = await walkMovies({
+        gate: dropping({ isLost: (call) => call === 1, code: 'EHOSTDOWN' }),
+        places: [at('TV', 'Show')],
+      })
+      expect(result).toEqual({ files: [], unreadable: [at('TV', 'Show')] })
+    })
+  })
+
   describe('at places under the paths', () => {
     const roots = () => [at('Movies'), at('TV')]
 
@@ -203,7 +261,7 @@ describe('walkVideos', () => {
         roots: roots(),
         places: [at('Movies', 'Gone (2001)')],
       })
-      expect(result).toEqual({ files: [], unreadable: [], errors: [] })
+      expect(result).toEqual({ files: [], unreadable: [] })
     })
 
     it('reports the library path when it is missing too, so the index keeps what it had', async () => {

@@ -13,7 +13,7 @@ import { HoldMark, PlayStateMark, SkipMark, TapAreaFlash } from '@/layouts/Playe
 import { PLAYER_COPY, type PlayerChromeKit, type PlayerChromeProps } from '@/layouts/playerKit'
 import { Text } from '@/layouts/Text'
 import { useControlsLinger } from '@/layouts/useControlsLinger'
-import { useSkipMark } from '@/layouts/useSkipLadder'
+import { useSkipMark } from '@/layouts/useSkipMark'
 import { heldPlaybackOf, useSurfaceGestures } from '@/layouts/useSurfaceGestures'
 import { usePlayerKeys } from '@/player/usePlayerKeys'
 import { SIZES } from '@/theme/appTheme'
@@ -93,7 +93,8 @@ const PlayerChrome = ({
   const [footHeight, setFootHeight] = useState(0)
   const { width, height } = useWindowDimensions()
   const layout = chromeLayoutOf({ width, height })
-  const { skipped, skipBy } = useSkipMark({ transport })
+  // A seek while the video opens is not taken, so it shows no mark.
+  const { skipped, skipBy } = useSkipMark({ transport: isOpening ? null : transport })
   // The last double tap's side, counted so the same side twice washes afresh.
   const [tapped, setTapped] = useState<{ side: SkipStep['direction']; count: number } | null>(null)
   // Whether the controls were up as the last tap landed: only then does it play or pause.
@@ -240,7 +241,7 @@ const PlayerChrome = ({
         never take it away.
       */}
       {tapped !== null && <TapAreaFlash key={MARK_KEYS.tap(tapped.count)} side={tapped.side} />}
-      {skipped !== null && gestures.held === null && (
+      {skipped !== null && (
         <SkipMark isAtSide key={MARK_KEYS.skip(skipped.count)} sides={sides} step={skipped.step} />
       )}
       {gestures.held !== null && <HoldMark side={gestures.held} sides={sides} />}
@@ -258,4 +259,5 @@ export const touchPlayerChrome: PlayerChromeKit = {
   PlayerChrome,
   shouldDrawCaptions: true,
   canDrawPictureSubtitles: false,
+  hasFilmStrip: false,
 }

@@ -139,6 +139,9 @@ export const APP_CLIENT_CALLS = {
   nextInSession: ROUTES.nextInSession,
   getTracks: ROUTES.getTracks,
   getMarkers: ROUTES.getMarkers,
+  // The film strip a TV shows while left or right is held.
+  getVideoFrames: ROUTES.getVideoFrames,
+  videoFrame: ROUTES.videoFrame,
   getStreams: ROUTES.getStreams,
   getMediaTicket: ROUTES.getMediaTicket,
   thumbnail: ROUTES.thumbnail,

@@ -182,6 +182,12 @@ export const stepSkip = ({ last, direction, at }: StepSkipProps): SkipStep => {
   return { direction, seconds, at }
 }
 
+type SkipLabelOfProps = Omit<SkipStep, 'at'>
+
+// How far a skip went, as every player shows it: "+10" forward, "-20" back.
+export const skipLabelOf = ({ direction, seconds }: SkipLabelOfProps): string =>
+  `${direction < 0 ? '-' : '+'}${seconds}`
+
 const CAPTION_SIZE_STEPS: readonly CaptionSize[] = Object.values(CAPTION_SIZES)
 
 type StepCaptionSizeProps = {

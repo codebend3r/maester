@@ -9,6 +9,9 @@ import { pictureStyles } from '@/theme/useTheme'
 // How dark the ground is laid over the picture under the controls.
 const SCRIM_OPACITY = 0.45
 
+// And under a held key's film strip, so its frames stand out from the picture they are of.
+const STRIP_SCRIM_OPACITY = 0.62
+
 // The thumb on the line, and how much it grows while the remote is on it.
 export const THUMB = TV_SIZES.space4
 export const THUMB_FOCUSED = TV_SIZES.space6
@@ -25,8 +28,8 @@ export const LOGO_HEIGHT = TV_SIZES.space8 * 1.2
 // How much smaller than the page's type the episode's name and its line of facts stand.
 const HEADING_TYPE_SCALE = 0.6
 
-// How large the time of day stands in the corner: larger than any line of the page's type.
-const CLOCK_SIZE = TV_SIZES.textXl * 1.5
+// How large the time of day stands in the corner, and a held key's time over the line: larger than any line of the page's type.
+export const CLOCK_SIZE = TV_SIZES.textXl * 1.5
 
 export const useDpadChromeStyles = pictureStyles((colours) =>
   StyleSheet.create({
@@ -36,6 +39,9 @@ export const useDpadChromeStyles = pictureStyles((colours) =>
       backgroundColor: colours.ground,
       opacity: SCRIM_OPACITY,
     },
+    scrimUnderStrip: { opacity: STRIP_SCRIM_OPACITY },
+    // What gives way to the film strip: still there, so nothing moves and the remote keeps its place.
+    unseen: { opacity: 0 },
     frame: { flex: 1, justifyContent: 'space-between', padding: TV_GUTTER },
     top: { flexDirection: 'row', justifyContent: 'space-between', gap: TV_SIZES.space4 },
     topStart: {
