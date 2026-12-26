@@ -10,6 +10,7 @@ import {
   MUSIC_SORTS,
   type PlaylistDetails,
   albumCardDetail,
+  formatBytes,
   plural,
 } from '@raven/core'
 import type * as NativeTest from '@/test/nativeWithFakeDisk'
@@ -18,11 +19,11 @@ import {
   COVER_SIZES,
   KIT_COPY,
   LIBRARY_LABELS,
-  LIBRARY_ORDER,
   LIBRARY_PAGE_COPY,
   LIBRARY_SEGMENTS,
   NEW_PLAYLIST_COPY,
   PLAYER_COPY,
+  SHARED_ORDER,
   countsLineOf,
 } from '@raven/wren'
 import { useAudioQueue } from '@raven/ui/headless'
@@ -33,6 +34,8 @@ import {
   getByGestureTestId,
 } from 'react-native-gesture-handler/jest-utils'
 
+import { DOWNLOAD_STATUSES } from '@/downloads/downloadEntries'
+import { useDownloads } from '@/downloads/downloadStore'
 import { queryClient } from '@/queryClient'
 import { accountServers, useSongProgress, useToast, useWrenAccount } from '@raven/wren-native'
 import { WREN_PAGES, WREN_ROUTES, collectionPathOf } from '@raven/wren-native/headless'
@@ -52,6 +55,7 @@ import {
   musicApi,
   trackFor,
 } from '@raven/wren-native/testing'
+import { DOWNLOADED_BYTES, downloadsFor } from '@/test/downloads'
 import { pagePathOf } from '@/test/routes'
 import { WREN_TREE } from '@/test/wrenTree'
 
@@ -123,6 +127,7 @@ describe('Library', () => {
     useWrenAccount.setState({ session: LISTENER })
     useWrenPrefs.setState(DEFAULT_WREN_PREFS)
     useSongProgress.setState({ songs: [] })
+    useDownloads.setState({ entries: {}, playlists: {} })
   })
 
   it('lists its categories with what each holds, and the newest albums', async () => {
@@ -161,13 +166,15 @@ describe('Library', () => {
     expect(await screen.findByRole('button', { name: ALBUM_TILE })).toBeTruthy()
   })
 
-  it("lists raven's seven music tabs in raven's order, then Songs and Downloads, with their counts", async () => {
+  it("lists Downloads first, then raven's seven music tabs in raven's order and Songs, with their counts", async () => {
     keepSongs({ partway: [AIRBAG], finished: [LUCKY] })
     await renderRouter(WREN_TREE, { initialUrl: WREN_ROUTES.library })
     await screen.findByRole('button', {
       name: KIT_COPY.labelled({ label: LIBRARY_PAGE_COPY.albums, value: '1' }),
     })
-    const labels = LIBRARY_ORDER.map((segment) => LIBRARY_LABELS[segment])
+    const labels = [LIBRARY_SEGMENTS.downloads, ...SHARED_ORDER].map(
+      (segment) => LIBRARY_LABELS[segment],
+    )
     const rows = screen
       .getAllByRole('button')
       .map((row) => String(row.props.accessibilityLabel ?? ''))
@@ -186,6 +193,29 @@ describe('Library', () => {
     ).toBeTruthy()
     // No album is unmatched, so that row says no zero.
     expect(screen.getByRole('button', { name: LIBRARY_PAGE_COPY.unmatchedAlbums })).toBeTruthy()
+  })
+
+  it('says on the Downloads card what is downloaded and on its way, and opens Downloads', async () => {
+    useDownloads.setState({
+      entries: downloadsFor([
+        { track: AIRBAG, status: DOWNLOAD_STATUSES.done },
+        { track: PARANOID, status: DOWNLOAD_STATUSES.downloading },
+      ]),
+    })
+    const router = await renderRouter(WREN_TREE, { initialUrl: WREN_ROUTES.library })
+    const line = KIT_COPY.facts([
+      '1 album',
+      formatBytes(DOWNLOADED_BYTES),
+      LIBRARY_PAGE_COPY.downloading(1),
+    ])
+    expect(await screen.findByText(line)).toBeTruthy()
+    await fireEvent.press(
+      screen.getByRole('button', {
+        name: KIT_COPY.labelled({ label: LIBRARY_PAGE_COPY.downloads, value: line }),
+      }),
+    )
+    expect(await screen.findByRole('header', { name: LIBRARY_PAGE_COPY.downloads })).toBeTruthy()
+    expect(router.getPathname()).toBe(collectionPathOf(LIBRARY_SEGMENTS.downloads))
   })
 
   it('opens Albums from its row, and an album from there', async () => {

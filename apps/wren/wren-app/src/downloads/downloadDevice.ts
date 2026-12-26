@@ -1,4 +1,4 @@
-import { apiFor } from '@raven/native'
+import { DEVICE_AUDIO_PLATFORM, apiFor } from '@raven/native'
 
 import type { configureDownloads } from '@/downloads/downloadStore'
 import { coverHeadersOf } from '@/music/coverHeaders'
@@ -15,6 +15,7 @@ const serverOf = (serverId: string) =>
  * that server.
  */
 export const downloadSources: DownloadDevice = {
+  audioPlatform: DEVICE_AUDIO_PLATFORM,
   sourceFrom: (serverId) => {
     const server = serverOf(serverId)
     if (server === undefined) return null

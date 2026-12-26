@@ -6,6 +6,7 @@ import {
   keepReconciled,
   loadPersisted,
   reconcileDownloads,
+  downloadKbpsOf,
   downloadKeyOf,
   keyOfEntry,
 } from '@raven/native/headless'
@@ -71,14 +72,14 @@ const removeFolders = async (folders: readonly string[]): Promise<void> => {
 }
 
 /**
- * Wren's downloads: each track its own file, never converted, under
- * `downloads/<serverId>/<mediaId>/media.<container>` with its album's cover beside it, with its `Track`
- * and its album's summary so the Downloads list plays with no server. Two download at once
- * (`downloadEngine.ts`). A
- * download that would take the downloads, those on their way included, past "Storage limit" is
- * refused. The downloads belong to the account that signed in on this device (`ownerId`):
- * another account signing in removes them (`keepFor`). An album or a playlist holds its tracks,
- * and a track two of them share goes only once neither holds it. Persisted to AsyncStorage and guarded when read.
+ * Wren's downloads: each track its own file, or AAC where this device's player cannot decode it,
+ * under `downloads/<serverId>/<mediaId>/media.<container>` with its album's cover beside it, with
+ * its `Track` and its album's summary so the Downloads list plays with no server. Two download at
+ * once (`downloadEngine.ts`). A download that would take the downloads, those on their way
+ * included, past "Storage limit" is refused. The downloads belong to the account that signed in on
+ * this device (`ownerId`): another account signing in removes them (`keepFor`). An album or a
+ * playlist holds its tracks, and a track two of them share goes only once neither holds it.
+ * Persisted to AsyncStorage and guarded when read.
  */
 export const useDownloads = create<Downloads>()(
   persist(
@@ -117,8 +118,13 @@ export const useDownloads = create<Downloads>()(
           const { entries, playlists } = get()
           const keptOf = (track: Track): DownloadEntry | undefined =>
             entries[downloadKeyOf({ serverId, id: track.id })]
-          const wanted = tracks.filter((track) => isFetchWanted(keptOf(track)))
-          const needed = estimateOf(wanted)
+          const { audioPlatform } = downloadQueue.deviceOf()
+          const asked = tracks.map((track) => ({
+            track,
+            kbps: downloadKbpsOf({ track, platform: audioPlatform }),
+            kept: keptOf(track),
+          }))
+          const needed = estimateOf(asked.filter(isFetchWanted))
           if (
             storageLimitGb !== null &&
             committedBytesOf(entries) + needed > storageLimitGb * BYTES_PER_GB
@@ -142,14 +148,8 @@ export const useDownloads = create<Downloads>()(
           const left = (saved === null ? [] : (playlists[saved.key]?.mediaIds ?? []))
             .filter((id) => !tracks.some((track) => track.id === id))
             .map((id) => downloadKeyOf({ serverId, id }))
-          const queued = tracks.map((track) =>
-            queuedEntryOf({
-              serverId,
-              track,
-              kept: keptOf(track),
-              album,
-              queueStamp,
-            }),
+          const queued = asked.map((each) =>
+            queuedEntryOf({ ...each, serverId, album, queueStamp }),
           )
           set((state) => ({
             entries: {
@@ -222,7 +222,12 @@ export const useDownloads = create<Downloads>()(
       partialize: ({ ownerId, entries, playlists }) => ({ ownerId, entries, playlists }),
       // Nothing saved yet keeps what is held: a download started before the read lands.
       merge: (saved, current) =>
-        saved === undefined ? current : { ...current, ...downloadsOf(saved) },
+        saved === undefined
+          ? current
+          : {
+              ...current,
+              ...downloadsOf({ saved, audioPlatform: downloadQueue.deviceOf().audioPlatform }),
+            },
     },
   ),
 )
@@ -265,13 +270,8 @@ const reconcileDisk = async (): Promise<void> => {
 type ConfigureDownloadsProps = { storage: StateStorage } & DownloadDevice
 
 // Gives the downloads their storage, disk and servers, reads them back, and squares them with the disk.
-export const configureDownloads = async ({
-  storage,
-  disk,
-  sourceFrom,
-  coverOf,
-}: ConfigureDownloadsProps) => {
-  downloadQueue.configure({ disk, sourceFrom, coverOf })
+export const configureDownloads = async ({ storage, ...device }: ConfigureDownloadsProps) => {
+  downloadQueue.configure(device)
   await loadPersisted({ store: useDownloads, storage })
   await reconcileDisk()
 }

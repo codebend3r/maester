@@ -8,10 +8,15 @@ import {
   MATCH_STATES,
   type PlaylistSummary,
   type Track,
+  formatBytes,
 } from '@raven/core'
 
-import { COUNTS_COPY, KIT_COPY } from '@raven/wren'
-import { DOWNLOAD_STATUSES, type DownloadEntry } from '@/downloads/downloadEntries'
+import { COUNTS_COPY, KIT_COPY, LIBRARY_PAGE_COPY } from '@raven/wren'
+import {
+  DOWNLOAD_STATUSES,
+  type DownloadEntry,
+  type DownloadsValues,
+} from '@/downloads/downloadEntries'
 import { allTracksOf, downloadRowsOf, downloadsSummaryOf } from '@/screens/library/downloadRows'
 
 const SERVER_ID = 'raven'
@@ -124,14 +129,89 @@ describe('downloadRowsOf', () => {
   })
 })
 
+type SummaryOfProps = Pick<DownloadsValues, 'entries' | 'playlists'>
+
+type EntryChange = Partial<DownloadEntry>
+
 describe('downloadsSummaryOf', () => {
-  it("counts this server's albums, playlists and bytes alone", () => {
-    expect(
-      downloadsSummaryOf({ entries: ENTRIES, playlists: PLAYLISTS, serverId: SERVER_ID }),
-    ).toEqual({
-      albums: 1,
-      playlists: 1,
-      bytes: 2_000_000,
+  const summaryOf = ({ entries, playlists }: SummaryOfProps) =>
+    downloadsSummaryOf({ entries, playlists, serverId: SERVER_ID })
+
+  // `ENTRIES` with a third track of its album on its way.
+  const THIRD = trackFor({ id: 33, number: 3 })
+  const [thirdKey, third] = entryFor({ track: THIRD })
+  const onItsWay = (entry: EntryChange) => ({
+    ...ENTRIES,
+    [thirdKey]: { ...third, bytes: 0, status: DOWNLOAD_STATUSES.downloading, ...entry },
+  })
+
+  it("counts this server's albums, playlists and bytes alone, as Downloads lists them", () => {
+    const summary = summaryOf({ entries: ENTRIES, playlists: PLAYLISTS })
+    const rows = downloadRowsOf({
+      entries: ENTRIES,
+      playlists: PLAYLISTS,
+      serverId: SERVER_ID,
+      uriOf: (path) => path,
     })
+    expect(summary).toEqual({
+      albums: 1,
+      count: rows.length,
+      isDownloading: false,
+      isEmpty: false,
+      line: KIT_COPY.facts(['1 album', '1 playlist', formatBytes(2_000_000)]),
+    })
+  })
+
+  it('says None yet with nothing downloaded, and while every download has failed', () => {
+    const NONE = {
+      albums: 0,
+      count: 0,
+      isDownloading: false,
+      isEmpty: true,
+      line: LIBRARY_PAGE_COPY.noneYet,
+    }
+    expect(summaryOf({ entries: {}, playlists: {} })).toEqual(NONE)
+    const failed = { [thirdKey]: { ...third, bytes: 0, status: DOWNLOAD_STATUSES.failed } }
+    expect(summaryOf({ entries: failed, playlists: {} })).toEqual(NONE)
+  })
+
+  it('counts an album once however many of its tracks are on their way', () => {
+    const [firstKey, first] = entryFor({ track: FIRST })
+    const entries = {
+      [firstKey]: { ...first, bytes: 0, status: DOWNLOAD_STATUSES.queued },
+      [thirdKey]: { ...third, bytes: 0, status: DOWNLOAD_STATUSES.downloading },
+    }
+    expect(summaryOf({ entries, playlists: {} })).toEqual({
+      albums: 0,
+      count: 0,
+      isDownloading: true,
+      isEmpty: false,
+      line: LIBRARY_PAGE_COPY.downloading(1),
+    })
+  })
+
+  it('adds what is downloading after what is downloaded', () => {
+    expect(summaryOf({ entries: onItsWay({}), playlists: {} }).line).toBe(
+      KIT_COPY.facts(['1 album', formatBytes(2_000_000), LIBRARY_PAGE_COPY.downloading(1)]),
+    )
+  })
+
+  it('counts a playlist on its way, and both holders of a track they share', () => {
+    const listed = {
+      [downloadKeyOf({ serverId: SERVER_ID, id: PLAYLIST.id })]: {
+        serverId: SERVER_ID,
+        playlist: PLAYLIST,
+        mediaIds: [THIRD.id],
+      },
+    }
+    const lineOf = (entry: EntryChange) =>
+      summaryOf({ entries: onItsWay(entry), playlists: listed }).line
+    expect(lineOf({ album: null })).toContain(LIBRARY_PAGE_COPY.downloading(1))
+    expect(lineOf({})).toContain(LIBRARY_PAGE_COPY.downloading(2))
+  })
+
+  it("leaves out another server's download on its way", () => {
+    const entries = onItsWay({ serverId: 'another' })
+    expect(summaryOf({ entries, playlists: {} }).isDownloading).toBe(false)
   })
 })

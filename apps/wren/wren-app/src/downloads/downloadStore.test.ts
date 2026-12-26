@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it } from 'bun:test'
-import { AUDIO_BITRATES, type PlaylistSummary } from '@raven/core'
+import {
+  AUDIO_BITRATES,
+  AUDIO_CODECS,
+  AUDIO_PLATFORMS,
+  type AudioPlatform,
+  type PlaylistSummary,
+  type Track,
+} from '@raven/core'
 import {
   DOWNLOADS_FOLDER,
   DOWNLOAD_SOURCES as NATIVE_SOURCES,
@@ -38,6 +45,13 @@ const PLAYLIST: PlaylistSummary = {
 
 const FIRST = trackFor({ id: 31, number: 1, duration: 20 })
 const SECOND = trackFor({ id: 32, number: 2, duration: 20 })
+
+// An Apple Lossless track, which ExoPlayer plays silent and AVPlayer decodes.
+const ALAC: Track = {
+  ...trackFor({ id: 33, number: 6, duration: 20 }),
+  container: 'm4a',
+  codec: AUDIO_CODECS.alac,
+}
 
 // A FLAC 20,000 seconds long, which at its 900 kbps takes 2.25 GB.
 const LONG = trackFor({ id: 40, number: 3, duration: 20_000 })
@@ -117,6 +131,8 @@ type SetUpProps = {
   writeHold?: (path: string) => Promise<void>
   // What each fetch of a track says it has in before it waits; nothing by default.
   reading?: DownloadReading
+  // Whose player the downloads are for; an iPhone's by default.
+  audioPlatform?: AudioPlatform
 }
 
 const setUp = async ({
@@ -126,6 +142,7 @@ const setUp = async ({
   onDisk = [],
   writeHold = async () => undefined,
   reading,
+  audioPlatform = AUDIO_PLATFORMS.apple,
 }: SetUpProps = {}) => {
   const memory = memoryDisk(failing)
   const { files } = memory
@@ -143,6 +160,7 @@ const setUp = async ({
   await configureDownloads({
     storage,
     disk,
+    audioPlatform,
     sourceFrom: (serverId) =>
       serverId === SERVER_ID
         ? async (ask) => {
@@ -553,5 +571,66 @@ describe('useDownloads', () => {
     const { files } = await setUp({ storage, onDisk: [savedEntry.path] })
     expect(useDownloads.getState().entries[keyOf(31)]?.status).toBe(DOWNLOAD_STATUSES.done)
     expect(files.has(savedEntry.path)).toBe(true)
+  })
+
+  it('downloads ALAC as AAC on Android, whose player plays the file silent, and keeps it when asked again', async () => {
+    const { files, asked } = await setUp({ audioPlatform: AUDIO_PLATFORMS.android })
+    const ask = { serverId: SERVER_ID, tracks: [FIRST, ALAC], collection: albumOf }
+    await useDownloads.getState().downloadTracks(ask)
+    await untilSettled()
+    expect(asked).toEqual([null, AUDIO_BITRATES.standard])
+    expect(useDownloads.getState().entries[keyOf(ALAC.id)]).toMatchObject({
+      kbps: AUDIO_BITRATES.standard,
+      status: DOWNLOAD_STATUSES.done,
+    })
+    expect(files.has(`${trackFolder(ALAC.id)}/media.m4a`)).toBe(true)
+    await useDownloads.getState().downloadTracks(ask)
+    await untilSettled()
+    expect(asked).toHaveLength(2)
+  })
+
+  it('downloads ALAC as its own file on an iPhone, which decodes it', async () => {
+    const { asked } = await setUp()
+    await useDownloads
+      .getState()
+      .downloadTracks({ serverId: SERVER_ID, tracks: [ALAC], collection: albumOf })
+    await untilSettled()
+    expect(asked).toEqual([null])
+  })
+
+  it('counts a track downloaded as AAC at its own bitrate against the storage limit', async () => {
+    useWrenPrefs.setState({ storageLimitGb: 2 })
+    await setUp({ audioPlatform: AUDIO_PLATFORMS.android })
+    const long: Track = { ...ALAC, duration: LONG.duration }
+    expect(
+      await useDownloads
+        .getState()
+        .downloadTracks({ serverId: SERVER_ID, tracks: [long], collection: albumOf }),
+    ).toEqual({ kind: DOWNLOAD_OUTCOMES.queued })
+    await untilSettled()
+  })
+
+  it('reads back an ALAC file saved on Android as failed, and downloads it again as AAC', async () => {
+    const saved = {
+      ...savedEntry,
+      mediaId: ALAC.id,
+      kbps: null,
+      track: ALAC,
+      path: `${trackFolder(ALAC.id)}/media.m4a`,
+    }
+    const storage = await savedOf({ entries: { [keyOf(ALAC.id)]: saved } })
+    const { files, asked } = await setUp({
+      storage,
+      onDisk: [saved.path],
+      audioPlatform: AUDIO_PLATFORMS.android,
+    })
+    expect(useDownloads.getState().entries[keyOf(ALAC.id)]?.status).toBe(DOWNLOAD_STATUSES.failed)
+    expect(files.has(saved.path)).toBe(false)
+    await useDownloads
+      .getState()
+      .downloadTracks({ serverId: SERVER_ID, tracks: [ALAC], collection: albumOf })
+    await untilSettled()
+    expect(asked).toEqual([AUDIO_BITRATES.standard])
+    expect(useDownloads.getState().entries[keyOf(ALAC.id)]?.status).toBe(DOWNLOAD_STATUSES.done)
   })
 })

@@ -178,6 +178,10 @@ export const SHELL_SIZES = {
   // The rail's padding and its rows' on both sides of an icon: four `SPACE.s3` and `SIZE.navIcon`.
   tabletRail: 68,
   sidebarItem: 42,
+  // The rail's dot while something downloads, its ring included, and how far it leaves its icon.
+  busyDot: 13,
+  busyDotRing: 2,
+  busyDotOverhang: 4,
   tabletPlayerBar: 84,
   barArt: 52,
   // The player bar's middle: its transport over its scrubber.

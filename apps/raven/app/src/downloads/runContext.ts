@@ -1,4 +1,4 @@
-import type { DeviceDownload, DownloadPermit, MediaTracks } from '@raven/core'
+import type { AudioPlatform, DeviceDownload, DownloadPermit, MediaTracks } from '@raven/core'
 import {
   type AppActivity,
   type DiskSource,
@@ -31,6 +31,8 @@ export type ServerOfProps = { serverId: string; permit: string | null }
 
 export type DownloadDevice = {
   disk: DownloadDisk
+  // Whose player plays the tracks here, which says what it can decode.
+  audioPlatform: AudioPlatform
   // The server a download is from, or null when this device no longer holds it.
   serverOf: (props: ServerOfProps) => DownloadServer | null
   now: () => number

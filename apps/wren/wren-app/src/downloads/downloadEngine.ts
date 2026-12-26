@@ -1,4 +1,4 @@
-import type { Track } from '@raven/core'
+import { AUDIO_PLATFORMS, type AudioPlatform, type Track } from '@raven/core'
 import {
   DOWNLOAD_SOURCES,
   type DiskSource,
@@ -38,6 +38,8 @@ type CoverOf = (props: CoverOfProps) => Promise<DiskSource | null>
 
 export type DownloadDevice = {
   disk: DownloadDisk
+  // Whose player plays the downloads here, which says what it can decode.
+  audioPlatform: AudioPlatform
   sourceFrom: SourceFrom
   coverOf: CoverOf
 }
@@ -45,6 +47,7 @@ export type DownloadDevice = {
 // Holds the place of the device until `configureDownloads`: every fetch fails, and nothing is on disk.
 const UNCONFIGURED_DEVICE: DownloadDevice = {
   disk: UNCONFIGURED_DISK,
+  audioPlatform: AUDIO_PLATFORMS.apple,
   sourceFrom: () => null,
   coverOf: async () => null,
 }
@@ -68,8 +71,9 @@ const removeFolders = async ({ disk, folders }: RemoveFoldersProps): Promise<voi
 }
 
 /**
- * Wren's download engine over its store: two tracks at a time, each the track's own file,
- * never converted, with its album's cover beside it, fetched once for every track of the album.
+ * Wren's download engine over its store: two tracks at a time, each the track's own file, or AAC
+ * where this device's player cannot decode it, with its album's cover beside it, fetched once for
+ * every track of the album.
  */
 export const createDownloadEngine = ({ entries, put }: DownloadEngineProps) => {
   // The covers being fetched now, by path, so two tracks of one album fetch it once.
@@ -108,19 +112,18 @@ export const createDownloadEngine = ({ entries, put }: DownloadEngineProps) => {
       const sourceOf = sourceFrom(entry.serverId)
       if (sourceOf === null) throw new Error(DOWNLOAD_COPY.unreachable)
       const askForSource = async (): Promise<DiskSource> => {
-        // The track's own file, never a transcode: a download keeps every bit of the original.
         const outcome = await sourceOf({
           kind: DOWNLOAD_SOURCES.track,
           mediaId: entry.mediaId,
-          kbps: null,
+          kbps: entry.kbps,
         })
         if (!outcome.ok) throw new Error(outcome.message)
         return outcome.source
       }
       const source = await askForSource()
       /**
-       * A transcode an earlier version saved in the folder goes before its file replaces it,
-       * unless the track was let go of or queued again meanwhile, and the folder is no longer this fetch's.
+       * What an earlier version saved in the folder goes before this fetch replaces it, unless the
+       * track was let go of or queued again meanwhile, and the folder is no longer this fetch's.
        */
       if (currentOf(entry) !== undefined) await disk.remove(folderOfPath(entry.path))
       const bytes = await disk.fetch({

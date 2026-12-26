@@ -1,5 +1,7 @@
 import {
   type AlbumSummary,
+  type AudioBitrate,
+  type AudioPlatform,
   type Infer,
   type PlaylistSummary,
   type Track,
@@ -19,6 +21,7 @@ import {
 import { DOWNLOAD_COPY } from '@raven/wren'
 import {
   DOWNLOADS_FOLDER,
+  downloadKbpsOf,
   downloadKeyOf,
   folderOf,
   folderOfPath,
@@ -34,6 +37,9 @@ const SAFE_EXTENSION = /^[a-z0-9]{1,8}$/
 
 const FALLBACK_EXTENSION = 'bin'
 
+// The AAC a track's transcode is.
+const TRANSCODE_EXTENSION = 'm4a'
+
 /**
  * What a storage estimate takes a track whose bitrate the server has not read to run at: a CD's
  * PCM, so a lossless file is never undercounted.
@@ -42,9 +48,14 @@ const FALLBACK_KBPS = 1411
 
 const BITS_PER_KBPS = 1000
 
-// A track's own file, by its container: `media.flac`, `media.mp3`.
-const mediaFileOf = (track: Track): string =>
-  `${MEDIA_NAME}.${SAFE_EXTENSION.test(track.container) ? track.container : FALLBACK_EXTENSION}`
+// A track as it downloads: `kbps` is null for its own file, else the transcode's bitrate.
+type TrackDownload = { track: Track; kbps: AudioBitrate | null }
+
+// The file's name: its own by its container (`media.flac`), or a transcode's `media.m4a`.
+const mediaFileOf = ({ track, kbps }: TrackDownload): string => {
+  const own = SAFE_EXTENSION.test(track.container) ? track.container : FALLBACK_EXTENSION
+  return `${MEDIA_NAME}.${kbps === null ? own : TRANSCODE_EXTENSION}`
+}
 
 // Its album's cover, for the Downloads list, the lock screen and the car offline.
 const COVER_FILE = 'cover.jpg'
@@ -92,8 +103,8 @@ const isDownloadEntry = object({
   mediaId: isNumber,
   serverId: isString,
   /**
-   * The bitrate of the transcode a download was made from, which earlier versions fetched; null
-   * for the track's own file, which every download is now.
+   * Null for the track's own file; the bitrate of a transcode, fetched only where this device's
+   * player cannot decode the file (ALAC on Android), or by an earlier version.
    */
   kbps: nullable(isAudioBitrate),
   bytes: isNumber,
@@ -192,30 +203,53 @@ export const usedBytesOf = (entries: DownloadsValues['entries']): number =>
 const fileKbpsOf = (track: Track): number =>
   track.bitrate === null ? FALLBACK_KBPS : track.bitrate / BITS_PER_KBPS
 
-// What the tracks' own files will take, from their length and bitrate.
-export const estimateOf = (tracks: readonly Track[]): number =>
-  tracks.reduce(
-    (sum, track) => sum + (track.duration ?? 0) * fileKbpsOf(track) * BYTES_PER_KBPS_SECOND,
+// What the downloads will take, from each track's length and the bitrate it downloads at.
+export const estimateOf = (downloads: readonly TrackDownload[]): number =>
+  downloads.reduce(
+    (sum, { track, kbps }) =>
+      sum + (track.duration ?? 0) * (kbps ?? fileKbpsOf(track)) * BYTES_PER_KBPS_SECOND,
     0,
   )
 
-// What the downloads take once those on their way are done: the finished bytes, and an estimate of the rest.
-export const committedBytesOf = (entries: DownloadsValues['entries']): number =>
-  usedBytesOf(entries) +
-  Object.values(entries)
-    .filter(isUnderway)
-    .reduce((sum, entry) => sum + estimateOf([entry.track]), 0)
+type DownloadSizeOfProps = {
+  album: AlbumSummary
+  tracks: readonly Track[]
+  audioPlatform: AudioPlatform
+}
 
 /**
- * Whether a track asked for is fetched: it was never downloaded, its download failed, or it is
- * a transcode an earlier version made, which its own file replaces.
+ * What an album's download will take: its files' own size where the server says it, or an estimate
+ * where it does not, or where some of them download as AAC on this device.
  */
-export const isFetchWanted = (kept: DownloadEntry | undefined): boolean =>
-  kept === undefined || kept.status === DOWNLOAD_STATUSES.failed || kept.kbps !== null
+export const downloadSizeOf = ({ album, tracks, audioPlatform }: DownloadSizeOfProps): number => {
+  const downloads = tracks.map((track) => ({
+    track,
+    kbps: downloadKbpsOf({ track, platform: audioPlatform }),
+  }))
+  const isConverted = downloads.some(({ kbps }) => kbps !== null)
+  return isConverted ? estimateOf(downloads) : (album.size ?? estimateOf(downloads))
+}
 
-type QueuedEntryOfProps = {
+// What the downloads take once those on their way are done: the finished bytes, and an estimate of the rest.
+export const committedBytesOf = (entries: DownloadsValues['entries']): number =>
+  usedBytesOf(entries) + estimateOf(Object.values(entries).filter(isUnderway))
+
+type IsFetchWantedProps = {
+  // The track's download so far, if it has one.
+  kept: DownloadEntry | undefined
+  // What the track downloads as on this device.
+  kbps: AudioBitrate | null
+}
+
+/**
+ * Whether a track asked for is fetched: it was never downloaded, its download failed, or it was
+ * saved as something else, as an earlier version's transcode of a track this device plays whole.
+ */
+export const isFetchWanted = ({ kept, kbps }: IsFetchWantedProps): boolean =>
+  kept === undefined || kept.status === DOWNLOAD_STATUSES.failed || kept.kbps !== kbps
+
+type QueuedEntryOfProps = TrackDownload & {
   serverId: string
-  track: Track
   // The track's download so far, if it has one.
   kept: DownloadEntry | undefined
   // The album it is asked for from; null from a playlist.
@@ -230,17 +264,22 @@ type QueuedEntryOfProps = {
 export const queuedEntryOf = ({
   serverId,
   track,
+  kbps,
   kept,
   album,
   queueStamp,
 }: QueuedEntryOfProps): DownloadEntry => {
-  if (kept !== undefined && !isFetchWanted(kept)) return { ...kept, album: kept.album ?? album }
+  if (kept !== undefined && !isFetchWanted({ kept, kbps }))
+    return { ...kept, album: kept.album ?? album }
   return {
     mediaId: track.id,
     serverId,
-    kbps: null,
+    kbps,
     bytes: 0,
-    path: inFolder({ folder: folderOf({ serverId, mediaId: track.id }), file: mediaFileOf(track) }),
+    path: inFolder({
+      folder: folderOf({ serverId, mediaId: track.id }),
+      file: mediaFileOf({ track, kbps }),
+    }),
     coverPath: null,
     track,
     album: kept?.album ?? album,
@@ -264,23 +303,36 @@ export const unheldOf = ({ entries, playlists, keys }: UnheldOfProps): string[] 
     )
   })
 
+type IsPlayableProps = { entry: DownloadEntry; audioPlatform: AudioPlatform }
+
+// Whether this device's player decodes what was saved: a transcode always, a file by its codec.
+const isPlayable = ({ entry, audioPlatform }: IsPlayableProps): boolean =>
+  entry.kbps !== null || downloadKbpsOf({ track: entry.track, platform: audioPlatform }) === null
+
+type DownloadsOfProps = { saved: unknown; audioPlatform: AudioPlatform }
+
 /**
  * What was read back, each entry kept only where it is one. A download the app was stopped in
- * the middle of failed with it, so it reads back failed, to be tried again.
+ * the middle of failed with it, so it reads back failed, to be tried again, and so does a file
+ * this device's player cannot decode, which an earlier version saved and played silent.
  */
-export const downloadsOf = (saved: unknown): DownloadsValues => {
+export const downloadsOf = ({ saved, audioPlatform }: DownloadsOfProps): DownloadsValues => {
   const kept = isRecord(saved) ? saved : {}
   const entries = isRecord(kept.entries) ? Object.values(kept.entries) : []
   const playlists = isRecord(kept.playlists) ? Object.values(kept.playlists) : []
   return {
     ownerId: savedOwnerOf(kept),
     entries: Object.fromEntries(
-      entries
-        .filter(isDownloadEntry)
-        .map((entry) => [
-          keyOfEntry(entry),
-          { ...entry, status: isDone(entry) ? entry.status : DOWNLOAD_STATUSES.failed },
-        ]),
+      entries.filter(isDownloadEntry).map((entry) => [
+        keyOfEntry(entry),
+        {
+          ...entry,
+          status:
+            isDone(entry) && isPlayable({ entry, audioPlatform })
+              ? entry.status
+              : DOWNLOAD_STATUSES.failed,
+        },
+      ]),
     ),
     playlists: Object.fromEntries(
       playlists

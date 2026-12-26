@@ -226,7 +226,7 @@ const isOfTracks =
 
 type AlbumTargetOfProps = { api: ApiClient; album: AlbumSummary; tracks: readonly Track[] }
 
-// An album's Download: its tracks, as their files or as AAC where AVPlayer cannot decode one.
+// An album's Download: its tracks, as their files or as AAC where this device's player cannot decode one.
 export const albumTargetOf = ({ api, album, tracks }: AlbumTargetOfProps): DownloadTarget => ({
   name: album.title,
   isFor: isOfTracks({ tracks }),

@@ -75,7 +75,7 @@ export {
   tracksForBrowse,
 } from '@/music/browseTree'
 export type { TrackPlan } from '@/music/audioItem'
-export { type TrackStreamPlan, trackStreamOf } from '@/music/trackStream'
+export { type TrackStreamPlan, downloadKbpsOf, trackStreamOf } from '@/music/trackStream'
 export { TRACK_STREAM_KINDS, type TrackStream } from '@raven/core'
 export type { BrowseRequest, CarBrowse, PlayRequest } from '@/music/carBrowse'
 export { nativePlayerOf } from '@/music/nativePlayer'

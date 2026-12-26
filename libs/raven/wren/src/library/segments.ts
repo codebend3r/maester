@@ -28,9 +28,10 @@ export type SharedSegment = Exclude<LibrarySegment, DeviceSegment>
 
 /**
  * The order Library and the sidebars list the categories in: Raven's seven music tabs in Raven's
- * order, with Wren's own Genres after Artists, then Songs, then Downloads where the device keeps any.
+ * order, with Wren's own Genres after Artists, then Songs. Downloads is in no list: a device that
+ * keeps any gives it a place of its own.
  */
-export const LIBRARY_ORDER = [
+export const SHARED_ORDER: readonly SharedSegment[] = [
   LIBRARY_SEGMENTS.albums,
   LIBRARY_SEGMENTS.artists,
   LIBRARY_SEGMENTS.genres,
@@ -40,8 +41,7 @@ export const LIBRARY_ORDER = [
   LIBRARY_SEGMENTS.favourites,
   LIBRARY_SEGMENTS.finished,
   LIBRARY_SEGMENTS.songs,
-  LIBRARY_SEGMENTS.downloads,
-] as const satisfies readonly LibrarySegment[]
+]
 
 // Each category's name, as its row, its sidebar place and its page's title say it.
 export const LIBRARY_LABELS = {
@@ -71,27 +71,12 @@ export const LIBRARY_ICONS = {
   [LIBRARY_SEGMENTS.downloads]: WREN_ICONS.downloads,
 } as const satisfies Record<LibrarySegment, WrenIconName>
 
-// Whether a category is one a browser has too.
-const isSharedSegment = (segment: LibrarySegment): segment is SharedSegment =>
-  segment !== LIBRARY_SEGMENTS.downloads
-
-// The categories a browser lists, in Library's order: every one but Downloads.
-export const SHARED_ORDER: readonly SharedSegment[] = LIBRARY_ORDER.filter(isSharedSegment)
-
 // One of Library's categories as a row or a sidebar place draws it: its kind, name and drawing.
-export type LibraryCategory<Kind extends LibrarySegment = LibrarySegment> = {
-  kind: Kind
-  label: string
-  icon: WrenIconName
-}
+export type LibraryCategory = { kind: SharedSegment; label: string; icon: WrenIconName }
 
-const categoriesOf = <Kind extends LibrarySegment>(
-  order: readonly Kind[],
-): readonly LibraryCategory<Kind>[] =>
-  order.map((kind) => ({ kind, label: LIBRARY_LABELS[kind], icon: LIBRARY_ICONS[kind] }))
-
-// The phone's and tablet's categories, in `LIBRARY_ORDER`: Downloads last.
-export const DEVICE_CATEGORIES = categoriesOf(LIBRARY_ORDER)
-
-// The categories a browser and a TV list, which keep no downloads, in `SHARED_ORDER`.
-export const SHARED_CATEGORIES = categoriesOf(SHARED_ORDER)
+// The categories every Wren's Library and sidebar list, in `SHARED_ORDER`.
+export const SHARED_CATEGORIES: readonly LibraryCategory[] = SHARED_ORDER.map((kind) => ({
+  kind,
+  label: LIBRARY_LABELS[kind],
+  icon: LIBRARY_ICONS[kind],
+}))

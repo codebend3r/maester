@@ -1,8 +1,8 @@
-import { type Track, artistNames, playlistFactsOf } from '@raven/core'
+import { type Track, artistNames, formatBytes, playlistFactsOf } from '@raven/core'
 import { BROWSE_KINDS, type BrowseTarget, browseIdOf, downloadKeyOf } from '@raven/native/headless'
 
-import { COUNTS_COPY, countsLineOf, factsLineOf } from '@raven/wren'
-import { type DownloadsValues, usedBytesOf } from '@/downloads/downloadEntries'
+import { COUNTS_COPY, countsLineOf, factsLineOf, LIBRARY_PAGE_COPY } from '@raven/wren'
+import { type DownloadsValues, isUnderway, usedBytesOf } from '@/downloads/downloadEntries'
 import { downloadedLibraryOf } from '@/downloads/downloadViews'
 
 // What a row stands for: an album or a playlist, never a lone song.
@@ -100,23 +100,63 @@ export const allTracksOf = (rows: readonly DownloadedRow[]): Track[] => [
   ).values(),
 ]
 
-type DownloadsSummary = { albums: number; playlists: number; bytes: number }
+type DownloadsSummary = {
+  // The albums with a finished track, as the Downloads screen lists them.
+  albums: number
+  // Every row the Downloads screen lists: its albums and its playlists.
+  count: number
+  // Whether an album or a playlist still has tracks on their way.
+  isDownloading: boolean
+  // Whether nothing is downloaded or on its way.
+  isEmpty: boolean
+  // All of it in words: "6 albums · 2.9 GB · 1 downloading", or "None yet".
+  line: string
+}
 
 type DownloadsSummaryOfProps = Pick<DownloadsValues, 'entries' | 'playlists'> & { serverId: string }
 
-// How much is downloaded from `serverId`: its albums, its playlists and the bytes they take.
+/**
+ * How many albums and playlists have a track queued or coming in: a track two of them share is on
+ * its way for both, as each one's Download button says.
+ */
+const downloadingOf = ({ entries, playlists, serverId }: DownloadsSummaryOfProps): number => {
+  const underway = Object.values(entries).filter(
+    (entry) => entry.serverId === serverId && isUnderway(entry),
+  )
+  const tracks = new Set(underway.map(({ mediaId }) => mediaId))
+  const albums = new Set(underway.flatMap(({ album }) => (album === null ? [] : [album.id])))
+  const lists = Object.values(playlists).filter(
+    (each) => each.serverId === serverId && each.mediaIds.some((id) => tracks.has(id)),
+  )
+  return albums.size + lists.length
+}
+
+/**
+ * What is downloaded from `serverId`, as the tablet's sidebar, its rail and Library's card all
+ * say it: counted as the Downloads screen lists it, and in words.
+ */
 export const downloadsSummaryOf = ({
   entries,
   playlists,
   serverId,
 }: DownloadsSummaryOfProps): DownloadsSummary => {
   const library = downloadedLibraryOf({ entries, playlists, serverId, uriOf: (path) => path })
-  const own = Object.fromEntries(
-    Object.entries(entries).filter(([, entry]) => entry.serverId === serverId),
+  const albums = library.albums().length
+  const lists = library.playlists().length
+  const downloading = downloadingOf({ entries, playlists, serverId })
+  const bytes = usedBytesOf(
+    Object.fromEntries(Object.entries(entries).filter(([, entry]) => entry.serverId === serverId)),
   )
+  const line = factsLineOf([
+    countsLineOf({ albums, playlists: lists }),
+    bytes > 0 ? formatBytes(bytes) : null,
+    downloading > 0 ? LIBRARY_PAGE_COPY.downloading(downloading) : null,
+  ])
   return {
-    albums: library.albums().length,
-    playlists: library.playlists().length,
-    bytes: usedBytesOf(own),
+    albums,
+    count: albums + lists,
+    isDownloading: downloading > 0,
+    isEmpty: line === '',
+    line: line === '' ? LIBRARY_PAGE_COPY.noneYet : line,
   }
 }

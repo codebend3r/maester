@@ -2,7 +2,7 @@
 
 Which features each Wren app's end to end suite exercises, so the gaps show at a glance. A row is a feature of Wren's; a column is one of the apps Wren ships as. Raven's video apps have a table of their own, [Raven's end to end coverage](../../raven/docs/e2e-coverage.md). It lists what the suites run, not what unit tests cover.
 
-Read on 2026-12-20 from the suites themselves. A new end to end test, or a new Wren app, changes this table: update it in the same change.
+Read on 2026-12-24 from the suites themselves. A new end to end test, or a new Wren app, changes this table: update it in the same change.
 
 | Mark | Meaning |
 | :-: | --- |
@@ -14,6 +14,8 @@ Read on 2026-12-20 from the suites themselves. A new end to end test, or a new W
 ## The suites
 
 Every suite opens on `@raven/server`'s `serve:fixture`, whose open music library holds one album, Morning Chorus by The Fixture Birds, three twenty second tracks (First Light, Dawn Song, Open Sky). Accounts are off there, so every app opens with no sign-in. No flow carries a tag and no test is skipped, so each lane runs every test in its folder; the iPhone, iPad and Android phone differ only where a flow branches on what is on screen or on `when: platform:`.
+
+The phone and tablet flows last ran on 2026-12-24, from the working tree of the branch that changed `downloadAlbum.yaml`, on hidden simulators and an emulator on a Mac. Those are local passes, not CI's. The seven flows there were then all passed on the iPhone, the iPad and the Android phone, there `scanTvCode.yaml` only on a rerun with an older Wren on the emulator switched off. The web, the Mac and both TVs were not part of that run.
 
 | App | Suite | Driven by | Runs in CI, on main once a pull request merges |
 | --- | --- | --- | --- |
@@ -67,9 +69,9 @@ Every suite opens on `@raven/server`'s `serve:fixture`, whose open music library
 | Follow an artist | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Make a playlist and add a song to it from the song's menu | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Search** | | | | | | | |
-| Find a song and play it | ✅ | ⚠️ 23 | ⚠️ 23 | ⚠️ 23 | ❌ | ❌ | ❌ |
+| Find a song and play it | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Find the album under the Albums filter and open it | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 9 |
-| A search that finds nothing says so, and Clear search goes back to Browse | ✅ | ⚠️ 23 | ⚠️ 23 | ⚠️ 23 | ❌ | ❌ | ❌ |
+| A search that finds nothing says so, and Clear search goes back to Browse | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Recent searches | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Playing** | | | | | | | |
 | Play the album from its page | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -97,8 +99,8 @@ Every suite opens on `@raven/server`'s `serve:fixture`, whose open music library
 | Settings shows the address Wren plays from | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | Pick how the account's dates are written | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Downloads and offline** | | | | | | | |
-| Download an album and find it under Downloads | ➖ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |
-| Downloads says every download is the original file, with no quality to pick | ➖ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |
+| Download an album and find it under Downloads, whose entry says how many albums it holds (note 24) | ➖ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |
+| Downloads says its files are the originals where the device plays them, with no quality to pick | ➖ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |
 | An album carries on downloading while Wren is put away, and is whole once it is brought back | ➖ | ⚠️ 22 | ⚠️ 22 | ⚠️ 22 | ➖ | ➖ | ➖ |
 | A download is still there after Wren is closed and opened again | ➖ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |
 | Remove a download, or all of them | ➖ | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ |
@@ -128,7 +130,7 @@ Every suite opens on `@raven/server`'s `serve:fixture`, whose open music library
 ## Notes
 
 1. The web suite checks that Home opens sorted by Date added; it never picks Latest released.
-2. The iPhone and Android phone flows open Albums by its label, which says what it holds ("Albums, 1"), and both TV suites wait for the focus on a category that starts with Albums; none asserts a category's count. A tablet has no Library page: its sidebar lists the categories.
+2. The iPhone and Android phone flows open Albums by its label, which says what it holds ("Albums, 1"), and both TV suites wait for the focus on a category that starts with Albums; none asserts a category's count. The one count read in Library is Downloads', which stands above the categories (note 24). A tablet has no Library page: its sidebar lists the categories.
 3. The web suite likes the song with the heart at its row's end, which only the web has; the apps like a song from its menu, which no suite presses.
 4. The web suite checks only that the fixture's one music library is picked: with one library there is nothing else to pick.
 5. The iPhone and Android phone flows press only the Library tab.
@@ -149,13 +151,13 @@ Every suite opens on `@raven/server`'s `serve:fixture`, whose open music library
 20. The iPad flows open Albums and Downloads from the sidebar; none opens Home, Search, Settings or another category from it.
 21. Wren for Mac checks only that the page lives on behind the hidden window. No track is playing then, so nothing checks the music goes on.
 22. `downloadAway.yaml` presses Download, puts Wren away with the Home key at once, holds it there twenty seconds and brings it back without a relaunch, then waits for Downloading to go and finds Downloaded and no Retry download. Nothing reads how many tracks were down before Home or after it, and the fixture's three twenty second tracks may all be whole before Home is pressed, so the flow proves the album is whole after a trip away, not that it moved on while Wren was away.
-23. `search.yaml` was written on 2026-12-20 and has not run on a simulator, an emulator or in CI. It searches for Dawn, plays the top result and reads the bar, then searches for zzzz and presses Clear search. Its mark stands on the code alone until its lane has passed with it.
+24. `downloadAlbum.yaml` reads "Downloads, 1 album" off Library's first card on the iPhone and the Android phone, and off the sidebar on the iPad, before it opens Downloads and again after a relaunch. It never reads the size beside the count, nor what the entry says while nothing is downloaded.
 
 ## The widest gaps
 
 - **Wren signs in nowhere.** Every suite opens on the accountless fixture, so the sign-in page, a refused account, staying signed in and sign out are never driven, on any of the seven apps.
 - **Signing a TV in by its QR code is tested end to end nowhere.** Neither TV suite shows a code, since both open accountless. The web's `/link` is never opened. The phones and the tablet open the camera, only the Android phone reads a code, and no account then approves it. Wren for Mac checks the camera's permission and scans nothing.
-- **The phones and the tablet are tested far less than the web.** Their eight flows open Home, list a genre's albums, play, step, download one album (once with a trip away from the app), hold two covers and search (not yet run); favourites, playlists, Up next, lyrics and Settings are driven on the web alone, though every app has them.
+- **The phones and the tablet are tested far less than the web.** Their eight flows open Home, list a genre's albums, play, step, download one album (once with a trip away from the app), hold two covers and search; favourites, playlists, Up next, lyrics and Settings are driven on the web alone, though every app has them.
 - **The TVs play one album and stop.** Now Playing, Up next, lyrics, favourites, playlists and Settings are never opened by the remote; the Apple TV's one test never presses Next, never searches and never reaches the sidebar's Stop, which the Android TV flow presses.
 - **Wren for Mac is the web's pages, and its suite drives almost none of them.** It opens the album from Home, plays it and opens Now Playing; search, Library, favourites, playlists, Up next, the theme and the bar's X, which stops the music, are never driven inside its window.
 - **Pause is asserted on the web alone.** Every other suite presses it, or sees its button, and checks nothing after.
