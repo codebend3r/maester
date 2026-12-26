@@ -30,8 +30,9 @@ const stepsOf = (rows: readonly PlanRow[]): PlanStep[] => {
  * `download_requests`', 500 requests from fifty accounts, and
  * `album_diagnoses`', fifty unmatched albums hovered.
  * The covering indexes of migration 73 (`media_library_files`,
- * `media_library_dates`, `item_images_source_ref`, `people_photo`) came
- * after the copy, so theirs are estimates from its other counts.
+ * `media_library_dates`, `item_images_source_ref`, `people_photo`) and of
+ * migration 75 (`items_lineage`, `media_library_listed`) came after the
+ * copy, so theirs are estimates from its other counts.
  * To take them again, open a copy with the server (or run `ANALYZE` on it),
  * then `SELECT tbl, idx, stat FROM sqlite_stat1 ORDER BY tbl, idx`.
  * `queryPlans.test.ts` fails when the schema gains or loses an index.
@@ -50,6 +51,7 @@ export const PRODUCTION_STATISTICS = [
   ['item_images', 'item_images_source_ref', '56977 18992 1'],
   ['item_images', 'sqlite_autoindex_item_images_1', '56977 2 1 1'],
   ['item_overrides', null, '1'],
+  ['items', 'items_lineage', '53629 1 1 1 1 1'],
   ['items', 'items_parent', '53629 11 2'],
   ['items', 'sqlite_autoindex_items_1', '53629 13408 1'],
   ['libraries', null, '11'],
@@ -62,6 +64,7 @@ export const PRODUCTION_STATISTICS = [
   ['media', 'media_library_dates', '60708 5519 1 1 1 1 1'],
   ['media', 'media_library_dolby_vision', '41 14'],
   ['media', 'media_library_files', '60708 5519 1 1 1 1 1 1 1 1 1'],
+  ['media', 'media_library_listed', '60708 5519 1 1 1 1 1 1 1 1 1 1'],
   ['media', 'media_library_probed', '60642 5513 149 77'],
   ['media', 'media_library_title', '60708 5519 1'],
   ['media', 'media_library_unmatched', '95 32'],

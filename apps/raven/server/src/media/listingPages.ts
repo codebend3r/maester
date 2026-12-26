@@ -23,33 +23,40 @@ import {
   MEDIA_SEARCHED,
   ORDER_BY,
   SHOWS_SEARCHED,
+  SHOW_FILES,
   SHOW_ORDER_BY,
   SHOW_SORT_COLUMNS,
   mediaListingSql,
   showListingSql,
 } from '@/media/mediaRows'
 import { MediaRepository } from '@/media/mediaRepository'
-import { shuffle } from '@/media/shuffle'
+import { pageRows } from '@/media/pageRows'
 import type { AccountKey, ByAccount } from '@/media/viewingAccountKeys'
 import { type SearchWordParams, wordsSearchOf } from '@/search/searchWords'
 
-// A listing's search and sort, the library it lists, and whose viewing it reads.
-type ListingOf = Pick<MediaListParams, 'search' | 'sort'> & {
-  libraryId: number
-  account: AccountKey
-}
+// A listing's search and sort, and the library it lists.
+type ListingOf = Pick<MediaListParams, 'search' | 'sort'> & { libraryId: number }
+
+// Whose viewing a read goes by: every read of shows, and a page's cards.
+type Viewed = { account: AccountKey }
 
 // A page of a listing: its search, sort and deal, and where in it the page starts and how many it holds.
-type PageOf = ListingOf & Pick<ListingPageParams, 'seed' | 'offset' | 'limit'>
+type PageOf = ListingOf & Viewed & Pick<ListingPageParams, 'seed' | 'offset' | 'limit'>
+
+// What a count reads of a listing: its library and its search.
+type CountOf = Pick<ListingOf, 'libraryId' | 'search'>
+
+// What a show count reads of a listing: a count's, and whose viewing its files are read with.
+type ShowCountOf = CountOf & Viewed
 
 // A library to count the shows of, for one account.
-type CountShowsOf = Pick<ListingOf, 'libraryId' | 'account'>
-
-// What a show count reads of a listing: its library, its search and whose viewing.
-type ShowCountOf = CountShowsOf & Pick<ListingOf, 'search'>
+type CountShowsOf = Pick<ListingOf, 'libraryId'> & Viewed
 
 // A listing's index: what its search and sort hold, and the library's source its scores are read from.
 type IndexOf = ListingOf & { source: RatingSource }
+
+// A show listing's index, whose files with no show are read as cards.
+type ShowIndexOf = IndexOf & Viewed
 
 type IdRow = { id: number }
 
@@ -89,30 +96,6 @@ const SHOW_INDEX_COLUMNS = `sh.id, sh.title, sh.year, ${SHOW_SORT_COLUMNS}`
 
 const isRandom = (sort: MediaSort): boolean => sort === MEDIA_SORTS.random
 
-// SQLite reads a negative LIMIT as none.
-const NO_LIMIT = -1
-
-// A slice of the listing the SQL is asked for: how many rows, from where.
-type Window = { limit: number; offset: number }
-
-type PageIdsProps = Pick<PageOf, 'sort' | 'seed' | 'offset' | 'limit'> & {
-  // The listing's ids in its order, `limit` of them from `offset`.
-  read: (window: Window) => number[]
-}
-
-/**
- * The ids of a page, in the listing's order: sliced in SQL, or for a random
- * order every id read and dealt with its seed, as the whole listing deals
- * them, then its slice cut.
- */
-const pageIds = ({ sort, seed, offset, limit, read }: PageIdsProps): number[] => {
-  if (!isRandom(sort)) return read({ limit, offset })
-  return shuffle({ items: read({ limit: NO_LIMIT, offset: 0 }), seed }).slice(
-    offset,
-    offset + limit,
-  )
-}
-
 type StripOfProps = Parameters<typeof jumpScaleOf>[0]
 
 // The jump strip over a listing's entries in their order, each mark with where its first entry is.
@@ -148,39 +131,19 @@ export class ListingPages {
     return this.database.db
   }
 
-  // The ids of a page of a library's videos, in the listing's order.
-  private mediaIds({ libraryId, search, account, ...page }: PageOf): number[] {
-    const words = wordsSearchOf(search)
-    const statement = this.db.prepare<
-      [ByAccount & SearchWordParams, number, number, number],
-      IdRow
-    >(
-      mediaListingSql({
-        columns: 'id',
-        matching: words.matching(MEDIA_SEARCHED),
-        tail: `ORDER BY ${ORDER_BY[page.sort]} LIMIT ? OFFSET ?`,
-      }),
-    )
-    return pageIds({
-      ...page,
-      read: ({ limit, offset }) =>
-        statement.all({ account, ...words.params }, libraryId, limit, offset).map((row) => row.id),
-    })
-  }
-
   // How many videos a library's searched listing holds, counted without reading them.
-  private mediaCount({ libraryId, search, account }: ListingOf): number {
+  private mediaCount({ libraryId, search }: CountOf): number {
     const words = wordsSearchOf(search)
     return (
       this.db
-        .prepare<[ByAccount & SearchWordParams, number], CountRow>(
+        .prepare<[SearchWordParams, number], CountRow>(
           mediaListingSql({
             columns: 'COUNT(*) AS count',
             matching: words.matching(MEDIA_SEARCHED),
             tail: '',
           }),
         )
-        .get({ account, ...words.params }, libraryId)?.count ?? 0
+        .get(words.params, libraryId)?.count ?? 0
     )
   }
 
@@ -188,7 +151,7 @@ export class ListingPages {
   mediaPage(page: PageOf): MediaPage {
     return {
       total: this.mediaCount(page),
-      items: this.media.getMany({ ids: this.mediaIds(page), account: page.account }),
+      items: this.media.list(page),
     }
   }
 
@@ -198,18 +161,18 @@ export class ListingPages {
    * only counted.
    */
   mediaIndex({ source, ...listing }: IndexOf): ListingIndex {
-    const { libraryId, search, sort, account } = listing
+    const { libraryId, search, sort } = listing
     if (isRandom(sort)) return { total: this.mediaCount(listing), jumps: null }
     const words = wordsSearchOf(search)
     const rows = this.db
-      .prepare<[ByAccount & SearchWordParams, number], MediaSortRow>(
+      .prepare<[SearchWordParams, number], MediaSortRow>(
         mediaListingSql({
           columns: MEDIA_SORT_COLUMNS,
           matching: words.matching(MEDIA_SEARCHED),
           tail: `ORDER BY ${ORDER_BY[sort]}`,
         }),
       )
-      .all({ account, ...words.params }, libraryId)
+      .all(words.params, libraryId)
     const entries = rows.map((row) =>
       mediaJumpEntry({
         key: mediaEntryKey(row),
@@ -234,23 +197,22 @@ export class ListingPages {
   private showIds({ libraryId, search, account, ...page }: PageOf): number[] {
     const words = wordsSearchOf(search)
     const statement = this.db.prepare<
-      [ByAccount & SearchWordParams, number, null, null, number, number],
+      [ByAccount & SearchWordParams, number, number, number],
       IdRow
     >(
       showListingSql({
+        files: SHOW_FILES.library,
         // The sorts order by the columns a show is summed into, so the ids are read beside them.
         columns: `sh.id, ${SHOW_SORT_COLUMNS}`,
         matching: words.matching(SHOWS_SEARCHED),
         tail: `GROUP BY sh.id ORDER BY ${SHOW_ORDER_BY[page.sort]} LIMIT ? OFFSET ?`,
       }),
     )
-    return pageIds({
+    return pageRows({
       ...page,
       read: ({ limit, offset }) =>
-        statement
-          .all({ account, ...words.params }, libraryId, null, null, limit, offset)
-          .map((row) => row.id),
-    })
+        statement.all({ account, ...words.params }, libraryId, limit, offset),
+    }).map((row) => row.id)
   }
 
   // How many shows a library's searched listing holds, counted without reading them.
@@ -258,14 +220,15 @@ export class ListingPages {
     const words = wordsSearchOf(search)
     return (
       this.db
-        .prepare<[ByAccount & SearchWordParams, number, null, null], CountRow>(
+        .prepare<[ByAccount & SearchWordParams, number], CountRow>(
           showListingSql({
+            files: SHOW_FILES.library,
             columns: 'COUNT(DISTINCT sh.id) AS count',
             matching: words.matching(SHOWS_SEARCHED),
             tail: '',
           }),
         )
-        .get({ account, ...words.params }, libraryId, null, null)?.count ?? 0
+        .get({ account, ...words.params }, libraryId)?.count ?? 0
     )
   }
 
@@ -291,20 +254,21 @@ export class ListingPages {
    * the jump strip over both, each mark's place counted through the shows,
    * then those files.
    */
-  showIndex({ source, ...listing }: IndexOf): ShowListingIndex {
+  showIndex({ source, ...listing }: ShowIndexOf): ShowListingIndex {
     const { libraryId, search, sort, account } = listing
     const unmatched = this.media.listUnmatched({ libraryId, search, account })
     if (isRandom(sort)) return { total: this.showCount(listing), jumps: null, unmatched }
     const words = wordsSearchOf(search)
     const rows = this.db
-      .prepare<[ByAccount & SearchWordParams, number, null, null], ShowSortRow>(
+      .prepare<[ByAccount & SearchWordParams, number], ShowSortRow>(
         showListingSql({
+          files: SHOW_FILES.library,
           columns: SHOW_INDEX_COLUMNS,
           matching: words.matching(SHOWS_SEARCHED),
           tail: `GROUP BY sh.id ORDER BY ${SHOW_ORDER_BY[sort]}`,
         }),
       )
-      .all({ account, ...words.params }, libraryId, null, null)
+      .all({ account, ...words.params }, libraryId)
     const entries = [
       ...rows.map((row) =>
         showJumpEntry({

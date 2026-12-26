@@ -117,6 +117,7 @@ describe("the query planner's statistics", () => {
     state.letGoSearch()
     await app().get(MetadataService).whenIdle()
     expect(statisticsOf('items')).toEqual({
+      items_lineage: '1 1 1 1 1 1',
       items_parent: '1 1 1',
       sqlite_autoindex_items_1: '1 1 1',
     })

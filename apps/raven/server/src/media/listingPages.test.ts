@@ -207,7 +207,6 @@ describe("a library's videos a page at a time", () => {
           sort,
           search: '',
           source: source(),
-          account,
         }),
       ).toEqual({
         total: NAMES.length,
@@ -222,7 +221,6 @@ describe("a library's videos a page at a time", () => {
       sort: MEDIA_SORTS.title,
       search: '',
       source: source(),
-      account,
     })
     const at = (label: string) => index.jumps?.marks.find((mark) => mark.label === label)?.at
     expect(at('#')).toBe(0)
@@ -238,7 +236,6 @@ describe("a library's videos a page at a time", () => {
         sort: MEDIA_SORTS.random,
         search: 'o',
         source: source(),
-        account,
       }),
     ).toEqual({ total: wholeIds({ sort: MEDIA_SORTS.title, search: 'o' }).length, jumps: null })
   })
@@ -353,6 +350,14 @@ describe("a TV library's shows a page at a time", () => {
     const dealt = pagedIds({ sort: MEDIA_SORTS.random, seed: 3 })
     expect(dealt).toEqual(wholeIds({ sort: MEDIA_SORTS.random, seed: 3 }))
     expect(dealt).toHaveLength(SHOW_NAMES.length)
+  })
+
+  it('deals a random order of its shows before it stops at the limit', () => {
+    const listing = { libraryId: state.libraryId, sort: MEDIA_SORTS.random, seed: 3, account }
+    const first = media().listShows({ ...listing, limit: 2 })
+    expect(first.map((entry) => entry.show.id)).toEqual(
+      wholeIds({ sort: MEDIA_SORTS.random, seed: 3 }).slice(0, 2),
+    )
   })
 
   it.each([MEDIA_SORTS.title, MEDIA_SORTS.bitrateHigh])(

@@ -1,4 +1,4 @@
-import { LIBRARY_KINDS, MIX_KINDS, RADIO_SEED_KINDS } from '@raven/core'
+import { LIBRARY_KINDS, MIX_KINDS, MUSIC_SORTS, RADIO_SEED_KINDS } from '@raven/core'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { DatabaseService } from '@/db/database'
 import { LibrariesRepository } from '@/libraries/librariesRepository'
@@ -204,6 +204,48 @@ describe.each([
       expect(orders.filter((detail) => !ORDER_BY_KEY.test(detail))).toEqual([])
     },
   )
+
+  it('finds a listed album’s plays by its own tracks, never by reading every play for each album', async () => {
+    const details = await stepsOf(({ database: from, ids: { track } }) => {
+      const libraryId = new MediaIndex(from).libraryOf(track) ?? 0
+      return new MusicRepository(from, pictureVersionsOf(from)).listAlbums({
+        libraryId,
+        search: '',
+        sort: MUSIC_SORTS.played,
+        account,
+      })
+    })
+    const plays = details.filter((detail) => /^[A-Z-]+ pl\b/.test(detail))
+
+    expect(plays).not.toEqual([])
+    expect(plays.filter((detail) => !detail.includes('media_id=?'))).toEqual([])
+  })
+
+  it.each(Object.values(MIX_KINDS))(
+    'picks the tracks of the %s mix without reading their files’ rows',
+    async (kind) => {
+      const details = await stepsOf(({ database: from }) =>
+        stores({ database: from }).mixes.get({ kind, account, hidden: [] }),
+      )
+
+      expect(details).not.toEqual([])
+      expect(details.filter((detail) => /^[A-Z-]+ (m|media)\b/.test(detail))).toEqual([])
+    },
+  )
+
+  it('picks the tracks of a radio reading no file’s row until it reads those it picked', async () => {
+    const details = await stepsOf(({ database: from, ids: { album } }) =>
+      stores({ database: from }).radio.play({
+        seed: { kind: RADIO_SEED_KINDS.album, id: album },
+        account,
+        hidden: [],
+      }),
+    )
+
+    expect(details.filter((detail) => /^[A-Z-]+ (m|media)\b/.test(detail))).toEqual([
+      'SEARCH m USING INTEGER PRIMARY KEY (rowid=?)',
+    ])
+  })
 
   it('clears a removed file’s, album’s or artist’s rows by index, never reading them all', () => {
     const { db } = database.get()

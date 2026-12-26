@@ -53,6 +53,19 @@ export type MediaRow = {
   watched: number
 }
 
+// What a card is titled, dated and scored by: its item `i`'s, or its album `a`'s for a track.
+const TITLE_COLUMNS = `i.title AS item_title, i.original_title AS item_original_title,
+         i.sort_title AS item_sort_title, COALESCE(i.year, a.year) AS item_year,
+         COALESCE(i.released, a.release_date) AS item_released,
+         ${score({ item: 'i.id', source: 'l.ratings_source' })} AS score`
+
+// File `m`'s first item `i`, and its album `a`.
+const TITLE_JOINS = `
+    LEFT JOIN ${FIRST_ITEM}
+    LEFT JOIN shown_items i ON i.id = mi.item_id
+    LEFT JOIN tracks audio ON audio.media_id = m.id
+    LEFT JOIN albums a ON a.id = audio.album_id`
+
 /**
  * A saved spot counts only while its library saves progress; turned off, it
  * is kept but not shown. A file holding two episodes takes the first as its
@@ -67,29 +80,21 @@ export type MediaRow = {
 export const SELECT_COLUMNS = `
   SELECT m.*, CASE WHEN l.save_progress = 1 THEN p.position END AS position,
          f.added_at AS favourited_at,
-         i.id AS item_id, i.type AS item_type, i.title AS item_title,
-         i.original_title AS item_original_title, i.sort_title AS item_sort_title,
-         COALESCE(i.year, a.year) AS item_year,
-         COALESCE(i.released, a.release_date) AS item_released, t.title AS item_tmdb_title,
-         t.original_title AS item_tmdb_original_title,
+         i.id AS item_id, i.type AS item_type, ${TITLE_COLUMNS},
+         t.title AS item_tmdb_title, t.original_title AS item_tmdb_original_title,
          CASE WHEN i.type = '${ITEM_TYPES.movie}'
               THEN (SELECT COUNT(*) FROM media_items x CROSS JOIN media y ON y.id = x.media_id
                      WHERE x.item_id = i.id AND y.library_id = m.library_id
                        AND y.split IS m.split)
               ELSE 1 END AS versions,
-         ${cardWatched({ file: 'm', item: 'i' })} AS watched,
-         ${score({ item: 'i.id', source: 'l.ratings_source' })} AS score`
+         ${cardWatched({ file: 'm', item: 'i' })} AS watched`
 
 export const FROM_MEDIA = `
     FROM media m
     JOIN libraries l ON l.id = m.library_id
     LEFT JOIN playback_progress p ON p.account_id = @account AND p.media_id = m.id
-    LEFT JOIN favourites f ON f.account_id = @account AND f.media_id = m.id
-    LEFT JOIN ${FIRST_ITEM}
-    LEFT JOIN shown_items i ON i.id = mi.item_id
-    LEFT JOIN items t ON t.id = mi.item_id
-    LEFT JOIN tracks audio ON audio.media_id = m.id
-    LEFT JOIN albums a ON a.id = audio.album_id`
+    LEFT JOIN favourites f ON f.account_id = @account AND f.media_id = m.id${TITLE_JOINS}
+    LEFT JOIN items t ON t.id = mi.item_id`
 
 export const SELECT_MEDIA = `${SELECT_COLUMNS}${FROM_MEDIA}`
 
@@ -210,32 +215,19 @@ export const SHOW_ORDER_BY = {
   [MEDIA_SORTS.random]: SHOW_BY_TITLE,
 } as const satisfies Record<MediaSort, string>
 
-// The files of a library that are episodes, with their show and numbers.
-const EPISODE_FILES = `
-  SELECT m.id AS media_id, m.library_id, m.added_at, m.changed_at, m.bitrate, e.id AS episode_id,
-         e.released AS episode_released,
-         s.parent_id AS show_id, ${fileWatched('m')} AS watched
-    FROM media m
-    JOIN libraries l ON l.id = m.library_id
-    JOIN media_items mi ON mi.media_id = m.id
-    JOIN shown_items e ON e.id = mi.item_id AND e.type = '${ITEM_TYPES.episode}'
-    JOIN shown_items s ON s.id = e.parent_id
-   WHERE m.library_id = ?
-     AND (? IS NULL OR s.parent_id IN (SELECT value FROM json_each(?)))`
+/**
+ * The files a listing of shows reads: every one of a library, or only those of the shows in
+ * `@showIds`, a JSON list. The unary `+` keeps SQLite off the library's index there, so it starts
+ * at the shows: found by the library, every file of it is read to keep a handful.
+ */
+export const SHOW_FILES = {
+  library: 'm.library_id = ?',
+  picked: '+m.library_id = ? AND s.parent_id IN (SELECT value FROM json_each(@showIds))',
+} as const
+
+type ShowFiles = (typeof SHOW_FILES)[keyof typeof SHOW_FILES]
 
 const BY_TITLE = 'COALESCE(item_sort_title, title) COLLATE NOCASE, id'
-
-// SQLite reads a negative LIMIT as none.
-const NO_LIMIT = -1
-
-type SqlLimitProps = { sort: MediaSort; limit: number | undefined }
-
-/**
- * The LIMIT a listing reads with. A random sort deals from every row, so it
- * reads them all and is cut after the shuffle.
- */
-export const sqlLimit = ({ sort, limit }: SqlLimitProps): number =>
-  sort === MEDIA_SORTS.random ? NO_LIMIT : (limit ?? NO_LIMIT)
 
 const YEAR = 'COALESCE(item_year, year)'
 
@@ -277,20 +269,30 @@ export const ORDER_BY = {
 type ListingSqlProps = { columns: string; matching: string; tail: string }
 
 /**
+ * What a listing orders, searches and marks its jump strip by, for file `m`, its item `i` and its
+ * album `a`. Every column of `m` here is in the index `media_library_listed`, and one that is not
+ * would send the listing back to the files' own rows, tens of times the size, for a whole library.
+ */
+const LISTED_COLUMNS = `
+  SELECT m.id, m.title, m.year, m.size, m.width, m.height, m.bitrate, m.added_at, m.changed_at,
+         ${TITLE_COLUMNS}`
+
+/**
  * A library's videos as its listing lists them: a movie kept as several
  * files is one row, its best file, unless its files were split apart into a
  * card each or one for each cut. `columns` and `tail` read the CTE `listed`,
- * whose columns are `SELECT_COLUMNS`'. Binds `@account` and the search's
- * words, then the library's id.
+ * whose columns are `LISTED_COLUMNS`': enough to place each video, whose card
+ * is then read by its id. Binds the search's words, then the library's id.
  */
 export const mediaListingSql = ({ columns, matching, tail }: ListingSqlProps): string =>
   `WITH listed AS (
-     ${SELECT_COLUMNS},
+     ${LISTED_COLUMNS},
             ROW_NUMBER() OVER (
               PARTITION BY CASE WHEN i.type = '${ITEM_TYPES.movie}' THEN i.id || '|' || COALESCE(m.split, '')
                                 ELSE -m.id END
               ORDER BY ${BEST_FIRST}) AS version_rank
-     ${FROM_MEDIA}
+       FROM media m
+       JOIN libraries l ON l.id = m.library_id${TITLE_JOINS}
       WHERE m.library_id = ?)
    SELECT ${columns} FROM listed
     WHERE version_rank = 1
@@ -300,14 +302,25 @@ export const mediaListingSql = ({ columns, matching, tail }: ListingSqlProps): s
 // What a search of a library's videos looks through: the file's title and its movie's.
 export const MEDIA_SEARCHED = ['title', 'item_title', 'item_original_title'] as const
 
+type ShowListingSqlProps = ListingSqlProps & { files: ShowFiles }
+
 /**
  * A TV library's shows, over their episodes' files `f` and the show `sh`;
  * `tail` groups them (`GROUP BY sh.id`) for one row a show. Binds `@account`
- * and the search's words, then `EPISODE_FILES`' library id and its list of
- * shows twice.
+ * and the search's words, then the library's id. The unary `+` on the type
+ * keeps SQLite from starting at every episode there is, in any library.
  */
-export const showListingSql = ({ columns, matching, tail }: ListingSqlProps): string =>
-  `WITH files AS (${EPISODE_FILES})
+export const showListingSql = ({ files, columns, matching, tail }: ShowListingSqlProps): string =>
+  `WITH files AS (
+     SELECT m.id AS media_id, m.library_id, m.added_at, m.changed_at, m.bitrate, e.id AS episode_id,
+            e.released AS episode_released,
+            s.parent_id AS show_id, ${fileWatched('m')} AS watched
+       FROM media m
+       JOIN libraries l ON l.id = m.library_id
+       JOIN media_items mi ON mi.media_id = m.id
+       JOIN shown_items e ON e.id = mi.item_id AND +e.type = '${ITEM_TYPES.episode}'
+       JOIN shown_items s ON s.id = e.parent_id
+      WHERE ${files})
    SELECT ${columns}
      FROM files f
      JOIN shown_items sh ON sh.id = f.show_id

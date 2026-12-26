@@ -30,16 +30,17 @@ type SeedLookup =
   | { outcome: typeof RADIO_OUTCOMES.missing }
   | { outcome: typeof RADIO_OUTCOMES.locked }
 
-// A track the caller may hear, by `m`, that the account has not played in the last day.
+// A track `t`, of album `a`, the caller may hear that the account has not played in the last day.
 const CANDIDATE = `${LISTENABLE}
                    AND NOT EXISTS (SELECT 1 FROM plays pl
-                                    WHERE pl.account_id = @account AND pl.media_id = m.id
+                                    WHERE pl.account_id = @account AND pl.media_id = t.media_id
                                       AND pl.kind = @played AND pl.played_at >= @since)`
 
 // Tracks crediting any of `@artists`.
 const BY_ARTISTS = `SELECT DISTINCT ta.media_id AS id
                       FROM track_artists ta
-                      JOIN media m ON m.id = ta.media_id
+                      JOIN tracks t ON t.media_id = ta.media_id
+                      JOIN albums a ON a.id = t.album_id
                      WHERE ta.artist_id IN (SELECT value FROM json_each(@artists)) AND ${CANDIDATE}
                      ORDER BY ta.media_id`
 
@@ -47,7 +48,6 @@ const BY_ARTISTS = `SELECT DISTINCT ta.media_id AS id
 const BY_GENRE = `SELECT t.media_id AS id
                     FROM tracks t
                     JOIN albums a ON a.id = t.album_id
-                    JOIN media m ON m.id = t.media_id
                    WHERE EXISTS (SELECT 1 FROM json_each(a.genres) g
                                   WHERE g.value IN (SELECT DISTINCT seed.value
                                                       FROM albums sa, json_each(sa.genres) seed
@@ -55,7 +55,7 @@ const BY_GENRE = `SELECT t.media_id AS id
                      AND ${CANDIDATE}
                    ORDER BY t.media_id`
 
-const ANY_TRACK = `SELECT t.media_id AS id FROM tracks t JOIN media m ON m.id = t.media_id
+const ANY_TRACK = `SELECT t.media_id AS id FROM tracks t JOIN albums a ON a.id = t.album_id
                     WHERE ${CANDIDATE} ORDER BY t.media_id`
 
 type RadioPlayProps = { seed: RadioSeed } & ListenerScope

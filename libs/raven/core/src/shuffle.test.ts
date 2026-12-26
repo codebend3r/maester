@@ -6,6 +6,12 @@ describe('shuffled', () => {
   it('keeps every item, in the order the die deals them', () => {
     expect(shuffled({ items: [1, 2, 3], roll: () => 0 })).toEqual([3, 2, 1])
   })
+
+  it('leaves the items it is given as they were', () => {
+    const items = Object.freeze([1, 2, 3])
+    expect(shuffled({ items, roll: () => 0.5 })).toEqual([1, 3, 2])
+    expect(items).toEqual([1, 2, 3])
+  })
 })
 
 describe('fnv1a', () => {
