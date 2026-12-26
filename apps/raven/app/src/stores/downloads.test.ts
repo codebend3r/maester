@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test'
 import {
   AUDIO_BITRATES,
   AUDIO_CODECS,
+  AUDIO_PLATFORMS,
   CONTAINERS,
   DEVICE_DOWNLOAD_STATES,
   type DeviceDownload,
@@ -283,6 +284,7 @@ const setUp = async ({
   await configureDownloads({
     storage,
     disk: memory.disk,
+    audioPlatform: AUDIO_PLATFORMS.apple,
     serverOf: (props) => {
       served = [...served, props]
       return props.serverId === DOWNLOADS_SERVER_ID ? server : null

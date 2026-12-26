@@ -1,14 +1,5 @@
 import { WREN_ICONS } from '@raven/wren'
-import { formatBytes } from '@raven/core'
-import {
-  countsLineOf,
-  DEVICE_CATEGORIES,
-  factsLineOf,
-  LIBRARY_PAGE_COPY,
-  LIBRARY_SEGMENTS,
-  type LibrarySegment,
-  RECENT_SORTS,
-} from '@raven/wren'
+import { LIBRARY_PAGE_COPY, RECENT_SORTS, SHARED_CATEGORIES } from '@raven/wren'
 import { useRouter } from 'expo-router'
 import { ScrollView, View } from 'react-native'
 
@@ -19,7 +10,7 @@ import {
   useLibraryValues,
   useRecentAlbums,
 } from '@raven/wren-native'
-import { useDownloadsSummary } from '@/screens/library/downloadsSummary'
+import { DownloadsCard } from '@/screens/library/DownloadsCard'
 import { WREN_ROUTES, libraryHref } from '@raven/wren-native/headless'
 import { LIST_SHAPES } from '@/components/ListSkeleton'
 import { ListNotice } from '@/screens/library/ListNotice'
@@ -42,33 +33,10 @@ const RECENT_SHOWN = {
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   ground: { backgroundColor: colors.bg, flex: 1 },
   content: { gap: SPACE.s6 },
-  rows: { gap: 0 },
+  places: { gap: SPACE.s3 },
   row: { borderBottomColor: colors.line, borderBottomWidth: SIZE.hairline },
   section: { gap: SPACE.s3 },
 }))
-
-type CategoryValuesProps = { session: WrenSession }
-
-/**
- * What each category holds, beside its row: the server's counts summed over every music library
- * (the albums, the artists, the unmatched albums, what is in progress, the favourites and what
- * was finished), the playlists, each library's total of songs, and the downloads. A count still
- * on its way, one that failed and a zero are left out rather than guessed.
- */
-const useCategoryValues = ({
-  session,
-}: CategoryValuesProps): Record<LibrarySegment, string | undefined> => {
-  const shared = useLibraryValues(session)
-  const downloads = useDownloadsSummary(session.server.id)
-  const downloaded = countsLineOf({ albums: downloads.albums, playlists: downloads.playlists })
-  return {
-    ...shared,
-    [LIBRARY_SEGMENTS.downloads]:
-      downloaded === ''
-        ? LIBRARY_PAGE_COPY.noneYet
-        : factsLineOf([downloaded, formatBytes(downloads.bytes)]),
-  }
-}
 
 type LibraryPageProps = { session: WrenSession }
 
@@ -107,7 +75,7 @@ function LibraryPage({ session }: LibraryPageProps) {
   const router = useRouter()
   const { colors } = useWrenTheme()
   const insets = usePageInsets()
-  const values = useCategoryValues({ session })
+  const values = useLibraryValues(session)
   return (
     <ScrollView contentContainerStyle={[insets, styles.content]} style={styles.ground}>
       <PageHeader
@@ -121,18 +89,21 @@ function LibraryPage({ session }: LibraryPageProps) {
         }
         title={LIBRARY_PAGE_COPY.title}
       />
-      <View style={styles.rows}>
-        {DEVICE_CATEGORIES.map((category) => (
-          <View key={category.kind} style={styles.row}>
-            <NavigationRow
-              icon={category.icon}
-              label={category.label}
-              onPress={() => router.push(libraryHref(category.kind))}
-              value={values[category.kind]}
-              variant={NAVIGATION_ROW_VARIANTS.library}
-            />
-          </View>
-        ))}
+      <View style={styles.places}>
+        <DownloadsCard session={session} />
+        <View>
+          {SHARED_CATEGORIES.map((category) => (
+            <View key={category.kind} style={styles.row}>
+              <NavigationRow
+                icon={category.icon}
+                label={category.label}
+                onPress={() => router.push(libraryHref(category.kind))}
+                value={values[category.kind]}
+                variant={NAVIGATION_ROW_VARIANTS.library}
+              />
+            </View>
+          ))}
+        </View>
       </View>
       <RecentGrid session={session} />
     </ScrollView>
@@ -140,8 +111,8 @@ function LibraryPage({ session }: LibraryPageProps) {
 }
 
 /**
- * Library: its categories, each a page of its own with what it holds beside it, and the newest
- * albums of every music library under them.
+ * Library: the downloads first, on a card, then its categories, each a page of its own with what
+ * it holds beside it, and the newest albums of every music library under them.
  */
 export function Library() {
   const session = useWren()

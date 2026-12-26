@@ -1,4 +1,4 @@
-import { savedOwnerOf } from '@raven/core'
+import { AUDIO_PLATFORMS, savedOwnerOf } from '@raven/core'
 import { sleep } from '@shared/http'
 import {
   type DownloadQueueState,
@@ -124,6 +124,7 @@ type DownloadsState = {
 
 const UNCONFIGURED_DEVICE: DownloadDevice = {
   disk: UNCONFIGURED_DISK,
+  audioPlatform: AUDIO_PLATFORMS.apple,
   serverOf: () => null,
   now: Date.now,
   wait: sleep,
@@ -245,7 +246,7 @@ const untilSettled = (entries: readonly DownloadEntry[]): Promise<void> => {
 /**
  * The device app's downloads: movies, episodes and other videos (their original file where the
  * player takes it as it is, else the server's MP4 copy, which it makes first and the download
- * waits for) and tracks (their file, or AAC where AVPlayer cannot decode it), under
+ * waits for) and tracks (their file, or AAC where this device's player cannot decode it), under
  * `downloads/<serverId>/<mediaId>/` with the group's picture beside each, so Downloads plays and
  * shows them with no server. One comes in at a time (`downloadQueue`, `downloadRun.ts`), in the
  * queue's order, while the server makes the next copies ahead (`prepareAhead.ts`). Persisted to
@@ -300,7 +301,8 @@ export const useDownloads = create<DownloadsState>()(
         isPreparingAhead: false,
         download: async ({ serverId, group, library, artUri, logoUri, items }) => {
           const stamp = downloadQueue.nextStamp()
-          const addedAt = downloadQueue.deviceOf().now()
+          const { now, audioPlatform } = downloadQueue.deviceOf()
+          const addedAt = now()
           const first = nextPlaceOf(Object.values(get().entries))
           const filed: DownloadGroup = { ...group, library }
           const isWanted = (item: DownloadRequest): boolean => {
@@ -314,6 +316,7 @@ export const useDownloads = create<DownloadsState>()(
               artUri,
               logoUri,
               item,
+              audioPlatform,
               addedAt,
               stamp,
               place: first + index,
@@ -411,7 +414,14 @@ export const useDownloads = create<DownloadsState>()(
       merge: (saved, current) =>
         saved === undefined
           ? current
-          : { ...current, ownerId: savedOwnerOf(saved), entries: entriesOf(saved) },
+          : {
+              ...current,
+              ownerId: savedOwnerOf(saved),
+              entries: entriesOf({
+                saved,
+                audioPlatform: downloadQueue.deviceOf().audioPlatform,
+              }),
+            },
     },
   ),
 )

@@ -1,11 +1,4 @@
-import {
-  AUDIO_PLATFORMS,
-  type MediaItem,
-  type Track,
-  canPlayAudio,
-  checkDirectPlay,
-  videoCodecString,
-} from '@raven/core'
+import { type MediaItem, checkDirectPlay, videoCodecString } from '@raven/core'
 
 import { DOWNLOAD_COPY } from '@/downloads/copy'
 import { DOWNLOAD_WAYS } from '@/downloads/downloadEntries'
@@ -37,13 +30,3 @@ export const videoWayOf = ({ platform, media }: VideoWayOfProps): VideoWay => {
   if (video !== null && canPlay(`video/mp4; codecs="${video}"`)) return { way: DOWNLOAD_WAYS.copy }
   return { way: null, reason: [DOWNLOAD_COPY.cantDownload, ...check.problems].join(' ') }
 }
-
-type TrackFile = Pick<Track, 'codec' | 'container'>
-
-type TrackWay = typeof DOWNLOAD_WAYS.file | typeof DOWNLOAD_WAYS.transcode
-
-// What a track download fetches: its file, or the AAC transcode of one AVPlayer cannot decode.
-export const trackWayOf = ({ codec, container }: TrackFile): TrackWay =>
-  codec === null || canPlayAudio({ platform: AUDIO_PLATFORMS.apple, codec, container })
-    ? DOWNLOAD_WAYS.file
-    : DOWNLOAD_WAYS.transcode

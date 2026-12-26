@@ -39,6 +39,12 @@ describe("the downloads' progress", () => {
     expect(readings()[keyOfEntry(FIRST)]).toEqual({ bytes: 1_125_000, total: 2_250_000 })
   })
 
+  it('takes a song that comes down as AAC to weigh what the AAC does', () => {
+    // Twenty seconds at 256 kbps.
+    noteReading({ entry: { ...FIRST, kbps: 256 }, reading: { bytes: 64_000, total: -1 } })
+    expect(readings()[keyOfEntry(FIRST)]).toEqual({ bytes: 64_000, total: 640_000 })
+  })
+
   it('counts a landed song until every one has landed, then starts afresh', () => {
     const landed = { ...FIRST, status: DOWNLOAD_STATUSES.done, bytes: 1_000 }
     const entries = entriesOf([landed, SECOND])

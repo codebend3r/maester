@@ -8,7 +8,7 @@ import {
   type Track,
 } from '@raven/core'
 
-import { trackStreamOf } from '@/music/trackStream'
+import { downloadKbpsOf, trackStreamOf } from '@/music/trackStream'
 
 const AIRBAG: Track = {
   id: 101,
@@ -67,5 +67,23 @@ describe('trackStreamOf', () => {
     expect(
       trackStreamOf({ track, platform: AUDIO_PLATFORMS.apple, chosenKbps: null }).kbps,
     ).toBeNull()
+  })
+})
+
+describe('downloadKbpsOf', () => {
+  it('downloads the file itself where the player decodes it', () => {
+    expect(downloadKbpsOf({ track: AIRBAG, platform: AUDIO_PLATFORMS.android })).toBeNull()
+    expect(downloadKbpsOf({ track: ALAC_AIRBAG, platform: AUDIO_PLATFORMS.apple })).toBeNull()
+  })
+
+  it('downloads the 256 kbps transcode of a file the player cannot decode', () => {
+    expect(downloadKbpsOf({ track: ALAC_AIRBAG, platform: AUDIO_PLATFORMS.android })).toBe(
+      AUDIO_BITRATES.standard,
+    )
+  })
+
+  it('downloads the file of a track the server has not probed', () => {
+    const track = { ...ALAC_AIRBAG, codec: null }
+    expect(downloadKbpsOf({ track, platform: AUDIO_PLATFORMS.android })).toBeNull()
   })
 })

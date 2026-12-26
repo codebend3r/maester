@@ -1,16 +1,30 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { AUDIO_STATES, useAudioQueue } from '@raven/ui/headless'
 import type * as NativeTest from '@/test/nativeWithFakeDisk'
-import { LIBRARY_PAGE_COPY, LIBRARY_SEGMENTS, SEARCH_COPY, SETTINGS_COPY } from '@raven/wren'
+import { formatBytes } from '@raven/core'
+import {
+  HOME_COPY,
+  KIT_COPY,
+  LIBRARY_LABELS,
+  LIBRARY_PAGE_COPY,
+  LIBRARY_SEGMENTS,
+  SEARCH_COPY,
+  SETTINGS_COPY,
+  SHARED_ORDER,
+} from '@raven/wren'
 import { router as expoRouter } from 'expo-router'
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library'
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library'
 import { Dimensions } from 'react-native'
 
 import { wrenVersion } from '@/about/version'
+import { DOWNLOAD_STATUSES } from '@/downloads/downloadEntries'
+import { useDownloads } from '@/downloads/downloadStore'
 import { queryClient } from '@/queryClient'
+import { BUSY_DOT_TEST_ID } from '@/shell/TabletSidebar'
 import { useWrenAccount } from '@raven/wren-native'
 import { WREN_PAGES, WREN_ROUTES, collectionPathOf, pageHref } from '@raven/wren-native/headless'
 import { LINK_ROUTE } from '@/screens/link/linkRoutes'
+import { DOWNLOADED_BYTES, downloadsFor } from '@/test/downloads'
 import { PHONE_WINDOW } from '@/test/jestSetup'
 import { AIRBAG, LISTENER, OK_COMPUTER, PARANOID, musicApi } from '@raven/wren-native/testing'
 import { WREN_TREE } from '@/test/wrenTree'
@@ -37,10 +51,30 @@ jest.mock('@raven/native', () => ({
 // An 11 inch iPad's window, held sideways.
 const TABLET_WINDOW = { width: 1194, height: 834, scale: 2, fontScale: 1 } as const
 
+// The same iPad held upright.
+const UPRIGHT_WINDOW = { width: 834, height: 1194, scale: 2, fontScale: 1 } as const
+
 const MINI_PLAYER = 'Now Playing: Airbag, Radiohead'
 
-const holdAs = (window: typeof PHONE_WINDOW | typeof TABLET_WINDOW) =>
-  act(() => Dimensions.set({ window, screen: window }))
+type DeviceWindow = typeof PHONE_WINDOW | typeof TABLET_WINDOW | typeof UPRIGHT_WINDOW
+
+const holdAs = (window: DeviceWindow) => act(() => Dimensions.set({ window, screen: window }))
+
+// The sidebar's Downloads, by what it says it holds.
+const downloadsNamed = (line: string) =>
+  KIT_COPY.labelled({ label: LIBRARY_PAGE_COPY.downloads, value: line })
+
+// OK Computer with a track downloaded and another on its way.
+const HALF_DOWNLOADED = downloadsFor([
+  { track: AIRBAG, status: DOWNLOAD_STATUSES.done },
+  { track: PARANOID, status: DOWNLOAD_STATUSES.downloading },
+])
+
+const HALF_LINE = KIT_COPY.facts([
+  '1 album',
+  formatBytes(DOWNLOADED_BYTES),
+  LIBRARY_PAGE_COPY.downloading(1),
+])
 
 const queueAirbag = async () => {
   await act(async () => useAudioQueue.getState().playTracks({ tracks: [AIRBAG, PARANOID] }))
@@ -53,6 +87,7 @@ describe("Wren's shell", () => {
     queryClient.clear()
     useWrenAccount.setState({ session: LISTENER })
     useAudioQueue.getState().clear()
+    useDownloads.setState({ entries: {}, playlists: {} })
   })
 
   afterEach(() => holdAs(PHONE_WINDOW))
@@ -123,6 +158,60 @@ describe("Wren's shell", () => {
     expect(screen.getByRole('link', { name: 'Albums' }).props.accessibilityState).toEqual(
       expect.objectContaining({ selected: true }),
     )
+  })
+
+  it('keeps Downloads third in the sidebar, listed once, with nothing downloaded', async () => {
+    await holdAs(TABLET_WINDOW)
+    await renderRouter(WREN_TREE, { initialUrl: WREN_ROUTES.library })
+    await screen.findByRole('header', { name: LIBRARY_PAGE_COPY.recent })
+    const places = [
+      HOME_COPY.title,
+      SEARCH_COPY.title,
+      downloadsNamed(LIBRARY_PAGE_COPY.noneYet),
+      ...SHARED_ORDER.map((segment) => LIBRARY_LABELS[segment]),
+      SETTINGS_COPY.title,
+    ]
+    const names = screen
+      .getAllByRole('link')
+      .map((link) => String(link.props.accessibilityLabel ?? ''))
+    expect(names.slice(0, places.length)).toEqual(places)
+  })
+
+  it('counts the downloads in the sidebar, and marks Downloads while it shows', async () => {
+    useDownloads.setState({ entries: HALF_DOWNLOADED })
+    await holdAs(TABLET_WINDOW)
+    const router = await renderRouter(WREN_TREE, { initialUrl: WREN_ROUTES.home })
+    const downloads = await screen.findByRole('link', { name: downloadsNamed(HALF_LINE) })
+    expect(within(downloads).getByText('1')).toBeTruthy()
+    expect(within(downloads).queryByTestId(BUSY_DOT_TEST_ID)).toBeNull()
+
+    await fireEvent.press(downloads)
+    expect(await screen.findByRole('header', { name: LIBRARY_PAGE_COPY.downloads })).toBeTruthy()
+    expect(router.getPathname()).toBe(collectionPathOf(LIBRARY_SEGMENTS.downloads))
+    expect(
+      screen.getByRole('link', { name: downloadsNamed(HALF_LINE) }).props.accessibilityState,
+    ).toEqual(expect.objectContaining({ selected: true }))
+  })
+
+  it('dots Downloads on the rail while something downloads, and says so aloud', async () => {
+    useDownloads.setState({ entries: HALF_DOWNLOADED })
+    await holdAs(UPRIGHT_WINDOW)
+    await renderRouter(WREN_TREE, { initialUrl: WREN_ROUTES.home })
+    const busy = await screen.findByRole('link', { name: downloadsNamed(HALF_LINE) })
+    expect(within(busy).getByTestId(BUSY_DOT_TEST_ID)).toBeTruthy()
+    expect(within(busy).queryByText('1')).toBeNull()
+
+    await act(async () =>
+      useDownloads.setState({
+        entries: downloadsFor([{ track: AIRBAG, status: DOWNLOAD_STATUSES.done }]),
+      }),
+    )
+    expect(
+      screen.getByRole('link', {
+        name: downloadsNamed(KIT_COPY.facts(['1 album', formatBytes(DOWNLOADED_BYTES)])),
+      }),
+    ).toBeTruthy()
+    expect(screen.queryByTestId(BUSY_DOT_TEST_ID)).toBeNull()
   })
 
   it("shows Wren's version at the foot of the tablet's sidebar", async () => {

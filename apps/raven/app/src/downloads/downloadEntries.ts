@@ -1,5 +1,5 @@
 import {
-  AUDIO_BITRATES,
+  type AudioPlatform,
   type Infer,
   type MediaItem,
   type Track,
@@ -19,9 +19,7 @@ import {
   union,
   decoded,
 } from '@raven/core'
-import { folderOf, inFolder, keyOfEntry } from '@raven/native/headless'
-
-import { trackWayOf } from '@/downloads/downloadWays'
+import { downloadKbpsOf, folderOf, inFolder, keyOfEntry } from '@raven/native/headless'
 
 // The picture a download wears in Downloads, saved beside its file so it shows offline.
 export const ART_FILE = 'art.jpg'
@@ -251,6 +249,22 @@ const fileNameOf = ({ way, container }: FileNameOfProps): string => {
   return `media.${extensions[way]}`
 }
 
+type TrackFileOfProps = { serverId: string; track: Track; audioPlatform: AudioPlatform }
+
+// Which bytes a track's download fetches, its file's or the AAC of one this player cannot decode, and where they go.
+const trackFileOf = ({ serverId, track, audioPlatform }: TrackFileOfProps) => {
+  const kbps = downloadKbpsOf({ track, platform: audioPlatform })
+  const way = kbps === null ? DOWNLOAD_WAYS.file : DOWNLOAD_WAYS.transcode
+  return {
+    way,
+    kbps,
+    path: inFolder({
+      folder: folderOf({ serverId, mediaId: track.id }),
+      file: fileNameOf({ way, container: track.container }),
+    }),
+  }
+}
+
 export const isDone = (entry: DownloadEntry): entry is DoneEntry =>
   entry.status.state === DOWNLOAD_STATES.done
 
@@ -292,11 +306,36 @@ const placed = (entries: readonly SavedEntry[]): DownloadEntry[] => {
   return [...kept, ...unplaced]
 }
 
+type WithPlayableFileProps = { entry: DownloadEntry; audioPlatform: AudioPlatform }
+
+/**
+ * A track an earlier version saved, or meant to, as a file this device's player cannot decode
+ * (ALAC on Android, which plays silent) becomes its AAC, queued again if it had come in.
+ */
+const withPlayableFile = ({ entry, audioPlatform }: WithPlayableFileProps): DownloadEntry => {
+  if (entry.kind !== DOWNLOAD_KINDS.track || entry.kbps !== null) return entry
+  const file = trackFileOf({ serverId: entry.serverId, track: entry.track, audioPlatform })
+  if (file.kbps === null) return entry
+  return {
+    ...entry,
+    ...file,
+    artPath: null,
+    logoPath: null,
+    status: isDone(entry) ? QUEUED : entry.status,
+  }
+}
+
+type EntriesOfProps = { saved: unknown; audioPlatform: AudioPlatform }
+
 /**
  * What was read back, each entry kept only where it is one. A download the app was stopped in
- * the middle of goes back in the queue, to start again from nothing.
+ * the middle of goes back in the queue, to start again from nothing, as does a track saved as a
+ * file this device cannot play.
  */
-export const entriesOf = (saved: unknown): Record<string, DownloadEntry> => {
+export const entriesOf = ({
+  saved,
+  audioPlatform,
+}: EntriesOfProps): Record<string, DownloadEntry> => {
   const kept = isRecord(saved) ? saved : {}
   const entries = isRecord(kept.entries) ? Object.values(kept.entries) : []
   return Object.fromEntries(
@@ -306,7 +345,12 @@ export const entriesOf = (saved: unknown): Record<string, DownloadEntry> => {
         const entry = decoded({ guard: isDownloadEntry, value: stored })
         return entry === null ? [] : [entry]
       }),
-    ).map((entry) => [keyOfEntry(entry), isUnderway(entry) ? { ...entry, status: QUEUED } : entry]),
+    )
+      .map((entry) => withPlayableFile({ entry, audioPlatform }))
+      .map((entry) => [
+        keyOfEntry(entry),
+        isUnderway(entry) ? { ...entry, status: QUEUED } : entry,
+      ]),
   )
 }
 
@@ -324,7 +368,7 @@ export type VideoRequest = {
   order: number
 }
 
-// A track to download, as its file or, where AVPlayer cannot decode it, as AAC.
+// A track to download, as its file or, where this device's player cannot decode it, as AAC.
 export type TrackRequest = {
   kind: typeof DOWNLOAD_KINDS.track
   track: Track
@@ -345,6 +389,8 @@ type EntryOfProps = {
   artUri: string | null
   logoUri: string | null
   item: DownloadRequest
+  // Whose player plays it here, which says whether a track's file will do.
+  audioPlatform: AudioPlatform
   addedAt: number
   stamp: number
   place: number
@@ -357,6 +403,7 @@ export const entryOf = ({
   artUri,
   logoUri,
   item,
+  audioPlatform,
   addedAt,
   stamp,
   place,
@@ -379,7 +426,6 @@ export const entryOf = ({
     place,
     permit: null,
   }
-  const folder = folderOf({ serverId, mediaId })
   switch (item.kind) {
     case DOWNLOAD_KINDS.video:
       return {
@@ -387,23 +433,19 @@ export const entryOf = ({
         kind: DOWNLOAD_KINDS.video,
         way: item.way,
         path: inFolder({
-          folder,
+          folder: folderOf({ serverId, mediaId }),
           file: fileNameOf({ way: item.way, container: item.media.container }),
         }),
         media: item.media,
         tracks: null,
       }
-    case DOWNLOAD_KINDS.track: {
-      const way = trackWayOf(item.track)
+    case DOWNLOAD_KINDS.track:
       return {
         ...common,
+        ...trackFileOf({ serverId, track: item.track, audioPlatform }),
         kind: DOWNLOAD_KINDS.track,
-        way,
-        path: inFolder({ folder, file: fileNameOf({ way, container: item.track.container }) }),
         track: item.track,
-        kbps: way === DOWNLOAD_WAYS.transcode ? AUDIO_BITRATES.standard : null,
       }
-    }
     default: {
       const unknown: never = item
       return unknown

@@ -41,7 +41,7 @@ type NoteReadingProps = { entry: DownloadEntry; reading: DownloadReading }
  */
 export const noteReading = ({ entry, reading: { bytes, total } }: NoteReadingProps): void => {
   const key = keyOfEntry(entry)
-  const reading = { bytes, total: total > 0 ? total : estimateOf([entry.track]) }
+  const reading = { bytes, total: total > 0 ? total : estimateOf([entry]) }
   const { readings } = useDownloadProgress.getState()
   const held = readings[key]
   if (held !== undefined && percentOf(shareOf(held)) === percentOf(shareOf(reading))) return
@@ -120,7 +120,7 @@ export const queueSummaryOf = ({
       (isUnderway(entry) || (isDone(entry) && readings[keyOfEntry(entry)] !== undefined)),
   )
   const read = running.map(
-    (entry) => readings[keyOfEntry(entry)] ?? { bytes: 0, total: estimateOf([entry.track]) },
+    (entry) => readings[keyOfEntry(entry)] ?? { bytes: 0, total: estimateOf([entry]) },
   )
   return {
     done: running.filter(isDone).length,

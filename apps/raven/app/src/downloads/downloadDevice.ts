@@ -1,4 +1,11 @@
-import { accessTokenNow, apiFor, cookieJar, deviceActivity, deviceDisk } from '@raven/native'
+import {
+  DEVICE_AUDIO_PLATFORM,
+  accessTokenNow,
+  apiFor,
+  cookieJar,
+  deviceActivity,
+  deviceDisk,
+} from '@raven/native'
 import { sleep } from '@shared/http'
 import { cookieHeadersFor } from '@raven/native/headless'
 import { Platform } from 'react-native'
@@ -48,6 +55,7 @@ const serverOf = ({ serverId, permit }: ServerOfProps): DownloadServer | null =>
 // The device's disk and servers, for `configureDownloads`.
 export const DOWNLOAD_DEVICE: DownloadDevice = {
   disk: deviceDisk,
+  audioPlatform: DEVICE_AUDIO_PLATFORM,
   serverOf,
   now: Date.now,
   wait: sleep,

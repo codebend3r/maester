@@ -290,11 +290,13 @@ export const LIBRARY_PAGE_COPY = {
   noPlaylistsHint: 'Build one from scratch, or add any song from its More menu.',
   // The toast once a playlist is made: "Created Road trip".
   created: (name: string) => `Created ${name}`,
+  // How many albums and playlists are on their way: "1 downloading".
+  downloading: (n: number) => `${n} downloading`,
   noDownloads: 'Nothing downloaded yet',
   noDownloadsHint: 'Download an album or playlist from its page.',
   onThisDevice: 'On this device',
-  // What every download is: the track's own file, never converted.
-  quality: 'Original files, never converted',
+  // What a download is: the track's own file, or AAC where this device cannot play that one.
+  quality: 'Original files where this device plays them',
   manage: 'Manage',
   manageLabel: 'Manage downloads in Settings',
 } as const

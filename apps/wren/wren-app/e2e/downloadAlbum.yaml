@@ -1,5 +1,5 @@
 appId: tv.maester.wren
-name: An album downloads from its page and is listed under Library's Downloads
+name: An album downloads from its page and is listed under Downloads
 ---
 - runFlow: steps/signIn.yaml
 - runFlow: steps/openAlbum.yaml
@@ -13,21 +13,23 @@ name: An album downloads from its page and is listed under Library's Downloads
     timeout: 120000
 - assertNotVisible: Retry download
 - assertVisible: Downloaded
-# Back from the album to Albums, then, on a phone, back from Albums to Library, which lists
-# Downloads; a tablet's sidebar lists it beside every page.
+# Back from the album to Albums, then, on a phone, back from Albums to Library, whose first card
+# is Downloads; a tablet's sidebar has it under Search, beside every page. Both are read out with
+# what they hold: "Downloads, 1 album · 12 MB".
 - tapOn: Back.*
 - runFlow:
     when:
       visible: Back to Library
     commands:
       - tapOn: Back to Library
-- tapOn: Downloads.*
+- assertVisible: Downloads, 1 album.*
+- tapOn: Downloads, 1 album.*
 - extendedWaitUntil:
     visible: On this device
     timeout: 30000
 - assertVisible: Morning Chorus
-# Every download is the track's own file, never converted, so there is no quality to pick.
-- assertVisible: Original files, never converted
+# A download is the track's own file wherever the device plays it, so there is no quality to pick.
+- assertVisible: Original files where this device plays them
 - assertNotVisible: .*kbps downloads
 # A relaunch keeps what was downloaded: the store reads its entries back and finds each file.
 - launchApp:
@@ -40,7 +42,7 @@ name: An album downloads from its page and is listed under Library's Downloads
       visible: Library.*
     commands:
       - tapOn: Library.*
-- tapOn: Downloads.*
+- tapOn: Downloads, 1 album.*
 - extendedWaitUntil:
     visible: On this device
     timeout: 30000

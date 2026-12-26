@@ -1,4 +1,5 @@
 import { type AlbumSummary, type Track, formatBytes } from '@raven/core'
+import { DEVICE_AUDIO_PLATFORM } from '@raven/native'
 import {
   COVER_TILE_COPY,
   DOWNLOAD_BUTTON_COPY,
@@ -8,7 +9,7 @@ import {
 } from '@raven/wren'
 import type { ComponentProps } from 'react'
 
-import { DOWNLOAD_SOURCES, estimateOf } from '@/downloads/downloadEntries'
+import { DOWNLOAD_SOURCES, downloadSizeOf } from '@/downloads/downloadEntries'
 import { percentOf } from '@/downloads/downloadProgress'
 import { DOWNLOAD_PROGRESS } from '@/downloads/downloadViews'
 import { useCollectionDownload } from '@/downloads/useCollectionDownload'
@@ -42,7 +43,9 @@ export function DownloadTile({ serverId, album, tracks, onQueue }: DownloadTileP
     tracks: songs,
     collection: { kind: DOWNLOAD_SOURCES.album, album },
   })
-  const size = formatBytes(album.size ?? estimateOf(songs))
+  const size = formatBytes(
+    downloadSizeOf({ album, tracks: songs, audioPlatform: DEVICE_AUDIO_PLATFORM }),
+  )
   const tiles = {
     [DOWNLOAD_PROGRESS.none]: {
       glyph: (

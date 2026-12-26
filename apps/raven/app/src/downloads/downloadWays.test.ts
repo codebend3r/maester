@@ -4,7 +4,7 @@ import { mediaItemFor } from '@raven/native/testing'
 
 import { DOWNLOAD_COPY } from '@/downloads/copy'
 import { DOWNLOAD_WAYS } from '@/downloads/downloadEntries'
-import { trackWayOf, videoWayOf } from '@/downloads/downloadWays'
+import { videoWayOf } from '@/downloads/downloadWays'
 import { APP_PLATFORMS } from '@/platform/platform'
 
 const ios = APP_PLATFORMS.ios
@@ -46,15 +46,5 @@ describe('videoWayOf', () => {
       audioCodec: null,
     })
     expect(videoWayOf({ platform: ios, media: unprobed })).toEqual({ way: DOWNLOAD_WAYS.file })
-  })
-})
-
-describe('trackWayOf', () => {
-  it('downloads the file, or AAC for Opus in WebM, which AVPlayer refuses', () => {
-    expect(trackWayOf({ codec: AUDIO_CODECS.flac, container: 'flac' })).toBe(DOWNLOAD_WAYS.file)
-    expect(trackWayOf({ codec: null, container: 'mp3' })).toBe(DOWNLOAD_WAYS.file)
-    expect(trackWayOf({ codec: AUDIO_CODECS.opus, container: CONTAINERS.webm })).toBe(
-      DOWNLOAD_WAYS.transcode,
-    )
   })
 })

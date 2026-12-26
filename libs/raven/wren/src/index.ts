@@ -100,10 +100,8 @@ export {
   withSongNote,
 } from '@/library/songProgress'
 export {
-  DEVICE_CATEGORIES,
   LIBRARY_ICONS,
   LIBRARY_LABELS,
-  LIBRARY_ORDER,
   LIBRARY_SEGMENTS,
   type LibraryCategory,
   type LibrarySegment,
