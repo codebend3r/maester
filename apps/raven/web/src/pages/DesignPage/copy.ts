@@ -251,6 +251,11 @@ export const DESIGN_COPY = {
     ratingChip: 'RatingChip',
     ratingChipNote:
       "Every score a title has in one chip, where a tile has no room for four badges: the lead score and how many more. Hover or focus it for each source's score in a popover.",
+    libraryDownloads: 'LibraryDownloads',
+    libraryDownloadsNote:
+      "What of a library is downloaded here, from Downloads in the library's own menu: those on their way first, then a card for each movie and each season with its episodes.",
+    libraryDownloadsCards: 'One on its way, a movie and a season',
+    standing: '5.1 GB of 12.2 GB · 38 MB/s · 3m left',
     reviewCards: 'ReviewCards',
     reviewCardsNote: 'Reviews by TMDB members; Read opens the whole review.',
     castRow: 'CastRow',

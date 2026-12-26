@@ -38,6 +38,8 @@ type CuesProps = { mediaId: number; trackId: string; window: number; signal: Abo
 
 // Everything the downloads ask the server, so a test hands the engine one that answers from a table.
 export type DownloadServer = {
+  // The server asked now, as the page names it: null for the home one.
+  serverId: () => string | null
   api: ExpandApi & Pick<ApiClient, 'getTracks' | 'getDeviceDownload'>
   bytes: (input: BytesProps) => Promise<BytesAnswer>
   // A title's picture at its capability address; null when the server has none to give.
@@ -63,7 +65,7 @@ const asDownload = (url: string): string =>
 
 type MediaFetch = (url: string, init?: RequestInit) => Promise<Response>
 
-type MediaServerProps = {
+type MediaServerProps = Pick<DownloadServer, 'serverId'> & {
   api: ApiClient
   fetch: MediaFetch
   // The media origin the page plays from; null when media comes from the page's own address.
@@ -80,7 +82,13 @@ type MintProps = Pick<BytesProps, 'mediaId' | 'signal'>
  * file, so nothing is added; through a media origin a ticket rides in the address as it does for
  * the player, minted for the fetch, kept in memory only and never written to disk or a log.
  */
-export const mediaServerFor = ({ api, fetch, origin, clock }: MediaServerProps): DownloadServer => {
+export const mediaServerFor = ({
+  serverId,
+  api,
+  fetch,
+  origin,
+  clock,
+}: MediaServerProps): DownloadServer => {
   const tickets = new Map<number, { ticket: string; at: number }>()
   const budget: { mints: readonly number[] } = { mints: [] }
 
@@ -112,6 +120,7 @@ export const mediaServerFor = ({ api, fetch, origin, clock }: MediaServerProps):
   }
 
   return {
+    serverId,
     api,
     bytes: async ({ mediaId, way, from, signal, isFresh }) => {
       const access = await accessFor({ mediaId, signal, isFresh })

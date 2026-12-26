@@ -1,6 +1,7 @@
 import type { ApiClient } from '@raven/core'
 import { useMediaOrigin } from '@raven/ui'
 import { browserCanPlay } from '@raven/ui/canPlay'
+import { activeServerId } from '@raven/ui/headless'
 import { browserClock } from '@/browserDownloads/clock'
 import { type DiskStorage, opfsDisk } from '@/browserDownloads/disk'
 import { createBrowserDownloads } from '@/browserDownloads/engine'
@@ -34,6 +35,7 @@ export const startBrowserDownloads = ({
   const engine = createBrowserDownloads({
     disk: opfsDisk(target.navigator.storage),
     server: mediaServerFor({
+      serverId: activeServerId,
       api,
       fetch: (url, init) => target.fetch(url, init),
       origin: () => useMediaOrigin.getState().pick?.origin ?? null,

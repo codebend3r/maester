@@ -43,6 +43,7 @@ const DONE = { type: DESKTOP_REPLIES.done } as const satisfies DesktopReply
 export const viewOf = (overrides: Partial<DownloadView> = {}): DownloadView => ({
   downloadId: DL_1,
   serverId: SERVER_ID,
+  fromServerId: null,
   label: 'S01E01 Good News',
   group: { kind: DOWNLOAD_KINDS.season, key: 'show:4', title: 'Severance', order: 10_001 },
   serverName: 'raven',

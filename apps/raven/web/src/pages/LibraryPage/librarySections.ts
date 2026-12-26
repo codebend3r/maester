@@ -26,6 +26,7 @@ export const LIBRARY_SECTIONS = {
   unmatchedAlbums: 'unmatched-albums',
   inProgress: 'in-progress',
   favourites: 'favourites',
+  downloads: 'downloads',
   sagas: 'sagas',
   studios: STUDIOS_TAB,
   notMatched: 'not-matched',
@@ -49,11 +50,12 @@ const listsFiles = (kind: LibraryKind): boolean => !listsAlbums(kind)
 
 /**
  * Every count a tab can show: those the library carries, the account's own
- * from its counts, its playlists, which span every music library, and what
- * All lists (`listed`): a TV library's shows, any other's files.
+ * from its counts, its playlists, which span every music library, what All
+ * lists (`listed`): a TV library's shows, any other's files, and what of it is
+ * downloaded here (`downloads`).
  */
 export type Tallies = Pick<Library, 'itemCount' | 'unmatchedCount'> &
-  LibraryCounts & { playlists: number; listed: number }
+  LibraryCounts & { playlists: number; listed: number; downloads: number }
 
 type ListedCountProps = { library: Library; counts: LibraryCounts | undefined }
 
@@ -132,6 +134,15 @@ export const SECTIONS = {
     tally: 'favourites',
     most: null,
     onlyWhenAny: false,
+  },
+  // What of the library is downloaded here; the tab is there only while something is.
+  downloads: {
+    label: LIBRARY_COPY.sectionLabels.downloads,
+    icon: 'download',
+    isFor: always,
+    tally: 'downloads',
+    most: null,
+    onlyWhenAny: true,
   },
   sagas: {
     label: LIBRARY_COPY.sectionLabels.sagas,

@@ -8,6 +8,7 @@ describe('LIBRARY_PAGES', () => {
       'library',
       'continue',
       'favourites',
+      'downloads',
       'sagas',
       'studios',
       'finished',

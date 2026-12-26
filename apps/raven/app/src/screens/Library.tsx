@@ -32,13 +32,15 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
+import { useLibraryDownloadCount } from '@/downloads/useLibraryDownloadCount'
 import { LIBRARY_PAGES, type LibraryPage, isLibraryPage } from '@/libraryPages'
 import { MusicPages } from '@/music/MusicPages'
 import { hasSagas } from '@/queries/sagaCards'
+import { DownloadsGrid } from '@/screens/LibraryDownloads'
+import type { GridProps } from '@/layouts/gridKit'
 import { FavouritesGrid, FinishedGrid, type MarksGridProps } from '@/screens/LibraryMarks'
 import { SagasGrid, type SagasGridProps } from '@/screens/LibrarySagas'
 import { StudiosGrid, type StudiosGridProps } from '@/screens/LibraryStudios'
-import type { ShelfCard } from '@/queries/cards'
 import { showArtIdsOf } from '@/queries/showArt'
 import { useShowArts } from '@/queries/useShowArts'
 import { continueSectionsOf, librarySectionsOf } from '@/queries/libraryGrid'
@@ -52,7 +54,7 @@ import { ROUTE_VIEW_KEYS, type RouteViewProps, queryViewOf } from '@/screens/rou
 import type { ItemNoticeProps } from '@/layouts/itemKit'
 import { LibrarySort, LibraryViews, useShuffleAction } from '@/screens/LibraryToolbar'
 import { LockedLibrary, type LockedLibraryProps } from '@/screens/LockedLibrary'
-import { type PageFrame, type PageTab, pageChromeOf } from '@/screens/PageTools'
+import { DOWNLOADS_TAB, type PageFrame, type PageTab, pageChromeOf } from '@/screens/PageTools'
 import {
   type LoadingProps,
   type PageNotice,
@@ -61,6 +63,7 @@ import {
 } from '@/layouts/loadingKit'
 import { useGoBack } from '@/layouts/useGoBack'
 import { useLibraryListing } from '@/screens/useLibraryListing'
+import { useOpenPage } from '@/screens/useOpenPage'
 import { dealSeed, useLibraryView } from '@/screens/useLibraryView'
 import { APP_ICONS } from '@/theme/icons'
 
@@ -69,6 +72,7 @@ const PAGE_TABS = {
   [LIBRARY_PAGES.library]: { name: LIBRARY_COPY.all, icon: APP_ICONS.grid },
   [LIBRARY_PAGES.continue]: { name: LIBRARY_COPY.inProgressPage, icon: APP_ICONS.history },
   [LIBRARY_PAGES.favourites]: { name: LIBRARY_COPY.favourites, icon: APP_ICONS.heart },
+  [LIBRARY_PAGES.downloads]: DOWNLOADS_TAB,
   [LIBRARY_PAGES.sagas]: { name: LIBRARY_COPY.sagas, icon: APP_ICONS.covers },
   [LIBRARY_PAGES.studios]: { name: STUDIOS_COPY.title, icon: APP_ICONS.studio },
   [LIBRARY_PAGES.finished]: { name: LIBRARY_COPY.finishedPage, icon: APP_ICONS.check },
@@ -76,19 +80,22 @@ const PAGE_TABS = {
 
 type PagesOfProps = {
   kind: LibraryKind
+  // How many of its downloads this device lists.
+  downloads: number
   // How many studios are behind what it holds; 0 until they are read, and on a server too old to list them.
   studios: number
 }
 
 /**
- * The pages a library has, in the order the web's tabs stand: Sagas only where files are
- * matched to movies, and Studios only where it has any.
+ * The pages a library has, in the order the web's tabs stand: Downloads only while the device
+ * holds any of it, Sagas only where files are matched to movies, and Studios only where it has any.
  */
-const pagesOf = ({ kind, studios }: PagesOfProps): LibraryPage[] => {
+const pagesOf = ({ kind, downloads, studios }: PagesOfProps): LibraryPage[] => {
   const shouldOffer = {
     [LIBRARY_PAGES.library]: true,
     [LIBRARY_PAGES.continue]: true,
     [LIBRARY_PAGES.favourites]: true,
+    [LIBRARY_PAGES.downloads]: downloads > 0,
     [LIBRARY_PAGES.sagas]: hasSagas(kind),
     [LIBRARY_PAGES.studios]: studios > 0,
     [LIBRARY_PAGES.finished]: true,
@@ -236,7 +243,7 @@ const LibraryGrid = ({ session, library, asked, frame }: LibraryGridProps) => {
     )
   })()
 
-  const open = ({ target }: ShelfCard) => router.push(hrefOf(target))
+  const open: GridProps['onOpen'] = ({ target }) => router.push(hrefOf(target))
   const shuffle = useShuffleAction({
     library,
     choicesOf: shuffleChoicesOf({ api, library, settings, search: search.query, unmatched }),
@@ -284,6 +291,7 @@ type LibraryPagesViewProps = {
   [LIBRARY_PAGES_VIEW_KEYS.studios]: StudiosGridProps<LibraryPage>
   [LIBRARY_PAGES_VIEW_KEYS.sagas]: SagasGridProps<LibraryPage>
   [LIBRARY_PAGES_VIEW_KEYS.favourites]: MarksGridProps<LibraryPage>
+  [LIBRARY_PAGES_VIEW_KEYS.downloads]: MarksGridProps<LibraryPage>
   [LIBRARY_PAGES_VIEW_KEYS.finished]: MarksGridProps<LibraryPage>
 }
 
@@ -294,6 +302,7 @@ const LIBRARY_PAGES_VIEWS = {
   [LIBRARY_PAGES_VIEW_KEYS.studios]: StudiosGrid,
   [LIBRARY_PAGES_VIEW_KEYS.sagas]: SagasGrid,
   [LIBRARY_PAGES_VIEW_KEYS.favourites]: FavouritesGrid,
+  [LIBRARY_PAGES_VIEW_KEYS.downloads]: DownloadsGrid,
   [LIBRARY_PAGES_VIEW_KEYS.finished]: FinishedGrid,
 } as const satisfies ViewsOf<LibraryPagesViewProps>
 
@@ -309,6 +318,7 @@ const libraryPagesViewOf = ({
   isWaiting,
   entries,
   onBack,
+  asked,
   ...shown
 }: LibraryPagesViewOfProps): ViewOf<LibraryPagesViewProps> => {
   if (isWaiting) {
@@ -318,27 +328,20 @@ const libraryPagesViewOf = ({
     case LIBRARY_PAGES.continue:
       return { key: LIBRARY_PAGES_VIEW_KEYS.continue, props: { ...shown, entries, frame } }
     case LIBRARY_PAGES.library:
-      return { key: LIBRARY_PAGES_VIEW_KEYS.library, props: { ...shown, frame } }
+      return { key: LIBRARY_PAGES_VIEW_KEYS.library, props: { ...shown, asked, frame } }
     case LIBRARY_PAGES.studios:
       return {
         key: LIBRARY_PAGES_VIEW_KEYS.studios,
         props: { session: shown.session, library: shown.library, frame },
       }
     case LIBRARY_PAGES.sagas:
-      return {
-        key: LIBRARY_PAGES_VIEW_KEYS.sagas,
-        props: { session: shown.session, library: shown.library, frame },
-      }
+      return { key: LIBRARY_PAGES_VIEW_KEYS.sagas, props: { ...shown, frame } }
     case LIBRARY_PAGES.favourites:
-      return {
-        key: LIBRARY_PAGES_VIEW_KEYS.favourites,
-        props: { session: shown.session, library: shown.library, frame },
-      }
+      return { key: LIBRARY_PAGES_VIEW_KEYS.favourites, props: { ...shown, frame } }
+    case LIBRARY_PAGES.downloads:
+      return { key: LIBRARY_PAGES_VIEW_KEYS.downloads, props: { ...shown, frame } }
     case LIBRARY_PAGES.finished:
-      return {
-        key: LIBRARY_PAGES_VIEW_KEYS.finished,
-        props: { session: shown.session, library: shown.library, frame },
-      }
+      return { key: LIBRARY_PAGES_VIEW_KEYS.finished, props: { ...shown, frame } }
     default: {
       const unknown: never = frame.page
       return unknown
@@ -349,55 +352,66 @@ const libraryPagesViewOf = ({
 type CountsOfProps = {
   library: LibraryRecord
   entries: readonly PosterEntry[] | null
+  downloads: number
   studios: number
 }
 
-// How many the pages hold that the screen has read anyway: a library of videos' own count, its studios, and what is in progress.
-const countsOf = ({ library, entries, studios }: CountsOfProps): LibraryFrame['counts'] => ({
+// How many the pages hold that the screen has read anyway: a library of videos' own count, what is in progress, its downloads and its studios.
+const countsOf = ({
+  library,
+  entries,
+  downloads,
+  studios,
+}: CountsOfProps): LibraryFrame['counts'] => ({
   ...(listsShows(library.settings.kind) ? {} : { [LIBRARY_PAGES.library]: library.itemCount }),
   [LIBRARY_PAGES.studios]: studios,
   ...(entries === null ? {} : { [LIBRARY_PAGES.continue]: entries.length }),
+  [LIBRARY_PAGES.downloads]: downloads,
 })
 
 /**
- * A library's pages, the web's tabs: All, In progress, Favourites, in a movie library its Sagas,
- * Studios while it has any, and Finished, with a press to each of the others. It opens on the page
- * the address names; with none, on In progress while anything in it is in progress, so a show is
- * picked up in one press, and on All otherwise. A search handed over opens All too.
+ * A library's pages, the web's tabs: All, In progress, Favourites, Downloads while this device
+ * holds any of it, in a movie library its Sagas, Studios while it has any, and Finished, with a
+ * press to each of the others. It opens on the page the address names, or on All once the library
+ * turns out not to have it; with none named, on In progress while anything in it is in progress, so
+ * a show is picked up in one press, and on All otherwise. A search handed over opens All too.
  */
 const LibraryPages = ({ askedPage, ...props }: LibraryPagesProps) => {
   const goBack = useGoBack()
   const router = useRouter()
   const inProgress = useQuery(props.session.queries.inProgressQuery(props.library.id))
+  const downloads = useLibraryDownloadCount({ session: props.session, library: props.library })
   // The list its page draws; the app is not allowed the counts the web reads. A server too old to have it refuses, which is none.
   const listed = useQuery(props.session.queries.studiosQuery(props.library.id))
   const studios = listed.data?.length ?? 0
-  const [picked, setPicked] = useState<LibraryPage | null>(null)
+  const entries = inProgress.data ?? null
+  const isContinuing =
+    askedPage === null && props.asked === '' && entries !== null && entries.length > 0
+  const pages = pagesOf({ kind: props.library.settings.kind, downloads, studios })
+  const open = useOpenPage({
+    pages,
+    opening: isContinuing ? LIBRARY_PAGES.continue : LIBRARY_PAGES.library,
+  })
   // The address names a page until one is picked here, which then takes the name out of it.
-  const chosen = askedPage ?? picked
+  const page = askedPage !== null && pages.includes(askedPage) ? askedPage : open.page
   const choose = (next: LibraryPage) => {
-    setPicked(next)
+    open.choose(next)
     if (askedPage !== null) router.setParams({ [APP_ROUTE_PARAMS.page]: '' })
   }
-  const entries = inProgress.data ?? null
-  const isContinuing = props.asked === '' && entries !== null && entries.length > 0
-  const pages = pagesOf({ kind: props.library.settings.kind, studios })
-  const isListing = chosen === LIBRARY_PAGES.studios && listed.isPending
-  const wanted = chosen ?? (isContinuing ? LIBRARY_PAGES.continue : LIBRARY_PAGES.library)
-  // A page the library turns out not to have, its last studio gone, opens All.
-  const page = pages.includes(wanted) ? wanted : LIBRARY_PAGES.library
+  const isListing = askedPage === LIBRARY_PAGES.studios && listed.isPending
+  const isOpening = askedPage === null && !open.isChosen
   const view = libraryPagesViewOf({
     ...props,
     frame: {
       page,
       pages,
       tabs: PAGE_TABS,
-      counts: countsOf({ library: props.library, entries, studios }),
+      counts: countsOf({ library: props.library, entries, downloads, studios }),
       onChange: choose,
       library: props.library,
       api: props.session.api,
     },
-    isWaiting: isListing || (entries === null && inProgress.isPending && chosen === null),
+    isWaiting: isListing || (entries === null && inProgress.isPending && isOpening),
     entries: entries ?? [],
     onBack: goBack,
   })
@@ -546,9 +560,9 @@ const ServerLibrary = ({ session, id, asked, askedPage }: ServerLibraryProps) =>
 /**
  * `/library/[id]`: a library's videos or shows, searched, sorted, laid out and grouped as this
  * device last left it, in the ways its type allows, with the web's jump strip, beside what is in
- * progress, its favourites, its studios and what was recently finished there. A card opens its item.
- * `?q=` opens it on a search, as a search through every library hands one over, and `?page=` on
- * one of its pages, as the ways off a studio's page do.
+ * progress, its favourites, its downloads, its studios and what was recently finished there. A card
+ * opens its item. `?q=` opens it on a search, as a search through every library hands one over, and
+ * `?page=` on one of its pages, as the ways off a studio's page do.
  */
 export const Library = () => {
   const params = useLocalSearchParams()

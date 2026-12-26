@@ -248,10 +248,15 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
 
   const { server } = deps
 
+  // The home server is null to the page; its downloads are filed under the config's own id.
+  const pageIdOf = (serverId: string): string | null =>
+    serverId === config.read().server.id ? null : serverId
+
   const views = (): DownloadView[] =>
     sortDownloads(store.read().entries).map((entry) => ({
       downloadId: entry.downloadId,
       serverId: entry.serverId,
+      fromServerId: pageIdOf(entry.serverId),
       label: entry.label,
       group: entry.group,
       serverName: SERVER_NAME,

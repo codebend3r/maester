@@ -1,4 +1,4 @@
-import { formatBytes, plural } from '@raven/core'
+import { formatBytes } from '@raven/core'
 import { APP_HOSTS, type AppHostKind } from '@/stores/appHost'
 
 type QuestionProps = { title: string; files: string; bytes: number }
@@ -11,7 +11,6 @@ export const DOWNLOAD_DIALOG_COPY = {
     [APP_HOSTS.desktop]: 'Download to Raven',
     [APP_HOSTS.browser]: 'Download to this browser',
   } as const satisfies Record<AppHostKind, string>,
-  movies: (n: number) => plural({ n, one: 'movie', many: 'movies' }),
   question: ({ title, files, bytes }: QuestionProps) =>
     `Download ${title} (${files}, ${formatBytes(bytes)})?`,
   room: {

@@ -9,10 +9,10 @@ import {
   startingSort,
 } from '@raven/core'
 import { BUTTON_TONES, Button } from '@raven/ui'
-import { type ReactNode, useId } from 'react'
+import type { ReactNode } from 'react'
 import { DirectionButton } from '@/components/DirectionButton/DirectionButton'
 import { WATCH_COPY } from '@/downloads/DownloadsPage/copy'
-import styles from '@/downloads/DownloadsPage/DownloadsSort.module.scss'
+import { LabelledSelect } from '@/downloads/DownloadsPage/LabelledSelect'
 import { COMMON_COPY } from '@/lib/copy'
 import { MANAGE_SORT_FIELDS, useDownloadsSort, WATCH_SORT_FIELDS } from '@/stores/downloadsSort'
 
@@ -41,32 +41,21 @@ type SortBarProps = DirectionProps & {
 
 // The sort, as a muted label before its choice, with the way it runs beside it.
 const SortBar = ({ sort, onSort, fields, children }: SortBarProps) => {
-  const id = useId()
   const { field } = sortParts(sort)
   const choose = (value: string) => {
     const chosen = fields.find((name) => name === value)
     if (chosen !== undefined) onSort(startingSort(chosen))
   }
   return (
-    <div className={styles.sortBar}>
-      <label htmlFor={id} className={styles.sortLabel}>
-        {COMMON_COPY.sort}
-      </label>
-      <select
-        id={id}
-        className={styles.select}
-        value={field}
-        onChange={(event) => choose(event.target.value)}
-      >
-        {fields.map((name) => (
-          <option key={name} value={name}>
-            {SORT_FIELD_LABELS[name]}
-          </option>
-        ))}
-      </select>
+    <LabelledSelect
+      label={COMMON_COPY.sort}
+      value={field}
+      options={fields.map((name) => ({ value: name, label: SORT_FIELD_LABELS[name] }))}
+      onChoose={choose}
+    >
       <Direction sort={sort} onSort={onSort} />
       {children}
-    </div>
+    </LabelledSelect>
   )
 }
 

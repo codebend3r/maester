@@ -7,8 +7,8 @@ import {
   formatBytes,
   isMusicGroup,
 } from '@raven/core'
-import { BUTTON_TONES, Button, type IconName } from '@raven/ui'
-import { type ComponentType, type RefObject, useEffect, useId, useRef, useState } from 'react'
+import { BUTTON_TONES, Button } from '@raven/ui'
+import { type ComponentType, useEffect, useId, useState } from 'react'
 import { handled } from '@/lib/handled'
 import { useChangeDownloads } from '@/downloads/downloadsApi'
 import { DOWNLOAD_ROW_COPY } from '@/downloads/DownloadsPage/copy'
@@ -21,45 +21,20 @@ import {
   type DeleteMode,
   useDeleteDownload,
 } from '@/downloads/DownloadsPage/DeleteDownload'
-import { usePlayDownload } from '@/downloads/DownloadsPage/usePlayDownload'
-import { WaitingText } from '@/downloads/DownloadsPage/WaitingText'
+import {
+  ACTION_BUTTONS,
+  ROW_ACTIONS,
+  type RowAction,
+  type RowPlay,
+  useRowAction,
+} from '@/downloads/DownloadsPage/rowActions'
+import { STOPPED_LINES } from '@/downloads/DownloadsPage/stoppedLines'
 import { useDownloadSpeed } from '@/downloads/useDownloadSpeed'
 import { POSTER_SIZES } from '@/lib/posters'
 import { watchedLabel } from '@/downloads/watched'
 import styles from '@/downloads/DownloadsPage/DownloadsPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { useDownloadsHost } from '@/stores/downloadsHost'
-
-// The one action a row's status allows beside Delete.
-const ROW_ACTIONS = { play: 'play', pause: 'pause', resume: 'resume', retry: 'retry' } as const
-
-type RowAction = (typeof ROW_ACTIONS)[keyof typeof ROW_ACTIONS]
-
-// Each action's button: its words and its icon.
-const ACTION_BUTTONS = {
-  [ROW_ACTIONS.play]: { label: COMMON_COPY.play, icon: 'play' },
-  [ROW_ACTIONS.pause]: { label: COMMON_COPY.pause, icon: 'pause' },
-  [ROW_ACTIONS.resume]: { label: DOWNLOAD_ROW_COPY.resume, icon: 'download' },
-  [ROW_ACTIONS.retry]: { label: DOWNLOAD_ROW_COPY.retry, icon: 'rescan' },
-} as const satisfies Record<RowAction, { label: string; icon: IconName }>
-
-// The action each status allows: Play once ready, Pause while it waits or runs, then Resume or Retry.
-const STATUS_ACTIONS = {
-  [DOWNLOAD_STATUS_KINDS.ready]: ROW_ACTIONS.play,
-  [DOWNLOAD_STATUS_KINDS.queued]: ROW_ACTIONS.pause,
-  [DOWNLOAD_STATUS_KINDS.downloading]: ROW_ACTIONS.pause,
-  [DOWNLOAD_STATUS_KINDS.paused]: ROW_ACTIONS.resume,
-  [DOWNLOAD_STATUS_KINDS.failed]: ROW_ACTIONS.retry,
-} as const satisfies Record<DownloadStatus['kind'], RowAction>
-
-const actionOf = (status: DownloadStatus): RowAction => STATUS_ACTIONS[status.kind]
-
-// The request each action but Play sends main.
-const ACTION_REQUESTS = {
-  [ROW_ACTIONS.pause]: DESKTOP_REQUESTS.pauseDownload,
-  [ROW_ACTIONS.resume]: DESKTOP_REQUESTS.resumeDownload,
-  [ROW_ACTIONS.retry]: DESKTOP_REQUESTS.retryDownload,
-} as const satisfies Record<Exclude<RowAction, typeof ROW_ACTIONS.play>, string>
 
 const MINUTE_MS = 60_000
 
@@ -104,24 +79,6 @@ const DownloadingLine = ({ view, textId }: DownloadingLineProps) => {
   )
 }
 
-type QueuedLineProps = StatusLineProps
-
-const QueuedLine = ({ view }: QueuedLineProps) => <WaitingText downloadId={view.downloadId} />
-
-type PausedLineProps = StatusLineProps
-
-const PausedLine = ({ view }: PausedLineProps) =>
-  view.status.kind === DOWNLOAD_STATUS_KINDS.paused && (
-    <span>{view.status.message ?? DOWNLOAD_ROW_COPY.paused}</span>
-  )
-
-type FailedLineProps = StatusLineProps
-
-const FailedLine = ({ view }: FailedLineProps) =>
-  view.status.kind === DOWNLOAD_STATUS_KINDS.failed && (
-    <span>{DOWNLOAD_ROW_COPY.failed(view.status.message)}</span>
-  )
-
 /**
  * How a row lays out by what it holds: a video is watched and may delete itself once it is, so
  * it shows its share watched and the switch; a track neither, so its actions leave the switch's
@@ -136,18 +93,6 @@ type RowKindOfProps = DownloadView
 
 const rowKindOf = ({ group }: RowKindOfProps) =>
   isMusicGroup(group) ? ROW_KINDS.music : ROW_KINDS.video
-
-// What Play does on a ready row: opens a video in the player, or queues a track with its group.
-export const ROW_PLAYS = { player: 'player', queue: 'queue', none: 'none' } as const
-
-/**
- * `none` is a ready track of a server Raven no longer holds, which the music engine has nothing
- * to queue it by, so its row shows no Play.
- */
-export type RowPlay =
-  | { kind: typeof ROW_PLAYS.player }
-  | { kind: typeof ROW_PLAYS.queue; play: () => void }
-  | { kind: typeof ROW_PLAYS.none }
 
 type ReadyLineProps = StatusLineProps
 
@@ -166,10 +111,8 @@ const ReadyLine = ({ view }: ReadyLineProps) =>
 
 // Where a download stands: its progress, its wait, why it stopped, or how much of it was watched.
 const STATUS_LINES = {
+  ...STOPPED_LINES,
   [DOWNLOAD_STATUS_KINDS.downloading]: DownloadingLine,
-  [DOWNLOAD_STATUS_KINDS.queued]: QueuedLine,
-  [DOWNLOAD_STATUS_KINDS.paused]: PausedLine,
-  [DOWNLOAD_STATUS_KINDS.failed]: FailedLine,
   [DOWNLOAD_STATUS_KINDS.ready]: ReadyLine,
 } as const satisfies Record<DownloadStatus['kind'], ComponentType<StatusLineProps>>
 
@@ -188,8 +131,6 @@ type RowViewProps = {
   // Whether the host deletes a download once watched, so the row offers the switch.
   canAutoDelete: boolean
   deletion: DeleteDownload
-  deleteButton: RefObject<HTMLButtonElement | null>
-  cancelButton: RefObject<HTMLButtonElement | null>
   onAct: () => void
   onAutoDelete: (shouldAutoDelete: boolean) => void
 }
@@ -197,13 +138,8 @@ type RowViewProps = {
 type AskingRowProps = RowViewProps
 
 // The question before the download is deleted.
-const AskingRow = ({ view, deletion, cancelButton }: AskingRowProps) => (
-  <DeleteQuestion
-    view={view}
-    deletion={deletion}
-    cancelButton={cancelButton}
-    className={styles.asking}
-  />
+const AskingRow = ({ view, deletion }: AskingRowProps) => (
+  <DeleteQuestion view={view} deletion={deletion} className={styles.asking} />
 )
 
 type ViewingRowProps = RowViewProps
@@ -215,8 +151,7 @@ const ViewingRow = ({
   action,
   hasAction,
   canAutoDelete,
-  deletion,
-  deleteButton,
+  deletion: { deleteButton, ask },
   onAct,
   onAutoDelete,
 }: ViewingRowProps) => {
@@ -278,7 +213,7 @@ const ViewingRow = ({
           tone={BUTTON_TONES.ghost}
           icon="trash"
           aria-label={DOWNLOAD_ROW_COPY.deleteLabel(label)}
-          onClick={deletion.ask}
+          onClick={ask}
         />
       </div>
     </div>
@@ -302,42 +237,14 @@ type DownloadRowProps = {
 export const DownloadRow = ({ view, play, onDeleted }: DownloadRowProps) => {
   const host = useDownloadsHost()
   const change = useChangeDownloads()
-  const playDownload = usePlayDownload()
   const ids = { label: useId(), status: useId() }
   const { downloadId } = view
-  const row = useRef<HTMLLIElement>(null)
-  const deleteButton = useRef<HTMLButtonElement>(null)
-  const cancelButton = useRef<HTMLButtonElement>(null)
-  const deletion = useDeleteDownload({
-    downloadId,
-    refs: { holder: row, deleteButton, cancelButton },
-    onDeleted,
-  })
-  const action = actionOf(view.status)
-  const hasAction = action !== ROW_ACTIONS.play || play.kind !== ROW_PLAYS.none
+  const { holder, ...deletion } = useDeleteDownload({ downloadId, onDeleted })
+  const { action, hasAction, act } = useRowAction({ view, play })
   const RowView = ROW_VIEWS[deletion.mode]
 
-  // A track plays in the music engine, which finds its file, so it needs no grant and no server.
-  const playRow = async (): Promise<unknown> => {
-    switch (play.kind) {
-      case ROW_PLAYS.player:
-        return playDownload(downloadId)
-      case ROW_PLAYS.queue:
-        return play.play()
-      case ROW_PLAYS.none:
-        return undefined
-      default: {
-        const unreachable: never = play
-        return unreachable
-      }
-    }
-  }
-
-  const act = async (): Promise<unknown> =>
-    action === ROW_ACTIONS.play ? playRow() : change({ type: ACTION_REQUESTS[action], downloadId })
-
   return (
-    <li ref={row} className={styles.card}>
+    <li ref={holder} className={styles.card}>
       <RowView
         view={view}
         ids={ids}
@@ -345,9 +252,7 @@ export const DownloadRow = ({ view, play, onDeleted }: DownloadRowProps) => {
         hasAction={hasAction}
         canAutoDelete={host.canAutoDelete}
         deletion={deletion}
-        deleteButton={deleteButton}
-        cancelButton={cancelButton}
-        onAct={() => handled(act())}
+        onAct={act}
         onAutoDelete={(shouldAutoDelete) =>
           handled(
             change({

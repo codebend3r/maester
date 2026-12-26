@@ -249,6 +249,8 @@ export type DownloadAsk = Infer<typeof isDownloadAsk>
 export const isDownloadView = object({
   downloadId: isOpaqueId,
   serverId: isOpaqueId,
+  // The server its library and title ids name, as the page names servers: null for the home one.
+  fromServerId: nullable(isOpaqueId),
   label: isString,
   group: isDownloadGroup,
   serverName: isString,

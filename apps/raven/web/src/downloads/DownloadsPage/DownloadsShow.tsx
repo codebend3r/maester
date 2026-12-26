@@ -1,6 +1,7 @@
 import { type ReactNode, useId } from 'react'
 import { DOWNLOADS_PAGE_COPY } from '@/downloads/DownloadsPage/copy'
 import styles from '@/downloads/DownloadsPage/DownloadsShow.module.scss'
+import { LabelledSelect } from '@/downloads/DownloadsPage/LabelledSelect'
 import {
   DOWNLOADS_SHOWS,
   type DownloadsShow,
@@ -15,27 +16,18 @@ const SHOW_LABELS = {
 
 // The Show choice, as a muted label before it: one for both of the page's tabs.
 export const ShowBar = () => {
-  const id = useId()
   const show = useDownloadsShow((state) => state.show)
   const setShow = useDownloadsShow((state) => state.setShow)
   return (
-    <div className={styles.showBar}>
-      <label htmlFor={id} className={styles.showLabel}>
-        {DOWNLOADS_PAGE_COPY.show}
-      </label>
-      <select
-        id={id}
-        className={styles.select}
-        value={show}
-        onChange={(event) => isDownloadsShow(event.target.value) && setShow(event.target.value)}
-      >
-        {Object.values(DOWNLOADS_SHOWS).map((value) => (
-          <option key={value} value={value}>
-            {SHOW_LABELS[value]}
-          </option>
-        ))}
-      </select>
-    </div>
+    <LabelledSelect
+      label={DOWNLOADS_PAGE_COPY.show}
+      value={show}
+      options={Object.values(DOWNLOADS_SHOWS).map((value) => ({
+        value,
+        label: SHOW_LABELS[value],
+      }))}
+      onChoose={(value) => isDownloadsShow(value) && setShow(value)}
+    />
   )
 }
 

@@ -346,11 +346,16 @@ export const createBrowserDownloads = ({
     await pictures.removeOf(entry)
   }
 
+  /**
+   * Told only once the index on disk names them no more: a page closed or reloaded as soon as it
+   * said they were gone would lose the write, and list them again with their files deleted.
+   */
   const drop = async (dropped: readonly BrowserEntry[]): Promise<void> => {
     const ids = new Set(dropped.map(({ downloadId }) => downloadId))
     store.change((entries) => entries.filter(({ downloadId }) => !ids.has(downloadId)))
     ids.forEach((downloadId) => stalled.delete(downloadId))
     pictures.drop()
+    await store.written()
     tell()
     await dropped.reduce<Promise<void>>(async (previous, entry) => {
       await previous

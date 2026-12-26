@@ -8,6 +8,7 @@ import {
 } from '@/pages/LibraryPage/MusicSections'
 import { AllSection } from '@/pages/LibraryPage/sections/AllSection'
 import { DolbyVisionSection } from '@/pages/LibraryPage/sections/DolbyVisionSection'
+import { DownloadsSection } from '@/pages/LibraryPage/sections/DownloadsSection'
 import { DuplicatesSection } from '@/pages/LibraryPage/sections/DuplicatesSection'
 import { FavouritesSection } from '@/pages/LibraryPage/sections/FavouritesSection'
 import { FinishedSection } from '@/pages/LibraryPage/sections/FinishedSection'
@@ -29,6 +30,7 @@ const SECTION_VIEWS = {
   [LIBRARY_SECTIONS.unmatchedAlbums]: UnmatchedAlbumsSection,
   [LIBRARY_SECTIONS.inProgress]: InProgressSection,
   [LIBRARY_SECTIONS.favourites]: FavouritesSection,
+  [LIBRARY_SECTIONS.downloads]: DownloadsSection,
   [LIBRARY_SECTIONS.sagas]: SagasSection,
   [LIBRARY_SECTIONS.studios]: StudiosSection,
   [LIBRARY_SECTIONS.notMatched]: NotMatchedSection,

@@ -9,6 +9,7 @@ import {
 import {
   artworkOfMedia,
   coverOf,
+  downloadedEpisodeOf,
   DOWNLOAD_MAX_FILES,
   draftOfItem,
   draftOfMedia,
@@ -299,5 +300,39 @@ describe('oncePerFile', () => {
       { media: mediaItem({ id: 2 }), label: 'third' },
     ]
     expect(oncePerFile(entries).map(({ label }) => label)).toEqual(['first', 'third'])
+  })
+})
+
+type PlaceProps = {
+  kind: typeof DOWNLOAD_KINDS.season | typeof DOWNLOAD_KINDS.saga
+  order: number
+  label: string
+}
+
+describe('downloadedEpisodeOf', () => {
+  const place = ({ kind, order, label }: PlaceProps) =>
+    downloadedEpisodeOf({ group: { kind, key: 'show:4', title: 'Severance', order }, label })
+
+  it('reads the season, the episode and its name back from a download', () => {
+    expect(
+      place({ kind: DOWNLOAD_KINDS.season, order: 30_012, label: 'S03E12 Chicanery' }),
+    ).toEqual({
+      season: 3,
+      episode: 12,
+      name: 'Chicanery',
+    })
+    expect(
+      place({ kind: DOWNLOAD_KINDS.season, order: 5, label: 'S00E05 Behind the scenes' }),
+    ).toEqual({
+      season: 0,
+      episode: 5,
+      name: 'Behind the scenes',
+    })
+  })
+
+  it('reads none from a film, or from an episode with no place', () => {
+    expect(place({ kind: DOWNLOAD_KINDS.saga, order: 2, label: 'The Two Towers' })).toBeNull()
+    expect(place({ kind: DOWNLOAD_KINDS.season, order: 0, label: 'Unknown' })).toBeNull()
+    expect(place({ kind: DOWNLOAD_KINDS.season, order: 5, label: 'Episode 5' })).toBeNull()
   })
 })

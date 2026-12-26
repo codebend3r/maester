@@ -1,6 +1,13 @@
-import { formatBytes } from '@raven/core'
+import { formatBytes, plural, seasonLabel } from '@raven/core'
 
 type CountProps = { done: number; total: number }
+
+type OnDeviceProps = {
+  count: number
+  bytes: number
+  // The device's own name: "iPhone".
+  device: string
+}
 
 type SeasonProps = { title: string; season: number }
 
@@ -34,8 +41,8 @@ export const DOWNLOAD_COPY = {
   keep: 'Keep',
   available: (bytes: number) => `${formatBytes(bytes)} available`,
   used: (bytes: number) => `Downloads use ${formatBytes(bytes)}`,
-  // How long a download will take at its current speed: "finished in 36m".
-  finishedIn: (duration: string) => `finished in ${duration}`,
+  // How long a download will take at its current speed: "36m left".
+  timeLeft: (duration: string) => `${duration} left`,
   progress: ({ done, total }: CountProps) =>
     total > 0 ? `${formatBytes(done)} of ${formatBytes(total)}` : formatBytes(done),
   underway: 'Downloading',
@@ -48,6 +55,13 @@ export const DOWNLOAD_COPY = {
   showByLibrary: 'By library',
   // The library section for downloads whose library is unknown.
   otherLibrary: 'Other',
+  // Under a library's name on its Downloads page: "11 downloads · 107.7 GB on this iPhone".
+  onDevice: ({ count, bytes, device }: OnDeviceProps) =>
+    `${plural({ n: count, one: 'download', many: 'downloads' })} · ${formatBytes(bytes)} on this ${device}`,
+  // The order a library's Downloads page lists its titles in.
+  sort: 'Sort',
+  // The button on a phone's row that opens Play and Delete.
+  moreOf: (title: string) => `More for ${title}`,
   // The sheet a long press on a finished download opens.
   play: 'Play',
   playAll: 'Play all',
@@ -56,8 +70,7 @@ export const DOWNLOAD_COPY = {
   cantDownload: "This video can't be downloaded to this device.",
   unreachable: "The server this download is on can't be reached.",
   failed: "The download didn't finish.",
-  season: ({ title, season }: SeasonProps) => `${title} · Season ${season}`,
-  seasonNumber: (season: number) => `Season ${season}`,
+  season: ({ title, season }: SeasonProps) => `${title} · ${seasonLabel(season)}`,
   episodes: (count: number) => (count === 1 ? '1 episode' : `${count} episodes`),
   tracks: (count: number) => (count === 1 ? '1 track' : `${count} tracks`),
 } as const

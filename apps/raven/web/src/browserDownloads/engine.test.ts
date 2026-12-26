@@ -71,6 +71,18 @@ describe('browser downloads: asking', () => {
     })
   })
 
+  it('files a video under the server it was asked of, though the viewer has switched since', async () => {
+    const fake = server()
+    const inUse: { id: string | null } = { id: 'server-b' }
+    const { engine } = await fakeEngine({
+      server: { ...fake, server: { ...fake.server, serverId: () => inUse.id } },
+    })
+    const asked = await engine.ask(videoTarget(7))
+    inUse.id = null
+    if (asked.ok) engine.confirm(asked.value.askId)
+    expect(engine.list().map(({ fromServerId }) => fromServerId)).toEqual(['server-b'])
+  })
+
   it('refuses at the ask what the browser has no room for', async () => {
     const { engine } = await fakeEngine({ server: server(), disk: fakeDisk({ quota: 5 }) })
     const asked = await engine.ask(videoTarget(7))
@@ -391,6 +403,21 @@ describe('browser downloads: the queue', () => {
     await engine.removeAll()
     expect(engine.list()).toEqual([])
     expect(disk.names()).toEqual(['downloads/index.json'])
+  })
+
+  it('says a download is deleted only once the disk has it so, for a page closed right after', async () => {
+    const { engine, disk } = await fakeEngine({ server: server() })
+    await queueVideo({ engine, mediaId: 7 })
+    await untilAllReady(engine)
+    const indexesWhenGone: (Blob | null)[] = []
+    engine.subscribe(() => {
+      if (engine.list().length > 0) return
+      indexesWhenGone.push(disk.files.get(INDEX_PATH.join('/')) ?? null)
+    })
+    await engine.remove(engine.list()[0]?.downloadId ?? '')
+    const [first] = indexesWhenGone
+    expect(readIndex((await first?.text()) ?? 'none said')).toEqual([])
+    expect(first).toBeInstanceOf(Blob)
   })
 })
 

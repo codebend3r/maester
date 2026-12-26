@@ -1,0 +1,14 @@
+appId: tv.maester.raven
+name: From Home, open the Films library on its grid
+---
+# The iPhone's tab bar covers the foot of the page, and iOS still reports what scrolls under it as
+# on screen, so the scroll brings See all to the middle, clear of the bar, before the tap.
+- scrollUntilVisible:
+    element: See all in Films
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- tapOn: See all in Films
+- extendedWaitUntil:
+    visible: 'Sort: Rating(, Highest first)?'
+    timeout: 30000

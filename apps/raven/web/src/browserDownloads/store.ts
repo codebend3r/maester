@@ -19,6 +19,8 @@ export type DownloadStore = {
   setAccount: (accountId: string | null) => void
   // Makes a change at once in memory, and on disk in its turn.
   change: (change: Change) => void
+  // Settles once every change made so far has had its turn on disk. Never rejects.
+  written: () => Promise<void>
   patch: (input: PatchProps) => void
 }
 
@@ -92,6 +94,7 @@ export const createDownloadStore = ({ disk, tabs }: DownloadStoreDeps): Download
       state.account = accountId
     },
     change,
+    written: () => state.turn,
     patch: ({ downloadId, patch }) =>
       change((entries) =>
         entries.map((entry) => (entry.downloadId === downloadId ? { ...entry, ...patch } : entry)),

@@ -6,7 +6,7 @@ import {
   DOWNLOAD_ARTWORK_KINDS,
 } from '@raven/core'
 import { BUTTON_TONES, Button } from '@raven/ui'
-import { type ComponentType, type RefObject, useRef } from 'react'
+import type { ComponentType } from 'react'
 import { DownloadActivity } from '@/downloads/DownloadsPage/DownloadActivity'
 import { DownloadArtwork } from '@/downloads/DownloadsPage/DownloadArtwork'
 import { DOWNLOAD_ROW_COPY, WATCH_COPY } from '@/downloads/DownloadsPage/copy'
@@ -22,7 +22,7 @@ import type { DownloadsSection } from '@/downloads/DownloadsPage/libraries'
 import styles from '@/downloads/DownloadsPage/DownloadsWatch.module.scss'
 import { sortDownloads } from '@/downloads/DownloadsPage/sortDownloads'
 import { usePlayDownload } from '@/downloads/DownloadsPage/usePlayDownload'
-import { WaitingText } from '@/downloads/DownloadsPage/WaitingText'
+import { STOPPED_LINES } from '@/downloads/DownloadsPage/stoppedLines'
 import { handled } from '@/lib/handled'
 import { useDownloadSpeed } from '@/downloads/useDownloadSpeed'
 import { useCanManage } from '@/lib/management'
@@ -102,26 +102,12 @@ const DownloadingNote = ({ view }: NoteProps) => {
   )
 }
 
-const WaitingNote = ({ view }: NoteProps) => <WaitingText downloadId={view.downloadId} />
-
-const PausedNote = ({ view }: NoteProps) =>
-  view.status.kind === DOWNLOAD_STATUS_KINDS.paused && (
-    <span>{view.status.message ?? DOWNLOAD_ROW_COPY.paused}</span>
-  )
-
-const FailedNote = ({ view }: NoteProps) =>
-  view.status.kind === DOWNLOAD_STATUS_KINDS.failed && (
-    <span>{DOWNLOAD_ROW_COPY.failed(view.status.message)}</span>
-  )
-
 const NoNote = () => null
 
 // What a tile that cannot be watched yet says of where its download stands.
 const NOTES = {
+  ...STOPPED_LINES,
   [DOWNLOAD_STATUS_KINDS.downloading]: DownloadingNote,
-  [DOWNLOAD_STATUS_KINDS.queued]: WaitingNote,
-  [DOWNLOAD_STATUS_KINDS.paused]: PausedNote,
-  [DOWNLOAD_STATUS_KINDS.failed]: FailedNote,
   [DOWNLOAD_STATUS_KINDS.ready]: NoNote,
 } as const satisfies Record<DownloadStatus['kind'], ComponentType<NoteProps>>
 
@@ -149,14 +135,12 @@ const TILES = {
 type CellViewProps = {
   view: DownloadView
   deletion: DeleteDownload
-  deleteButton: RefObject<HTMLButtonElement | null>
-  cancelButton: RefObject<HTMLButtonElement | null>
   // Whether the viewer is the owner, the one who may delete from the grid.
   canDelete: boolean
 }
 
 // The tile, with the owner's Delete over its poster's corner: a button beside the tile's, never in it.
-const TileCell = ({ view, deletion, deleteButton, canDelete }: CellViewProps) => {
+const TileCell = ({ view, deletion: { deleteButton, ask }, canDelete }: CellViewProps) => {
   const Tile = TILES[view.status.kind]
   return (
     <>
@@ -168,7 +152,7 @@ const TileCell = ({ view, deletion, deleteButton, canDelete }: CellViewProps) =>
           tone={BUTTON_TONES.pill}
           icon="trash"
           aria-label={DOWNLOAD_ROW_COPY.deleteLabel(view.label)}
-          onClick={deletion.ask}
+          onClick={ask}
         />
       )}
     </>
@@ -176,13 +160,8 @@ const TileCell = ({ view, deletion, deleteButton, canDelete }: CellViewProps) =>
 }
 
 // The question before the tile's download is deleted, in the tile's place.
-const AskingCell = ({ view, deletion, cancelButton }: CellViewProps) => (
-  <DeleteQuestion
-    view={view}
-    deletion={deletion}
-    cancelButton={cancelButton}
-    className={styles.asking}
-  />
+const AskingCell = ({ view, deletion }: CellViewProps) => (
+  <DeleteQuestion view={view} deletion={deletion} className={styles.asking} />
 )
 
 const CELL_VIEWS = {
@@ -193,24 +172,11 @@ const CELL_VIEWS = {
 type CellProps = Pick<CellViewProps, 'view' | 'canDelete'> & { onDeleted: () => void }
 
 const Cell = ({ view, canDelete, onDeleted }: CellProps) => {
-  const cell = useRef<HTMLLIElement>(null)
-  const deleteButton = useRef<HTMLButtonElement>(null)
-  const cancelButton = useRef<HTMLButtonElement>(null)
-  const deletion = useDeleteDownload({
-    downloadId: view.downloadId,
-    refs: { holder: cell, deleteButton, cancelButton },
-    onDeleted,
-  })
+  const { holder, ...deletion } = useDeleteDownload({ downloadId: view.downloadId, onDeleted })
   const CellView = CELL_VIEWS[deletion.mode]
   return (
-    <li ref={cell} className={styles.cell}>
-      <CellView
-        view={view}
-        deletion={deletion}
-        deleteButton={deleteButton}
-        cancelButton={cancelButton}
-        canDelete={canDelete}
-      />
+    <li ref={holder} className={styles.cell}>
+      <CellView view={view} deletion={deletion} canDelete={canDelete} />
     </li>
   )
 }

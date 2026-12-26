@@ -19,6 +19,11 @@ export const WEB_COPY = {
   music: 'Music',
   // A library's page.
   allSection: 'All',
+  librarySections: 'Sections',
+  libraryDownloads: /^Downloads/u,
+  libraryDownloaded: 'Downloaded',
+  librarySeason: ({ season, episodes }: LibrarySeasonProps) =>
+    `Season ${season} · ${episodes} episodes`,
   viewMenu: 'View options',
   grid: 'Grid',
   orderAscending: 'Order: A to Z',
@@ -84,5 +89,7 @@ export const WEB_COPY = {
   pause: 'Pause',
   trackPosition: 'Track position',
 } as const
+
+type LibrarySeasonProps = { season: number; episodes: number }
 
 type WatchedOfProps = { watched: number; count: number }

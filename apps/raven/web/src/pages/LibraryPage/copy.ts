@@ -81,6 +81,7 @@ export const LIBRARY_COPY = {
     unmatchedAlbums: 'Unmatched albums',
     inProgress: 'In progress',
     favourites: COMMON_COPY.favourites,
+    downloads: COMMON_COPY.downloads,
     sagas: 'Sagas',
     studios: STUDIOS_COPY.title,
     notMatched: COMMON_COPY.notMatched,

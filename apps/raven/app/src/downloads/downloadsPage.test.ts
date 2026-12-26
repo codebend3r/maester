@@ -1,9 +1,17 @@
 import { downloadKeyOf } from '@raven/native/headless'
+import { mediaItemFor } from '@raven/native/testing'
 import { describe, expect, it } from 'bun:test'
-import { QUEUE_SOURCE_KINDS } from '@raven/core'
+import {
+  ITEM_TYPES,
+  LIBRARY_DOWNLOADS_SORTS,
+  type LibraryDownloadsSort,
+  QUEUE_SOURCE_KINDS,
+  RESOLUTIONS,
+} from '@raven/core'
 
 import { DOWNLOAD_COPY } from '@/downloads/copy'
 import {
+  DOWNLOAD_KINDS,
   DOWNLOAD_STATES,
   DOWNLOAD_WAYS,
   type DownloadEntry,
@@ -11,7 +19,12 @@ import {
   type DownloadLibrary,
   GROUP_KINDS,
 } from '@/downloads/downloadEntries'
-import { FINISHED_KINDS, UNDERWAY_PHASES, downloadsPageOf } from '@/downloads/downloadsPage'
+import {
+  FINISHED_KINDS,
+  UNDERWAY_PHASES,
+  downloadsPageOf,
+  libraryDownloadsOf,
+} from '@/downloads/downloadsPage'
 import {
   DONE_STATUS,
   DOWNLOADS_SERVER_ID,
@@ -57,7 +70,7 @@ describe('downloadsPageOf', () => {
         bytes: '1.2 GB of 4.0 GB',
         fraction: 0.3,
         speed: '12.4 MB/s',
-        timeLeft: 'finished in 4m',
+        timeLeft: '4m left',
         name: 'Lucky',
         logoPath: null,
         artPath: null,
@@ -81,11 +94,25 @@ describe('downloadsPageOf', () => {
       title: 'Lucky · Season 1',
       line: '2 episodes · 4.0 GB',
       artPath: 'downloads/raven/1/art.jpg',
+      resolution: RESOLUTIONS.p1080,
     })
+    expect(album?.resolution).toBeNull()
     expect(season?.rows.map(({ mediaId }) => mediaId)).toEqual([1, 2])
     expect(page.finishedByLibrary).toEqual([
       { key: 'other', name: DOWNLOAD_COPY.otherLibrary, icon: null, groups: [album, season] },
     ])
+  })
+
+  it('names a season of specials in words', () => {
+    const specials = videoEntryOf({
+      id: 1,
+      status: DONE_STATUS,
+      group: { ...SEASON_GROUP, season: 0 },
+    })
+    expect(pageOf({ entries: [specials] }).finished[0]).toMatchObject({
+      title: 'Lucky · Specials',
+      season: 'Specials',
+    })
   })
 
   type PageOfProps = { entries: readonly DownloadEntry[]; isUnlocked?: boolean }
@@ -292,5 +319,160 @@ describe('downloadsPageOf', () => {
       freeBytes: null,
     })
     expect(page).toMatchObject({ available: null, speed: null, underway: [], finished: [] })
+  })
+})
+
+describe('libraryDownloadsOf', () => {
+  const SERIES_SEASON = { ...SEASON_GROUP, library: SERIES_LIBRARY }
+
+  // A movie of the open library: 5 GB, asked for before the season.
+  const MOVIE = videoEntryOf({
+    id: 8,
+    status: { state: DOWNLOAD_STATES.done, bytes: 5_000_000_000 },
+    addedAt: 1,
+    group: {
+      kind: GROUP_KINDS.movie,
+      id: 40,
+      title: 'Ashfall Gate',
+      season: null,
+      library: SERIES_LIBRARY,
+    },
+  })
+
+  const LISTED = [
+    MOVIE,
+    videoEntryOf({ id: 1, status: DONE_STATUS, addedAt: 9, group: SERIES_SEASON }),
+    videoEntryOf({ id: 2, status: DONE_STATUS, addedAt: 9, group: SERIES_SEASON }),
+    videoEntryOf({ id: 3, status: { state: DOWNLOAD_STATES.downloading }, group: SERIES_SEASON }),
+    videoEntryOf({
+      id: 4,
+      status: { state: DOWNLOAD_STATES.failed, message: 'No.' },
+      group: SERIES_SEASON,
+    }),
+  ]
+
+  type ListedOfProps = {
+    entries?: readonly DownloadEntry[]
+    libraryId?: number
+    isUnlocked?: boolean
+    sort?: LibraryDownloadsSort
+  }
+
+  const listedOf = ({
+    entries = LISTED,
+    libraryId = SERIES_LIBRARY.id,
+    isUnlocked = false,
+    sort = LIBRARY_DOWNLOADS_SORTS.newest,
+  }: ListedOfProps) =>
+    libraryDownloadsOf({
+      entries: recordOf(entries),
+      serverId: DOWNLOADS_SERVER_ID,
+      libraryId,
+      isUnlocked,
+      readings: { [downloadKeyFor(3)]: { bytes: 500_000_000, total: 2_000_000_000 } },
+      samples: {},
+      now: 0,
+      sort,
+    })
+
+  it('counts every file of the library, and the bytes that are on the device', () => {
+    const listed = listedOf({})
+    expect(listed.count).toBe(5)
+    expect(listed.bytes).toBe(9_500_000_000)
+    expect(listed.underway.map(({ title }) => title)).toEqual(['Episode 3', 'Episode 4'])
+  })
+
+  it('calls a download next only when no other library has one queued before it', () => {
+    const queued = { state: DOWNLOAD_STATES.queued, preparing: null }
+    const elsewhere = videoEntryOf({ id: 9, status: queued, place: 1 })
+    const mine = videoEntryOf({ id: 1, status: queued, place: 2, group: SERIES_SEASON })
+    const statusIn = (entries: readonly DownloadEntry[]) =>
+      listedOf({ entries }).underway.map(({ status }) => status)
+    expect(statusIn([elsewhere, mine])).toEqual([DOWNLOAD_COPY.queued])
+    expect(statusIn([mine])[0]).toStartWith(DOWNLOAD_COPY.readyNext)
+  })
+
+  it('lists the finished titles in the order picked', () => {
+    const titlesBy = (sort: LibraryDownloadsSort) =>
+      listedOf({ sort }).finished.map(({ title }) => title)
+    expect(titlesBy(LIBRARY_DOWNLOADS_SORTS.newest)).toEqual(['Lucky · Season 1', 'Ashfall Gate'])
+    expect(titlesBy(LIBRARY_DOWNLOADS_SORTS.title)).toEqual(['Ashfall Gate', 'Lucky · Season 1'])
+    expect(titlesBy(LIBRARY_DOWNLOADS_SORTS.size)).toEqual(['Ashfall Gate', 'Lucky · Season 1'])
+  })
+
+  it('leaves out another library, another server and downloads filed under none', () => {
+    const others = [
+      videoEntryOf({ id: 5, status: DONE_STATUS }),
+      videoEntryOf({
+        id: 6,
+        status: DONE_STATUS,
+        group: { ...SEASON_GROUP, library: { ...SERIES_LIBRARY, id: 70 } },
+      }),
+      {
+        ...videoEntryOf({ id: 7, status: DONE_STATUS, group: SERIES_SEASON }),
+        serverId: 'other',
+      },
+    ]
+    expect(listedOf({ entries: others })).toEqual({
+      count: 0,
+      bytes: 0,
+      underway: [],
+      finished: [],
+    })
+  })
+
+  it("keeps a locked library's downloads until the PIN opens it", () => {
+    const entries = [
+      videoEntryOf({
+        id: 1,
+        status: DONE_STATUS,
+        group: { ...SEASON_GROUP, library: VAULT_LIBRARY },
+      }),
+    ]
+    const libraryId = VAULT_LIBRARY.id
+    expect(listedOf({ entries, libraryId }).count).toBe(0)
+    expect(listedOf({ entries, libraryId, isUnlocked: true }).count).toBe(1)
+  })
+
+  it("places an episode by its season and number, a track by its album's, and else by its line", () => {
+    const matched: DownloadEntry = {
+      ...videoEntryOf({ id: 1, status: DONE_STATUS, group: SERIES_SEASON }),
+      kind: DOWNLOAD_KINDS.video,
+      tracks: null,
+      media: mediaItemFor({
+        id: 1,
+        item: {
+          id: 90,
+          type: ITEM_TYPES.episode,
+          title: 'Mijo',
+          year: null,
+          season: 3,
+          episode: 2,
+          show: null,
+          posterVersion: null,
+          backdropVersion: null,
+          ratings: [],
+          released: null,
+        },
+      }),
+    }
+    const { finished } = downloadsPageOf({
+      entries: recordOf([
+        matched,
+        videoEntryOf({ id: 2, status: DONE_STATUS, group: SERIES_SEASON }),
+        trackEntryOf({ track: PARANOID, addedAt: 1 }),
+      ]),
+      serverId: DOWNLOADS_SERVER_ID,
+      isUnlocked: false,
+      readings: {},
+      samples: {},
+      now: 0,
+      freeBytes: null,
+    })
+    expect(finished.flatMap(({ rows }) => rows.map(({ place }) => place)).toSorted()).toEqual([
+      '2',
+      'S01E02',
+      'S3.E2',
+    ])
   })
 })

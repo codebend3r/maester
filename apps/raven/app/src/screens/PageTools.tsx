@@ -2,13 +2,21 @@ import type { ApiClient, Library as LibraryRecord } from '@raven/core'
 import type { IconName } from '@raven/ui/iconDrawings'
 import type { ReactNode } from 'react'
 
+import { DOWNLOAD_COPY } from '@/downloads/copy'
 import { ToolButton, canDrawPages } from '@/layouts'
 import type { GridAction, GridPage, GridProps } from '@/layouts/gridKit'
 import { LIBRARY_COPY } from '@/screens/copy'
 import { RelockButton } from '@/screens/LockedLibrary'
+import { APP_ICONS } from '@/theme/icons'
 
 // What a page's button shows: the page's name, and the web's icon for it.
 export type PageTab = { name: string; icon: IconName }
+
+// A library's Downloads page, a video library's and a music one's alike.
+export const DOWNLOADS_TAB = {
+  name: DOWNLOAD_COPY.title,
+  icon: APP_ICONS.download,
+} as const satisfies PageTab
 
 /**
  * A library's pages as its controls frame them: the page open, every page in the order their

@@ -10,7 +10,12 @@ import {
 } from '@raven/core'
 import { makeClips, makeTrackClip } from '@/e2e/clips'
 import { ACCOUNT_TICKET_PREFIX, FIXTURE_ACCOUNT } from '@/e2e/fixtureAuth'
-import { FIXTURE_MEDIA, FIXTURE_MOVIE_NAMES, FIXTURE_TITLES } from '@/e2e/fixtureLibrary'
+import {
+  FIXTURE_LIBRARIES,
+  FIXTURE_MEDIA,
+  FIXTURE_MOVIE_NAMES,
+  FIXTURE_TITLES,
+} from '@/e2e/fixtureLibrary'
 import { containerOf } from '@/e2e/fixtureFiles'
 import { type FixtureRequest, isTicketOnly, routesOf } from '@/e2e/fixtureRequests'
 import { type FixtureServer, MEDIA_PATHS, startWebFixture } from '@/e2e/fixtureServer'
@@ -28,6 +33,8 @@ import {
 } from '@/e2e/harness'
 import { expectButton, expectClockAdvancing, expectPlayingNatively } from '@/e2e/playerView'
 import { playDownload, rowOf, seedDownloads } from '@/e2e/seedDownloads'
+import { WEB_COPY } from '@/e2e/webCopy'
+import { openLibraryFromHome } from '@/e2e/webPages'
 import { CONFIG_FILE, isDesktopConfig } from '@/main/desktopConfig'
 import {
   DOWNLOADS_FILE,
@@ -358,6 +365,20 @@ test.describe.serial('downloading from the web pages, and playing offline', () =
           await expect(downloadsLink({ page, count: 0 })).toBeVisible({ timeout: READY_WAIT_MS })
           await openDownloads({ page })
           await expect(page.getByRole('button', { name: /^Play /u })).toHaveCount(3)
+
+          // The show's library lists the season in its own menu, and none of the film's library.
+          await openLibraryFromHome({ page, name: FIXTURE_LIBRARIES.shows })
+          await page
+            .getByRole('navigation', { name: WEB_COPY.librarySections })
+            .getByRole('link', { name: WEB_COPY.libraryDownloads })
+            .click()
+          const titles = page
+            .getByRole('list', { name: WEB_COPY.libraryDownloaded })
+            .getByRole('heading')
+          await expect(titles).toHaveText([FIXTURE_TITLES.show])
+          await expect(
+            page.getByText(WEB_COPY.librarySeason({ season: 1, episodes: 2 })),
+          ).toBeVisible()
         },
       })
     } finally {

@@ -1,6 +1,7 @@
-import { DESKTOP_REQUESTS, DOWNLOAD_STATUS_KINDS, type DownloadView, KEYS } from '@raven/core'
+import { DESKTOP_REQUESTS, type DownloadView, KEYS } from '@raven/core'
 import { BUTTON_TONES, Button } from '@raven/ui'
-import { type KeyboardEvent, type RefObject, useEffect, useId, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
+import { bytesOnDisk } from '@/downloads/bytesOnDisk'
 import { useChangeDownloads } from '@/downloads/downloadsApi'
 import { DOWNLOAD_ROW_COPY } from '@/downloads/DownloadsPage/copy'
 import styles from '@/downloads/DownloadsPage/DeleteDownload.module.scss'
@@ -12,49 +13,21 @@ export const DELETE_MODES = { view: 'view', asking: 'asking' } as const
 
 export type DeleteMode = (typeof DELETE_MODES)[keyof typeof DELETE_MODES]
 
-// What deleting a download frees: the whole file once ready, else what its status says is on disk.
-const bytesOnDisk = ({ status, size }: DownloadView): number => {
-  switch (status.kind) {
-    case DOWNLOAD_STATUS_KINDS.ready:
-      return size
-    case DOWNLOAD_STATUS_KINDS.queued:
-      return 0
-    case DOWNLOAD_STATUS_KINDS.downloading:
-    case DOWNLOAD_STATUS_KINDS.paused:
-    case DOWNLOAD_STATUS_KINDS.failed:
-      return status.bytes
-    default: {
-      const unreachable: never = status
-      return unreachable
-    }
-  }
-}
-
-type ButtonRef = RefObject<HTMLButtonElement | null>
-
-// What focus moves between: the row's or tile's own item, its Delete and the question's Cancel.
-type DeleteRefs = {
-  holder: RefObject<HTMLLIElement | null>
-  deleteButton: ButtonRef
-  cancelButton: ButtonRef
-}
-
 type UseDeleteDownloadProps = {
   downloadId: string
-  refs: DeleteRefs
   // The row or tile is gone with its buttons, so the page takes the focus.
   onDeleted: () => void
 }
 
 /**
- * Deleting one download, asked first: the mode to show and what each answer does. Focus follows
- * the swap: into the question, then back to Delete, unless the person moved on.
+ * Deleting one download, asked first: the mode to show, what each answer does, and the refs the
+ * item, its Delete and the question's Cancel wear. Focus follows the swap: into the question,
+ * then back to Delete, unless the person moved on.
  */
-export const useDeleteDownload = ({
-  downloadId,
-  refs: { holder, deleteButton, cancelButton },
-  onDeleted,
-}: UseDeleteDownloadProps) => {
+export const useDeleteDownload = ({ downloadId, onDeleted }: UseDeleteDownloadProps) => {
+  const holder = useRef<HTMLLIElement>(null)
+  const deleteButton = useRef<HTMLButtonElement>(null)
+  const cancelButton = useRef<HTMLButtonElement>(null)
   const change = useChangeDownloads()
   const [mode, setMode] = useState<DeleteMode>(DELETE_MODES.view)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -70,7 +43,7 @@ export const useDeleteDownload = ({
     const isFocusLost = active === null || active === document.body
     if (!isFocusLost && !(holder.current?.contains(active) ?? false)) return
     deleteButton.current?.focus()
-  }, [mode, holder, deleteButton, cancelButton])
+  }, [mode])
 
   const remove = async () => {
     if (isDeletingNow.current) return
@@ -84,6 +57,9 @@ export const useDeleteDownload = ({
   }
 
   return {
+    holder,
+    deleteButton,
+    cancelButton,
     mode,
     isDeleting,
     ask: () => setMode(DELETE_MODES.asking),
@@ -92,12 +68,12 @@ export const useDeleteDownload = ({
   }
 }
 
-export type DeleteDownload = ReturnType<typeof useDeleteDownload>
+// What the item's faces take: everything but the item's own ref, which the item keeps.
+export type DeleteDownload = Omit<ReturnType<typeof useDeleteDownload>, 'holder'>
 
 type DeleteQuestionProps = {
   view: DownloadView
-  deletion: Pick<DeleteDownload, 'isDeleting' | 'remove' | 'back'>
-  cancelButton: ButtonRef
+  deletion: Pick<DeleteDownload, 'cancelButton' | 'isDeleting' | 'remove' | 'back'>
   // The container's class, which lays out the question and its answers.
   className: string
 }
@@ -105,8 +81,7 @@ type DeleteQuestionProps = {
 // The question before a download is deleted, with Delete and Cancel; Escape cancels.
 export const DeleteQuestion = ({
   view,
-  deletion: { isDeleting, remove, back },
-  cancelButton,
+  deletion: { cancelButton, isDeleting, remove, back },
   className,
 }: DeleteQuestionProps) => {
   const questionId = useId()

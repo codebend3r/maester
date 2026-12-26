@@ -1,7 +1,7 @@
 import { THEME_TONES } from '@raven/core'
 import { Icon } from '@raven/native'
 import type { IconName } from '@raven/ui/iconDrawings'
-import { type ComponentRef, type ComponentType, useRef } from 'react'
+import { type ComponentRef, type ComponentType, type Ref, useRef } from 'react'
 import { Image, Pressable, StyleSheet, View } from 'react-native'
 
 import { DOWNLOAD_COPY } from '@/downloads/copy'
@@ -16,6 +16,7 @@ import type { DownloadsLayoutProps, ShownGroup, ShownUnderway } from '@/layouts/
 import { openPickerSheet } from '@/layouts/Picker.touch'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { LINE_RATIO, linesHeightOf } from '@/layouts/textHeights'
+import type { SheetAnchor } from '@/layouts/touchSheets'
 import { TitleArt } from '@/layouts/TitleArt'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { themedStyles, useTheme } from '@/theme/useTheme'
@@ -58,19 +59,20 @@ export const underwayHeightOf = (fontScale: number): number => {
 
 type HeldSheetProps = {
   title: string
-  anchor: Parameters<typeof openPickerSheet>[0]['anchor']
-  playLabel: string
-  deleteLabel: string
+  anchor: SheetAnchor
+  // What each is called, where the plain words would not say how much it plays or deletes.
+  playLabel?: string
+  deleteLabel?: string
   onPlay: () => void
   onDelete: () => void
 }
 
 // The sheet a long press opens: Play, and Delete in red, which still asks before it deletes.
-const openHeldSheet = ({
+export const openHeldSheet = ({
   title,
   anchor,
-  playLabel,
-  deleteLabel,
+  playLabel = DOWNLOAD_COPY.play,
+  deleteLabel = DOWNLOAD_COPY.deleteDownload,
   onPlay,
   onDelete,
 }: HeldSheetProps) => {
@@ -101,14 +103,21 @@ const useLogoTint = (): string | null => {
   return isLight ? text : null
 }
 
-type IconPressProps = { icon: IconName; label: string; onPress: () => void }
+type IconPressProps = {
+  icon: IconName
+  label: string
+  onPress: () => void
+  // The button's view, for a sheet that points at it.
+  ref?: Ref<ComponentRef<typeof View>>
+}
 
 // A finger-sized icon button, said by its label.
-const IconPress = ({ icon, label, onPress }: IconPressProps) => {
+export const IconPress = ({ icon, label, onPress, ref }: IconPressProps) => {
   const styles = useStyles()
   const text = useTheme((theme) => theme.palette.text)
   return (
     <Pressable
+      ref={ref}
       accessibilityLabel={label}
       accessibilityRole="button"
       hitSlop={SIZES.space1}
@@ -146,7 +155,7 @@ type GroupArtProps = Pick<ShownGroup, 'art'> & {
 }
 
 // A poster or cover, saved on the device; the name's first letter without one.
-const GroupArt = ({ art, isMusic, name, width }: GroupArtProps) => {
+export const GroupArt = ({ art, isMusic, name, width }: GroupArtProps) => {
   const styles = useStyles()
   const height = isMusic ? width : width * POSTER_RATIO
   return (
@@ -277,8 +286,6 @@ const FinishedEntry = ({ group, row, onPlay, onDelete }: FinishedEntryProps) => 
           openHeldSheet({
             title: row.title,
             anchor,
-            playLabel: DOWNLOAD_COPY.play,
-            deleteLabel: DOWNLOAD_COPY.deleteDownload,
             onPlay: () => onPlay({ group, row }),
             onDelete: () => onDelete(row),
           })

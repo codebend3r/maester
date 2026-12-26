@@ -1,5 +1,5 @@
-// The sort, as a muted label before its choice, with the way it runs beside it.
-.sortBar {
+// A choice after its muted label, with anything it adds beside it.
+.bar {
   display: grid;
   grid-auto-flow: column;
   grid-template-columns: auto minmax(0, 14rem);
@@ -8,7 +8,7 @@
   gap: var(--space-2);
 }
 
-.sortLabel {
+.label {
   color: var(--color-lichen);
 }
 
@@ -17,7 +17,7 @@
 }
 
 @media (max-width: 40rem) {
-  .sortBar {
+  .bar {
     grid-auto-flow: row;
     grid-template-columns: minmax(0, 1fr);
     justify-content: stretch;

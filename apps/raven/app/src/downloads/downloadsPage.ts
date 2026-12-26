@@ -1,13 +1,19 @@
 import { keyOfEntry } from '@raven/native/headless'
 import {
+  type LibraryDownloadsSort,
   type LibraryIconName,
   QUEUE_SOURCE_KINDS,
+  type Resolution,
   type SpeedSample,
   type Track,
+  cardMarkOf,
   durationLabelOf,
+  seasonLabel,
   formatBytes,
   freshSpeed,
   secondsLeftOf,
+  sharedResolutionOf,
+  sortDownloadedTitles,
   speedLabelOf,
 } from '@raven/core'
 import type { DownloadReading } from '@raven/native/headless'
@@ -34,7 +40,7 @@ import {
 } from '@/downloads/downloadEntries'
 import { hiddenProgressOf } from '@/downloads/hiddenProgress'
 import { speedTextOf, underwayTextOf } from '@/downloads/downloadStatusText'
-import { type Entries, isVisible } from '@/downloads/downloadVisibility'
+import { type Entries, isVisible, libraryEntriesOf } from '@/downloads/downloadVisibility'
 
 type Readings = Readonly<Record<string, DownloadReading>>
 
@@ -58,7 +64,7 @@ export type UnderwayRow = {
   fraction: number | null
   // "12.4 MB/s"; null while quiet.
   speed: string | null
-  // "finished in 36m" at the current speed; null while quiet or its size is unknown.
+  // "36m left" at the current speed; null while quiet or its size is unknown.
   timeLeft: string | null
   // The show's or movie's name, which stands in for its title art.
   name: string
@@ -78,6 +84,8 @@ export type FinishedRow = {
   key: string
   title: string
   line: string
+  // Its place in its group: "S3.E1" for an episode, "4" for a track.
+  place: string
   size: string
   kind: DownloadEntry['kind']
   mediaId: number
@@ -111,6 +119,8 @@ type FinishedGroupBase = {
   logoPath: string | null
   // "Season 1" under a show's name; null for anything else.
   season: string | null
+  // The resolution every one of its files shares; null for music, and where they differ or one is not known.
+  resolution: Resolution | null
   rows: FinishedRow[]
 }
 
@@ -257,7 +267,7 @@ const underwayRowOf = ({
     bytes: DOWNLOAD_COPY.progress({ done: reading.bytes, total: reading.total }),
     fraction: reading.total > 0 ? Math.min(1, reading.bytes / reading.total) : null,
     speed: speedLabelOf(bytesPerSecond),
-    timeLeft: secondsLeft === null ? null : DOWNLOAD_COPY.finishedIn(durationLabelOf(secondsLeft)),
+    timeLeft: secondsLeft === null ? null : DOWNLOAD_COPY.timeLeft(durationLabelOf(secondsLeft)),
   }
 }
 
@@ -268,6 +278,32 @@ const musicSourceOf = ({ kind, id }: DownloadGroup): MusicSource | null =>
   kind === GROUP_KINDS.album || kind === GROUP_KINDS.playlist
     ? { kind: MUSIC_SOURCE_KINDS[kind], id }
     : null
+
+type PlaceOfProps = {
+  entry: DownloadEntry
+  // Where it stands among its group's finished ones.
+  index: number
+}
+
+/**
+ * A file's place in its group: an episode's season and number, a track's number on its album, or
+ * where it stands in a playlist; the line it was saved with for a video that is no episode.
+ */
+const placeOf = ({ entry, index }: PlaceOfProps): string => {
+  if (entry.kind === DOWNLOAD_KINDS.track) {
+    const { number } = entry.track
+    return String(entry.group.kind === GROUP_KINDS.album ? (number ?? index + 1) : index + 1)
+  }
+  const { item } = entry.media
+  return (item === null ? null : cardMarkOf(item)) ?? entry.line
+}
+
+// How many pixels a video's frame holds; null for music, and for a video never probed.
+const pixelsOf = (entry: DownloadEntry): number | null => {
+  if (entry.kind === DOWNLOAD_KINDS.track) return null
+  const { width, height } = entry.media
+  return width === null || height === null ? null : width * height
+}
 
 const groupOf = (entries: readonly DownloadEntry[]): FinishedGroup | null => {
   const sorted = entries.toSorted(byOrder)
@@ -289,11 +325,13 @@ const groupOf = (entries: readonly DownloadEntry[]): FinishedGroup | null => {
     artPath: sorted.find(({ artPath }) => artPath !== null)?.artPath ?? null,
     name: group.title,
     logoPath: sorted.find(({ logoPath }) => !!logoPath)?.logoPath ?? null,
-    season: group.season === null ? null : DOWNLOAD_COPY.seasonNumber(group.season),
-    rows: sorted.map((entry) => ({
+    season: group.season === null ? null : seasonLabel(group.season),
+    resolution: sharedResolutionOf(sorted.map(pixelsOf)),
+    rows: sorted.map((entry, index) => ({
       key: keyOfEntry(entry),
       title: entry.title,
       line: entry.line,
+      place: placeOf({ entry, index }),
       size: formatBytes(bytesOf(entry)),
       kind: entry.kind,
       mediaId: entry.mediaId,
@@ -312,16 +350,55 @@ const groupOf = (entries: readonly DownloadEntry[]): FinishedGroup | null => {
 const latest = (group: readonly DownloadEntry[]): number =>
   Math.max(...group.map(({ addedAt }) => addedAt))
 
-type DownloadsPageOfProps = {
+// The downloads as they stand, which a page of them is built from.
+export type DownloadFacts = {
   entries: Entries
   serverId: string
-  // Whether this device holds the server's PIN unlock; without it a locked library's downloads are left out.
+  // Whether a locked library's downloads may show (`useShowsLocked`); they are left out where they may not.
   isUnlocked: boolean
   readings: Readings
   samples: Samples
   now: number
-  freeBytes: number | null
 }
+
+type UnderwayRowsOfProps = Pick<DownloadFacts, 'entries' | 'readings' | 'samples' | 'now'> & {
+  // The downloads the page lists, of all those in `entries`.
+  listed: readonly DownloadEntry[]
+}
+
+// Those on their way, the one coming in first and then the queue, and those that failed after them.
+const underwayRowsOf = ({ listed, entries, ...progress }: UnderwayRowsOfProps): UnderwayRow[] => {
+  // One queue serves every server and library, so the next is the first of them all.
+  const [next] = queueOf(Object.values(entries))
+  const nextKey = next === undefined ? null : keyOfEntry(next)
+  return [
+    ...listed
+      .filter(isUnderway)
+      .toSorted(byRankThenPlace)
+      .map((entry) => underwayRowOf({ entry, nextKey, ...progress })),
+    ...listed
+      .filter(isFailed)
+      .toSorted(byPlace)
+      .map((entry) => failedRowOf({ entry, message: entry.status.message })),
+  ]
+}
+
+// The finished downloads by what they were asked for from, the most recently asked for first.
+const groupedOf = (entries: readonly DownloadEntry[]): GroupedEntries[] => {
+  // The map is the reduce's own, so adding to it in place shares nothing.
+  const byGroup = entries.filter(isDone).reduce((groups, entry) => {
+    const key = groupKeyOfEntry(entry)
+    return groups.set(key, [...(groups.get(key) ?? []), entry])
+  }, new Map<string, DownloadEntry[]>())
+  return [...byGroup.values()]
+    .toSorted((a, b) => latest(b) - latest(a))
+    .flatMap((group): GroupedEntries[] => {
+      const finished = groupOf(group)
+      return finished === null ? [] : [{ group: finished, entries: group }]
+    })
+}
+
+type DownloadsPageOfProps = DownloadFacts & { freeBytes: number | null }
 
 /**
  * What Downloads shows for `serverId`: the space left and the space the downloads take, the
@@ -340,33 +417,61 @@ export const downloadsPageOf = ({
 }: DownloadsPageOfProps): DownloadsPage => {
   const mine = Object.values(entries).filter((entry) => entry.serverId === serverId)
   const visible = mine.filter((entry) => isVisible({ entry, isUnlocked }))
-  // One queue serves every server, so the next is the first of them all.
-  const [next] = queueOf(Object.values(entries))
-  const nextKey = next === undefined ? null : keyOfEntry(next)
-  const underway = visible.filter(isUnderway).toSorted(byRankThenPlace)
-  const failed = visible.filter(isFailed).toSorted(byPlace)
-  const done = visible.filter(isDone)
-  // The map is the reduce's own, so adding to it in place shares nothing.
-  const byGroup = done.reduce((groups, entry) => {
-    const key = groupKeyOfEntry(entry)
-    return groups.set(key, [...(groups.get(key) ?? []), entry])
-  }, new Map<string, DownloadEntry[]>())
-  const grouped = [...byGroup.values()]
-    .toSorted((a, b) => latest(b) - latest(a))
-    .flatMap((group): GroupedEntries[] => {
-      const finished = groupOf(group)
-      return finished === null ? [] : [{ group: finished, entries: group }]
-    })
+  const grouped = groupedOf(visible)
   return {
     available: freeBytes === null ? null : DOWNLOAD_COPY.available(freeBytes),
     used: DOWNLOAD_COPY.used(usedBytesOf(visible)),
     hidden: hiddenProgressOf({ entries: mine, isUnlocked, readings, samples, now }),
-    speed: speedTextOf({ entries: underway, samples, now }),
-    underway: [
-      ...underway.map((entry) => underwayRowOf({ entry, nextKey, readings, samples, now })),
-      ...failed.map((entry) => failedRowOf({ entry, message: entry.status.message })),
-    ],
+    speed: speedTextOf({ entries: visible.filter(isUnderway), samples, now }),
+    underway: underwayRowsOf({ listed: visible, entries, readings, samples, now }),
     finished: grouped.map(({ group }) => group),
     finishedByLibrary: sectionsOf(grouped),
+  }
+}
+
+// One library's downloads, as its own Downloads page lists them.
+export type LibraryDownloads = {
+  // Every file: those on the device, those on their way and those that failed.
+  count: number
+  // What is on the device: the finished files, and what has come in of the one downloading.
+  bytes: number
+  underway: UnderwayRow[]
+  finished: FinishedGroup[]
+}
+
+type LibraryDownloadsOfProps = DownloadFacts & { libraryId: number; sort: LibraryDownloadsSort }
+
+/**
+ * What library `libraryId`'s Downloads page shows: its downloads alone, those on their way (or
+ * failed) in the order Downloads has them, then its finished seasons, movies and albums as `sort`
+ * orders them.
+ */
+export const libraryDownloadsOf = ({
+  entries,
+  serverId,
+  libraryId,
+  isUnlocked,
+  readings,
+  samples,
+  now,
+  sort,
+}: LibraryDownloadsOfProps): LibraryDownloads => {
+  const mine = libraryEntriesOf({ entries, serverId, libraryId, isUnlocked })
+  const arrived = mine
+    .filter(({ status }) => status.state === DOWNLOAD_STATES.downloading)
+    .reduce((sum, entry) => sum + (readings[keyOfEntry(entry)]?.bytes ?? 0), 0)
+  return {
+    count: mine.length,
+    bytes: usedBytesOf(mine) + arrived,
+    underway: underwayRowsOf({ listed: mine, entries, readings, samples, now }),
+    finished: sortDownloadedTitles({
+      titles: groupedOf(mine),
+      sort,
+      factsOf: ({ group, entries: files }) => ({
+        title: group.title,
+        size: usedBytesOf(files),
+        newestAt: latest(files),
+      }),
+    }).map(({ group }) => group),
   }
 }

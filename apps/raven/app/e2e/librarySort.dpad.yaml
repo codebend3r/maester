@@ -16,6 +16,9 @@ tags:
     timeout: 30000
 - assertVisible: 'Sort: Rating'
 - assertVisible: 'Order: Highest first'
+# A TV keeps no downloads, so its library lists its other pages and never a Downloads.
+- assertVisible: Show Favourites
+- assertNotVisible: Show Downloads
 # The toolbar is the row above the library's name: Up from the cards reaches it, past the jump
 # strip, or the Home plate at its left, and Right along it reaches Sort.
 - repeat:

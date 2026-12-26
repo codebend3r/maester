@@ -81,6 +81,7 @@ const ASK = {
 const VIEW = {
   downloadId: id,
   serverId: other,
+  fromServerId: null,
   label: 'The Two Towers (2002)',
   group: {
     kind: DOWNLOAD_KINDS.saga,

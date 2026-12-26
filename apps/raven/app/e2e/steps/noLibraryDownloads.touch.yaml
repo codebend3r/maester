@@ -1,0 +1,25 @@
+appId: tv.maester.raven
+name: On a library's page, see that its pages hold no Downloads
+---
+# A phone folds the pages into one button, whose sheet lists them all; an iPad draws a button a
+# page, and signIn.yaml says which of the two this is. A press that lands while the page is still
+# drawing opens nothing, so it is made once more.
+- runFlow:
+    when:
+      true: ${output.isPhone !== false}
+    commands:
+      - retry:
+          maxRetries: 1
+          commands:
+            - tapOn: 'Section: .*'
+            - extendedWaitUntil:
+                visible: Favourites
+                timeout: 10000
+      - assertNotVisible: Downloads.*
+      - tapOn: Cancel
+- runFlow:
+    when:
+      true: ${output.isPhone === false}
+    commands:
+      - assertVisible: Show Favourites
+      - assertNotVisible: Show Downloads

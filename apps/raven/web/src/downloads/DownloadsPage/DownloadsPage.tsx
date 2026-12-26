@@ -11,20 +11,20 @@ import {
   type SpaceView,
 } from '@raven/core'
 import { BUTTON_TONES, Button, type IconName } from '@raven/ui'
-import { useAudioQueue, QueryView, keptRead } from '@raven/ui/headless'
+import { QueryView, keptRead } from '@raven/ui/headless'
 import { type ComponentType, useId, useRef, useState } from 'react'
 import { isInProgress, useChangeDownloads, useSpace } from '@/downloads/downloadsApi'
 import { handled } from '@/lib/handled'
 import { DOWNLOAD_ROW_COPY, DOWNLOADS_PAGE_COPY } from '@/downloads/DownloadsPage/copy'
 import { DownloadActivity } from '@/downloads/DownloadsPage/DownloadActivity'
 import { DownloadArtwork } from '@/downloads/DownloadsPage/DownloadArtwork'
-import { DownloadRow, ROW_PLAYS, type RowPlay } from '@/downloads/DownloadsPage/DownloadRow'
+import { DownloadRow } from '@/downloads/DownloadsPage/DownloadRow'
 import { LibrarySection, ShowBar } from '@/downloads/DownloadsPage/DownloadsShow'
 import { ManageSort, WatchSort } from '@/downloads/DownloadsPage/DownloadsSort'
 import { DownloadsWatch } from '@/downloads/DownloadsPage/DownloadsWatch'
 import { type Grouped, groupsOf, sortGroups } from '@/downloads/DownloadsPage/groups'
 import { type DownloadsSection, sectionsOf } from '@/downloads/DownloadsPage/libraries'
-import { type MusicQueue, musicQueueOf } from '@/downloads/DownloadsPage/musicQueue'
+import { useGroupPlay } from '@/downloads/DownloadsPage/useGroupPlay'
 import { useVisibleDownloads } from '@/downloads/DownloadsPage/useVisibleDownloads'
 import { useTotalSpeed } from '@/downloads/useDownloadSpeed'
 import type { DownloadsChange } from '@/downloads/host'
@@ -166,30 +166,13 @@ const GROUP_HEADS = {
 
 type GroupProps = { grouped: Grouped; onDeleted: () => void }
 
-type PlayFromProps = { queue: MusicQueue; startAt: number }
-
-const PLAYS_IN_PLAYER = { kind: ROW_PLAYS.player } as const satisfies RowPlay
-const PLAYS_NOTHING = { kind: ROW_PLAYS.none } as const satisfies RowPlay
-
 // A title's downloads under its name; a movie on its own is its own heading.
 const Group = ({ grouped, onDeleted }: GroupProps) => {
   const headingId = useId()
   const { group, views } = grouped
   const { Head, isAlwaysHeaded } = GROUP_HEADS[group.kind]
-  const playTracks = useAudioQueue((store) => store.playTracks)
-  const queue = musicQueueOf(grouped)
+  const { playOf, playAll } = useGroupPlay(grouped)
   const cover = isMusicGroup(group) ? group.cover : null
-  const playFrom = ({ queue: { source, playable }, startAt }: PlayFromProps) =>
-    playTracks({ tracks: playable.map(({ track }) => track), startAt, source })
-  type PlayOfProps = DownloadView
-
-  // A video opens in the player; a track queues its group's downloaded tracks from it.
-  const playOf = ({ downloadId }: PlayOfProps): RowPlay => {
-    if (!isMusicGroup(group)) return PLAYS_IN_PLAYER
-    const startAt = queue?.playable.findIndex((each) => each.downloadId === downloadId) ?? -1
-    if (queue === null || startAt < 0) return PLAYS_NOTHING
-    return { kind: ROW_PLAYS.queue, play: () => playFrom({ queue, startAt }) }
-  }
   const isOwnTitle = views.length === 1 && (views[0]?.label ?? null) === group.title
   const isHeaded = isAlwaysHeaded || !isOwnTitle
   return (
@@ -201,7 +184,7 @@ const Group = ({ grouped, onDeleted }: GroupProps) => {
             headingId={headingId}
             cover={cover}
             logo={sharedLogoOf(views)}
-            onPlay={queue === null ? null : () => playFrom({ queue, startAt: 0 })}
+            onPlay={playAll}
           />
         )}
         <ul className={styles.rows}>

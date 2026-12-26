@@ -75,6 +75,9 @@ final class RemoteFlowTests: RemoteTestCase {
     static let librariesSummary = "3 libraries · "
     /// A library's Sort says the sort chosen: "Sort: Release date".
     static let sort = "Sort: "
+    /// A library's other pages, a button apiece, named for where each goes.
+    static let showFavourites = "Show Favourites"
+    static let showDownloads = "Show Downloads"
     /// Settings' tabs, in their order, and a word each one's settings show.
     static let playbackTab = "Playback"
     static let preferDirect = "Prefer direct play"
@@ -300,6 +303,11 @@ final class RemoteFlowTests: RemoteTestCase {
     press(.select)
     XCTAssertTrue(shows(Fixture.film), "The movie library opens on its films")
     XCTAssertTrue(shows(startingWith: Copy.sort), "A library's grid has its Sort")
+    XCTAssertTrue(shows(Copy.showFavourites), "A library lists its other pages")
+    XCTAssertFalse(
+      element(matching: "label == %@", Copy.showDownloads).exists,
+      "A TV keeps no downloads, so its library has no Downloads page"
+    )
     attachScreenshot(named: "films")
     press(.menu)
     XCTAssertTrue(
