@@ -1,12 +1,39 @@
 import { type ScaledSize, StyleSheet } from 'react-native'
 
+import type { PlayerShades } from '@/layouts/PlayerShade'
+import { isUprightShape } from '@/player/pictureSize'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { pictureStyles } from '@/theme/useTheme'
 
 // The touch chrome's styles, dark in every theme as the web player's.
 
-// How dark the ground is laid over the picture under the controls.
+// How dark the ground is laid over the picture under the controls held sideways, where they cover most of it.
 const SCRIM_OPACITY = 0.45
+
+// Held upright the controls keep to the two ends, so the dark does too and the picture between stays clear.
+export const UPRIGHT_SHADES = {
+  top: {
+    height: 190,
+    stops: [
+      { offset: 0, opacity: 0.72 },
+      { offset: 1, opacity: 0 },
+    ],
+  },
+  foot: {
+    height: 380,
+    stops: [
+      { offset: 0, opacity: 0 },
+      { offset: 0.62, opacity: 0.72 },
+      { offset: 1, opacity: 0.86 },
+    ],
+  },
+} as const satisfies PlayerShades
+
+// Play or Pause held upright: the one solid button, larger than those beside it.
+const SOLID_SIZE = SIZES.space6 + SIZES.space3
+
+// The widest the upright rows spread, so an iPad's buttons stay together in its middle.
+const SPREAD_WIDTH = SIZES.controlLarge * 8
 
 // The web's icon sizes: its transport, its play and its glass pills.
 export const ICON_SIZES = { transport: 24, play: 28, pill: 20, skip: 32 } as const
@@ -19,7 +46,7 @@ const SCRUBBER_HEIGHT = SIZES.fieldHeight * 1.5
 
 /**
  * How far past its own edges the scrubber still takes a finger: up over the picture, down to
- * the buttons and out to the times at either end, where a drag reads as the line's nearest end.
+ * the buttons and out to the screen's edges, where a drag reads as the line's nearest end.
  */
 export const SCRUBBER_REACH = {
   top: SIZES.space4,
@@ -31,47 +58,70 @@ export const SCRUBBER_REACH = {
 // The vertical volume slider's track: a field wide, six fields tall, standing over its speaker.
 const VOLUME_TRACK = { width: SIZES.fieldHeight, height: SIZES.fieldHeight * 6 } as const
 
+// The ring round Repeat, just outside its button, whose lit face is the ring's own colour.
+export const REPEAT_RING = { size: SIZES.controlLarge + SIZES.space0 * 2, line: 2 } as const
+
 // How tall the title art in the corner stands.
 export const LOGO_HEIGHT = SIZES.space6 * 1.5
 
 // How many lines a title set in type wraps to, held either way, before it ends in an ellipsis.
 export const TITLE_LINES = 2
 
-const CHROME_ORIENTATIONS = { landscape: 'landscape', portrait: 'portrait' } as const
-
-type ChromeOrientation = (typeof CHROME_ORIENTATIONS)[keyof typeof CHROME_ORIENTATIONS]
-
 type WindowSize = Pick<ScaledSize, 'width' | 'height'>
 
 type ChromeLayout = {
-  // The widest the title's art may run in a window this wide; its name in type takes the row's room.
-  titleWidthOf: (width: number) => number
-  // Whether the corner's time of day is set smaller, so the title keeps some of the narrow row.
-  isCornerSmall: boolean
-  // Whether the volume and the pickers take a centred row under the transport rather than its right.
-  areToolsBelow: boolean
+  // The widest the title's art may run; its name in type takes the row's room.
+  titleWidth: number
+  /**
+   * Whether it is the vertical player's: the corner's time of day smaller, the picture clear
+   * between two shades, Play solid, and the transport and the tools each spread along a row.
+   */
+  isUpright: boolean
+}
+
+// How much of the window's width the title's art may take, held each way.
+const TITLE_SHARES = { sideways: 0.4, upright: 0.45 } as const
+
+// Where the tools stand: beside the transport, or on a row of their own under it.
+export const BAR_LAYOUTS = { beside: 'beside', stacked: 'stacked' } as const
+
+export type BarLayout = (typeof BAR_LAYOUTS)[keyof typeof BAR_LAYOUTS]
+
+// How wide a run of round buttons stands.
+export const runWidthOf = (count: number): number =>
+  count * SIZES.controlLarge + (count - 1) * SIZES.space1
+
+type BarLayoutOfProps = Pick<ChromeLayout, 'isUpright'> & {
+  // The width the controls have, inside the safe area.
+  room: number
+  // How many round buttons the transport and the tools hold.
+  transportCount: number
+  toolCount: number
 }
 
 /**
- * How the chrome lays out held each way. The corner stays at the top right either way, whole,
- * and the title between Back and it takes what is left; upright its time of day is set smaller.
+ * How the bar lays out: stacked held upright, and sideways too on a phone too narrow for the
+ * transport and the tools on one row, with the bar's gap to either side of the transport.
  */
-const CHROME_LAYOUTS = {
-  [CHROME_ORIENTATIONS.landscape]: {
-    titleWidthOf: (width) => width * 0.4,
-    isCornerSmall: false,
-    areToolsBelow: false,
-  },
-  [CHROME_ORIENTATIONS.portrait]: {
-    titleWidthOf: (width) => width * 0.45,
-    isCornerSmall: true,
-    areToolsBelow: true,
-  },
-} as const satisfies Record<ChromeOrientation, ChromeLayout>
+export const barLayoutOf = ({
+  isUpright,
+  room,
+  transportCount,
+  toolCount,
+}: BarLayoutOfProps): BarLayout => {
+  const width = runWidthOf(transportCount) + runWidthOf(toolCount) + SIZES.space2 * 2
+  return isUpright || width > room ? BAR_LAYOUTS.stacked : BAR_LAYOUTS.beside
+}
 
-// The layout for a window: upright when it stands taller than it is wide.
-export const chromeLayoutOf = ({ width, height }: WindowSize): ChromeLayout =>
-  CHROME_LAYOUTS[height > width ? CHROME_ORIENTATIONS.portrait : CHROME_ORIENTATIONS.landscape]
+/**
+ * The layout for a window: upright when it stands taller than it is wide. The corner stays at
+ * the top right either way, whole, and the title between Back and it takes what is left.
+ */
+export const chromeLayoutOf = (window: WindowSize): ChromeLayout => {
+  const isUpright = isUprightShape(window)
+  const share = isUpright ? TITLE_SHARES.upright : TITLE_SHARES.sideways
+  return { isUpright, titleWidth: window.width * share }
+}
 
 export const useTouchChromeStyles = pictureStyles((colours) =>
   StyleSheet.create({
@@ -128,13 +178,22 @@ export const useTouchChromeStyles = pictureStyles((colours) =>
       textShadowRadius: SIZES.space2,
     },
     bottom: { gap: SIZES.space1 },
-    timeline: { flexDirection: 'row', alignItems: 'center', gap: SIZES.space3 },
+    // The time at the line's start and the length at its end, over it, so the line keeps the whole width.
+    times: { flexDirection: 'row', justifyContent: 'space-between' },
     // The transport in the middle, as the TV's: two equal sides, the tools on the right one.
     bar: { flexDirection: 'row', alignItems: 'center', gap: SIZES.space2 },
-    // Upright, the tools take a row of their own under the transport, both centred.
+    // Upright, or with no room beside it, the tools take a row of their own under the transport, both centred.
     stackedBar: { alignItems: 'center', gap: SIZES.space2 },
     side: { flex: 1, flexDirection: 'row', justifyContent: 'flex-end' },
-    run: { flexDirection: 'row', alignItems: 'center', gap: SIZES.space1 },
+    run: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: SIZES.space1,
+    },
+    // Held upright a row's buttons stand evenly along the screen's width.
+    spread: { width: '100%', maxWidth: SPREAD_WIDTH, justifyContent: 'space-between' },
     skipIcon: {
       width: ICON_SIZES.skip,
       height: ICON_SIZES.skip,
@@ -165,7 +224,7 @@ export const useTouchChromeStyles = pictureStyles((colours) =>
       backgroundColor: colours.quiet,
     },
     volumeSlider: { ...VOLUME_TRACK, alignItems: 'center', justifyContent: 'flex-end' },
-    upright: {
+    volumeLine: {
       width: SIZES.space1,
       height: '100%',
       borderRadius: SIZES.space1,
@@ -173,8 +232,8 @@ export const useTouchChromeStyles = pictureStyles((colours) =>
       overflow: 'hidden',
       justifyContent: 'flex-end',
     },
-    filled: { width: '100%', backgroundColor: colours.played },
-    uprightThumb: {
+    volumeFilled: { width: '100%', backgroundColor: colours.played },
+    volumeThumb: {
       position: 'absolute',
       width: SIZES.space4,
       height: SIZES.space4,
@@ -183,7 +242,7 @@ export const useTouchChromeStyles = pictureStyles((colours) =>
       backgroundColor: colours.text,
     },
     time: { color: colours.text, fontSize: SIZES.textSm, fontVariant: ['tabular-nums'] },
-    scrubberSlot: { flex: 1 },
+    uprightTime: { fontSize: SIZES.text },
     scrubber: { height: SCRUBBER_HEIGHT, justifyContent: 'center' },
     line: {
       height: SIZES.space1,
@@ -207,8 +266,17 @@ export const useTouchChromeStyles = pictureStyles((colours) =>
       justifyContent: 'center',
       borderRadius: SIZES.controlLarge,
     },
+    solid: {
+      width: SOLID_SIZE,
+      height: SOLID_SIZE,
+      borderRadius: SOLID_SIZE,
+      backgroundColor: colours.text,
+    },
     // The web's pills and back: dark glass, the same in every theme.
     glass: { backgroundColor: colours.quiet },
+    // What a button names is on: the web's lit pill, the picture's text for its face.
+    lit: { backgroundColor: colours.text },
+    repeatRing: { position: 'absolute', top: -SIZES.space0, left: -SIZES.space0 },
     // Skip intro stands at the right over the time, as the web player's does.
     introSlot: { alignItems: 'flex-end' },
     intro: {

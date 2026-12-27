@@ -53,13 +53,23 @@ const expectMenuCount = async ({ page, people }: CountedProps) => {
   await menu.getByRole('button', { name: APP_SHELL_COPY.manage, exact: true }).click()
 }
 
-type UnlockProps = { request: APIRequestContext }
+type RequestProps = { request: APIRequestContext }
 
 // Lets a browser manage the fixture, which has no accounts: its admin lock goes off for that browser's cookie alone.
-const unlockAdmin = async ({ request }: UnlockProps) => {
+const unlockAdmin = async ({ request }: RequestProps) => {
   const data: AdminUnlockRequest = { password: FIXTURE_SERVER.adminPassword }
   const answer = await request.post(ROUTES.unlockAdmin.path, { data })
   expect(answer.ok()).toBe(true)
+}
+
+/**
+ * Waits until the server lists no stream, one an earlier test left included. A page shows no
+ * indicator before its first answer either, so its absence there would not say so.
+ */
+const untilNobodyStreams = async ({ request }: RequestProps) => {
+  const listed = async (): Promise<unknown> =>
+    (await request.get(ROUTES.listLiveStreams.path)).json()
+  await expect.poll(listed, { timeout: QUIET_MS }).toEqual([])
 }
 
 test.describe('Who is streaming', () => {
@@ -70,11 +80,11 @@ test.describe('Who is streaming', () => {
   }) => {
     test.setTimeout(240_000)
     await unlockAdmin({ request: context.request })
+    await untilNobodyStreams({ request: context.request })
     const desk = await context.newPage()
     await desk.goto('/')
     await expect(menuOf({ page: desk })).toBeVisible()
-    // A stream an earlier test left is listed until it has been quiet a while.
-    await expect(pillOf({ page: desk })).toHaveCount(0, { timeout: QUIET_MS })
+    await expect(pillOf({ page: desk })).toHaveCount(0)
     await expectMenuCount({ page: desk, people: 0 })
 
     await page.bringToFront()

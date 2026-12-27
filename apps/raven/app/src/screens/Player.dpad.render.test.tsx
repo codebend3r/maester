@@ -111,8 +111,10 @@ jest.mock(
 jest.mock('react-native-video', () =>
   jest.requireActual<typeof VideoMockModule>('@raven/native/testing/video').videoModuleMock(),
 )
+const mockSetOptions = jest.fn()
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
+  useNavigation: () => ({ setOptions: mockSetOptions }),
   usePreventRemove: (isPrevented: boolean, onPrevent?: (call: RemoveCall) => void) =>
     mockPrevent(isPrevented, onPrevent),
   useRouter: () => ({
@@ -209,6 +211,9 @@ const playing = async ({ id }: PlayingProps): Promise<ReactVideoProps> => {
   return props
 }
 
+// The time of day, and a time in the video, its length or what is left of it.
+const TIMES = /^-?\d{1,2}(:\d{2}){1,2}( [AP]M)?$/i
+
 const scrubber = () => screen.getByRole('adjustable', { name: 'Position' })
 
 // A light theme, whose page colours would vanish over a bright picture.
@@ -271,6 +276,14 @@ describe('Player on Android TV', () => {
     expect(scrubber().props.hasTVPreferredFocus).toBeUndefined()
     await fireEvent(pause(), NATIVE_EVENTS.focus)
     expect(pause().props.hasTVPreferredFocus).toBe(false)
+  })
+
+  it('sets every time it shows in Young Serif', async () => {
+    const props = await playing({ id: BUSBOYS_UNSUBTITLED.id })
+    await moveVideoTo({ props, seconds: 100 })
+    const times = screen.getAllByText(TIMES)
+    expect(times.length).toBeGreaterThanOrEqual(3)
+    expect(times.map((time) => styleOf(time)?.fontFamily)).toEqual(times.map(() => DISPLAY_FONT))
   })
 
   it("says each setting's pick on its button, in a word or two", async () => {

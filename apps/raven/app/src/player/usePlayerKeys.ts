@@ -3,13 +3,14 @@ import { watchKeys } from '@raven/keys'
 import { usePlayerPrefs } from '@raven/ui/headless'
 import { useEffect, useRef } from 'react'
 
-import type { TrackPicker, Transport } from '@/layouts/playerKit'
+import type { RepeatControl, TrackPicker, Transport } from '@/layouts/playerKit'
 import { KEY_ANSWERS, type KeyAnswer, PLAYER_KEYS, keyAnswerOf } from '@/player/keyActions'
 
 type UsePlayerKeysProps = {
   // Null while there is nothing to drive; the keys then only leave.
   transport: Transport | null
   subtitles: TrackPicker | null
+  repeat: RepeatControl | null
   onBack: () => void
   // A skip either way, by the chrome's one ladder, which the buttons and the taps climb too.
   onSkip: (direction: SkipStep['direction']) => void
@@ -20,7 +21,7 @@ type UsePlayerKeysProps = {
 type AnswerProps = UsePlayerKeysProps & { answer: KeyAnswer }
 
 // Carries a key's answer out as the button for it would.
-const carryOut = ({ answer, transport, subtitles, onBack, onSkip }: AnswerProps): void => {
+const carryOut = ({ answer, transport, subtitles, repeat, onBack, onSkip }: AnswerProps): void => {
   switch (answer.type) {
     case KEY_ANSWERS.togglePlay:
       transport?.onTogglePlay()
@@ -36,6 +37,9 @@ const carryOut = ({ answer, transport, subtitles, onBack, onSkip }: AnswerProps)
       return
     case KEY_ANSWERS.subtitle:
       subtitles?.onChoose(answer.key)
+      return
+    case KEY_ANSWERS.repeat:
+      repeat?.onStep()
       return
     case KEY_ANSWERS.leave:
       onBack()

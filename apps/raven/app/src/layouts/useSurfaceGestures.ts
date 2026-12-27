@@ -43,6 +43,10 @@ type UseSurfaceGesturesProps = {
   onTap: () => void
   // A tap no second one followed, which plays or pauses the video while the controls are up.
   onLone: () => void
+  // A finger come to rest on either half, as its hold starts.
+  onHold: () => void
+  // The finger lifting, or the system taking the touch.
+  onRelease: () => void
 }
 
 /**
@@ -51,8 +55,7 @@ type UseSurfaceGesturesProps = {
  * `onLone` once it is sure no second follows, so a double tap never pauses the video. `held` is
  * the side a finger rests on, null while none does: the chrome plays the right at twice the
  * speed, and holds the left paused while this seeks it back at twice the speed every tick, since
- * neither platform's player runs in reverse. `transport` is the one to draw, its position the
- * hold's while one runs back.
+ * neither platform's player runs in reverse. A hold needs nothing of the controls, shown or not.
  */
 export const useSurfaceGestures = ({
   transport,
@@ -60,6 +63,8 @@ export const useSurfaceGestures = ({
   onSkip,
   onTap,
   onLone,
+  onHold,
+  onRelease,
 }: UseSurfaceGesturesProps) => {
   const latest = useRef(transport)
   useEffect(() => {
@@ -97,6 +102,7 @@ export const useSurfaceGestures = ({
     const current = latest.current
     if (current === null) return
     taps.forget()
+    onHold()
     setHold({
       side: sideOf(event),
       from: current.position,
@@ -105,13 +111,13 @@ export const useSurfaceGestures = ({
     })
   }
 
-  const release = () => setHold(null)
+  const release = () => {
+    setHold(null)
+    onRelease()
+  }
 
-  const shown =
-    transport === null || rewoundAt === null ? transport : { ...transport, position: rewoundAt }
   return {
     held: hold?.side ?? null,
-    transport: shown,
     surfaceProps: {
       delayLongPress: TOUCH_HOLD_DELAY_MS,
       onPress,

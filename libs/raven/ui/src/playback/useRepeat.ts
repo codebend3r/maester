@@ -1,6 +1,7 @@
 import { PLAY_REPEATS, type PlayRepeat } from '@raven/core'
-import { lastSecondsRun, usePlayerPrefs } from '@raven/ui/headless'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { lastSecondsRun } from '@/lib/upNextCountdown'
+import { usePlayerPrefs } from '@/stores/playerPrefs'
 
 type UseRepeatProps = {
   hasEnded: boolean

@@ -4,6 +4,7 @@ tags:
   - touch
 ---
 - runFlow: signIn.yaml
+- runFlow: steps/slowControls.touch.yaml
 - runFlow:
     file: steps/openMorePage.touch.yaml
     env:
@@ -110,7 +111,7 @@ tags:
     file: steps/playAndPause.touch.yaml
     env:
       PLAY: Play something
-- runFlow: steps/back.yaml
+- runFlow: steps/leavePlayer.touch.yaml
 - extendedWaitUntil:
     visible: Play something
     timeout: 30000

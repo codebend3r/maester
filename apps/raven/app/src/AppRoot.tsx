@@ -33,6 +33,7 @@ import { MusicHost } from '@/music/MusicHost'
 import { NowPlayingBar, useIsBarShown } from '@/music/NowPlayingBar'
 import { deviceKind } from '@/platform/devicePlatform'
 import { DEVICE_KIND_TRAITS, NAV_KINDS, type NavKind } from '@/platform/platform'
+import { SCREEN_ORIENTATIONS } from '@/player/screenLock'
 import { APP_ROUTES, APP_SCREENS } from '@/routes'
 import { accountServers, useActiveServer } from '@/stores/activeServer'
 import { configureAppPrefs } from '@/stores/appPrefs'
@@ -110,7 +111,7 @@ const ServerEvents = ({ session }: ServerEventsProps) => {
 type DeviceNavProps = { session: AppQueries }
 
 // What sign-in's screen asks of the navigator.
-type SignInScreenOptions = { orientation?: 'landscape' }
+type SignInScreenOptions = { orientation?: typeof SCREEN_ORIENTATIONS.sideways }
 
 // A TV moves by its remote's focus through each screen's own menus: nothing above the routes.
 const FocusNav = () => null
@@ -124,10 +125,14 @@ const DEVICE_NAVS = {
 
 /**
  * The player takes no gesture that moves between pages: a finger dragged along its timeline
- * scrubs, where the swipe from the edge would have gone back. Its own back button leaves.
+ * scrubs, where the swipe from the edge would have gone back. Its own back button leaves. It
+ * opens sideways, as most videos lie, so a phone turns with the opening and not after it; a
+ * vertical video stands it upright once its size is known (`useScreenLock`).
  */
-// Films are watched as they were made, sideways, on every phone and tablet; a TV is always so.
-const PLAY_SCREEN_OPTIONS = { gestureEnabled: false, orientation: 'landscape' } as const
+const PLAY_SCREEN_OPTIONS = {
+  gestureEnabled: false,
+  orientation: SCREEN_ORIENTATIONS.sideways,
+} as const
 
 /**
  * Sign-in lies sideways on an iPad, its form beside the code a phone scans; a phone keeps to
@@ -136,7 +141,7 @@ const PLAY_SCREEN_OPTIONS = { gestureEnabled: false, orientation: 'landscape' } 
  */
 const SIGN_IN_SCREEN_OPTIONS = {
   [NAV_KINDS.tabs]: {},
-  [NAV_KINDS.drawer]: { orientation: 'landscape' },
+  [NAV_KINDS.drawer]: { orientation: SCREEN_ORIENTATIONS.sideways },
   [NAV_KINDS.focus]: {},
 } as const satisfies Record<NavKind, SignInScreenOptions>
 

@@ -1,12 +1,20 @@
-import { type SkipStep, TOUCH_HOLD_RATE, type TouchSide, skipLabelOf } from '@raven/core'
+import {
+  type SkipStep,
+  TOUCH_HOLD_RATE,
+  type TouchSide,
+  formatDuration,
+  skipLabelOf,
+} from '@raven/core'
 import { Icon } from '@raven/native'
+import { PLAY_REPEAT_ICONS } from '@raven/ui/headless'
 import type { IconName } from '@raven/ui/iconDrawings'
 import { Animated, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
 
-import { PLAYER_COPY } from '@/layouts/playerKit'
+import { PLAYER_COPY, type RepeatSaid, type Transport } from '@/layouts/playerKit'
 import { SIDE_LOOKS } from '@/layouts/sideLooks'
-import { Text } from '@/layouts/Text'
+import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { MARK_TIMINGS, useMarkFade } from '@/layouts/useMarkFade'
+import type { ShownSkip } from '@/layouts/useSkipMark'
 import { SIZES } from '@/theme/appTheme'
 import { pictureStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
@@ -16,10 +24,16 @@ const PLAY_STATE_ICON = 40
 
 /**
  * Where a mark stands: in the middle of an album's cover for a skip there, in the middle of the
- * picture's left or right half for a skip that way, which leaves the picture's middle to the
- * play state's mark, or along the top for a hold.
+ * picture's left or right half for a skip that way, or of its upper half for Repeat, which all
+ * leave the picture's middle to the play state's mark, or along the top for a hold.
  */
-const MARK_PLACES = { centre: 'centre', left: 'left', right: 'right', top: 'top' } as const
+const MARK_PLACES = {
+  centre: 'centre',
+  left: 'left',
+  right: 'right',
+  upper: 'upper',
+  top: 'top',
+} as const
 
 type MarkPlace = (typeof MARK_PLACES)[keyof typeof MARK_PLACES]
 
@@ -32,6 +46,8 @@ const SIDE_PLACES = {
 type PictureMarkProps = {
   icon: IconName
   text: string
+  // Where the video is, after the words, for a mark that stands while it moves.
+  spot?: number
   label: string
   place: MarkPlace
   isFading: boolean
@@ -40,7 +56,7 @@ type PictureMarkProps = {
 }
 
 // A mark on the player's glass over the picture or a cover. Said aloud as it appears.
-const PictureMark = ({ icon, text, label, place, isFading, sides }: PictureMarkProps) => {
+const PictureMark = ({ icon, text, spot, label, place, isFading, sides }: PictureMarkProps) => {
   const styles = useStyles()
   const colour = useTheme((theme) => theme.overPicture.text)
   const { opacity, isGone } = useMarkFade({ isFading, timing: MARK_TIMINGS.mark })
@@ -48,6 +64,7 @@ const PictureMark = ({ icon, text, label, place, isFading, sides }: PictureMarkP
     [MARK_PLACES.centre]: styles.centre,
     [MARK_PLACES.left]: [styles.centre, styles.leftSlot],
     [MARK_PLACES.right]: [styles.centre, styles.rightSlot],
+    [MARK_PLACES.upper]: [styles.centre, styles.upperSlot],
     [MARK_PLACES.top]: styles.top,
   } as const satisfies Record<MarkPlace, StyleProp<ViewStyle>>
   return (
@@ -61,6 +78,11 @@ const PictureMark = ({ icon, text, label, place, isFading, sides }: PictureMarkP
         >
           <Icon colour={colour} name={icon} size={MARK_ICON} />
           <Text style={styles.text}>{text}</Text>
+          {spot !== undefined && (
+            <Text style={styles.text} variant={TEXT_VARIANTS.display}>
+              {formatDuration(spot)}
+            </Text>
+          )}
         </Animated.View>
       </View>
     )
@@ -92,19 +114,42 @@ export const SkipMark = ({ step, sides, isAtSide }: SkipMarkProps) => {
   )
 }
 
-type HoldMarkProps = Pick<PictureMarkProps, 'sides'> & { side: TouchSide }
+type HoldMarkProps = Pick<PictureMarkProps, 'sides'> &
+  Pick<Transport, 'position'> & { side: TouchSide }
 
-// The speed a held finger plays at, along the top for as long as it is held.
-export const HoldMark = ({ side, sides }: HoldMarkProps) => (
+// The speed a held finger plays at and where that has got to, along the top for as long as it is held.
+const HoldMark = ({ side, position, sides }: HoldMarkProps) => (
   <PictureMark
     icon={SIDE_LOOKS[side].icon}
     isFading={false}
     label={SIDE_LOOKS[side].touched(TOUCH_HOLD_RATE)}
     place={MARK_PLACES.top}
     sides={sides}
+    spot={position}
     text={PLAYER_COPY.rate(TOUCH_HOLD_RATE)}
   />
 )
+
+type RepeatMarkProps = Pick<PictureMarkProps, 'sides'> & { said: RepeatSaid }
+
+// How Repeat was just set, or that the video plays again. Key it by its count, so each starts afresh.
+const RepeatMark = ({ said, sides }: RepeatMarkProps) => (
+  <PictureMark
+    icon={PLAY_REPEAT_ICONS[said.setting]}
+    isFading
+    label={said.text}
+    place={MARK_PLACES.upper}
+    sides={sides}
+    text={said.text}
+  />
+)
+
+// What only the eye is told: kept from a screen reader, and out of a finger's way.
+const SEEN_ONLY = {
+  accessibilityElementsHidden: true,
+  importantForAccessibility: 'no-hide-descendants',
+  pointerEvents: 'none',
+} as const
 
 // What a test finds the play state's mark by, playing and paused.
 export const PLAY_STATE_TEST_IDS = {
@@ -122,22 +167,17 @@ type PlayStateMarkProps = { isPlaying: boolean }
 
 /**
  * Whether the video plays or stands paused, in the middle of the picture, wearing the bar's play
- * or pause button's icon: the pause icon while it plays, the play icon while it is paused. The chrome draws it inside its controls, so it shows
- * and fades with them and nothing lies over a video being watched. It says nothing aloud and
- * takes no touch: the picture under it answers the tap and names what it does.
+ * or pause button's icon: the pause icon while it plays, the play icon while it is paused. The
+ * chrome draws it inside its controls, so it shows and fades with them and nothing lies over a
+ * video being watched. It says nothing aloud and takes no touch: the picture under it answers
+ * the tap and names what it does.
  */
 export const PlayStateMark = ({ isPlaying }: PlayStateMarkProps) => {
   const styles = useStyles()
   const colour = useTheme((theme) => theme.overPicture.text)
   const look = isPlaying ? PLAY_STATE_LOOKS.playing : PLAY_STATE_LOOKS.paused
   return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      pointerEvents="none"
-      style={[StyleSheet.absoluteFill, styles.centre]}
-      testID={look.testID}
-    >
+    <View {...SEEN_ONLY} style={[StyleSheet.absoluteFill, styles.centre]} testID={look.testID}>
       <View style={styles.playState}>
         <Icon colour={colour} name={look.icon} size={PLAY_STATE_ICON} />
       </View>
@@ -145,34 +185,37 @@ export const PlayStateMark = ({ isPlaying }: PlayStateMarkProps) => {
   )
 }
 
+// The half of the picture on each side: the left for back, the right for forward.
+const HALF_STYLES = {
+  [-1]: 'leftHalf',
+  [1]: 'rightHalf',
+} as const satisfies Record<TouchSide, string>
+
 // How strongly the wash over a tapped half shows at its brightest, 0 to 1.
 const AREA_WASH = 0.16
 
-// What a test finds the wash over a tapped half by.
-export const TAP_AREA_TEST_ID = 'tap-area-flash'
+// How strongly the half under a held finger is washed, fainter than a tap's since it stays.
+const HOLD_WASH = 0.12
 
-type TapAreaFlashProps = { side: TouchSide }
+// What a test finds the wash over a tapped half by, and over a held one.
+export const TAP_AREA_TEST_ID = 'tap-area-flash'
+export const HOLD_AREA_TEST_ID = 'hold-area'
+
+type PictureHalfProps = { side: TouchSide }
 
 /**
  * The half of the picture a double tap landed on, washed in the on-picture colour and gone 0.3
  * seconds after the tap, so the viewer sees where each way's taps go. It says nothing aloud: the skip's
  * mark does. Key it by the tap, so each starts afresh.
  */
-export const TapAreaFlash = ({ side }: TapAreaFlashProps) => {
+export const TapAreaFlash = ({ side }: PictureHalfProps) => {
   const styles = useStyles()
   const { opacity, isGone } = useMarkFade({ isFading: true, timing: MARK_TIMINGS.area })
-  // The left half for back, the right for forward.
-  const halves = {
-    [-1]: styles.leftHalf,
-    [1]: styles.rightHalf,
-  } as const satisfies Record<TouchSide, ViewStyle>
   return (
     !isGone && (
       <Animated.View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        pointerEvents="none"
-        style={[styles.area, halves[side], { opacity }]}
+        {...SEEN_ONLY}
+        style={[styles.area, styles[HALF_STYLES[side]], { opacity }]}
         testID={TAP_AREA_TEST_ID}
       >
         <View style={styles.wash} />
@@ -181,11 +224,74 @@ export const TapAreaFlash = ({ side }: TapAreaFlashProps) => {
   )
 }
 
+// The half of the picture a finger is held on, washed for as long as it rests there. The hold's mark speaks for it.
+const HoldArea = ({ side }: PictureHalfProps) => {
+  const styles = useStyles()
+  return (
+    <View
+      {...SEEN_ONLY}
+      style={[styles.area, styles[HALF_STYLES[side]]]}
+      testID={HOLD_AREA_TEST_ID}
+    >
+      <View style={[styles.wash, styles.heldWash]} />
+    </View>
+  )
+}
+
+/**
+ * The key each mark is drawn afresh by. The wash and the skip's mark are siblings whose counts
+ * both start at 1: a bare count would share a key, and React would draw the wash twice and never
+ * take it away.
+ */
+const MARK_KEYS = {
+  tap: (count: number) => `tap-${count}`,
+  skip: (count: number) => `skip-${count}`,
+  repeat: (count: number) => `repeat-${count}`,
+} as const
+
+// The last double tap's side, counted so the same side twice washes afresh.
+export type ShownTap = { side: TouchSide; count: number }
+
+type PictureMarksProps = Pick<PictureMarkProps, 'sides'> & {
+  tapped: ShownTap | null
+  skipped: ShownSkip | null
+  said: RepeatSaid | null
+  // The side a finger is held on; null while none is.
+  held: TouchSide | null
+  // Where the video is, in seconds; null while there is nothing to drive.
+  position: number | null
+}
+
+// What the last tap, skip, change of Repeat and hold did, over the picture whether or not the controls show.
+export const PictureMarks = ({
+  tapped,
+  skipped,
+  said,
+  held,
+  position,
+  sides,
+}: PictureMarksProps) => (
+  <>
+    {tapped !== null && <TapAreaFlash key={MARK_KEYS.tap(tapped.count)} side={tapped.side} />}
+    {skipped !== null && (
+      <SkipMark isAtSide key={MARK_KEYS.skip(skipped.count)} sides={sides} step={skipped.step} />
+    )}
+    {said !== null && <RepeatMark key={MARK_KEYS.repeat(said.count)} said={said} sides={sides} />}
+    {held !== null && position !== null && (
+      <>
+        <HoldArea side={held} />
+        <HoldMark position={position} side={held} sides={sides} />
+      </>
+    )}
+  </>
+)
+
 const useStyles = pictureStyles((colours) =>
   StyleSheet.create({
     centre: { alignItems: 'center', justifyContent: 'center' },
     leftSlot: { right: '50%' },
     rightSlot: { left: '50%' },
+    upperSlot: { bottom: '50%' },
     top: { alignItems: 'center', justifyContent: 'flex-start' },
     // A round plate of the player's glass under the play state's icon.
     playState: {
@@ -197,6 +303,7 @@ const useStyles = pictureStyles((colours) =>
     leftHalf: { left: 0 },
     rightHalf: { right: 0 },
     wash: { flex: 1, backgroundColor: colours.text, opacity: AREA_WASH },
+    heldWash: { opacity: HOLD_WASH },
     // The player's glass, as the buttons wear it.
     mark: {
       flexDirection: 'row',

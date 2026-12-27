@@ -57,7 +57,9 @@ name: Press ${PLAY}, wait for the video it opens to play, then pause it with the
 # is past a double tap's window, so the pair never skips. Every button is in one row at the foot of the screen, Pause third from the left: its
 # place differs on an iPhone, an iPad and the Android phone emulator, each on its side;
 # signIn.yaml says which Apple device this is. Play showing says the press landed. Paused, the
-# controls stay up and the screen settles, so the presses that follow need no cap.
+# screen settles, so the presses that follow need no cap; the controls still go once left alone,
+# so a flow that reads or presses them has them linger longest (slowControls.touch.yaml) and
+# brings them back where it has waited (showControls.touch.yaml).
 - retry:
     maxRetries: 4
     commands:

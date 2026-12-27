@@ -4,6 +4,7 @@ tags:
   - touch
 ---
 - runFlow: signIn.yaml
+- runFlow: steps/slowControls.touch.yaml
 - runFlow: steps/openFilmUnstarted.touch.yaml
 - assertVisible: Play
 - assertNotVisible: Resume from .*
@@ -19,6 +20,7 @@ tags:
 - retry:
     maxRetries: 2
     commands:
+      - runFlow: steps/showControls.touch.yaml
       - tapOn: Back to the start
       - extendedWaitUntil:
           visible: '(Position, )?0:00 of .*|0:00'
@@ -35,7 +37,7 @@ tags:
       - extendedWaitUntil:
           visible: '(Position, )?0:(29|30|31) of .*|0:(29|30|31)'
           timeout: 10000
-- runFlow: steps/back.yaml
+- runFlow: steps/leavePlayer.touch.yaml
 - extendedWaitUntil:
     visible: Resume from 0:(29|3[0-2])
     timeout: 30000

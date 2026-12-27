@@ -41,7 +41,7 @@ tags:
     env:
       TAB: Advanced
       TIMES: 2
-- assertVisible: "Hide the player's controls after: 5 seconds"
+- assertVisible: "Hide the player's controls after: 3 seconds"
 - runFlow:
     file: steps/settingsTab.dpad.yaml
     env:

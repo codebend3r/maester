@@ -12,7 +12,7 @@ import {
 } from '@/layouts/playerKit'
 import { HoldReadout, HoldStretch } from '@/layouts/PlayerSeekMarks.dpad'
 import { REMOTE_SPOTS, type RemoteSpot } from '@/layouts/remoteKeys'
-import { Text } from '@/layouts/Text'
+import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { requestTVFocus } from '@/layouts/tvFocus'
 
 type ScrubberProps = {
@@ -81,7 +81,11 @@ const Scrubber = ({
                 {hold === null && (
                   <View style={styles.timeSlot}>
                     <View style={styles.timeTag}>
-                      <Text numberOfLines={1} style={styles.timeTagText}>
+                      <Text
+                        numberOfLines={1}
+                        style={styles.timeTagText}
+                        variant={TEXT_VARIANTS.display}
+                      >
                         {formatDuration(position)}
                       </Text>
                     </View>
@@ -126,7 +130,9 @@ export const Timeline = ({ spot, onSpot, ...scrubber }: TimelineProps) => {
         />
       )}
       <View style={styles.timeline}>
-        <Text style={styles.time}>{formatDuration(position)}</Text>
+        <Text style={styles.time} variant={TEXT_VARIANTS.display}>
+          {formatDuration(position)}
+        </Text>
         <View style={styles.scrubberSlot}>
           <Scrubber
             {...scrubber}
@@ -135,7 +141,9 @@ export const Timeline = ({ spot, onSpot, ...scrubber }: TimelineProps) => {
             }
           />
         </View>
-        <Text style={styles.time}>{remainingTimeOf({ position, length: duration ?? 0 })}</Text>
+        <Text style={styles.time} variant={TEXT_VARIANTS.display}>
+          {remainingTimeOf({ position, length: duration ?? 0 })}
+        </Text>
       </View>
     </>
   )

@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native'
 
 import { ROUND_SIZE } from '@/layouts/PlayerButtons.dpad'
+import type { PlayerShades } from '@/layouts/PlayerShade'
 import { LINE_RATIO } from '@/layouts/textHeights'
 import { CHIP_COLOURS } from '@/theme/appTheme'
 import { TV_GUTTER, TV_SIZES, tvSize } from '@/theme/tvSizes'
@@ -14,6 +15,26 @@ import { pictureStyles } from '@/theme/useTheme'
 
 // How far the controls keep from the screen's edges.
 export const FRAME_EDGES = { side: tvSize(56), top: tvSize(40), foot: tvSize(36) } as const
+
+// The dark behind the title art and the corner, and behind the bar.
+export const DPAD_SHADES = {
+  top: {
+    height: tvSize(200),
+    stops: [
+      { offset: 0, opacity: 0.8 },
+      { offset: 0.45, opacity: 0.6 },
+      { offset: 1, opacity: 0 },
+    ],
+  },
+  foot: {
+    height: tvSize(300),
+    stops: [
+      { offset: 0, opacity: 0 },
+      { offset: 0.5, opacity: 0.55 },
+      { offset: 1, opacity: 0.9 },
+    ],
+  },
+} as const satisfies PlayerShades
 
 // How dark the ground is laid over the whole picture under a held key's film strip, so its frames stand out.
 const STRIP_SCRIM_OPACITY = 0.62
@@ -88,7 +109,6 @@ export const useDpadChromeStyles = pictureStyles((colours) =>
       color: colours.text,
       fontSize: TEXT_SIZES.name,
       lineHeight: TEXT_SIZES.name * LINE_RATIO,
-      fontWeight: '500',
       fontVariant: ['tabular-nums'],
     },
     // A quiet line under a larger one: when the video ends, and the episode's season and number.
@@ -176,7 +196,6 @@ export const useDpadChromeStyles = pictureStyles((colours) =>
       fontSize: TEXT_SIZES.time,
       lineHeight: TEXT_SIZES.time * LINE_RATIO,
       fontVariant: ['tabular-nums'],
-      fontWeight: '600',
     },
     /**
      * What plays at the left, the transport in the middle and the settings at the right. The two

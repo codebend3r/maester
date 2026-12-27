@@ -4,6 +4,7 @@ tags:
   - touch
 ---
 - runFlow: signIn.yaml
+- runFlow: steps/slowControls.touch.yaml
 - runFlow: steps/openFilmUnstarted.touch.yaml
 - runFlow: steps/playPartWay.touch.yaml
 - extendedWaitUntil:

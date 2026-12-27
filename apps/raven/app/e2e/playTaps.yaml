@@ -4,16 +4,18 @@ tags:
   - touch
 ---
 - runFlow: signIn.yaml
+- runFlow: steps/slowControls.touch.yaml
 - runFlow: steps/openFilmUnstarted.touch.yaml
 - runFlow:
     file: steps/playAndPause.touch.yaml
     env:
       PLAY: Play
 # Maestro's presses come too far apart to make a double tap, so the skip it makes is the render
-# tests' to check (Player.render.test.tsx).
+# tests' to check (Player.touch.render.test.tsx).
+- runFlow: steps/showControls.touch.yaml
 - assertVisible: Play the video
-# Paused, the controls stay up, so one press on the picture plays. Playing, they go by
-# themselves, and the picture then says a press only shows them.
+# With the controls up one press on the picture plays. They then go by themselves, and the
+# picture says a press only shows them.
 - tapOn:
     point: 50%, 50%
     waitToSettleTimeoutMs: 500

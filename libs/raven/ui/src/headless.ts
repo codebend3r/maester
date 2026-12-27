@@ -237,6 +237,8 @@ export {
   ratingSaidOf,
 } from '@/copy/libraryCopy'
 export { NOW_PLAYING_SHARED_COPY, REPEAT_COPY } from '@/copy/musicCopy'
+export { PLAY_REPEAT_COPY, PLAY_REPEAT_ICONS, PLAY_REPEAT_NAMES } from '@/copy/playRepeat'
+export { useRepeat, useRepeatCountdown } from '@/playback/useRepeat'
 export { MARK_TONES, WATCHED_TONES, WATCHED_VALUES } from '@/copy/statusCopy'
 export type { MarkTone } from '@/copy/statusCopy'
 export { groupTokens, sectionNumber } from '@/lib/designPage'

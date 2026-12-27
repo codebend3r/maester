@@ -12,6 +12,7 @@ import type { StateStorage } from 'zustand/middleware'
 import { configureStorage } from '@/stores/configureStorage'
 import {
   AUDIOBOOK_SPEEDS,
+  CONTROLS_LINGER_SECONDS,
   MUSIC_QUALITIES,
   PLAYER_PREFS_KEY,
   usePlayerPrefs,
@@ -26,6 +27,8 @@ const mapStorage = (entries: Map<string, string>): StateStorage => ({
     entries.delete(name)
   },
 })
+
+type LingerFromProps = { seconds: number; version: number }
 
 describe('configureStorage', () => {
   // The store is shared by every test file in the run; leave it on localStorage.
@@ -98,6 +101,22 @@ describe('configureStorage', () => {
       storage: mapStorage(stored({ size: 'huge', colour: CAPTION_COLOURS.cyan })),
     })
     expect(usePlayerPrefs.getState().captionStyle).toEqual(DEFAULT_CAPTION_STYLE)
+  })
+
+  test("moves the controls' former five second default to the new one, and keeps a linger picked by hand", async () => {
+    const lingerFrom = async ({ seconds, version }: LingerFromProps) => {
+      const state = { controlsLingerSeconds: seconds, volume: 0.4 }
+      const entries = new Map([[PLAYER_PREFS_KEY, JSON.stringify({ state, version })]])
+      await configureStorage({ storage: mapStorage(entries) })
+      expect(usePlayerPrefs.getState().volume).toBe(0.4)
+      return usePlayerPrefs.getState().controlsLingerSeconds
+    }
+
+    expect(CONTROLS_LINGER_SECONDS.initial).toBe(3)
+    expect(await lingerFrom({ seconds: 5, version: 0 })).toBe(3)
+    expect(await lingerFrom({ seconds: 8, version: 0 })).toBe(8)
+    // Picked since the default changed, five is the viewer's own.
+    expect(await lingerFrom({ seconds: 5, version: 1 })).toBe(5)
   })
 
   test('writes later changes into that storage', async () => {

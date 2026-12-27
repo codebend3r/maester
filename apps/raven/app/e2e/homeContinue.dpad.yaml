@@ -5,6 +5,7 @@ tags:
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/healHome.dpad.yaml
+- runFlow: steps/slowControls.dpad.yaml
 # The hero's Play plays the title it names. Paused and skipped ten seconds on, it has a spot to
 # save, so Back leaves it under Continue watching on Home, with the remote on the hero again.
 - extendedWaitUntil:

@@ -39,11 +39,11 @@ export const Corner = ({ mode, heading, channels, transport }: CornerProps) => {
   })
   return (
     <View accessibilityLabel={label} accessible style={styles.corner}>
-      <Text numberOfLines={1} style={styles.clock}>
+      <Text numberOfLines={1} style={styles.clock} variant={TEXT_VARIANTS.display}>
         {clock}
       </Text>
       {ends !== null && (
-        <Text numberOfLines={1} style={styles.under}>
+        <Text numberOfLines={1} style={styles.under} variant={TEXT_VARIANTS.display}>
           {ends}
         </Text>
       )}

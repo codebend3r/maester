@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'bun:test'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 
 import {
+  DISPLAY_FONT,
   PANEL,
   POSTER,
   POSTER_GRID,
@@ -26,6 +29,13 @@ const STRIP_HEIGHT =
 // A card with its scores, then with its notes and its request's standing under them, two rows each, the tallest there is.
 const SCORED = REQUEST_POSTER.height + name.lineHeight + day.lineHeight + STRIP_HEIGHT + 3 * gap
 const TALLEST = SCORED + 2 * (gap + 2 * day.lineHeight)
+
+describe('DISPLAY_FONT', () => {
+  it('names a font file bundled under its own name, as Vega OS finds one', () => {
+    const fonts = join(import.meta.dir, '../../assets/fonts')
+    expect(existsSync(join(fonts, `${DISPLAY_FONT}.ttf`))).toBe(true)
+  })
+})
 
 describe("Requests' cards", () => {
   it('fill the screen between its edges, seven to a row', () => {

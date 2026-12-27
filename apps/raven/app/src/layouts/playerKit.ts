@@ -6,6 +6,7 @@ import {
   type Marker,
   PLAYBACK_MODES,
   type PictureCue,
+  type PlayRepeat,
   type PlaybackMode,
   type VideoFrames,
   formatDuration,
@@ -19,6 +20,7 @@ import type { IconName } from '@raven/ui/iconDrawings'
 
 import type { PickerProps } from '@/layouts/gridKit'
 import type { PlayerHeading } from '@/layouts/playerHeading'
+import type { PictureSize } from '@/player/pictureSize'
 import type { Picture } from '@/queries/cards'
 
 // How far a skip button moves, in seconds, either way.
@@ -58,6 +60,20 @@ export type Transport = {
   onSeek: (seconds: number) => void
 }
 
+// What Repeat last did, counted so the same words twice draw their mark afresh.
+export type RepeatSaid = { setting: PlayRepeat; text: string; count: number }
+
+// Whether the video plays again when it ends, as the player's Repeat button shows and steps it.
+export type RepeatControl = {
+  setting: PlayRepeat
+  // How far the video's last seconds have run, 0 to 1, while it is to play again; null otherwise.
+  countdown: number | null
+  // The last change or restart, for a mark over the picture; null until there is one.
+  said: RepeatSaid | null
+  // Off, once, always, and off again.
+  onStep: () => void
+}
+
 /**
  * The video as the screen drives it: its source, what it is told and what it reports. Each
  * chrome draws it under everything, with what only its platform's player takes.
@@ -88,6 +104,8 @@ export type PlayerChromeProps = {
   artwork: string | null
   // The video, once there is a source to play; null while there is nothing to draw.
   surface: VideoSurface | null
+  // The video's size as it is shown, for a platform that lays a vertical one its own way.
+  pictureSize: PictureSize
   // A line in place of the video: when it is refused, or when nothing plays.
   notice: string | null
   // Whether the video is still opening, which the chrome shows as raven's mark and a spinner, never in words.
@@ -104,6 +122,8 @@ export type PlayerChromeProps = {
   subtitles: TrackPicker | null
   // The original or a size to convert down to, the web's Quality list; null with only one to offer.
   quality: TrackPicker | null
+  // Plays the video again when it ends, for a platform that offers it; null while there is nothing to drive.
+  repeat: RepeatControl | null
   // The next episode, once the server has named one, or the next video in a shuffle; null for a film or the show's last.
   next: PlayerUpNext | null
   /**
@@ -177,6 +197,8 @@ export const PLAYER_COPY = {
   audio: 'Audio',
   subtitles: 'Subtitles',
   quality: 'Quality',
+  // The Repeat button, said with how it is set: "Repeat: Once".
+  repeat: (setting: string) => `Repeat: ${setting}`,
   showControls: 'Show the controls',
   // The picture itself, which a tap plays or pauses while the controls are up.
   pausePicture: 'Pause the video',

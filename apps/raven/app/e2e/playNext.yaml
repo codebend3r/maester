@@ -4,6 +4,7 @@ tags:
   - touch
 ---
 - runFlow: signIn.yaml
+- runFlow: steps/slowControls.touch.yaml
 - runFlow:
     file: steps/openEpisode.touch.yaml
     env:
@@ -32,7 +33,7 @@ tags:
     timeout: 30000
 - assertNotVisible: Next episode.*
 # The next took the first episode's place, so Back goes to the page that pressed Play.
-- runFlow: steps/back.yaml
+- runFlow: steps/leavePlayer.touch.yaml
 - extendedWaitUntil:
     visible: Back to Lantern Bay
     timeout: 30000

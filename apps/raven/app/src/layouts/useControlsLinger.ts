@@ -33,10 +33,7 @@ const useFade = ({ isVisible, isReduced }: UseFadeProps) => {
 }
 
 type UseControlsLingerProps = {
-  /**
-   * Whether the controls may fade: the touch chrome lets them only while the video plays, the
-   * TV's whenever there is a video to show, paused or playing.
-   */
+  // Whether the controls may fade: whenever there is a video to drive, playing, paused or ended.
   canFade: boolean
   // Whether something holds them up while it plays, as a picker's open list or Skip intro's first seconds do; a hold brings them back.
   isHeld?: boolean
@@ -46,17 +43,19 @@ type UseControlsLingerProps = {
  * What raven's player controls share on every platform that draws its own: they fade once the
  * video has gone untouched for the viewer's linger (the player preferences'
  * `controlsLingerSeconds`) while they `canFade`, and come back on `show`;
- * `hide` clears them at once. `stir` starts the linger again without changing
+ * `hide` sends them away before the linger is up. `stir` starts the linger again without changing
  * them, for a touch on a control. They fade over
  * `FADE_MS`, or go at once when the system asks for less motion, and `isDrawn` says whether
- * there is still something to draw while a fade runs out.
+ * there is still something to draw while a fade runs out. `clear` takes them off with no fade and
+ * keeps them off, whatever holds them up, until `uncover`: for a finger held on the picture.
  */
 export const useControlsLinger = ({ canFade, isHeld = false }: UseControlsLingerProps) => {
   const lingerSeconds = usePlayerPrefs((prefs) => prefs.controlsLingerSeconds)
   const isReduced = useReduceMotion((state) => state.isReduced)
   const [isShown, setShown] = useState(true)
   const [stirredAt, setStirredAt] = useState(() => Date.now())
-  const isVisible = isShown || !canFade || isHeld
+  const [isCleared, setCleared] = useState(false)
+  const isVisible = !isCleared && (isShown || !canFade || isHeld)
   const { opacity, isDrawn } = useFade({ isVisible, isReduced })
 
   useEffect(() => {
@@ -72,6 +71,12 @@ export const useControlsLinger = ({ canFade, isHeld = false }: UseControlsLinger
     setShown(true)
   }
   const hide = () => setShown(false)
+  const clear = () => {
+    opacity.setValue(0)
+    setShown(false)
+    setCleared(true)
+  }
+  const uncover = () => setCleared(false)
 
-  return { isVisible, isDrawn, opacity, stir, show, hide }
+  return { isVisible, isDrawn, opacity, stir, show, hide, clear, uncover }
 }

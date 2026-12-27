@@ -24,7 +24,7 @@ final class DevicePlaybackTests: RemoteTestCase {
   /// How long a video may take to show its first picture: a 4K remux on a NAS is slow to start.
   private static let firstPicture: TimeInterval = 90
 
-  /// The controls fade five seconds after a press; this waits them out, so the picture is bare.
+  /// The controls fade three seconds after a press; this waits them out, so the picture is bare.
   private static let controlsFade: UInt32 = 8
 
   override func setUp() {

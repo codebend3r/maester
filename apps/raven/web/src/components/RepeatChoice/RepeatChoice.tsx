@@ -1,7 +1,7 @@
 import { PLAY_REPEATS, type PlayRepeat } from '@raven/core'
+import { PLAY_REPEAT_NAMES } from '@raven/ui/headless'
 import { RadioRow } from '@/components/ThemePicker/RadioRow'
 import styles from '@/components/RepeatChoice/RepeatChoice.module.scss'
-import { PLAY_REPEAT_NAMES } from '@/lib/playRepeat'
 
 const CHOICES = Object.values(PLAY_REPEATS).map((key) => ({ key, label: PLAY_REPEAT_NAMES[key] }))
 

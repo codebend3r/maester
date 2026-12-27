@@ -3,17 +3,14 @@ import { Icon } from '@raven/native'
 import { MARK_TONES, type MarkTone } from '@raven/ui/headless'
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
-import Svg, { Circle } from 'react-native-svg'
 
 import { ITEM_RATING_COPY } from '@/layouts/copy'
 import type { ItemMark } from '@/layouts/itemKit'
 import { Text } from '@/layouts/Text'
 import { PANEL_BORDER_WIDTH } from '@/layouts/RatingPanel'
+import { Ring } from '@/layouts/Ring'
 import { LINE_RATIO } from '@/layouts/textHeights'
 import { OPACITIES, type Palette, type Sizes } from '@/theme/appTheme'
-
-// How thick a ring's line stands, as a share of the ring's width.
-const RING_LINE_SHARE = 0.1
 
 // How large the figure inside the rating's ring and the empty ring's word stand, as shares of its width.
 const RING_FIGURE_SHARE = 0.36
@@ -61,40 +58,6 @@ const UNREAD = {
 // A mark's word as its cell's value, read after its label ("Mark watched, 45%"); none for the heart alone.
 export const markValueOf = (mark: Pick<ItemMark, 'word'>) =>
   mark.word === null ? undefined : { text: mark.word }
-
-type RingProps = {
-  size: number
-  // How far round the arc goes, from 0 to 1.
-  share: number
-  arc: string
-  track: string
-}
-
-// A ring whose arc runs clockwise from the top as far round as `share`, over the rest of its round.
-const Ring = ({ size, share, arc, track }: RingProps) => {
-  const line = size * RING_LINE_SHARE
-  const centre = size / 2
-  const radius = centre - line / 2
-  const round = 2 * Math.PI * radius
-  return (
-    <Svg height={size} width={size}>
-      <Circle cx={centre} cy={centre} fill="none" r={radius} stroke={track} strokeWidth={line} />
-      {share > 0 && (
-        <Circle
-          cx={centre}
-          cy={centre}
-          fill="none"
-          r={radius}
-          stroke={arc}
-          strokeDasharray={[round * Math.min(1, share), round]}
-          strokeLinecap="round"
-          strokeWidth={line}
-          transform={`rotate(-90 ${centre} ${centre})`}
-        />
-      )}
-    </Svg>
-  )
-}
 
 type RatingRingProps = {
   // The account's mark, from 0 to 100; null for a title with none.

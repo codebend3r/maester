@@ -5,10 +5,9 @@ import { CountdownRing } from '@/player/CountdownRing'
 import styles from '@/player/Controls.module.scss'
 import { CONTROLS_COPY } from '@/player/copy'
 import { MENU_SECTIONS, MENU_TITLES, type MenuSection } from '@/player/menus'
-import { PLAY_REPEAT_ICONS, PLAY_REPEAT_NAMES } from '@/lib/playRepeat'
 import { Scrubber } from '@/player/Scrubber'
 import { FIXED_VOLUME_NOTE } from '@/player/fixedVolume'
-import { classNames } from '@raven/ui/headless'
+import { PLAY_REPEAT_ICONS, PLAY_REPEAT_NAMES, classNames } from '@raven/ui/headless'
 
 type MuteLabelProps = { isVolumeFixed: boolean; isMuted: boolean }
 
