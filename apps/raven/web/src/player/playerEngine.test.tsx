@@ -26,6 +26,7 @@ import { Player } from '@/player/Player'
 import type { HostActions, PlayerServices, EngineActions, EngineHandle } from '@raven/ui/headless'
 import { DIRECT_RENDITION } from '@/player/rendition'
 import { PlayerChrome } from '@/player/Stage'
+import { NO_CONTEXT } from '@/player/errorReport'
 import { Unplayable } from '@/player/Unplayable'
 import type { TrackSelection } from '@raven/ui'
 import { useHtmlEngine } from '@/player/useHtmlEngine'
@@ -719,7 +720,12 @@ describe('Player hands a title off to another player', () => {
     const unplayable = (services: PlayerServices) =>
       renderPlayer({
         ui: (
-          <Unplayable problems={['No way to convert']} onBack={() => {}} onTryAnyway={() => {}} />
+          <Unplayable
+            problems={['No way to convert']}
+            onBack={() => {}}
+            onTryAnyway={() => {}}
+            context={NO_CONTEXT}
+          />
         ),
         services: services,
       })

@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { BUTTON_TONES, Button, useMediaOrigin, useToasts } from '@raven/ui'
 import { UNPLAYABLE_COPY } from '@/player/copy'
 import {
-  NO_CONTEXT,
   REPORTED_MESSAGE,
   REPORT_FAILED_MESSAGE,
   type ReportContext,
@@ -22,7 +21,7 @@ type UnplayableProps = {
   onBack: () => void
   onTryAnyway: (() => void) | null
   // What a report says beyond the problems: the file, its tracks and the ways tried.
-  context?: ReportContext
+  context: ReportContext
 }
 
 /**
@@ -32,12 +31,7 @@ type UnplayableProps = {
  * same URL. A host that takes reports offers Report this error, which sends
  * what the player knew and leaves as Back does.
  */
-export const Unplayable = ({
-  problems,
-  onBack,
-  onTryAnyway,
-  context = NO_CONTEXT,
-}: UnplayableProps) => {
+export const Unplayable = ({ problems, onBack, onTryAnyway, context }: UnplayableProps) => {
   const title = useHostServices((services) => services.title)
   const thumbnail = useHostServices((services) => services.posterUrl)
   const escape = useHostServices((services) => services.escape)

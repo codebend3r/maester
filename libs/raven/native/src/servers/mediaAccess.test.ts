@@ -10,12 +10,14 @@ import {
   HLS_PARAMS,
   HLS_PATHS,
   MEDIA_ORIGIN_KINDS,
+  MEDIA_PURPOSE_PARAM,
   MEDIA_TICKET_PARAM,
   TICKET_RENEW_MS,
   MAX_HEIGHTS,
   type MaxHeight,
   PLAYBACK_MODES,
   SERVER_COOKIES,
+  STREAM_PURPOSES,
   type StreamQuality,
   WARM_CLAIM_MS,
   toQueryString,
@@ -98,6 +100,15 @@ type TicketedProps = { origin: string; path: string; ticket: string }
 
 const ticketed = ({ origin, path, ticket }: TicketedProps) =>
   `${origin}${path}?${toQueryString({ [MEDIA_TICKET_PARAM]: ticket })}`
+
+const DOWNLOAD_QUERY = toQueryString({ [MEDIA_PURPOSE_PARAM]: STREAM_PURPOSES.download })
+
+// A ticketed address on a picked origin as a download asks for it: its purpose after its ticket.
+const downloaded = (props: TicketedProps) => `${ticketed(props)}&${DOWNLOAD_QUERY}`
+
+// One on the server's own address, whose ticket is the last of its query.
+const downloadedAtHome = ({ origin, path, ticket }: TicketedProps) =>
+  `${origin}${path}?${DOWNLOAD_QUERY}&${toQueryString({ [MEDIA_TICKET_PARAM]: ticket })}`
 
 const filePath = pathWithId({ path: APP_CLIENT_CALLS.file.path, id: BUSBOYS.id })
 const transcodePath = pathWithId({ path: APP_CLIENT_CALLS.transcode.path, id: BUSBOYS.id })
@@ -218,7 +229,7 @@ describe('mediaAccessFor', () => {
     expect(sourceOf(await media.source(direct)).uri).toEndWith(TICKETS[0])
     const file = { kind: DOWNLOAD_SOURCES.file, mediaId: BUSBOYS.id }
     expect(sourceOf(await media.downloadSource({ ask: file, api }))).toEqual({
-      uri: ticketed({ origin: LAN.url, path: filePath, ticket: TICKETS[1] }),
+      uri: downloaded({ origin: LAN.url, path: filePath, ticket: TICKETS[1] }),
       headers: {},
     })
   })
@@ -227,7 +238,7 @@ describe('mediaAccessFor', () => {
     const { api, media } = setUp({ server: mediaServer({ origins: [] }) })
     const file = { kind: DOWNLOAD_SOURCES.file, mediaId: BUSBOYS.id }
     expect(sourceOf(await media.downloadSource({ ask: file, api }))).toEqual({
-      uri: ticketed({ origin: NAS.origin, path: filePath, ticket: TICKETS[0] }),
+      uri: downloadedAtHome({ origin: NAS.origin, path: filePath, ticket: TICKETS[0] }),
       headers: {},
     })
     const ticketless = setUp({
@@ -235,7 +246,7 @@ describe('mediaAccessFor', () => {
     })
     expect(
       sourceOf(await ticketless.media.downloadSource({ ask: file, api: ticketless.api })),
-    ).toEqual({ uri: `${NAS.origin}${filePath}`, headers: cookieHeader })
+    ).toEqual({ uri: `${NAS.origin}${filePath}?${DOWNLOAD_QUERY}`, headers: cookieHeader })
   })
 
   it("downloads the server's MP4 copy, asking it to hold for one still being made", async () => {
@@ -244,7 +255,7 @@ describe('mediaAccessFor', () => {
     expect(
       sourceOf(await media.downloadSource({ ask: { ...copy, shouldWait: false }, api })),
     ).toEqual({
-      uri: ticketed({ origin: LAN.url, path: copyPath, ticket: TICKETS[0] }),
+      uri: downloaded({ origin: LAN.url, path: copyPath, ticket: TICKETS[0] }),
       headers: {},
     })
     const held = sourceOf(await media.downloadSource({ ask: { ...copy, shouldWait: true }, api }))
@@ -258,7 +269,7 @@ describe('mediaAccessFor', () => {
     const { api, media, probes } = setUp({ accessToken: ACCOUNT_TOKEN })
     const track = { kind: DOWNLOAD_SOURCES.track, mediaId: BUSBOYS.id, kbps: null }
     expect(sourceOf(await media.downloadSource({ ask: track, api }))).toEqual({
-      uri: ticketed({ origin: NAS.origin, path: filePath, ticket: TICKETS[0] }),
+      uri: downloadedAtHome({ origin: NAS.origin, path: filePath, ticket: TICKETS[0] }),
       headers: {},
     })
     expect(probes.probed).toEqual([])

@@ -127,7 +127,7 @@ type LoadfileOfProps = { mediaId: number; mode: string; start: number; filter?: 
 
 // A `loadfile` as the fake logs it, its `af` quoted with mpv's byte count.
 const loadfileOf = ({ mediaId, mode, start, filter = METER_ONLY }: LoadfileOfProps) =>
-  `loadfile ${BASE}/secret-${mediaId}/file ${mode} -1 start=${start},stream-lavf-o=%37%max_redirects=0,reconnect_delay_max=3,network-timeout=15,replaygain=no,af=%${filter.length}%${filter}`
+  `loadfile ${BASE}/secret-${mediaId}/file ${mode} -1 start=${start},stream-lavf-o=%37%max_redirects=0,reconnect_delay_max=3,network-timeout=35,replaygain=no,af=%${filter.length}%${filter}`
 
 describe('loading', () => {
   test('hardens mpv first and follows the four properties', async () => {

@@ -9,4 +9,5 @@ Part of [Raven's README](../README.md).
 - **The rate** is what the server sent across the stream's responses over the last 10 seconds, so a player filling its buffer shows high and a paused one shows nothing moving. A converted stream's audio is always AAC stereo.
 - **Live** means a request, a progress report or bytes going out within the last 30 seconds. A paused player drops off once it stops pulling bytes, and comes back when it plays. Progress is the spot the player last reported, every 10 seconds of playback.
 - **Stop** closes the stream's connections and kills its ffmpeg. The player is free to ask again, and a stream that comes back is listed as a new one.
+- **A locked library's streams and downloads** are left out, as if there were none, until whoever is looking unlocks it: a download begun past the PIN carries on once the library locks again, and its title is not named meanwhile.
 - Streams are held in memory: a restart empties the list.

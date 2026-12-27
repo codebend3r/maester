@@ -14,10 +14,12 @@ import {
   isLibraryKind,
   isRecord,
   LYRICS_KINDS,
+  MEDIA_PURPOSE_PARAM,
   MIX_KINDS,
   RADIO_PARAMS,
   RADIO_SEED_KINDS,
   SCROBBLE_SERVICES,
+  STREAM_PURPOSES,
   musicListQuery,
   sortsFor,
   viewsFor,
@@ -483,6 +485,28 @@ describe('a library locked behind the PIN', () => {
       account: VIEWING_ACCOUNTS.local,
       service: SCROBBLE_SERVICES.listenBrainz,
     })
+  })
+
+  it('keeps a locked library off the Streams page until it is unlocked', async () => {
+    const { cookie } = await unlock('3001')
+    // A download begun past the PIN, which carries on once the library locks again.
+    const fetched = await app().inject({
+      method: 'GET',
+      url: `/api/media/${state.privateVideo}/file?${MEDIA_PURPOSE_PARAM}=${STREAM_PURPOSES.download}`,
+      headers: { cookie: cookies(state.admin, cookie), [HEADERS.range]: 'bytes=0-99' },
+    })
+    expect(fetched.statusCode).toBe(206)
+
+    expect(await api().listLiveStreams()).toEqual([])
+    const shown = await api(cookie).listLiveStreams()
+    expect(shown).toEqual([
+      expect.objectContaining({
+        media: expect.objectContaining({ id: state.privateVideo }),
+        libraryName: 'Tutorials',
+        purpose: STREAM_PURPOSES.download,
+      }),
+    ])
+    await api(cookie).stopStream(shown[0]?.id ?? '')
   })
 
   it('keeps a locked library off the home page, even once it is unlocked', async () => {

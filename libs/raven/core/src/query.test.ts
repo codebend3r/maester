@@ -25,4 +25,13 @@ describe('paths', () => {
       '/api/history?before=9',
     )
   })
+
+  it('adds to the query a path already has', () => {
+    expect(pathWithQuery({ path: '/api/history?before=9', query: {} })).toBe(
+      '/api/history?before=9',
+    )
+    expect(pathWithQuery({ path: '/api/history?before=9', query: { limit: '5' } })).toBe(
+      '/api/history?before=9&limit=5',
+    )
+  })
 })

@@ -852,7 +852,7 @@ describe('createPlayerService', () => {
       mpv.log.splice(0)
       expect(await service.handle(RELAYED_LOAD)).toEqual({ ok: true })
       expect(mpv.log.at(-1)).toBe(
-        `loadfile ${RELAY_BASE}/file replace -1 start=30,stream-lavf-o=%37%max_redirects=0,reconnect_delay_max=3,network-timeout=15`,
+        `loadfile ${RELAY_BASE}/file replace -1 start=30,stream-lavf-o=%37%max_redirects=0,reconnect_delay_max=3,network-timeout=35`,
       )
     })
 
@@ -2180,7 +2180,7 @@ describe('createPlayerService', () => {
       expect(await service.handle(SERVER_LOAD)).toEqual({ ok: true })
       expect(mpv.log).toEqual([
         'set pause false',
-        'loadfile https://raven.example/api/media/7/file replace -1 start=30,stream-lavf-o=%37%max_redirects=0,reconnect_delay_max=3,network-timeout=15',
+        'loadfile https://raven.example/api/media/7/file replace -1 start=30,stream-lavf-o=%37%max_redirects=0,reconnect_delay_max=3,network-timeout=35',
       ])
     })
 
@@ -2251,13 +2251,13 @@ describe('createPlayerService', () => {
           SERVER_URL,
           'replace',
           '-1',
-          'start=0,stream-lavf-o=%37%max_redirects=0,reconnect_delay_max=3,network-timeout=15',
+          'start=0,stream-lavf-o=%37%max_redirects=0,reconnect_delay_max=3,network-timeout=35',
         ],
       })
       expect(mpv.log).toEqual([
         'set pause true',
         `sub-add ${SIDECAR_URLS[0]} auto  `,
-        `loadfile ${SERVER_URL} replace -1 start=0,stream-lavf-o=%37%max_redirects=0,reconnect_delay_max=3,network-timeout=15`,
+        `loadfile ${SERVER_URL} replace -1 start=0,stream-lavf-o=%37%max_redirects=0,reconnect_delay_max=3,network-timeout=35`,
       ])
     })
 

@@ -31,15 +31,18 @@ export type ReportContext = {
   audio: number | null
   subtitle: SubtitleTrack | null
   ladder: LadderFacts | null
+  // Where playback stood as it failed; null where nothing played.
+  failedAt: number | null
 }
 
-// A player with no library file or ladder: a local file's, or the native engine's.
+// A player that knows nothing past its problem: a local file's.
 export const NO_CONTEXT: ReportContext = {
   media: null,
   tracks: null,
   audio: null,
   subtitle: null,
   ladder: null,
+  failedAt: null,
 }
 
 // What the toast says once a report is in.
@@ -217,7 +220,7 @@ export const gatherDiagnostics = ({
     media: context.media && mediaFacts(context.media),
     tracks: trackFacts(context),
     playback: context.ladder,
-    position: { resumeAt, failedAt: context.ladder?.attempts.at(-1)?.position ?? null },
+    position: { resumeAt, failedAt: context.failedAt },
     support: codecSupport({
       media: context.media,
       canPlay: browserCanPlay,

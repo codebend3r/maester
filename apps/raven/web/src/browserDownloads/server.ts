@@ -1,11 +1,10 @@
 import {
   type ApiClient,
+  asDownloadUrl,
   ITEM_IMAGE_KINDS,
   type ItemImageKind,
-  MEDIA_PURPOSE_PARAM,
   type MediaAccess,
   type MediaOrigin,
-  STREAM_PURPOSES,
   type SubtitleCue,
 } from '@raven/core'
 import type { DownloadClock } from '@/browserDownloads/clock'
@@ -58,10 +57,6 @@ export const TICKET_REUSE_MS = 240_000
 // At most this many tickets are minted in any five minutes, so a queue never uses up the account's.
 export const MINTS_PER_WINDOW = 16
 export const MINT_WINDOW_MS = 300_000
-
-// Names the request a download, so the server's Streams page lists it apart from what is watched.
-const asDownload = (url: string): string =>
-  `${url}${url.includes('?') ? '&' : '?'}${MEDIA_PURPOSE_PARAM}=${STREAM_PURPOSES.download}`
 
 type MediaFetch = (url: string, init?: RequestInit) => Promise<Response>
 
@@ -129,7 +124,7 @@ export const mediaServerFor = ({
         variant === null
           ? api.fileUrl({ id: mediaId, access })
           : api.deviceDownloadFileUrl({ id: mediaId, access, variant })
-      return fetch(asDownload(url), {
+      return fetch(asDownloadUrl(url), {
         headers: from > 0 ? { [HEADERS.range]: `bytes=${from}-` } : {},
         signal,
       })

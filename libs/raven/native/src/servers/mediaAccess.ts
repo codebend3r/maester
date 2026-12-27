@@ -15,11 +15,12 @@ import {
   type PlaybackMode,
   type PlayNetwork,
   AT_HOME,
+  asDownloadUrl,
   STREAM_QUALITIES,
   type StreamQuality,
   type AccessRefusal,
   isStreamQuality,
-  toQueryString,
+  pathWithQuery,
   type WarmAsk,
   warmLedgerFor,
 } from '@raven/core'
@@ -177,11 +178,13 @@ const ticketedSource = ({ uri }: TicketedSourceProps): SourceOutcome => {
   return { ok: true, source: { uri, headers: {} } }
 }
 
+type DownloadFileUrlProps = { ask: DownloadAsk; access: MediaAccess | null }
+
 type WithTicketProps = { uri: string; ticket: string }
 
 // `uri` carrying `ticket`, as core's media URLs carry one: the last of its query.
 const withTicket = ({ uri, ticket }: WithTicketProps): string =>
-  `${uri}${uri.includes('?') ? '&' : '?'}${toQueryString({ [MEDIA_TICKET_PARAM]: ticket })}`
+  pathWithQuery({ path: uri, query: { [MEDIA_TICKET_PARAM]: ticket } })
 
 type MediaAccessForProps = {
   api: ApiClient
@@ -281,15 +284,14 @@ export const mediaAccessFor = ({
         ? api.fileUrl({ id: mediaId, access })
         : api.transcodeUrl({ mediaId, kbps, access })
 
-  const downloadUriOf = (ask: DownloadAsk): UriOf => {
+  const downloadFileUrl = ({ ask, access }: DownloadFileUrlProps): string => {
     switch (ask.kind) {
       case DOWNLOAD_SOURCES.file:
-        return (access) => api.fileUrl({ id: ask.mediaId, access })
+        return api.fileUrl({ id: ask.mediaId, access })
       case DOWNLOAD_SOURCES.track:
-        return trackUriOf(ask)
+        return trackUriOf(ask)(access)
       case DOWNLOAD_SOURCES.copy:
-        return (access) =>
-          api.deviceDownloadFileUrl({ id: ask.mediaId, access, shouldWait: ask.shouldWait })
+        return api.deviceDownloadFileUrl({ id: ask.mediaId, access, shouldWait: ask.shouldWait })
       default: {
         const unreachable: never = ask
         return unreachable
@@ -465,7 +467,10 @@ export const mediaAccessFor = ({
     trackSource: (request) =>
       outcomeOf({ reach: trackAccessOf(request.mediaId), uriOf: trackUriOf(request) }),
     downloadSource: (request) =>
-      outcomeOf({ reach: downloadAccessOf(request), uriOf: downloadUriOf(request.ask) }),
+      outcomeOf({
+        reach: downloadAccessOf(request),
+        uriOf: (access) => asDownloadUrl(downloadFileUrl({ ask: request.ask, access })),
+      }),
     subtitleAccess: (mediaId) => subtitleAccess(mediaId).catch(() => null),
     networkFor: (mediaId) => networkFor(mediaId).catch(() => AT_HOME),
     close,

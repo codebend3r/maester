@@ -2,14 +2,14 @@ import { ENGINE_KINDS } from '@raven/ui/headless'
 import { type EngineOf } from '@raven/ui'
 import { DIRECT_RENDITION } from '@/player/rendition'
 import { PlayerChrome } from '@/player/Stage'
-import { useNativeEngine } from '@/player/useNativeEngine'
+import { type NativeFailure, useNativeEngine } from '@/player/useNativeEngine'
 import { useNativeSurface } from '@/player/useNativeSurface'
 import { useFullscreen } from '@/player/useStageChrome'
 
 type NativeStageProps = {
   engine: EngineOf<typeof ENGINE_KINDS.native>
   onBack: () => void
-  onFailure: (message: string) => void
+  onFailure: (failure: NativeFailure) => void
 }
 
 // The stage for a player in another process: the picture is its own surface under a transparent page.
