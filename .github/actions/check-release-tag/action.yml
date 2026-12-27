@@ -3,7 +3,8 @@ description: >-
   Fails before a long build when the tag is not a vX.Y.Z release or the app's package.json
   names another version.
 
-# Shared by device-release.yml's jobs, each naming the app folder whose version it ships.
+# Shared by device-release.yml's jobs and testflight-release.yml's, each naming the app folder whose
+# version it ships.
 inputs:
   tag:
     description: The release's tag, vX.Y.Z

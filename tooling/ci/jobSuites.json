@@ -101,6 +101,10 @@
       "projects": ["@wren/tv"],
       "targets": ["build:android-tv"]
     },
+    "build-vega": {
+      "projects": ["@raven/vega"],
+      "targets": ["build:release"]
+    },
     "windows-native": {
       "projects": ["@raven/mpv"],
       "targets": ["audit:native:windows", "test:native:windows"]
@@ -120,6 +124,10 @@
     "desktop-test": {
       "projects": ["@raven/desktop"],
       "targets": ["test:native"]
+    },
+    "build-wren-mac": {
+      "projects": ["@wren/desktop"],
+      "targets": ["make"]
     }
   }
 }

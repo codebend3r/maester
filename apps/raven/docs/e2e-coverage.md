@@ -23,7 +23,7 @@ Read on 2026-12-26 from the suites themselves. A new end to end test, or a new a
 | Android phone | `apps/raven/app/e2e`, the flows tagged `touch` | Maestro on an Android phone emulator | 🎬 E2E Raven Android phone |
 | Android TV | `apps/raven/app/e2e`, the flows not tagged `touch` or `ipad` | Maestro on an Android TV emulator, with the remote's keys | 🎬 E2E Raven Android TV |
 | Apple TV | `apps/raven/app/tvos-e2e` | XCUITest pressing the Siri Remote | 🎬 E2E Raven Apple TV |
-| Vega OS | `apps/raven/vega/device/e2e` | Appium's Vega driver and WebdriverIO under bun's test runner, on the Vega Virtual Device, against `@raven/server`'s fixture | None: CI has no Vega SDK, so `bunx nx run @raven/vega:e2e` runs only on a Mac that has it |
+| Vega OS | `apps/raven/vega/device/e2e` | Appium's Vega driver and WebdriverIO under bun's test runner, on the Vega Virtual Device, against `@raven/server`'s fixture | None: CI builds the app but has no Vega Virtual Device, so `bunx nx run @raven/vega:e2e` runs only on a Mac that has one |
 
 Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, `dpad` or `ipad`, so the iPhone, the iPad and the Android phone run the same flows, the iPad adds the `ipad` ones, and Android TV runs the `dpad` ones. `signIn.yaml` has none and every other flow starts with it.
 

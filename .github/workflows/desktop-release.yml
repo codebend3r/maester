@@ -78,19 +78,41 @@ jobs:
           notary-key-id: ${{ secrets.RAVEN_NOTARY_KEY_ID }}
           notary-issuer-id: ${{ secrets.RAVEN_NOTARY_ISSUER_ID }}
 
+      # A release never ships an app from the remote cache, which a pull request's run can write.
       - name: 📦 Make the app
-        run: bunx nx run @raven/desktop:make
+        run: bunx nx run @raven/desktop:make --skipRemoteCache
 
-      - name: 🔎 Audit the packaged bundle
-        run: bunx nx run @raven/desktop:audit:bundle
-
-      - name: 🚬 Smoke the packaged app
-        run: bunx nx run @raven/desktop:smoke:packaged
+      - name: 🔎 Audit and smoke the packaged app
+        run: bunx nx run-many -p @raven/desktop -t audit:bundle smoke:packaged --parallel=1
 
       - name: 🗂️ Gather the release assets
         run: bunx nx run @raven/desktop:release:assets
 
-      - name: 🏷️ Check Wren's tag
+      - name: 📤 Raven release assets
+        uses: actions/upload-artifact@v7
+        with:
+          name: raven-player-release-darwin-arm64-${{ github.sha }}
+          path: apps/raven/desktop/out/release
+          if-no-files-found: error
+
+  # Wren has a job of its own, so it never waits for Raven to build.
+  build-wren:
+    name: 🎵 Build Wren for macOS arm64
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      NX_CACHE_URL: ${{ vars.NX_CACHE_URL }}
+      NX_CACHE_TOKEN: ${{ secrets.NX_CACHE_TOKEN }}
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: 🗄️ Nx remote cache
+        uses: ./.github/actions/nx-remote-cache
+
+      - name: 🏷️ Check the tag
         if: github.event_name == 'push'
         run: |
           version=$(jq -r .version apps/wren/wren-desktop/package.json)
@@ -99,25 +121,46 @@ jobs:
             exit 1
           fi
 
-      # Shares Raven's Developer ID and notarization setup above.
-      - name: 🎵 Make Wren for Mac
-        run: bunx nx run @wren/desktop:make
+      - name: 🛠️ Xcode
+        uses: ./.github/actions/raven-xcode
 
-      - name: 🗂️ Gather Wren's release assets
+      - name: 🍞 Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: 📦 Install
+        uses: ./.github/actions/bun-install
+
+      # Raven's Developer ID signs and notarizes Wren too.
+      - name: 🔏 Set up Developer ID signing and notarization
+        uses: ./.github/actions/raven-desktop-signing
+        with:
+          developer-id-p12: ${{ secrets.RAVEN_DEVELOPER_ID_P12 }}
+          developer-id-p12-password: ${{ secrets.RAVEN_DEVELOPER_ID_P12_PASSWORD }}
+          notary-key: ${{ secrets.RAVEN_NOTARY_KEY }}
+          notary-key-id: ${{ secrets.RAVEN_NOTARY_KEY_ID }}
+          notary-issuer-id: ${{ secrets.RAVEN_NOTARY_ISSUER_ID }}
+
+      # Never one the remote cache holds, as Raven's make above.
+      - name: 📦 Make the app
+        run: bunx nx run @wren/desktop:make --skipRemoteCache
+
+      - name: 🗂️ Gather the release assets
         run: |
           set -euo pipefail
           version=$(jq -r .version apps/wren/wren-desktop/package.json)
-          cp "apps/wren/wren-desktop/out/make/dmg/darwin/arm64/wren-$version-arm64.dmg" \
-            "apps/raven/desktop/out/release/wren-$version-arm64.dmg"
+          mkdir -p release
+          cp "apps/wren/wren-desktop/out/make/dmg/darwin/arm64/wren-$version-arm64.dmg" release/
           ditto -c -k --sequesterRsrc --keepParent \
             apps/wren/wren-desktop/out/Wren-darwin-arm64/Wren.app \
-            "apps/raven/desktop/out/release/wren-$version-arm64.zip"
+            "release/wren-$version-arm64.zip"
 
-      - name: 📤 Raven and Wren release assets
+      - name: 📤 Wren release assets
         uses: actions/upload-artifact@v7
         with:
-          name: raven-player-release-darwin-arm64-${{ github.sha }}
-          path: apps/raven/desktop/out/release
+          name: wren-release-darwin-arm64-${{ github.sha }}
+          path: release
           if-no-files-found: error
 
   build-windows:
@@ -157,13 +200,10 @@ jobs:
         run: bunx nx run @raven/desktop:build
 
       - name: 📦 Make the unsigned installer
-        run: bunx nx run @raven/desktop:make
+        run: bunx nx run @raven/desktop:make --skipRemoteCache
 
-      - name: 🔎 Audit the packaged app
-        run: bunx nx run @raven/desktop:audit:bundle
-
-      - name: 🚬 Smoke the packaged app
-        run: bunx nx run @raven/desktop:smoke:packaged
+      - name: 🔎 Audit and smoke the packaged app
+        run: bunx nx run-many -p @raven/desktop -t audit:bundle smoke:packaged --parallel=1
 
       - name: 🗂️ Gather the release assets
         run: bunx nx run @raven/desktop:release:assets
@@ -176,8 +216,8 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: 🏷️ Attach Raven to the release
-    needs: [build, build-windows]
+    name: 🏷️ Attach Raven and Wren to the release
+    needs: [build, build-wren, build-windows]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -199,6 +239,12 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: raven-player-release-darwin-arm64-${{ github.sha }}
+          path: release
+
+      - name: 📥 Download Wren's release assets
+        uses: actions/download-artifact@v8
+        with:
+          name: wren-release-darwin-arm64-${{ github.sha }}
           path: release
 
       - name: 📥 Download the Windows release assets

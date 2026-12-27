@@ -5,8 +5,9 @@ description: >-
   addon. The caller audits them.
 
 # Shared by the 🎬 Build Raven Mac job (the raven-mac-native action, on pull requests) and the
-# release build (desktop-release.yml), so a release builds exactly as the checks did. It selects Xcode for the rest of the job. A composite action reads no secrets: the calling
-# job's nx-remote-cache step points Nx at the cache for every step here.
+# release build (desktop-release.yml), so a release builds exactly as the checks did. It selects
+# Xcode for the rest of the job. A composite action reads no secrets: the calling job's
+# nx-remote-cache step points Nx at the cache for every step here.
 runs:
   using: composite
   steps:
@@ -36,3 +37,9 @@ runs:
     - name: 🔩 Build N-API addon
       shell: bash
       run: bunx nx run @raven/mpv:build:native
+
+    # Either build may be one Nx restored from an earlier commit, so the sources' receipt is
+    # written for this one every time.
+    - name: 🧾 Record the matching sources
+      shell: bash
+      run: bunx nx run @raven/mpv:record:sources

@@ -491,7 +491,7 @@ jobs:
     steps: *web-e2e-steps
 
   # Raven's Playwright suite on Windows, on the libmpv and the addon the merged pull request's
-  # 🎬 Build Raven Windows native job uploaded: the Mac's specs but the hardened runtime's, and the
+  # 🎬 Build Raven Windows job uploaded: the Mac's specs but the hardened runtime's, and the
   # Windows-only one for the controls the page draws and a link handed over as an argument. It
   # runs `electron .`, as the Mac's does. ffmpeg, which the runner image lacks, encodes the test
   # clips with libx264.

@@ -7,11 +7,11 @@ description: >-
   `compiles` off: the same tools and environment, without the compile's caches or the NDK.
 
 # The single definition of how the app is built, shared by the app jobs in pull-request-checks.yml
-# and e2e-tests.yml, by device-release.yml and by app-caches.yml, which builds on main and
-# saves the caches: ccache hashes the compiler and its flags, so a setting either side changed
-# alone would leave every PR compiling cold. A pull request's caches are scoped to its own ref,
-# so a PR saving its own copy would fill the repo's cache with duplicates; main's are readable
-# by every PR. The ccache and Gradle keys are per run, so main's newest wins.
+# and e2e-tests.yml, by device-release.yml and testflight-release.yml, and by app-caches.yml, which
+# builds on main and saves the caches: ccache hashes the compiler and its flags, so a setting either
+# side changed alone would leave every PR compiling cold. A pull request's caches are scoped to its
+# own ref, so a PR saving its own copy would fill the repo's cache with duplicates; main's are
+# readable by every PR. The ccache and Gradle keys are per run, so main's newest wins.
 # Every compile cache is keyed by the app too: the two apps compile from their own folders and
 # lock their own pods, so each restores what was saved for it.
 inputs:

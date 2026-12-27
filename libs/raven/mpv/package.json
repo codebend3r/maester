@@ -25,6 +25,7 @@
     "format:check": "oxfmt --check .",
     "lint:ts": "oxlint",
     "lint:ts:fix": "oxlint --fix",
+    "record:sources": "bun src/build/recordSources.ts",
     "test": "bun test --dots --path-ignore-patterns=native-build src",
     "test:native": "node --import tsx --test --test-timeout=120000 test/native.test.ts",
     "test:native:windows": "node --import tsx --test --test-timeout=120000 test/native.test.ts",
@@ -64,6 +65,7 @@
       "fetch:sources",
       "fetch:libmpv",
       "build:native",
+      "record:sources",
       "test:native",
       "audit:native",
       "fetch:libmpv:windows",
@@ -72,6 +74,28 @@
       "test:native:windows"
     ],
     "namedInputs": {
+      "libmpvSources": [
+        "{projectRoot}/native/sources.lock.json",
+        "{projectRoot}/native/patches/**/*",
+        "{projectRoot}/src/build/**/*",
+        "!{projectRoot}/src/build/**/*.test.ts",
+        "!{projectRoot}/src/build/buildAddon.ts",
+        "!{projectRoot}/src/build/recordSources.ts",
+        "!{projectRoot}/src/build/auditNative.ts",
+        "!{projectRoot}/src/build/symbols.ts",
+        "{workspaceRoot}/tsconfig.base.json",
+        {
+          "externalDependencies": [
+            "node-addon-api"
+          ]
+        },
+        {
+          "runtime": "xcodebuild -version"
+        },
+        {
+          "runtime": "uname -m"
+        }
+      ],
       "windowsNativeScripts": [
         "{projectRoot}/native/windows.lock.json",
         "{projectRoot}/src/target.ts",
@@ -96,25 +120,7 @@
           "^build"
         ],
         "inputs": [
-          "{projectRoot}/native/sources.lock.json",
-          "{projectRoot}/native/patches/**/*",
-          "{projectRoot}/src/build/**/*",
-          "!{projectRoot}/src/build/**/*.test.ts",
-          "!{projectRoot}/src/build/buildAddon.ts",
-          "!{projectRoot}/src/build/auditNative.ts",
-          "!{projectRoot}/src/build/symbols.ts",
-          "{workspaceRoot}/tsconfig.base.json",
-          {
-            "externalDependencies": [
-              "node-addon-api"
-            ]
-          },
-          {
-            "runtime": "xcodebuild -version"
-          },
-          {
-            "runtime": "uname -m"
-          }
+          "libmpvSources"
         ],
         "outputs": [
           "{projectRoot}/native-build/archives",
@@ -124,10 +130,46 @@
         ]
       },
       "build:native": {
-        "cache": false,
+        "cache": true,
         "dependsOn": [
           "^build",
           "fetch:libmpv"
+        ],
+        "inputs": [
+          "libmpvSources",
+          "{projectRoot}/native/addon.cpp",
+          "{projectRoot}/native/surface.h",
+          "{projectRoot}/native/surface_mac.mm",
+          "{projectRoot}/native/nowplaying.h",
+          "{projectRoot}/native/nowplaying_mac.mm",
+          "{projectRoot}/native/CMakeLists.txt",
+          "{projectRoot}/src/target.ts",
+          "{projectRoot}/src/build/buildAddon.ts",
+          {
+            "externalDependencies": [
+              "node-addon-api",
+              "cmake-js"
+            ]
+          },
+          {
+            "runtime": "cmake --version"
+          }
+        ],
+        "outputs": [
+          "{projectRoot}/resources/darwin-arm64/raven_mpv.node",
+          "{projectRoot}/resources/darwin-arm64/provenance/node-headers.json",
+          "{projectRoot}/resources/darwin-arm64/provenance/licenses/node",
+          "{projectRoot}/native-build/archives/node-headers.tar.gz",
+          "{projectRoot}/native-build/archives/node-LICENSE",
+          "{projectRoot}/native-build/source-bundle/archives/node-headers.tar.gz",
+          "{projectRoot}/native-build/source-bundle/archives/node-LICENSE"
+        ]
+      },
+      "record:sources": {
+        "cache": false,
+        "dependsOn": [
+          "^build",
+          "build:native"
         ]
       },
       "test:native": {
@@ -151,7 +193,7 @@
         "cache": true,
         "dependsOn": [
           "^build",
-          "build:native"
+          "record:sources"
         ],
         "inputs": [
           "default",

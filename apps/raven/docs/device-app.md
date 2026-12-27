@@ -2,7 +2,7 @@
 
 Part of [Raven's README](../README.md).
 
-Raven app is Raven on iPhone, iPad, Apple TV, Android TV and Android phones: browse the libraries, search, resume, play, and mark watched and favourite. Managing a library stays in the web app. It is `@raven/app`, an Expo app on `react-native-tvos`; its [README](../app/README.md) covers how it plays, its Settings, the dev loop and the device checklist. Store builds go to TestFlight (`bunx nx run @raven/app:testflight:ios`, `bunx nx run @raven/app:testflight:tvos`) and, as App Bundles signed with the upload key, to Google Play (`bunx nx run @raven/app:play:android-tv`, `bunx nx run @raven/app:play:android`). Without them, an Apple device installs it from Xcode with a free Personal Team, and an Android TV sideloads the APK, as below.
+Raven app is Raven on iPhone, iPad, Apple TV, Android TV and Android phones: browse the libraries, search, resume, play, and mark watched and favourite. Managing a library stays in the web app. It is `@raven/app`, an Expo app on `react-native-tvos`; its [README](../app/README.md) covers how it plays, its Settings, the dev loop and the device checklist. Store builds go to TestFlight (`bunx nx run @raven/app:testflight:ios`, `bunx nx run @raven/app:testflight:tvos`, or each release's tag once `TESTFLIGHT_UPLOAD` is `on`) and, as App Bundles signed with the upload key, to Google Play (`bunx nx run @raven/app:play:android-tv`, `bunx nx run @raven/app:play:android`). Without them, an Apple device installs it from Xcode with a free Personal Team, and an Android TV sideloads the APK, as below.
 
 ## What you need
 

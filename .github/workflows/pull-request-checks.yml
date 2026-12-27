@@ -5,12 +5,13 @@ name: 🧪 Pull request checks
 # earlier run already finished. Linux and Windows each install the dependencies once, in a job of
 # their own, and every other job on that OS restores that install (the bun-install action; a Windows
 # job restores Bun's downloads and installs from them, since its links do not cache). Once the
-# standard checks pass, every native build starts at once, each a job of this workflow, and
-# ✅ Checks waits for them. GitHub runs few Macs at a time and each job waits in line for its own, so
-# the Mac work is three jobs that need no other Mac job: the iPhone apps, the Apple TV apps, and
-# Raven for the Mac. Each restores the macOS install itself, or makes it when the lockfile is new. Beside them the production images are built and health checked, each
-# only when what it is built from changed since it last passed. The
-# two browser suites run here, as standard checks, so a pull request that breaks one cannot merge.
+# standard checks pass, every native build starts at once, and ✅ Checks waits for them.
+# Every app is built in a job of its own on every platform, so no app ever waits for another to
+# build: no job holds two apps, and no build job needs another build. `test_build_jobs.py` holds
+# the workflow to both. The Macs restore the macOS install themselves, or make it when the lockfile
+# is new. Beside them the production images are built and health checked, each only when what it is
+# built from changed since it last passed. The two browser suites run here, as standard checks, so a
+# pull request that breaks one cannot merge.
 # A native job that already did its work on exactly what the commit holds does not do it again:
 # it publishes the earlier run's artifacts under this commit's name (the 🔑 keys job).
 # No device suite runs here, and none is listed: each build is uploaded as an artifact, and the
@@ -90,8 +91,9 @@ jobs:
 
   # Which native jobs below already did their work on exactly what this commit holds: each
   # job's key (`tooling/ci/jobKeys.ts`, from the Nx hash of the tasks the job runs and from the
-  # CI files; a Mac job has one for each build or check it holds), and, when the Nx remote cache holds an entry under it, the run that passed and
-  # the commit it named its artifacts for. A job that already passed publishes that run's
+  # CI files; Raven's Mac and Windows jobs have one for its engine, its app and its player's tests),
+  # and, when the Nx remote cache holds an entry under it, the run that passed and the commit it
+  # named its artifacts for. A job that already passed publishes that run's
   # artifacts again under this commit's name and builds nothing; one that passes writes its
   # entry as its last step. The keys are made of the commit the native jobs build.
   keys:
@@ -125,8 +127,9 @@ jobs:
 
       - *native-cancel
 
-  # Every check `bun run verify` runs, the web apps' Lighthouse runs and the workspace's build, one
-  # target per runner so they execute in parallel and each has its own named log, all at once.
+  # Every check `bun run verify` runs and the web apps' Lighthouse runs, one target per runner so
+  # they execute in parallel and each has its own named log, all at once. The workspace's build is a
+  # job of its own (build-projects), so no native build waits for it.
   standard-checks:
     name: ${{ matrix.check.name }}
     needs: install
@@ -138,8 +141,6 @@ jobs:
       fail-fast: true
       matrix:
         check:
-          - name: 🏗️ Build every project
-            target: build
           - name: 🖌️ Gale
             target: lint:css
           - name: 🧹 Dead code
@@ -149,9 +150,9 @@ jobs:
           - name: 🎨 Oxfmt
             target: format:check
             uv: true
-          # The build in Google Chrome on simulated mobile and desktop, served as Netlify serves
-          # it: the sign-in page, and Home against the server's Lighthouse fixture, which encodes
-          # its pictures, clips and tracks with ffmpeg. Fails below the floors in the app's
+          # The build in Google Chrome on simulated mobile and desktop, served as Netlify serves it:
+          # the sign-in page, and Home against the server's Lighthouse fixture, which encodes its
+          # pictures, clips and tracks with ffmpeg. Fails below the floors in the app's
           # lighthouserc.json. One app a runner, so the two never share a Chrome, each through its
           # root script, whose Nx target the remote cache keeps.
           - name: 🔦 Lighthouse Raven web
@@ -174,7 +175,8 @@ jobs:
           # Each web app's Playwright suite in Google Chrome, against the server's fixture: the
           # end to end suites cheap enough to hold a pull request to, where main's run alone let a
           # stale test merge and fail every push after it. One app a runner, each through its root
-          # script, whose Nx target the remote cache restores while the app and the server are unchanged.
+          # script, whose Nx target the remote cache restores while the app and the server are
+          # unchanged.
           - name: 🌐 E2E Raven web
             target: e2e:browser
             script: web:e2e
@@ -260,7 +262,8 @@ jobs:
         with:
           name: ${{ matrix.check.reports }}-lighthouse-reports-${{ github.sha }}
           path: ${{ matrix.check.dir }}/.lighthouseci
-          # Lighthouse CI writes to `.lighthouseci`, which the action skips as a hidden folder by default.
+          # Lighthouse CI writes to `.lighthouseci`, which the action skips as a hidden folder by
+          # default.
           include-hidden-files: true
           if-no-files-found: ignore
 
@@ -288,74 +291,60 @@ jobs:
 
       - *native-cancel
 
-  # Every native job below waits for the standard checks, so a lint or test failure stops the run
-  # before a macOS or Windows runner starts, and for its OS's install. Each build is uploaded for
-  # main's run to test. A failing build cancels the run, as a check does.
-
-  # The pinned prebuilt libmpv, the addon built against it with MSVC, their audit and tests.
-  windows-native:
-    name: 🎬 Build Raven Windows native
-    needs: [standard-checks, install-windows, keys]
-    runs-on: windows-2025
-    timeout-minutes: 15
+  # Every project's build, web apps and servers included. No native build waits for it: each builds
+  # what it needs through Nx.
+  build-projects:
+    name: 🏗️ Build every project
+    needs: install
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions: *native-permissions
     steps:
+      # The PR's merge commit with its base, which is what lands if it merges.
       - name: 📥 Checkout
         uses: actions/checkout@v7
 
       - name: 🗄️ Nx remote cache
         uses: ./.github/actions/nx-remote-cache
 
-      - name: 🔩 Build, audit and test the Windows native pieces
-        uses: ./.github/actions/raven-windows-native
+      - name: 🍞 Set up Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          sha: ${{ env.NATIVE_BUILD_SHA }}
-          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')[github.job]) }}
+          bun-version-file: package.json
+
+      - name: 📦 Install
+        uses: ./.github/actions/bun-install
+
+      - name: 🏗️ Build every project
+        run: bunx nx run-many --outputStyle=static -t build
 
       - *native-cancel
 
-  # Forge bundles the addon and libmpv (stage:mpv), so this waits for the Windows native build.
-  windows-app:
-    name: 🎬 Build Raven Windows app
-    needs: [windows-native, keys]
-    runs-on: windows-2025
-    timeout-minutes: 30
-    permissions: *native-permissions
-    steps:
-      # The commit the artifact is named for. The native job checks out with no ref, so on a
-      # pull request its engine was built from the merge commit.
-      - name: 📥 Checkout exact commit
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ env.NATIVE_BUILD_SHA }}
-
-      - name: 🗄️ Nx remote cache
-        uses: ./.github/actions/nx-remote-cache
-
-      - name: 🪟 Build, package, audit and smoke the Windows app
-        uses: ./.github/actions/raven-windows-app
-        with:
-          sha: ${{ env.NATIVE_BUILD_SHA }}
-          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')[github.job]) }}
-
-      - *native-cancel
+  # Every native job below waits for the standard checks, so a lint or test failure stops the run
+  # before a macOS or Windows runner starts, and for the lookup of what is already built, never for
+  # another build. Each build is uploaded for main's run to test. A failing build cancels the run,
+  # as a check does.
 
   # The device app's and Wren's builds: the Release build for the device's simulator or emulator,
-  # uploaded as an artifact for main's flows. What a device needs is its `APP_*` variables. An
-  # Android device has a job of its own, and those share their steps, which the first holds and the
-  # rest reuse. The two apps an Apple platform runs, Raven's and Wren's, build one after the other in
-  # one job, a step each, so a pull request waits for one Mac a platform instead of one an app; each
-  # app keeps a key of its own, so a change to one never builds the other again.
+  # uploaded as an artifact for main's flows. Each app has a job of its own on each platform. What a
+  # device needs is its `APP_*` variables; the jobs share their steps, which the first holds and the
+  # rest reuse.
   # An iPhone build runs `prebuild:ios` first (bun runs it before `build:ios`), which
   # regenerates ios/ and installs the pods; Nx caches only the app and the two lockfiles.
-  build-ios:
-    name: 🎬 Build Raven and Wren iPhone
+  build-iphone:
+    name: 🎬 Build Raven iPhone
     needs: [standard-checks, keys]
     runs-on: macos-26
     timeout-minutes: 120
     permissions: *native-permissions
-    steps:
-      # The commit named, so the artifact names match the commit that was built.
+    env:
+      APP_SETUP: ios
+      APP_PROJECT: apps/raven/app
+      APP_BUILD: bunx nx run @raven/app:build:ios --excludeTaskDependencies
+      APP_ARTIFACT: raven-app-ios-simulator
+      APP_BUNDLE: build/ios/Build/Products/Release-iphonesimulator/Raven.app
+      APP_RUNTIME: iOS
+    steps: &build-steps # The commit named, so the artifact names match the commit that was built.
       - &exact-checkout
         name: 📥 Checkout exact commit
         uses: actions/checkout@v7
@@ -366,88 +355,70 @@ jobs:
         name: 🗄️ Nx remote cache
         uses: ./.github/actions/nx-remote-cache
 
-      - name: 🎬 Build Raven iPhone
+      - name: 🏗️ Build and upload the app
         uses: ./.github/actions/raven-app-build
-        env:
-          APP_SETUP: ios
-          APP_PROJECT: apps/raven/app
-          APP_BUILD: bunx nx run @raven/app:build:ios --excludeTaskDependencies
-          APP_ARTIFACT: raven-app-ios-simulator
-          APP_BUNDLE: build/ios/Build/Products/Release-iphonesimulator/Raven.app
-          APP_RUNTIME: iOS
         with:
           sha: ${{ env.NATIVE_BUILD_SHA }}
           node-version: ${{ env.APP_NODE_VERSION }}
-          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')['build-iphone']) }}
-
-      # Raven's music app, built by the device app's steps, since it builds on the same React
-      # Native and pods; the compile reads what Raven's left in ccache.
-      - name: 🎵 Build Wren iPhone
-        uses: ./.github/actions/raven-app-build
-        env:
-          APP_SETUP: ios
-          APP_PROJECT: apps/wren/wren-app
-          APP_BUILD: bunx nx run @wren/app:build:ios --excludeTaskDependencies
-          APP_ARTIFACT: raven-music-ios-simulator
-          APP_BUNDLE: build/ios/Build/Products/Release-iphonesimulator/Wren.app
-          APP_RUNTIME: iOS
-        with:
-          sha: ${{ env.NATIVE_BUILD_SHA }}
-          node-version: ${{ env.APP_NODE_VERSION }}
-          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')['build-wren-iphone']) }}
+          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')[github.job]) }}
 
       - *native-cancel
 
-  # An Apple TV build runs `prebuild:tvos` first, which adds the Siri Remote's XCUITest target; Nx
-  # caches only what the steps and main's flow read: the app, the two lockfiles, the Xcode project,
-  # the remote test target and the pods' support files. Pods/ and DerivedData are left out, since
-  # they ran Nx's upload out of open files (EMFILE).
-  build-tvos:
-    name: 🎬 Build Raven and Wren Apple TV
+  # Raven's music app, built by the device app's steps, since it builds on the same React Native.
+  build-wren-iphone:
+    name: 🎵 Build Wren iPhone
     needs: [standard-checks, keys]
     runs-on: macos-26
     timeout-minutes: 120
     permissions: *native-permissions
-    steps:
-      - *exact-checkout
+    env:
+      APP_SETUP: ios
+      APP_PROJECT: apps/wren/wren-app
+      APP_BUILD: bunx nx run @wren/app:build:ios --excludeTaskDependencies
+      APP_ARTIFACT: raven-music-ios-simulator
+      APP_BUNDLE: build/ios/Build/Products/Release-iphonesimulator/Wren.app
+      APP_RUNTIME: iOS
+    steps: *build-steps
 
-      - *nx-cache
+  # An Apple TV build runs `prebuild:tvos` first, which adds the Siri Remote's XCUITest target,
+  # packed beside the app for main's flow to read; Nx caches only what the steps and that flow read:
+  # the app, the two lockfiles, the Xcode project, the remote test target and the pods' support
+  # files. Pods/ and DerivedData are left out, since they ran Nx's upload out of open files
+  # (EMFILE).
+  build-apple-tv:
+    name: 🎬 Build Raven Apple TV
+    needs: [standard-checks, keys]
+    runs-on: macos-26
+    timeout-minutes: 120
+    permissions: *native-permissions
+    env:
+      APP_SETUP: tvos
+      APP_PROJECT: apps/raven/app
+      APP_BUILD: bunx nx run @raven/app:build:tvos --excludeTaskDependencies
+      APP_ARTIFACT: raven-app-tvos-simulator
+      APP_BUNDLE: build/tvos/Build/Products/Release-appletvsimulator/Raven.app
+      APP_RUNTIME: tvOS
+      APP_TEST_PROJECT: 'true'
+    steps: *build-steps
 
-      # The remote's XCUITest target is packed beside the app, for main's flow to read.
-      - name: 🎬 Build Raven Apple TV
-        uses: ./.github/actions/raven-app-build
-        env:
-          APP_SETUP: tvos
-          APP_PROJECT: apps/raven/app
-          APP_BUILD: bunx nx run @raven/app:build:tvos --excludeTaskDependencies
-          APP_ARTIFACT: raven-app-tvos-simulator
-          APP_BUNDLE: build/tvos/Build/Products/Release-appletvsimulator/Raven.app
-          APP_RUNTIME: tvOS
-          APP_TEST_PROJECT: 'true'
-        with:
-          sha: ${{ env.NATIVE_BUILD_SHA }}
-          node-version: ${{ env.APP_NODE_VERSION }}
-          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')['build-apple-tv']) }}
-
-      # Wren on TV (`@wren/tv`), its own app on the same React Native.
-      - name: 🎵 Build Wren Apple TV
-        uses: ./.github/actions/raven-app-build
-        env:
-          APP_SETUP: tvos
-          APP_PROJECT: apps/wren/wren-tv
-          APP_BUILD: bunx nx run @wren/tv:build:tvos --excludeTaskDependencies
-          APP_ARTIFACT: wren-tv-tvos-simulator
-          APP_BUNDLE: build/tvos/Build/Products/Release-appletvsimulator/Wren.app
-          APP_RUNTIME: tvOS
-          APP_TEST_PROJECT: 'true'
-          APP_XCODE_PROJECT: Wren
-          APP_PODS_TARGET: Wren
-        with:
-          sha: ${{ env.NATIVE_BUILD_SHA }}
-          node-version: ${{ env.APP_NODE_VERSION }}
-          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')['build-wren-apple-tv']) }}
-
-      - *native-cancel
+  # Wren on TV (`@wren/tv`), its own app on the same React Native.
+  build-wren-apple-tv:
+    name: 🎵 Build Wren Apple TV
+    needs: [standard-checks, keys]
+    runs-on: macos-26
+    timeout-minutes: 120
+    permissions: *native-permissions
+    env:
+      APP_SETUP: tvos
+      APP_PROJECT: apps/wren/wren-tv
+      APP_BUILD: bunx nx run @wren/tv:build:tvos --excludeTaskDependencies
+      APP_ARTIFACT: wren-tv-tvos-simulator
+      APP_BUNDLE: build/tvos/Build/Products/Release-appletvsimulator/Wren.app
+      APP_RUNTIME: tvOS
+      APP_TEST_PROJECT: 'true'
+      APP_XCODE_PROJECT: Wren
+      APP_PODS_TARGET: Wren
+    steps: *build-steps
 
   # The build runs `prebuild:android-tv` first, which regenerates android/ with the leanback
   # launcher, then Gradle's Release APK. Android builds on Linux (Ruling 20): GitHub's macOS arm64
@@ -464,19 +435,7 @@ jobs:
       APP_BUILD: bunx nx run @raven/app:build:android-tv --excludeTaskDependencies
       APP_ARTIFACT: raven-app-android-tv
       APP_BUNDLE: ''
-    steps: &build-steps
-      - *exact-checkout
-
-      - *nx-cache
-
-      - name: 🏗️ Build and upload the app
-        uses: ./.github/actions/raven-app-build
-        with:
-          sha: ${{ env.NATIVE_BUILD_SHA }}
-          node-version: ${{ env.APP_NODE_VERSION }}
-          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')[github.job]) }}
-
-      - *native-cancel
+    steps: *build-steps
 
   # The phone prebuild (no leanback launcher, the music service kept) on the Android TV setup, its
   # caches and its x86_64-only build among them.
@@ -522,11 +481,33 @@ jobs:
       APP_BUNDLE: ''
     steps: *build-steps
 
-  # Raven for the Mac in one job: the native pieces, the app Forge packages with them (stage:mpv
-  # bundles the addon and libmpv), and the desktop player against headless libmpv. The app and the
-  # player read the native build through the artifact main's suite reads too, whether this job built
-  # it or an earlier run did.
-  desktop:
+  # Raven on Fire TV's Vega OS, whose SDK Amazon supports on Linux. No emulator runs it here and no
+  # flow on main reads it, so the build alone is the check.
+  build-vega:
+    name: 🎬 Build Raven Fire TV
+    needs: [standard-checks, keys]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions: *native-permissions
+    steps:
+      - *exact-checkout
+
+      - *nx-cache
+
+      - name: 🏗️ Build and upload the app
+        uses: ./.github/actions/raven-vega-app
+        with:
+          sha: ${{ env.NATIVE_BUILD_SHA }}
+          node-version: ${{ env.APP_NODE_VERSION }}
+          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')[github.job]) }}
+
+      - *native-cancel
+
+  # Raven for the Mac, whole: its engine (libmpv built from source and the addon), the app Forge
+  # packages with it (stage:mpv bundles both), and the player against headless libmpv. The app and
+  # the player's tests read the engine through the artifact main's suite reads too, whether this job
+  # built it or an earlier run did.
+  build-mac:
     name: 🎬 Build Raven Mac
     needs: [standard-checks, keys]
     # Standard macos-26 is arm64; macos-26-intel is explicitly not supported.
@@ -538,19 +519,19 @@ jobs:
 
       - *nx-cache
 
-      - name: 🎬 Build Raven Mac native
+      - name: 🔩 Build Raven's engine
         uses: ./.github/actions/raven-mac-native
         with:
           sha: ${{ env.NATIVE_BUILD_SHA }}
           pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')['desktop-native']) }}
 
-      - name: 🎬 Build Raven Mac app
+      - name: 🍎 Build Raven's app
         uses: ./.github/actions/raven-mac-app
         with:
           sha: ${{ env.NATIVE_BUILD_SHA }}
           pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')['desktop-app']) }}
 
-      - name: 🧪 Test Raven Mac player
+      - name: 🧪 Test Raven's player
         uses: ./.github/actions/raven-mac-playback
         with:
           target: test:native
@@ -560,9 +541,59 @@ jobs:
 
       - *native-cancel
 
+  # Wren for the Mac, which holds no native code of its own and so needs nothing of Raven's.
+  build-wren-mac:
+    name: 🎵 Build Wren Mac
+    needs: [standard-checks, keys]
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions: *native-permissions
+    steps:
+      - *exact-checkout
+
+      - *nx-cache
+
+      - name: 🍎 Build Wren's app
+        uses: ./.github/actions/wren-mac-app
+        with:
+          sha: ${{ env.NATIVE_BUILD_SHA }}
+          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')[github.job]) }}
+
+      - *native-cancel
+
+  # Raven for Windows, whole: its engine (the pinned prebuilt libmpv, the addon built against it
+  # with MSVC, their audit and tests), then the app Forge packages with it, read through the
+  # artifact main's suite reads too.
+  build-windows:
+    name: 🎬 Build Raven Windows
+    needs: [standard-checks, install-windows, keys]
+    runs-on: windows-2025
+    # Room to store the installers, over half a gigabyte, in the Nx remote cache.
+    timeout-minutes: 60
+    permissions: *native-permissions
+    steps:
+      - *exact-checkout
+
+      - *nx-cache
+
+      - name: 🔩 Build Raven's engine
+        uses: ./.github/actions/raven-windows-native
+        with:
+          sha: ${{ env.NATIVE_BUILD_SHA }}
+          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')['windows-native']) }}
+
+      - name: 🪟 Build Raven's app
+        uses: ./.github/actions/raven-windows-app
+        with:
+          sha: ${{ env.NATIVE_BUILD_SHA }}
+          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')['windows-app']) }}
+
+      - *native-cancel
+
   # The "Protect main" ruleset requires this stable check name. It passes only when every job
   # it waits for passed: nothing here is skipped by design, so a skipped job means one it waits
-  # for failed.
+  # for failed. It looks for success alone, since GitHub has results its documentation does not
+  # list: a job no runner ever took ends as "abandoned".
   checks-complete:
     name: ✅ Checks
     needs:
@@ -570,15 +601,19 @@ jobs:
       - install-windows
       - keys
       - standard-checks
-      - windows-native
-      - windows-app
-      - build-ios
-      - build-tvos
+      - build-projects
+      - build-iphone
+      - build-wren-iphone
+      - build-apple-tv
+      - build-wren-apple-tv
       - build-android-tv
       - build-android-phone
       - build-wren-android
       - build-wren-android-tv
-      - desktop
+      - build-vega
+      - build-mac
+      - build-wren-mac
+      - build-windows
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -588,7 +623,7 @@ jobs:
           ALL_RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "Every job: $ALL_RESULTS"
-          case " $ALL_RESULTS " in *" failure "* | *" cancelled "* | *" skipped "*) exit 1 ;; esac
+          test "$(echo "$ALL_RESULTS" | tr ' ' '\n' | sort -u)" = success
 
   supabase:
     name: 🗄️ Supabase

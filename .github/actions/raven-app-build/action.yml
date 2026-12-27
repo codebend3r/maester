@@ -2,19 +2,17 @@ name: 🏗️ Build a device app
 description: >-
   Builds raven's device app or Wren for one device, the Release build for its simulator or
   emulator, and uploads it as an artifact named for the commit. The caller checks out that
-  commit first and names the device in `APP_*` variables, its job's or this step's.
+  commit first and names the device in its job's `APP_*` variables.
 
 # Shared by every build of a device, 🎬 raven's and 🎵 Wren's, in pull-request-checks.yml: one list
-# of steps, and what a device needs is its `APP_*` variables. An Android job runs it once; an Apple
-# job runs it for raven and then for Wren, so nothing here may trip over what the first build left. A composite action
-# reads no secrets: the job's nx-remote-cache step points Nx at the cache for every step here.
+# of steps, and what a device needs is its `APP_*` variables. Each app has a job of its own on each
+# platform, which runs this once. A composite action reads no secrets: the job's nx-remote-cache
+# step points Nx at the cache for every step here.
 # One Release build of React Native takes up to an hour cold, its compile cached by ccache, and by
 # Gradle on Android; the Nx remote cache restores a build whose inputs a commit left alone.
-# A build an earlier run already made on exactly these inputs is not made again: the `pass` the
-# keys job found names the run and the commit that hold it, and the steps here download that
-# run's artifacts beside the checkout, skip the setup and the build, and upload them again
-# under this commit's name, so main's flows find them as they find any build.
-# A download that fails (an artifact deleted or expired) builds as if nothing had been found.
+# A build an earlier run already made on exactly these inputs is not made again (earlier-work): the
+# steps here skip the setup and the build and upload that run's artifacts again under this commit's
+# name, so main's flows find them as they find any build.
 # An Apple TV build names its Xcode project in APP_XCODE_PROJECT (Raven unless set; the remote
 # test target is that name and RemoteTests) and its pods' target in APP_PODS_TARGET (raven).
 inputs:
@@ -34,42 +32,14 @@ inputs:
 runs:
   using: composite
   steps:
-    # The earlier run's build, kept beside the checkout so a build that still has to run starts
-    # from a clean tree. The token lets it read another run's artifact.
-    - name: 📥 The build an earlier run made
-      id: earlier-build
-      if: fromJSON(inputs.pass).passed && fromJSON(inputs.pass).run != github.run_id
-      continue-on-error: true
-      uses: actions/download-artifact@v8
-      with:
-        name: ${{ env.APP_ARTIFACT }}-${{ fromJSON(inputs.pass).sha }}
-        run-id: ${{ fromJSON(inputs.pass).run }}
-        github-token: ${{ github.token }}
-        path: ${{ runner.temp }}/earlier/${{ env.APP_ARTIFACT }}/build
-
-    - name: 📥 The remote test project an earlier run made
-      id: earlier-tests
-      if: fromJSON(inputs.pass).passed && fromJSON(inputs.pass).run != github.run_id && env.APP_TEST_PROJECT == 'true'
-      continue-on-error: true
-      uses: actions/download-artifact@v8
-      with:
-        name: ${{ env.APP_ARTIFACT }}-test-project-${{ fromJSON(inputs.pass).sha }}
-        run-id: ${{ fromJSON(inputs.pass).run }}
-        github-token: ${{ github.token }}
-        path: ${{ runner.temp }}/earlier/${{ env.APP_ARTIFACT }}/test-project
-
-    # Reused only when everything this job uploads came down. A run started again finds its
-    # own entry, which the downloads above skip: starting every job again drops the artifacts
-    # its attempt before uploaded, so the job builds and uploads them again.
-    - name: ♻️ Reuse the earlier build
+    - name: ♻️ Reuse an earlier run's work
       id: earlier
-      if: steps.earlier-build.outcome == 'success' && (env.APP_TEST_PROJECT != 'true' || steps.earlier-tests.outcome == 'success')
-      shell: bash
-      env:
-        EARLIER_RUN: ${{ fromJSON(inputs.pass).run }}
-      run: |
-        echo "reused=true" >> "$GITHUB_OUTPUT"
-        echo "::notice title=Already built::Run $EARLIER_RUN made this on the same inputs; nothing is built again."
+      uses: ./.github/actions/earlier-work
+      with:
+        pass: ${{ inputs.pass }}
+        artifacts: |
+          ${{ env.APP_ARTIFACT }}
+          ${{ env.APP_TEST_PROJECT == 'true' && format('{0}-test-project', env.APP_ARTIFACT) || '' }}
 
     # Bun, Node, JDK 17 on Android (Gradle runs on it; the runner's Android SDK is
     # ANDROID_HOME already), the build caches restored from what app-caches.yml saved on
@@ -123,9 +93,9 @@ runs:
       uses: actions/upload-artifact@v7
       with:
         name: ${{ env.APP_ARTIFACT }}-${{ inputs.sha }}
-        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/{1}/build', runner.temp, env.APP_ARTIFACT) || (env.APP_BUNDLE != '' && format('{0}/simulator-app.zip', runner.temp) || format('{0}/android/app/build/outputs/apk/release', env.APP_PROJECT)) }}
+        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/{1}', runner.temp, env.APP_ARTIFACT) || (env.APP_BUNDLE != '' && format('{0}/simulator-app.zip', runner.temp) || format('{0}/android/app/build/outputs/apk/release', env.APP_PROJECT)) }}
         if-no-files-found: error
-        # A re-run of a job whose later build failed replaces what its first attempt left.
+        # A re-run of a job whose later step failed replaces what its first attempt left.
         overwrite: true
 
     # What the Siri Remote's flow reads beside the app, the build target's other Nx outputs: the
@@ -141,7 +111,7 @@ runs:
       uses: actions/upload-artifact@v7
       with:
         name: ${{ env.APP_ARTIFACT }}-test-project-${{ inputs.sha }}
-        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/{1}/test-project', runner.temp, env.APP_ARTIFACT) || format('{0}/remote-test-project.tgz', runner.temp) }}
+        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/{1}-test-project', runner.temp, env.APP_ARTIFACT) || format('{0}/remote-test-project.tgz', runner.temp) }}
         if-no-files-found: error
         overwrite: true
 

@@ -9,6 +9,7 @@
     "build": "bun run --sequential build:clean build:main",
     "build:clean": "rm -rf dist",
     "build:main": "bun build src/main/main.ts --target node --format esm --external electron --sourcemap=linked --define process.env.WREN_DESKTOP_SERVER_ORIGIN=\\\"$WREN_DESKTOP_SERVER_ORIGIN\\\" --outdir dist/main",
+    "check:seal": "codesign --verify --deep --strict out/Wren-darwin-arm64/Wren.app",
     "deploy:mac": "./scripts/deploy_mac.sh",
     "dev": "electron .",
     "e2e": "playwright test",
@@ -17,13 +18,16 @@
     "install:electron": "install-electron",
     "lint:ts": "oxlint",
     "lint:ts:fix": "oxlint --fix",
-    "make": "electron-forge make --platform darwin",
+    "make": "bun run --sequential make:clean make:forge",
+    "make:clean": "rm -rf out/make",
+    "make:forge": "electron-forge make --platform darwin",
     "package": "electron-forge package --platform darwin",
     "test": "bun test --dots src",
     "test:watch": "bun test --dots --watch src",
     "typecheck": "bun run --parallel typecheck:main typecheck:e2e",
     "typecheck:e2e": "tsgo --noEmit -p tsconfig.e2e.json",
-    "typecheck:main": "tsgo --noEmit"
+    "typecheck:main": "tsgo --noEmit",
+    "unpack:made": "bun src/build/unpackMade.ts"
   },
   "dependencies": {
     "@raven/core": "workspace:*",
@@ -55,8 +59,6 @@
     ],
     "includedScripts": [
       "build",
-      "build:clean",
-      "build:main",
       "typecheck",
       "typecheck:main",
       "typecheck:e2e",
@@ -71,8 +73,29 @@
       "install:electron",
       "package",
       "make",
+      "unpack:made",
+      "check:seal",
       "deploy:mac"
     ],
+    "namedInputs": {
+      "packaging": [
+        "production",
+        {
+          "dependentTasksOutputFiles": "**/dist/**/*",
+          "transitive": true
+        },
+        {
+          "env": "RAVEN_SIGN_IDENTITY"
+        },
+        {
+          "env": "RAVEN_NOTARIZE_PROFILE"
+        },
+        "xcode",
+        {
+          "runtime": "uname -sm"
+        }
+      ]
+    },
     "targets": {
       "build": {
         "dependsOn": [
@@ -127,19 +150,45 @@
         "cache": false
       },
       "package": {
-        "cache": false,
+        "cache": true,
         "dependsOn": [
           "build"
+        ],
+        "inputs": [
+          "packaging",
+          "^production"
+        ],
+        "outputs": [
+          "{projectRoot}/out/Wren-darwin-arm64"
         ]
       },
       "make": {
-        "cache": false,
+        "cache": true,
         "dependsOn": [
           "build"
+        ],
+        "inputs": [
+          "packaging",
+          "^production"
+        ],
+        "outputs": [
+          "{projectRoot}/out/make"
         ]
       },
       "deploy:mac": {
+        "cache": false,
+        "dependsOn": [
+          "unpack:made"
+        ]
+      },
+      "unpack:made": {
         "cache": false
+      },
+      "check:seal": {
+        "cache": false,
+        "dependsOn": [
+          "unpack:made"
+        ]
       }
     }
   },

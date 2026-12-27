@@ -142,7 +142,7 @@ Then `bun mpv:native` audits them and runs the headless libmpv tests, as CI does
 
 ## Desktop for Windows
 
-A Mac cannot build it: the addon, libmpv and Forge's installer are all Windows x64. On a Windows x64 machine, from the repo root: `bun install --frozen-lockfile`, `bunx nx run-many -p @raven/mpv -t audit:native:windows test:native:windows`, `bunx nx run @raven/desktop:make`, `bunx nx run @raven/desktop:audit:bundle`, `bunx nx run @raven/desktop:smoke:packaged`; the installer lands in `apps/raven/desktop/out/make`. From the Mac the only way is a pull request's checks (`🎬 Build Raven Windows native`, `🎬 Build Raven Windows app`). Never report Windows as built after a Mac run.
+A Mac cannot build it: the addon, libmpv and Forge's installer are all Windows x64. On a Windows x64 machine, from the repo root: `bun install --frozen-lockfile`, `bunx nx run-many -p @raven/mpv -t audit:native:windows test:native:windows`, `bunx nx run @raven/desktop:make`, `bunx nx run @raven/desktop:audit:bundle`, `bunx nx run @raven/desktop:smoke:packaged`; the installer lands in `apps/raven/desktop/out/make`. From the Mac the only way is a pull request's checks (`🎬 Build Raven Windows`). Never report Windows as built after a Mac run.
 
 ## Afterwards
 

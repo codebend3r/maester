@@ -3,10 +3,10 @@ description: >-
   Places the pinned prebuilt libmpv under resources/win32-x64 on a Windows x64 runner, audits
   the DLL, builds the N-API addon against it with MSVC and runs the headless libmpv tests.
 
-# Shared by the raven-windows-native action (the 🎬 Build Raven Windows native job, on pull
-# requests and main) and the release build (desktop-release.yml), so a release builds exactly as
-# the checks did. The Windows libmpv is a pinned prebuilt, not a source build. The calling job's
-# nx-remote-cache step points Nx at the cache for every step here.
+# Shared by the raven-windows-native action (the 🎬 Build Raven Windows job, on pull requests) and
+# the release build (desktop-release.yml), so a release builds exactly as the checks did. The
+# Windows libmpv is a pinned prebuilt, not a source build. The calling job's nx-remote-cache step
+# points Nx at the cache for every step here.
 runs:
   using: composite
   steps:

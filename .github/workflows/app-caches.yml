@@ -1,14 +1,13 @@
 name: 🗃️ App build caches
 
-# Builds raven's device app, Wren and Wren on TV on main and saves what the next build reads: ccache's
-# objects, CocoaPods' and Gradle's downloads, Gradle's build cache, Homebrew's and apt's
-# packages, and the Android TV and Android phone emulators' snapshots. A pull request's caches are scoped
-# to its own ref, so a PR saving its own would fill the repo's cache with copies;
-# main's are readable by every PR, whose app jobs in pull-request-checks.yml only
-# restore. The two set up through the same actions, raven-app-setup and
-# raven-android-avd, so the caches match. It runs when what the native projects or those
-# actions are made from changes, weekly so the compile caches follow the sources and are
-# never evicted for going unused, and by hand.
+# Builds raven's device app, Wren and Wren on TV on main and saves what the next build reads:
+# ccache's objects, CocoaPods' and Gradle's downloads, Gradle's build cache, Homebrew's and apt's
+# packages, and the Android TV and Android phone emulators' snapshots. A pull request's caches are
+# scoped to its own ref, so a PR saving its own would fill the repo's cache with copies; main's are
+# readable by every PR, whose app jobs in pull-request-checks.yml only restore. The two set up
+# through the same actions, raven-app-setup and raven-android-avd, so the caches match. It runs when
+# what the native projects or those actions are made from changes, weekly so the compile caches
+# follow the sources and are never evicted for going unused, and by hand.
 on:
   push:
     branches: [main]
@@ -50,16 +49,13 @@ env:
 
 jobs:
   # One leg per app and platform a pull request builds, each with the setup and the build
-  # target its build job runs; `test_native_ci.py` checks the two lists agree. The Apple
-  # legs run one at a time: three macOS arm64 jobs queued at once left two waiting until
-  # GitHub gave up on finding them a runner, and a cache build is in no hurry.
+  # target its build job runs, all at once; `test_native_ci.py` checks the two lists agree.
   build-apple:
     name: ${{ matrix.platform.name }}
     runs-on: macos-26
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 1
       matrix:
         platform:
           - name: 📱 iPhone and iPad caches

@@ -1,0 +1,115 @@
+name: ✈️ TestFlight releases
+
+# Sends every Apple device app to TestFlight on each pushed vX.Y.Z tag (scripts/bump_version.sh
+# --push): Raven for the iPhone and iPad and for the Apple TV, and Wren for the same. Each lands in
+# TestFlight once Apple has processed it (5 to 30 minutes). Only three-number tags run it: a
+# vX.Y.Z.N build tag never does.
+#
+# A tag uploads nothing until the repository variable TESTFLIGHT_UPLOAD is `on`, since it needs
+# three secrets: ASC_KEY, the text of an App Store Connect API key's .p8, ASC_KEY_ID, its id, and
+# ASC_KEY_ISSUER_ID, its issuer. The key needs the Admin role, which cloud signing asks for, so the
+# notarization key (RAVEN_NOTARY_KEY) does not stand in for it.
+#
+# A run from the Actions tab names a tag and uploads that tag's apps, whatever the variable says:
+# `gh workflow run testflight-release.yml -f tag=v0.13.0`. The tag must hold this workflow, since
+# the build is the tag's own script (apps/raven/app/scripts/testflight.sh).
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release tag (vX.Y.Z) to build the apps of and send to TestFlight
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight-release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+  # `test_native_ci.py` holds every workflow's APP_NODE_VERSION to the same version.
+  APP_NODE_VERSION: 24.21.0
+  NX_CACHE_URL: ${{ vars.NX_CACHE_URL }}
+  NX_CACHE_TOKEN: ${{ secrets.NX_CACHE_TOKEN }}
+
+jobs:
+  testflight:
+    name: ${{ matrix.app.name }}
+    if: vars.TESTFLIGHT_UPLOAD == 'on' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-26
+    timeout-minutes: 120
+    strategy:
+      # One app failing still sends the others, and a re-run of it sends no other app again.
+      fail-fast: false
+      matrix:
+        app:
+          - name: 🎬 Send Raven for iPhone and iPad
+            platform: ios
+            folder: apps/raven/app
+            target: '@raven/app:testflight:ios'
+          - name: 🎬 Send Raven for Apple TV
+            platform: tvos
+            folder: apps/raven/app
+            target: '@raven/app:testflight:tvos'
+          - name: 🎵 Send Wren for iPhone and iPad
+            platform: ios
+            folder: apps/wren/wren-app
+            target: '@wren/app:testflight:ios'
+          - name: 🎵 Send Wren for Apple TV
+            platform: tvos
+            folder: apps/wren/wren-tv
+            target: '@wren/tv:testflight:tvos'
+    steps:
+      - name: 📥 Checkout the tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: 🗄️ Nx remote cache
+        uses: ./.github/actions/nx-remote-cache
+
+      - name: 🏷️ Check the tag
+        uses: ./.github/actions/check-release-tag
+        with:
+          tag: ${{ env.TAG }}
+          folder: ${{ matrix.app.folder }}
+
+      # Writes the end to end build's environment, the development variant and the fixture server's
+      # address, which the script below sets to the release's own.
+      - name: 🧰 Set up the app build
+        uses: ./.github/actions/raven-app-setup
+        with:
+          platform: ${{ matrix.app.platform }}
+          project: ${{ matrix.app.folder }}
+          node-version: ${{ env.APP_NODE_VERSION }}
+
+      # The key goes to the runner's temporary folder, which is wiped with the job, under the file
+      # name xcodebuild's key id is read from.
+      - name: 🔑 App Store Connect key
+        env:
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_ISSUER_ID: ${{ secrets.ASC_KEY_ISSUER_ID }}
+        run: |
+          if [ -z "$ASC_KEY" ] || [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_KEY_ISSUER_ID" ]; then
+            echo "::error::Set the ASC_KEY, ASC_KEY_ID and ASC_KEY_ISSUER_ID secrets first."
+            exit 1
+          fi
+          key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          (umask 077 && printf '%s\n' "$ASC_KEY" > "$key")
+          {
+            echo "ASC_KEY_PATH=$key"
+            echo "ASC_KEY_ISSUER_ID=$ASC_KEY_ISSUER_ID"
+          } >> "$GITHUB_ENV"
+
+      # No certificate is imported: the export signs with the one Apple holds for the team.
+      - name: ✈️ Build and upload to TestFlight
+        env:
+          APPLE_TEAM_ID: VF8PR3CHKX
+        run: bunx nx run ${{ matrix.app.target }} --excludeTaskDependencies
