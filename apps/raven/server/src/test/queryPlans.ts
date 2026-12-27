@@ -1,5 +1,6 @@
 import { refreshStatistics } from '@shared/server'
 import Sqlite from 'better-sqlite3'
+import { CatalogVersion } from '@/db/catalogVersion'
 import type { DatabaseService } from '@/db/database'
 import { registerSearchFold } from '@/search/searchWords'
 
@@ -108,6 +109,9 @@ export const planLikeProduction = (database: DatabaseService): void => {
   db.exec('ANALYZE sqlite_schema')
 }
 
+// What `CatalogVersion` runs beside the reads: its triggers, their calls and its look at `data_version`.
+const UNPLANNED = /^\s*(?:CREATE TEMP TRIGGER|PRAGMA|--)/u
+
 /**
  * A second connection to a test database that keeps each statement it runs,
  * so a test can ask SQLite how it ran them: hand `database` to the
@@ -121,12 +125,13 @@ export const tracedDatabase = (database: DatabaseService) => {
   const statements: string[] = []
   const db = new Sqlite(database.db.name, {
     verbose: (sql) => {
-      if (typeof sql === 'string') statements.push(sql)
+      if (typeof sql === 'string' && !UNPLANNED.test(sql)) statements.push(sql)
     },
   })
   registerSearchFold({ db })
   const traced: DatabaseService = {
     db,
+    catalog: new CatalogVersion(db),
     refreshStatistics: () => refreshStatistics({ db }),
     onModuleDestroy: () => db.close(),
   }

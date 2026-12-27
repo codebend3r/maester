@@ -7,5 +7,9 @@ type GroupByProps<T, K> = {
 export const groupBy = <T, K>({ items, key }: GroupByProps<T, K>): Map<K, T[]> =>
   items.reduce((groups, item) => {
     const k = key(item)
-    return groups.set(k, [...(groups.get(k) ?? []), item])
+    const bucket = groups.get(k)
+    // Added to the bucket made here rather than copied: a studio's or a library's holds thousands.
+    if (!bucket) return groups.set(k, [item])
+    bucket.push(item)
+    return groups
   }, new Map<K, T[]>())

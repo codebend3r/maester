@@ -16,6 +16,7 @@ import {
   sortTitle,
 } from '@raven/core'
 import type Sqlite from 'better-sqlite3'
+import { CatalogMemo } from '@/db/catalogMemo'
 import { DatabaseService } from '@/db/database'
 import { parseJsonAs } from '@/db/json'
 import { groupBy } from '@/groupBy'
@@ -163,9 +164,17 @@ type StaleItem = { id: number; tmdbId: string }
 // What the clear-up left: the TMDB pictures still used and the items still held.
 type ClearedUp = { tmdbPaths: Set<string>; itemIds: Set<number> }
 
+// Which libraries hold a file of each item, by the item's id.
+type Holding = ReadonlyMap<number, readonly number[]>
+
+// How many sets of items are remembered with the libraries that hold them.
+const HOLDINGS_KEPT = 500
+
 // Movies, shows, seasons and episodes as TMDB describes them, with their people and pictures; their scores are `ScoresRepository`'s.
 @Injectable()
 export class MetadataRepository {
+  private readonly holdings: CatalogMemo<Holding>
+
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(ItemImagesRepository) private readonly images: ItemImagesRepository,
@@ -174,7 +183,9 @@ export class MetadataRepository {
     @Inject(ReviewsRepository) private readonly reviewsStore: ReviewsRepository,
     @Inject(PeopleRepository) private readonly people: PeopleRepository,
     @Inject(ItemStudios) private readonly studios: ItemStudios,
-  ) {}
+  ) {
+    this.holdings = new CatalogMemo({ catalog: database.catalog, maxEntries: HOLDINGS_KEPT })
+  }
 
   private get db(): Sqlite.Database {
     return this.database.db
@@ -771,7 +782,7 @@ export class MetadataRepository {
   }
 
   // The libraries holding a file of the item, or of any season or episode under it.
-  librariesHolding(itemId: number): number[] {
+  librariesHolding(itemId: number): readonly number[] {
     return this.librariesHoldingEach([itemId]).get(itemId) ?? []
   }
 
@@ -779,10 +790,18 @@ export class MetadataRepository {
    * `librariesHolding` for each item at once; an item no library holds is
    * left out. The CROSS JOINs walk down from the items to their files: for
    * one item, SQLite would rather read every file in library order for the
-   * DISTINCT, a hundredth of a second each time on a real library.
+   * DISTINCT, a hundredth of a second each time on a real library. The same
+   * items are asked for at every lock check of a page, so each answer is kept
+   * until the libraries change.
    */
-  librariesHoldingEach(itemIds: readonly number[]): Map<number, number[]> {
+  librariesHoldingEach(itemIds: readonly number[]): Holding {
     if (itemIds.length === 0) return new Map()
+    const ids = JSON.stringify([...new Set(itemIds)])
+    return this.holdings.of({ key: ids, read: () => this.readHolding(ids) })
+  }
+
+  // `librariesHoldingEach` as read from the database, of item ids as a JSON list.
+  private readHolding(ids: string): Holding {
     const rows = this.db
       .prepare<[string], { root: number; library_id: number }>(
         `WITH RECURSIVE ${under('SELECT value, value FROM json_each(?)')}
@@ -790,7 +809,7 @@ export class MetadataRepository {
            CROSS JOIN media_items mi ON mi.item_id = u.id
            CROSS JOIN media m ON m.id = mi.media_id`,
       )
-      .all(JSON.stringify([...new Set(itemIds)]))
+      .all(ids)
     const byItem = groupBy({ items: rows, key: (row) => row.root })
     return new Map(
       [...byItem].map(([itemId, holding]) => [itemId, holding.map((row) => row.library_id)]),

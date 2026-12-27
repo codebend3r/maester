@@ -4,6 +4,8 @@ import { CALLERS, type Caller } from '@/auth/authSessions'
 import { Management } from '@/auth/management'
 import { readServerConfig } from '@/config'
 import { LockService, PRIVACIES } from '@/lock/lockService'
+import { NOTHING_TRIED } from '@/lock/wrongTries'
+import type { SettingsRepository } from '@/settings/settingsRepository'
 import { AUTH_TEST_CONFIG, AUTH_TEST_IDS } from '@/test/auth'
 
 const LOCKED_LIBRARY = 3
@@ -18,23 +20,43 @@ const OWNER: Account = {
 }
 const MEMBER: Account = { ...OWNER, id: AUTH_TEST_IDS.friend, isOwner: false }
 
-type LockForProps = { caller: Caller; lockedIds?: () => Set<number>; tries?: number }
+type PinSettings = Pick<SettingsRepository, 'pinTries' | 'setPinTries'>
+
+// The settings a server keeps its wrong PINs in, which outlive the lock that wrote them.
+const pinSettings = (): PinSettings => {
+  const kept = { tried: NOTHING_TRIED }
+  return {
+    pinTries: () => kept.tried,
+    setPinTries: (tried) => {
+      kept.tried = tried
+    },
+  }
+}
+
+type LockForProps = {
+  caller: Caller
+  lockedIds?: () => Set<number>
+  tries?: number
+  settings?: PinSettings
+}
 
 // A lock with one locked library holding one video, read by a caller bound as `caller`.
 const lockFor = ({
   caller,
   lockedIds = () => new Set([LOCKED_LIBRARY]),
   tries = 5,
+  settings = pinSettings(),
 }: LockForProps) => {
   const sessions = { callerOf: () => caller }
   return new LockService(
     { ...readServerConfig({}), libraryPin: '6006', libraryPinTries: tries },
     { lockedIds },
     { libraryOf: (id) => (id === VIDEO ? LOCKED_LIBRARY : null) },
-    { librariesHolding: () => [LOCKED_LIBRARY] },
+    { librariesHoldingEach: (ids) => new Map(ids.map((id) => [id, [LOCKED_LIBRARY]])) },
     new Management(AUTH_TEST_CONFIG, { isLocked: () => true }, sessions),
     sessions,
     { libraryOfAlbum: (id) => (id === ALBUM ? LOCKED_LIBRARY : null) },
+    settings,
   )
 }
 
@@ -126,5 +148,21 @@ describe('wrong PINs', () => {
     expect(readServerConfig({}).libraryPinTries).toBe(5)
     expect(readServerConfig({ LIBRARY_PIN_TRIES: '3' }).libraryPinTries).toBe(3)
     expect(readServerConfig({ LIBRARY_PIN_TRIES: '0' }).libraryPinTries).toBe(1)
+  })
+})
+
+describe('wrong PINs across a restart', () => {
+  const guess = (lock: LockService) => lock.unlock({ pin: '0000', request: REQUEST })
+
+  it('keeps their count and the pause they earned, and shows both', () => {
+    const settings = pinSettings()
+    const caller = ticketCaller({ account: OWNER, unlockedUntil: 0 })
+    // Each lock is a process of its own, with the one database behind them.
+    const restarted = () => lockFor({ caller, tries: 2, settings })
+    expect(guess(restarted())).toMatchObject({ ok: false, status: 401 })
+    expect(restarted().state({ request: REQUEST })).toMatchObject({ triesLeft: 1 })
+    expect(guess(restarted())).toMatchObject({ ok: false, status: 429 })
+    expect(restarted().unlock({ pin: '6006', request: REQUEST })).toMatchObject({ status: 429 })
+    expect(restarted().state({ request: REQUEST }).pausedUntil).toBeGreaterThan(Date.now())
   })
 })

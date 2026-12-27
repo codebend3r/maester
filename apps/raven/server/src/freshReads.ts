@@ -1,4 +1,5 @@
 import type { Clock } from '@/clock'
+import { keepLatest } from '@/keepLatest'
 
 // A read under way (`settledAt` null) or one that landed, and its answer.
 type FreshRead<T> = { settledAt: number | null; answer: Promise<T> }
@@ -53,12 +54,8 @@ export class FreshReads<T> {
     })
   }
 
-  // Set anew so the Map's order stays oldest first, then the oldest past `most` go.
   private keep({ key, entry }: EntryProps<T>): void {
-    this.reads.delete(key)
-    this.reads.set(key, entry)
-    const overflow = [...this.reads.keys()].slice(0, Math.max(0, this.reads.size - this.props.most))
-    overflow.forEach((old) => this.reads.delete(old))
+    keepLatest({ kept: this.reads, key, value: entry, most: this.props.most })
   }
 
   // Whether `answer` is still the one kept for `key`, no newer read having taken it.

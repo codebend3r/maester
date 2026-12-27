@@ -169,7 +169,7 @@ describe('the lock guard and a media ticket', () => {
         viewer: () => ({
           listsLibrary: () => false,
           seesLibrary: () => false,
-          seesItem: () => false,
+          seenItems: () => new Set(),
           sees: () => false,
         }),
       },

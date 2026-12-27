@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify'
-import { compressResponses, serveWebApp } from '@shared/server'
+import { compressResponses, sendSafeHeaders, serveWebApp } from '@shared/server'
 import { AppModule, CONTROLLERS } from '@/appModule'
 import type { JWTVerifyGetKey } from 'jose'
 import type { AuthFetch } from '@/auth/tokenVerifier'
@@ -79,6 +79,7 @@ export const createApp = async ({
     { logger: quiet ? false : ['log', 'warn', 'error'] },
   )
 
+  sendSafeHeaders({ app })
   await compressResponses({ app })
   const fastify = app.getHttpAdapter().getInstance()
   if (config.shouldLogRequests && !quiet) {

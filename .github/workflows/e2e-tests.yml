@@ -122,7 +122,7 @@ jobs:
     name: 🎬 E2E Raven iPhone
     needs: select
     if: needs.select.outputs.app_selected == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 75
     env:
       # The run that holds the build and the commit it is named for.
@@ -182,7 +182,7 @@ jobs:
     name: 🎬 E2E Raven iPad
     needs: select
     if: needs.select.outputs.app_selected == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 75
     env:
       BUILD_RUN_ID: ${{ needs.select.outputs.app_run }}
@@ -206,7 +206,7 @@ jobs:
     name: 🎬 E2E Raven Apple TV
     needs: select
     if: needs.select.outputs.app_selected == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     env:
       BUILD_RUN_ID: ${{ needs.select.outputs.app_run }}
@@ -281,7 +281,7 @@ jobs:
     name: 🎵 E2E Wren iPhone
     needs: select
     if: needs.select.outputs.music_selected == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     env:
       BUILD_RUN_ID: ${{ needs.select.outputs.music_run }}
@@ -305,7 +305,7 @@ jobs:
     name: 🎵 E2E Wren iPad
     needs: select
     if: needs.select.outputs.music_selected == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     env:
       BUILD_RUN_ID: ${{ needs.select.outputs.music_run }}
@@ -353,7 +353,7 @@ jobs:
     name: 🎵 E2E Wren Apple TV
     needs: select
     if: needs.select.outputs.music_selected == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     env:
       BUILD_RUN_ID: ${{ needs.select.outputs.music_run }}
@@ -401,7 +401,7 @@ jobs:
     name: 🎬 E2E Raven Mac desktop
     needs: select
     if: needs.select.outputs.desktop_selected == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     env:
       BUILD_MISSING: ${{ needs.select.outputs.desktop_build }}
@@ -534,7 +534,7 @@ jobs:
   wren-desktop-e2e:
     name: 🎵 E2E Wren Mac desktop
     needs: select
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - *checkout

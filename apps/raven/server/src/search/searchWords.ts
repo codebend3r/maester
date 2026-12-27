@@ -29,14 +29,30 @@ export const foldForSearch = (text: string): string =>
     .replace(SEPARATORS, ' ')
     .trim()
 
-// The distinct words of `search`, folded, each of which a match must hold.
-export const searchWordsOf = (search: string): string[] => [
-  ...new Set(
-    foldForSearch(search)
-      .split(' ')
-      .filter((word) => word !== ''),
-  ),
-]
+/**
+ * As much of a search as is read: past any title there is, and short of what would have the
+ * server compare thousands of words with every title it holds.
+ */
+const SEARCH_LIMITS = { characters: 300, words: 24 } as const
+
+/**
+ * The distinct words of `search`, folded, each of which a match must hold. One too long to be a
+ * title is read as far as `SEARCH_LIMITS`.
+ */
+export const searchWordsOf = (search: string): string[] =>
+  [
+    ...new Set(
+      foldForSearch(search.slice(0, SEARCH_LIMITS.characters))
+        .split(' ')
+        .filter((word) => word !== ''),
+    ),
+  ].slice(0, SEARCH_LIMITS.words)
+
+type HoldsWordsProps = { text: string; words: readonly string[] }
+
+// Whether `text`, folded already, holds every word, in any order and as part of a word.
+export const holdsWords = ({ text, words }: HoldsWordsProps): boolean =>
+  words.every((word) => text.includes(word))
 
 type RegisterSearchFoldProps = { db: Sqlite.Database }
 

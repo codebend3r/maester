@@ -11,7 +11,9 @@ import {
   type PersonProfile,
 } from '@raven/core'
 import type Sqlite from 'better-sqlite3'
+import { CatalogMemo } from '@/db/catalogMemo'
 import { DatabaseService } from '@/db/database'
+import { groupBy } from '@/groupBy'
 import { parseJsonAs } from '@/db/json'
 import { likePattern, under } from '@/media/mediaSql'
 import { PictureVersions } from '@/metadata/pictureVersions'
@@ -97,6 +99,7 @@ export type SavedCredit = { credit: FetchedCredit; personId: number; position: n
 type PersonRow = { id: number; tmdb_id: string; name: string; photo: string | null }
 
 type CreditOnDiskRow = {
+  person_id: number
   item_id: number
   tmdb_id: string
   released: string | null
@@ -107,8 +110,16 @@ type CreditOnDiskRow = {
 // A credit on a title on disk whose job the contract knows.
 export type CreditOnDisk = Omit<CreditOnDiskRow, 'job'> & { job: CreditJob }
 
-// A person whose name a search matched.
-export type NamedPerson = { id: number; name: string; photoVersion: string | null }
+// A person whose name a search matched, with the movies and shows on disk they are credited on.
+export type NamedPerson = {
+  id: number
+  name: string
+  photoVersion: string | null
+  titleIds: readonly number[]
+}
+
+// How many name searches are remembered: what is typed into the box, and typed again.
+const SEARCHES_KEPT = 200
 
 type PeopleRepositoryNamedProps = {
   search: string
@@ -125,10 +136,14 @@ type PeopleRepositorySaveFilmographyProps = {
 // A person's page as TMDB describes it: who they are, and everything they are credited on.
 @Injectable()
 export class PeopleRepository {
+  private readonly searches: CatalogMemo<readonly NamedPerson[]>
+
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(PictureVersions) private readonly pictureVersions: PictureVersions,
-  ) {}
+  ) {
+    this.searches = new CatalogMemo({ catalog: database.catalog, maxEntries: SEARCHES_KEPT })
+  }
 
   private get db(): Sqlite.Database {
     return this.database.db
@@ -145,27 +160,24 @@ export class PeopleRepository {
       tmdbId: row.tmdb_id,
       name: row.name,
       photoVersion: this.pictureVersions.photo({ id: row.id, photo: row.photo }),
-      credits: this.creditsOnDisk(id),
+      credits: this.creditsOnDisk([id]),
     }
   }
 
-  // The ids of the movies and shows on disk a person is credited on, once for each credit; a search counts them without reading each title.
-  creditedItemIds(personId: number): number[] {
-    return this.creditsOnDisk(personId).map((credit) => credit.item_id)
-  }
-
-  // A person's credits on movies and shows a file of is on disk, newest first.
-  private creditsOnDisk(personId: number): CreditOnDisk[] {
+  // These people's credits on movies and shows a file of is on disk, newest first.
+  private creditsOnDisk(personIds: readonly number[]): CreditOnDisk[] {
+    const people = JSON.stringify(personIds)
     return this.db
-      .prepare<[number, number], CreditOnDiskRow>(
-        `WITH RECURSIVE ${under('SELECT item_id, item_id FROM credits WHERE person_id = ?')}
-         SELECT c.item_id, i.tmdb_id, i.released, c.job, c.role
+      .prepare<[string, string], CreditOnDiskRow>(
+        `WITH RECURSIVE ${under('SELECT item_id, item_id FROM credits WHERE person_id IN (SELECT value FROM json_each(?))')}
+         SELECT c.person_id, c.item_id, i.tmdb_id, i.released, c.job, c.role
            FROM credits c JOIN items i ON i.id = c.item_id
-          WHERE c.person_id = ? AND i.type IN ('${ITEM_TYPES.movie}', '${ITEM_TYPES.show}')
+          WHERE c.person_id IN (SELECT value FROM json_each(?))
+            AND i.type IN ('${ITEM_TYPES.movie}', '${ITEM_TYPES.show}')
             AND c.item_id IN (SELECT u.root FROM under u JOIN media_items mi ON mi.item_id = u.id)
           ORDER BY i.released DESC, i.title`,
       )
-      .all(personId, personId)
+      .all(people, people)
       .flatMap((row) => (isCreditJob(row.job) ? [{ ...row, job: row.job }] : []))
   }
 
@@ -255,10 +267,19 @@ export class PeopleRepository {
 
   /**
    * People whose name holds `search`, ignoring case: one named exactly that
-   * first, then whoever is credited on the most of Raven's titles.
+   * first, then whoever is credited on the most of Raven's titles. Remembered
+   * until the libraries change, since weighing everyone whose name holds a
+   * letter or two reads most credits there are.
    */
-  named({ search, limit }: PeopleRepositoryNamedProps): NamedPerson[] {
-    return this.db
+  named({ search, limit }: PeopleRepositoryNamedProps): readonly NamedPerson[] {
+    return this.searches.of({
+      key: `${limit}.${search.toLowerCase()}`,
+      read: () => this.readNamed({ search, limit }),
+    })
+  }
+
+  private readNamed({ search, limit }: PeopleRepositoryNamedProps): NamedPerson[] {
+    const people = this.db
       .prepare<
         { search: string; pattern: string; limit: number },
         { id: number; name: string; photo: string | null }
@@ -272,11 +293,17 @@ export class PeopleRepository {
           LIMIT @limit`,
       )
       .all({ search, pattern: likePattern(search), limit })
-      .map((row) => ({
-        id: row.id,
-        name: row.name,
-        photoVersion: this.pictureVersions.photo({ id: row.id, photo: row.photo }),
-      }))
+    const credits = groupBy({
+      items: this.creditsOnDisk(people.map(({ id }) => id)),
+      key: (credit) => credit.person_id,
+    })
+    return people.map((row) => ({
+      id: row.id,
+      name: row.name,
+      photoVersion: this.pictureVersions.photo({ id: row.id, photo: row.photo }),
+      // A director who also acts in a title is credited on it twice.
+      titleIds: [...new Set((credits.get(row.id) ?? []).map(({ item_id }) => item_id))],
+    }))
   }
 
   /**

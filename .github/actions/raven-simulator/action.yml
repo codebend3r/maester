@@ -1,7 +1,7 @@
 name: 📱 Boot a simulator
 description: >-
-  A fresh simulator on the runtime of the selected Xcode's SDK, booted, with an app installed.
-  A runner with no such runtime fails here rather than testing on another.
+  A fresh simulator on the newest runtime the runner has that the selected Xcode's SDK is not
+  behind, booted, with an app installed. A runner with none of the SDK's major version fails here.
 
 inputs:
   sdk:
@@ -48,7 +48,14 @@ runs:
       run: |
         set -euo pipefail
         sdk="$(xcrun --sdk "$SDK" --show-sdk-version)"
-        runtime="$(xcrun simctl list -j runtimes "$RUNTIME" | jq -er --arg sdk "$sdk" '[.runtimes[] | select(.isAvailable and (.version == $sdk or (.version | startswith($sdk + "."))))] | last | .identifier')"
+        # The runner's simulators can be a minor version behind its newest Xcode. A device's own
+        # runtime (the iPhone Duo's) can share a version, so the one with the most devices wins.
+        runtime="$(xcrun simctl list -j runtimes "$RUNTIME" | jq -er --arg sdk "$sdk" '
+          def numbers: split(".") | map(tonumber);
+          ($sdk | numbers[:2]) as $newest
+          | [.runtimes[] | select(.isAvailable and (.version | numbers[0]) == $newest[0] and (.version | numbers[:2]) <= $newest)]
+          | max_by([(.version | numbers), (.supportedDeviceTypes | length)])
+          | .identifier // empty')"
         device="$(xcrun simctl create "$NAME" "$DEVICE_TYPE" "$runtime")"
         xcrun simctl boot "$device"
         xcrun simctl bootstatus "$device" -b

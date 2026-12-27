@@ -1,4 +1,4 @@
-import type { QueryFilters, QueryKey } from '@tanstack/react-query'
+import type { QueryFilters } from '@tanstack/react-query'
 
 /**
  * Every segment a cache key is made of. Each query builds its own key from
@@ -73,6 +73,7 @@ export const KEY_ROOTS = {
   sagas: 'sagas',
   scrobbling: 'scrobbling',
   search: 'search',
+  seasons: 'seasons',
   serverLibraries: 'server-libraries',
   serverNames: 'server-names',
   servers: 'servers',
@@ -112,12 +113,14 @@ export const KEY_PREFIXES = {
   library: libraryKey,
   // Every media list of a library, whatever its search and sort.
   mediaLists: (libraryId: number) => [...libraryKey(libraryId), R.media],
-  // A library's show listings.
+  // Everything a TV library's shows list by: its pages of shows and of seasons, and its index.
   showLists: (libraryId: number) => [...libraryKey(libraryId), R.shows],
   // Every page of a library's videos, under its listings.
   mediaPages: (libraryId: number) => [...libraryKey(libraryId), R.media, R.page],
   // Every page of a library's shows, under its show listings.
   showPages: (libraryId: number) => [...libraryKey(libraryId), R.shows, R.page],
+  // Every page of a TV library's seasons, under its show listings, whose search and order they go by.
+  seasonPages: (libraryId: number) => [...libraryKey(libraryId), R.shows, R.seasons],
   // A library's show indexes, which hold the files no show was found for.
   showIndexes: (libraryId: number) => [...libraryKey(libraryId), R.shows, R.index],
   // A library's sagas, which a picked backdrop edits.
@@ -166,18 +169,15 @@ export const KEY_PREFIXES = {
 } as const
 
 /**
- * What a library's listing holds beside the whole list, under the list's own
+ * What a library's videos hold beside the whole list, under the list's own
  * prefix so whatever reads the listing again reads these again too.
  */
 const LISTING_PARTS = [R.page, R.index] as const
 
 const isListingPart = (part: unknown): boolean => LISTING_PARTS.some((listed) => listed === part)
 
-/**
- * The whole listings under a library's listing prefix (`KEY_PREFIXES.mediaLists`
- * or `KEY_PREFIXES.showLists`), not their pages or index, which hold another shape.
- */
-export const wholeListings = (queryKey: QueryKey): QueryFilters => ({
-  queryKey,
-  predicate: (query) => !isListingPart(query.queryKey[queryKey.length]),
-})
+// A library's whole listings of videos, not their pages or index, which hold another shape.
+export const wholeListings = (libraryId: number): QueryFilters => {
+  const queryKey = KEY_PREFIXES.mediaLists(libraryId)
+  return { queryKey, predicate: (query) => !isListingPart(query.queryKey[queryKey.length]) }
+}

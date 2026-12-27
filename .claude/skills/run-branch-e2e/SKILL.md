@@ -144,7 +144,7 @@ Maestro's artifacts hold a screenshot and the view hierarchy of each failed step
 | `cancelled` with no runner name and no steps, about 15 minutes after it queued      | Never ran       | Rerun; it does not count as the flake's one rerun    |
 | `cancelled` at the job's `timeout-minutes`, with no flow reported failed            | Slow or hung    | Rerun once; a second timeout is real                 |
 
-A job that never ran has no log (`BlobNotFound`); `gh api repos/codebend3r/maester/actions/jobs/<job id> --jq '{runner_name,steps:(.steps|length)}'` shows the empty runner and zero steps. GitHub hands out few `macos-26` runners at a time, so the last macOS jobs in line get cancelled in the queue. Rerun them once the run has ended, and when they are cancelled the same way again, wait 20 minutes with a `ScheduleWakeup` and rerun, for as long as it takes: nothing has been tested yet, so there is nothing to fix.
+A job that never ran has no log (`BlobNotFound`); `gh api repos/codebend3r/maester/actions/jobs/<job id> --jq '{runner_name,steps:(.steps|length)}'` shows the empty runner and zero steps. GitHub hands out few `xcode-27` runners at a time, so the last macOS jobs in line get cancelled in the queue. Rerun them once the run has ended, and when they are cancelled the same way again, wait 20 minutes with a `ScheduleWakeup` and rerun, for as long as it takes: nothing has been tested yet, so there is nothing to fix.
 
 `gh run rerun <run id> --failed` reruns the cancelled jobs too, works only once the whole run has completed, and sometimes answers `HTTP 502`: check that `gh run view <run id> --json attempt` went up, and send it again when it did not.
 

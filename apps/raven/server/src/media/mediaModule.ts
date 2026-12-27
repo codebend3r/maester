@@ -13,6 +13,7 @@ import { ListingPages } from '@/media/listingPages'
 import { MediaController } from '@/media/mediaController'
 import { MediaOriginsController } from '@/media/mediaOriginsController'
 import { MovieSplits } from '@/media/movieSplits'
+import { SeasonListings } from '@/media/seasonListings'
 import { TitleFavourites } from '@/media/titleFavourites'
 import { UserRatings } from '@/media/userRatings'
 import { ViewingRepository } from '@/media/viewingRepository'
@@ -52,6 +53,7 @@ export const MEDIA_CONTROLLERS = [
   controllers: [...MEDIA_CONTROLLERS],
   providers: [
     ListingPages,
+    SeasonListings,
     WatchNext,
     MovieSplits,
     DolbyVisionTitles,

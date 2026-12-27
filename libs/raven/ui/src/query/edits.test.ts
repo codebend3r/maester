@@ -17,7 +17,6 @@ import {
   type MediaPage,
   type PosterEntry,
   type Saga,
-  type ShowListing,
   type ShowListingIndex,
   type ShowPage,
 } from '@raven/core'
@@ -49,11 +48,10 @@ const LISTING = queries.mediaListQuery({
   seed: 0,
 }).queryKey
 
-const SHOWS = queries.showListQuery({
+const SHOWS = queries.showIndexQuery({
   libraryId: 2,
   search: '',
   sort: MEDIA_SORTS.title,
-  seed: 0,
 }).queryKey
 
 // Two files on the movie's one card, and a third on a card of its own after a split.
@@ -243,15 +241,19 @@ describe('watchedEdits', () => {
 })
 
 describe('watchedEdits on a TV library', () => {
-  it('marks the files not matched that its show listings carry', () => {
+  it('marks the files not matched that its show index carries', () => {
     const client = new QueryClient()
     const lone = mediaItem({ id: 20, position: 10 })
-    const listing: ShowListing = { shows: [], unmatched: [lone, mediaItem({ id: 21 })] }
+    const listing: ShowListingIndex = {
+      total: 0,
+      jumps: null,
+      unmatched: [lone, mediaItem({ id: 21 })],
+    }
     client.setQueryData(SHOWS, listing)
     client.setQueryData(KEY_PREFIXES.unmatched(2), [lone])
     apply({ client, edits: watchedEdits({ queries, media: lone, watched: true }) })
     const marked = { ...lone, watched: true, position: 0 }
-    expect(client.getQueryData<ShowListing>(SHOWS)!.unmatched).toEqual([
+    expect(client.getQueryData<ShowListingIndex>(SHOWS)!.unmatched).toEqual([
       marked,
       mediaItem({ id: 21 }),
     ])
@@ -292,13 +294,11 @@ describe('edits on a listing read a page at a time', () => {
     const lone = mediaItem({ id: 20 })
     const shows: ShowPage = { total: 0, shows: [] }
     const index: ShowListingIndex = { total: 0, jumps: null, unmatched: [lone] }
-    client.setQueryData(SHOWS, { shows: [], unmatched: [lone] } satisfies ShowListing)
     client.setQueryData(SHOW_PAGE, shows)
     client.setQueryData(SHOW_INDEX, index)
     apply({ client, edits: favouriteEdits({ queries, media: lone, favourite: true }) })
     const marked = { ...lone, favourite: true }
     expect(client.getQueryData<ShowListingIndex>(SHOW_INDEX)!.unmatched).toEqual([marked])
-    expect(client.getQueryData<ShowListing>(SHOWS)!.unmatched).toEqual([marked])
     expect(client.getQueryData<ShowPage>(SHOW_PAGE)).toBe(shows)
   })
 })
@@ -306,7 +306,7 @@ describe('edits on a listing read a page at a time', () => {
 describe('favouriteEdits', () => {
   it('marks the video wherever it shows, and its item versions', () => {
     const client = new QueryClient()
-    const shows: ShowListing = { shows: [], unmatched: [cardFile] }
+    const shows: ShowListingIndex = { total: 0, jumps: null, unmatched: [cardFile] }
     client.setQueryData(KEY_PREFIXES.media(7), cardFile)
     client.setQueryData(LISTING, [cardFile, anotherMovie])
     client.setQueryData(SHOWS, shows)
@@ -329,7 +329,7 @@ describe('favouriteEdits', () => {
     const marked = { ...cardFile, favourite: true }
     expect(client.getQueryData<MediaItem>(KEY_PREFIXES.media(7))).toEqual(marked)
     expect(client.getQueryData<MediaItem[]>(LISTING)).toEqual([marked, anotherMovie])
-    expect(client.getQueryData<ShowListing>(SHOWS)!.unmatched).toEqual([marked])
+    expect(client.getQueryData<ShowListingIndex>(SHOWS)!.unmatched).toEqual([marked])
     expect(client.getQueryData<MediaItem[]>(KEY_PREFIXES.unmatched(2))).toEqual([marked])
     expect(client.getQueryData<PosterEntry[]>(queries.inProgressQuery(2).queryKey)).toEqual([
       entry(marked),

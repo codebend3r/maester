@@ -87,10 +87,14 @@ test.describe('A library', () => {
   }) => {
     await openLibraryFromHome({ page, name: movie.library })
     await page.setViewportSize({ width: 1280, height: 700 })
-    // The fixture's one film leaves nothing to scroll, so its cards' place is made tall and too wide.
-    await page
-      .getByRole('region', { name: SECTIONS.all.label, exact: true })
-      .evaluate((cards) => cards.setAttribute('style', 'min-height: 4000px; width: 3000px'))
+    /**
+     * The fixture's one film leaves nothing to scroll, so its cards' place is made tall and too wide.
+     * Not by its `style` attribute, which the page's Content Security Policy refuses.
+     */
+    await page.getByRole('region', { name: SECTIONS.all.label, exact: true }).evaluate((cards) => {
+      cards.style.minHeight = '4000px'
+      cards.style.width = '3000px'
+    })
 
     await page.mouse.move(900, 500)
     await page.mouse.wheel(600, 2_000)

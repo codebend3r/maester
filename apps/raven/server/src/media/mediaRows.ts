@@ -265,8 +265,8 @@ export const ORDER_BY = {
   [MEDIA_SORTS.random]: BY_TITLE,
 } as const satisfies Record<MediaSort, string>
 
-// What a SQL listing selects, what its rows must match, and what follows its WHERE: an order, a limit.
-type ListingSqlProps = { columns: string; matching: string; tail: string }
+// What a SQL listing selects, and what follows its WHERE: a grouping, an order.
+type ListingSqlProps = { columns: string; tail: string }
 
 /**
  * What a listing orders, searches and marks its jump strip by, for file `m`, its item `i` and its
@@ -282,9 +282,9 @@ const LISTED_COLUMNS = `
  * files is one row, its best file, unless its files were split apart into a
  * card each or one for each cut. `columns` and `tail` read the CTE `listed`,
  * whose columns are `LISTED_COLUMNS`': enough to place each video, whose card
- * is then read by its id. Binds the search's words, then the library's id.
+ * is then read by its id. Binds the library's id.
  */
-export const mediaListingSql = ({ columns, matching, tail }: ListingSqlProps): string =>
+export const mediaListingSql = ({ columns, tail }: ListingSqlProps): string =>
   `WITH listed AS (
      ${LISTED_COLUMNS},
             ROW_NUMBER() OVER (
@@ -296,25 +296,30 @@ export const mediaListingSql = ({ columns, matching, tail }: ListingSqlProps): s
       WHERE m.library_id = ?)
    SELECT ${columns} FROM listed
     WHERE version_rank = 1
-      AND ${matching}
     ${tail}`
 
-// What a search of a library's videos looks through: the file's title and its movie's.
-export const MEDIA_SEARCHED = ['title', 'item_title', 'item_original_title'] as const
+/**
+ * What a listing of shows reads of the caller's viewing: whether each file is `watched`, for the
+ * cards, or nothing, for an order or a count, which is then the same for every account and binds
+ * no `@account`.
+ */
+export const SHOW_VIEWING = { watched: fileWatched('m'), none: 'NULL' } as const
 
-type ShowListingSqlProps = ListingSqlProps & { files: ShowFiles }
+type ShowViewing = (typeof SHOW_VIEWING)[keyof typeof SHOW_VIEWING]
+
+type ShowListingSqlProps = ListingSqlProps & { files: ShowFiles; viewing: ShowViewing }
 
 /**
  * A TV library's shows, over their episodes' files `f` and the show `sh`;
  * `tail` groups them (`GROUP BY sh.id`) for one row a show. Binds `@account`
- * and the search's words, then the library's id. The unary `+` on the type
+ * for `SHOW_VIEWING.watched`, then the library's id. The unary `+` on the type
  * keeps SQLite from starting at every episode there is, in any library.
  */
-export const showListingSql = ({ files, columns, matching, tail }: ShowListingSqlProps): string =>
+export const showListingSql = ({ files, viewing, columns, tail }: ShowListingSqlProps): string =>
   `WITH files AS (
      SELECT m.id AS media_id, m.library_id, m.added_at, m.changed_at, m.bitrate, e.id AS episode_id,
             e.released AS episode_released,
-            s.parent_id AS show_id, ${fileWatched('m')} AS watched
+            s.parent_id AS show_id, ${viewing} AS watched
        FROM media m
        JOIN libraries l ON l.id = m.library_id
        JOIN media_items mi ON mi.media_id = m.id
@@ -325,11 +330,7 @@ export const showListingSql = ({ files, columns, matching, tail }: ShowListingSq
      FROM files f
      JOIN shown_items sh ON sh.id = f.show_id
      JOIN libraries l ON l.id = f.library_id
-    WHERE ${matching}
     ${tail}`
-
-// What a search of a library's shows looks through: their titles.
-export const SHOWS_SEARCHED = ['sh.title', 'sh.original_title'] as const
 
 // The columns a show is sorted by, one row a show.
 export const SHOW_SORT_COLUMNS = `MAX(f.added_at) AS added_at, MAX(f.episode_released) AS latest_aired,

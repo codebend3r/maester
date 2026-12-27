@@ -15,7 +15,6 @@ import {
   type PlaylistSummary,
   type PosterEntry,
   type Saga,
-  type ShowListing,
   type Track,
   firstEpisodeIn,
   isBarelyStarted,
@@ -25,7 +24,6 @@ import {
   isItemSummary,
   isMediaItem,
   isMediaPage,
-  isShowListing,
   isShowListingIndex,
   listOf,
   firstSeasonIn,
@@ -142,7 +140,7 @@ const markEntriesWith =
 
 /**
  * Wherever a video's file shows a heart or a watched mark: its library's listings, read whole or
- * a page at a time, the files not matched a TV library's listing and index hold, files not
+ * a page at a time, the files not matched a TV library's index holds, files not
  * matched, In progress, the favourites, home and its searches, and its item's versions.
  */
 const videoPlaces = ({
@@ -162,14 +160,10 @@ const videoPlaces = ({
       change: (shelf) =>
         shelf.type === HOME_SHELF_TYPES.media ? { ...shelf, media: all(shelf.media) } : shelf,
     })
-  const withUnmatched = <T extends Pick<ShowListing, 'unmatched'>>(listing: T): T => {
-    const unmatched = all(listing.unmatched)
-    return unmatched === listing.unmatched ? listing : { ...listing, unmatched }
-  }
   return [
     editAll({
       is: isMediaItems,
-      filters: wholeListings(KEY_PREFIXES.mediaLists(libraryId)),
+      filters: wholeListings(libraryId),
       update: all,
     }),
     editAll({
@@ -181,14 +175,12 @@ const videoPlaces = ({
       },
     }),
     editAll({
-      is: isShowListing,
-      filters: wholeListings(KEY_PREFIXES.showLists(libraryId)),
-      update: withUnmatched,
-    }),
-    editAll({
       is: isShowListingIndex,
       filters: { queryKey: KEY_PREFIXES.showIndexes(libraryId) },
-      update: withUnmatched,
+      update: (index) => {
+        const unmatched = all(index.unmatched)
+        return unmatched === index.unmatched ? index : { ...index, unmatched }
+      },
     }),
     edit({ queryKey: queries.unmatchedQuery(libraryId).queryKey, update: all }),
     edit({ queryKey: queries.inProgressQuery(libraryId).queryKey, update: inProgress }),

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -5,8 +6,14 @@ import { Controller, Get, Module } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { CACHE_POLICIES, CONTENT_TYPES, HEADERS, HTTP_METHODS } from '@shared/http'
+import { CACHE_POLICIES, CONTENT_TYPES, HEADERS, HTTP_METHODS, SAFE_HEADERS } from '@shared/http'
+import { pagePolicyOf } from '@/pagePolicy'
+import { sendSafeHeaders } from '@/safeHeaders'
 import { serveWebApp } from '@/serveWebApp'
+
+const THEME = 'document.title = "app"'
+
+const PAGE = `<!doctype html><title>app</title><script>${THEME}</script>`
 
 @Controller('api')
 class PingController {
@@ -25,6 +32,7 @@ const boot = async ({ webDir }: BootProps): Promise<NestFastifyApplication> => {
   const app = await NestFactory.create<NestFastifyApplication>(TestModule, new FastifyAdapter(), {
     logger: false,
   })
+  sendSafeHeaders({ app })
   await serveWebApp({ app, webDir, serverPrefixes: ['/api/', '/internal/'] })
   await app.init()
   await app.getHttpAdapter().getInstance().ready()
@@ -41,7 +49,8 @@ describe('serveWebApp', () => {
   beforeAll(async () => {
     state.dir = await mkdtemp(join(tmpdir(), 'shared-web-'))
     await mkdir(join(state.dir, 'assets'), { recursive: true })
-    await writeFile(join(state.dir, 'index.html'), '<!doctype html><title>app</title>')
+    await writeFile(join(state.dir, 'index.html'), PAGE)
+    await writeFile(join(state.dir, 'section.html'), PAGE)
     await writeFile(join(state.dir, 'assets', 'app-1a2b.js'), 'console.log("app")')
     state.app = await boot({ webDir: state.dir })
   })
@@ -56,6 +65,29 @@ describe('serveWebApp', () => {
     expect(page.statusCode).toBe(200)
     expect(page.body).toContain('<title>app</title>')
     expect(page.headers[HEADERS.cacheControl]).toBe(CACHE_POLICIES.noCache)
+  })
+
+  it('names what a page carries inline in its policy, however the page was asked for', async () => {
+    const policy = pagePolicyOf(PAGE)
+    expect(policy).toContain(createHash('sha256').update(THEME).digest('base64'))
+    const pages = await Promise.all(
+      ['/', '/library/3', '/section', '/section.html'].map((url) =>
+        app().inject({ method: HTTP_METHODS.get, url }),
+      ),
+    )
+    pages.forEach((page) => {
+      expect(page.statusCode).toBe(200)
+      expect(page.headers[HEADERS.contentSecurityPolicy]).toBe(policy)
+    })
+  })
+
+  it('tells a browser to trust the types it names and frame nothing, on every answer', async () => {
+    const answers = await Promise.all(
+      ['/', '/assets/app-1a2b.js', '/api/ping', '/api/nope'].map((url) =>
+        app().inject({ method: HTTP_METHODS.get, url }),
+      ),
+    )
+    answers.forEach((answer) => expect(answer.headers).toMatchObject(SAFE_HEADERS))
   })
 
   it('serves fingerprinted assets to be cached for good', async () => {

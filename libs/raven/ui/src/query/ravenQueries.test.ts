@@ -138,10 +138,16 @@ const QUERIES = [
     call: (api) => api.listMedia(LISTING),
   }),
   asking({
-    name: 'showListQuery',
-    key: ['libraries', 2, 'shows', { search: 'bus', sort: 'title', seed: 4 }],
-    pick: (queries) => queries.showListQuery(LISTING),
-    call: (api) => api.listShows(LISTING),
+    name: 'seasonPageQuery',
+    key: [
+      'libraries',
+      2,
+      'shows',
+      'seasons',
+      { search: 'bus', sort: 'title', seed: 4, offset: 120 },
+    ],
+    pick: (queries) => queries.seasonPageQuery(LISTING_AT),
+    call: (api) => api.listSeasonPage({ ...LISTING_AT, limit: LISTING_PAGE.size }),
   }),
   asking({
     name: 'mediaPageQuery',

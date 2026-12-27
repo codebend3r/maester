@@ -24,6 +24,7 @@ import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { HeroRepository } from '@/hero/heroRepository'
 import { type LibraryRecord, LibrariesRepository } from '@/libraries/librariesRepository'
 import type { Viewer } from '@/lock/lockService'
+import { ListingOrders } from '@/media/listingOrders'
 import { MediaRepository } from '@/media/mediaRepository'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 import { MetadataRepository } from '@/metadata/metadataRepository'
@@ -157,6 +158,7 @@ export class HeroSelection {
     @Inject(MediaRepository) private readonly media: MediaRepository,
     @Inject(MusicRepository) private readonly music: MusicRepository,
     @Inject(MetadataRepository) private readonly metadata: MetadataRepository,
+    @Inject(ListingOrders) private readonly orders: ListingOrders,
   ) {}
 
   // How many titles the hero holds at most.
@@ -179,7 +181,7 @@ export class HeroSelection {
   private showCandidates({ library, itemIds, account }: HeroSelectionItemsProps): Candidate[] {
     const entries = new Map(
       this.media
-        .listShows({ libraryId: library.id, showIds: itemIds, account })
+        .pickedShows({ libraryId: library.id, showIds: itemIds, account })
         .filter(({ show }) => hasArtwork(show))
         .map((entry) => [entry.show.id, entry]),
     )
@@ -290,10 +292,10 @@ export class HeroSelection {
       })
       return this.albums({ library, albums })
     }
-    const listing = { libraryId, search, sort: MEDIA_SORTS.title, account }
+    const listing = { libraryId, search, sort: MEDIA_SORTS.title }
     const itemIds = listsShows(settings.kind)
-      ? this.media.listShows(listing).map(({ show }) => show.id)
-      : this.media.list(listing).flatMap(({ item }) => (item ? [item.id] : []))
+      ? this.orders.shows(listing).map(({ id }) => id)
+      : this.media.list({ ...listing, account }).flatMap(({ item }) => (item ? [item.id] : []))
     return aQuality(this.versions({ library, itemIds: [...new Set(itemIds)], account }))
   }
 

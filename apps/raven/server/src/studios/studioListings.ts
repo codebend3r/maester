@@ -8,12 +8,17 @@ import {
   type StudioMark,
   type StudioTitles,
 } from '@raven/core'
+import { CatalogMemo } from '@/db/catalogMemo'
+import { DatabaseService } from '@/db/database'
 import { groupBy } from '@/groupBy'
 import { MediaRepository } from '@/media/mediaRepository'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 import { PictureVersions } from '@/metadata/pictureVersions'
 import { type HeldTitle, ItemStudios } from '@/studios/itemStudios'
 import { type StudioIdentity, studiosOf } from '@/studios/studioIdentity'
+
+// How many sets of libraries have their studios remembered: each one's own, and each account's all.
+const GROUPS_KEPT = 24
 
 type StudioListingsTitlesProps = {
   key: string
@@ -53,11 +58,16 @@ const releasedOf = (item: MediaItem['item'] | ShowEntry['show']): string =>
 // The studios behind the movies and shows of the libraries a caller may see, and each one's titles.
 @Injectable()
 export class StudioListings {
+  private readonly groups: CatalogMemo<ReadonlyMap<string, readonly TitleOfStudio[]>>
+
   constructor(
     @Inject(ItemStudios) private readonly stored: ItemStudios,
     @Inject(MediaRepository) private readonly media: MediaRepository,
     @Inject(PictureVersions) private readonly versions: PictureVersions,
-  ) {}
+    @Inject(DatabaseService) { catalog }: DatabaseService,
+  ) {
+    this.groups = new CatalogMemo({ catalog, maxEntries: GROUPS_KEPT })
+  }
 
   private markOf({ key, name, wellKnown }: StudioIdentity): StudioMark {
     const logo = wellKnown?.logo ?? null
@@ -72,12 +82,17 @@ export class StudioListings {
     }
   }
 
-  private grouped(libraryIds: readonly number[]): Map<string, TitleOfStudio[]> {
-    return groupBy({
-      items: this.stored
-        .held(libraryIds)
-        .flatMap((title) => studiosOf(title.studios).map((studio) => ({ title, studio }))),
-      key: ({ studio }) => studio.key,
+  // The titles of each studio in `libraryIds`, remembered, since it reads every file they hold.
+  private grouped(libraryIds: readonly number[]): ReadonlyMap<string, readonly TitleOfStudio[]> {
+    return this.groups.of({
+      key: libraryIds.join(','),
+      read: () =>
+        groupBy({
+          items: this.stored
+            .held(libraryIds)
+            .flatMap((title) => studiosOf(title.studios).map((studio) => ({ title, studio }))),
+          key: ({ studio }) => studio.key,
+        }),
     })
   }
 
@@ -117,7 +132,7 @@ export class StudioListings {
     const shows = readByLibrary({
       titles: titlesOfType({ type: ITEM_TYPES.show, titles: ofStudio }),
       read: ({ libraryId, ids }) =>
-        this.media.listShows({ libraryId, showIds: ids, sort: MEDIA_SORTS.yearNew, account }),
+        this.media.pickedShows({ libraryId, showIds: ids, sort: MEDIA_SORTS.yearNew, account }),
     })
     const movies = readByLibrary({
       titles: titlesOfType({ type: ITEM_TYPES.movie, titles: ofStudio }),

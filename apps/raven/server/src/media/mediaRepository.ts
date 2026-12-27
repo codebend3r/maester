@@ -20,22 +20,21 @@ import {
   FAVOURITE,
   FROM_MEDIA,
   IN_PROGRESS,
-  MEDIA_SEARCHED,
   type MediaRow,
   ORDER_BY,
   SELECT_COLUMNS,
   SELECT_MEDIA,
-  SHOWS_SEARCHED,
   SHOW_FILES,
   SHOW_ORDER_BY,
   SHOW_SORT_COLUMNS,
+  SHOW_VIEWING,
   type ShowRow,
-  mediaListingSql,
   showListingSql,
   toItem,
 } from '@/media/mediaRows'
+import { byIds } from '@/media/byIds'
+import { ListingOrders } from '@/media/listingOrders'
 import { BEST_FIRST, FIRST_ITEM, fileWatched } from '@/media/mediaSql'
-import { pageRows } from '@/media/pageRows'
 import { SagaBackdrops } from '@/media/sagaBackdrops'
 import type { AccountKey, ByAccount } from '@/media/viewingAccountKeys'
 import { type CardPlace, cardKeyOf } from '@/metadata/cardImages'
@@ -97,7 +96,6 @@ type MediaRepositoryListProps = {
   search?: string
   sort?: MediaSort
   seed?: number
-  offset?: number
   limit?: number
   account: AccountKey
 }
@@ -114,12 +112,18 @@ type MediaRepositoryListShowsProps = {
   sort?: MediaSort
   seed?: number
   limit?: number
-  // Only these shows; null lists them all.
-  showIds?: readonly number[] | null
   account: AccountKey
 }
 
-// `showIds` fills the `@showIds` that `SHOW_FILES.picked` reads; a whole library's listing ignores it.
+type MediaRepositoryShowsInOrderProps = {
+  libraryId: number
+  showIds: readonly number[]
+  account: AccountKey
+}
+
+type MediaRepositoryPickedShowsProps = MediaRepositoryShowsInOrderProps & { sort?: MediaSort }
+
+// `showIds` fills the `@showIds` that `SHOW_FILES.picked` reads.
 type PickedShows = { showIds: string }
 
 type MediaRepositoryNewestReleasedProps = {
@@ -233,6 +237,7 @@ export class MediaRepository {
     @Inject(ItemImagesRepository) private readonly images: ItemImagesRepository,
     @Inject(SagaBackdrops) private readonly sagaBackdrops: SagaBackdrops,
     @Inject(MusicRepository) private readonly music: MusicRepository,
+    @Inject(ListingOrders) private readonly orders: ListingOrders,
   ) {}
 
   private get db() {
@@ -300,7 +305,7 @@ export class MediaRepository {
 
   /**
    * A library's videos in `sort` order; `seed` decides a random one, and
-   * `limit` keeps that many from `offset`. A movie kept as several files is one
+   * `limit` keeps the first that many. A movie kept as several files is one
    * entry, its best file, with `versions` saying how many there are, unless
    * its files were split apart into a card each or one for each cut. Search
    * matches the file's title and its movie's.
@@ -309,27 +314,12 @@ export class MediaRepository {
     libraryId,
     search = '',
     sort = MEDIA_SORTS.title,
-    seed = 0,
-    offset = 0,
+    seed,
     limit,
     account,
   }: MediaRepositoryListProps): MediaItem[] {
-    const words = wordsSearchOf(search)
-    const statement = this.db.prepare<[SearchWordParams, number, number, number], { id: number }>(
-      mediaListingSql({
-        columns: 'id',
-        matching: words.matching(MEDIA_SEARCHED),
-        tail: `ORDER BY ${ORDER_BY[sort]} LIMIT ? OFFSET ?`,
-      }),
-    )
-    const rows = pageRows({
-      sort,
-      seed,
-      offset,
-      limit,
-      read: (window) => statement.all(words.params, libraryId, window.limit, window.offset),
-    })
-    return this.getMany({ ids: rows.map((row) => row.id), account })
+    const ids = this.orders.mediaIds({ libraryId, search, sort, seed }).slice(0, limit)
+    return this.getMany({ ids, account })
   }
 
   /**
@@ -375,45 +365,57 @@ export class MediaRepository {
   }
 
   /**
-   * A TV library as its shows: how many episodes each has on disk, when
-   * its newest file came, its files' mean bitrate, and the first episode
-   * not yet watched by the library's measure (specials last). Search
+   * A TV library as its shows, in the order its listing goes by. Search
    * matches show titles, and `limit` keeps the first that many.
    */
   listShows({
     libraryId,
     search = '',
     sort = MEDIA_SORTS.title,
-    seed = 0,
+    seed,
     limit,
-    showIds = null,
     account,
   }: MediaRepositoryListShowsProps): ShowEntry[] {
-    const words = wordsSearchOf(search)
-    const statement = this.db.prepare<
-      [ByAccount & SearchWordParams & PickedShows, number, number, number],
-      ShowRow
-    >(
-      showListingSql({
-        files: showIds === null ? SHOW_FILES.library : SHOW_FILES.picked,
-        columns: `sh.id, sh.ended, COUNT(DISTINCT f.episode_id) AS episodes,
+    const listed = this.orders.shows({ libraryId, search, sort, seed }).slice(0, limit)
+    return this.showsInOrder({ libraryId, showIds: listed.map(({ id }) => id), account })
+  }
+
+  // These shows of a library, in the order given; one that is gone is left out.
+  showsInOrder(asked: MediaRepositoryShowsInOrderProps): ShowEntry[] {
+    return byIds({
+      ids: asked.showIds,
+      entries: this.pickedShows(asked),
+      idOf: ({ show }) => show.id,
+    })
+  }
+
+  /**
+   * These shows of a library, in `sort` order: how many episodes each has on
+   * disk, when its newest file came, its files' mean bitrate, and the first
+   * episode not yet watched by the library's measure (specials last).
+   */
+  pickedShows({
+    libraryId,
+    showIds,
+    sort = MEDIA_SORTS.title,
+    account,
+  }: MediaRepositoryPickedShowsProps): ShowEntry[] {
+    if (showIds.length === 0) return []
+    const rows = this.db
+      .prepare<[ByAccount & PickedShows, number], ShowRow>(
+        showListingSql({
+          files: SHOW_FILES.picked,
+          viewing: SHOW_VIEWING.watched,
+          columns: `sh.id, sh.ended, COUNT(DISTINCT f.episode_id) AS episodes,
                 (SELECT COUNT(*) FROM items s WHERE s.parent_id = sh.id AND s.type = '${ITEM_TYPES.season}') AS seasons,
                 (SELECT COUNT(*) FROM items e JOIN items s ON s.id = e.parent_id
                   WHERE s.parent_id = sh.id AND s.type = '${ITEM_TYPES.season}' AND e.type = '${ITEM_TYPES.episode}') AS total_episodes,
                 COUNT(DISTINCT CASE WHEN f.watched = 1 THEN f.episode_id END) AS watched_episodes,
                 ${SHOW_SORT_COLUMNS}`,
-        matching: words.matching(SHOWS_SEARCHED),
-        tail: `GROUP BY sh.id ORDER BY ${SHOW_ORDER_BY[sort]} LIMIT ? OFFSET ?`,
-      }),
-    )
-    const params = { account, ...words.params, showIds: JSON.stringify(showIds) }
-    const rows = pageRows({
-      sort,
-      seed,
-      offset: 0,
-      limit,
-      read: (window) => statement.all(params, libraryId, window.limit, window.offset),
-    })
+          tail: `GROUP BY sh.id ORDER BY ${SHOW_ORDER_BY[sort]}`,
+        }),
+      )
+      .all({ account, showIds: JSON.stringify(showIds) }, libraryId)
     const listedIds = rows.map((row) => row.id)
     const summaries = this.metadata.summaries({ ids: listedIds, libraryId })
     const next = this.nextUnwatched({ showIds: listedIds, libraryIds: [libraryId], account })

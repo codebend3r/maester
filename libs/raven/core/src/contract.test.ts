@@ -4,6 +4,7 @@ import {
   isListingIndex,
   isMediaPage,
   isShowListingIndex,
+  isSeasonPage,
   isShowPage,
   ACCOUNT_TICKET_SECONDS,
   AUDIO_BITRATES,
@@ -401,6 +402,12 @@ describe('the metadata guards', () => {
     expect(isMediaPage({ total: -1, items: [] })).toBe(false)
     expect(isShowPage({ total: 1, shows: [showEntry()] })).toBe(true)
     expect(isShowPage({ total: 1, shows: [mediaItem()] })).toBe(false)
+    const season = { show: showEntry().show, season: 0, episodes: 2, next: null }
+    expect(isSeasonPage({ total: 1, seasons: [season] })).toBe(true)
+    expect(isSeasonPage({ total: 1, seasons: [{ ...season, next: mediaItem() }] })).toBe(true)
+    expect(isSeasonPage({ total: 1, seasons: [{ ...season, episodes: [mediaItem()] }] })).toBe(
+      false,
+    )
     const jumps = {
       field: 'title',
       unit: null,

@@ -51,8 +51,20 @@ const HELD = {
   otherLibrary: KEY_PREFIXES.library(3),
   listing: queries.mediaListQuery({ libraryId: 2, search: '', sort: MEDIA_SORTS.title, seed: 0 })
     .queryKey,
-  shows: queries.showListQuery({ libraryId: 2, search: '', sort: MEDIA_SORTS.title, seed: 0 })
-    .queryKey,
+  shows: queries.showPageQuery({
+    libraryId: 2,
+    search: '',
+    sort: MEDIA_SORTS.title,
+    seed: 0,
+    offset: 0,
+  }).queryKey,
+  seasons: queries.seasonPageQuery({
+    libraryId: 2,
+    search: '',
+    sort: MEDIA_SORTS.title,
+    seed: 0,
+    offset: 0,
+  }).queryKey,
   unmatched: KEY_PREFIXES.unmatched(2),
   sagas: KEY_PREFIXES.sagas(2),
   item: KEY_PREFIXES.item(40),
@@ -87,12 +99,20 @@ const EVERY_LIBRARY: QueryKey[] = [
   HELD.otherLibrary,
   HELD.listing,
   HELD.shows,
+  HELD.seasons,
   HELD.unmatched,
   HELD.sagas,
 ]
 
 // What sits under library 2: it and everything it lists.
-const THE_LIBRARY: QueryKey[] = [HELD.library, HELD.listing, HELD.shows, HELD.unmatched, HELD.sagas]
+const THE_LIBRARY: QueryKey[] = [
+  HELD.library,
+  HELD.listing,
+  HELD.shows,
+  HELD.seasons,
+  HELD.unmatched,
+  HELD.sagas,
+]
 
 const ITEMS: QueryKey[] = [HELD.item, HELD.itemImages, HELD.itemMetadata]
 
@@ -147,7 +167,7 @@ const CHANGES: ReadonlyArray<{
   {
     name: 'afterRematch',
     change: (queryClient) => afterRematch({ queryClient, libraryId: 2 }),
-    stale: [HELD.libraries, HELD.listing, HELD.shows, HELD.unmatched],
+    stale: [HELD.libraries, HELD.listing, HELD.shows, HELD.seasons, HELD.unmatched],
   },
   {
     name: 'afterLibraryView',
@@ -157,7 +177,7 @@ const CHANGES: ReadonlyArray<{
   {
     name: 'afterRatingsSource',
     change: (queryClient) => afterRatingsSource({ queryClient, libraryId: 2 }),
-    stale: [HELD.libraries, HELD.library, HELD.listing, HELD.shows],
+    stale: [HELD.libraries, HELD.library, HELD.listing, HELD.shows, HELD.seasons],
   },
   {
     name: 'afterSagaBackdrop',

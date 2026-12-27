@@ -174,6 +174,7 @@ export const ROUTES = {
   setScanControl: { method: PUT, path: '/api/admin/scans', account: owner },
   shows: { method: GET, path: '/api/libraries/:id/shows', account: approved },
   showPage: { method: GET, path: '/api/libraries/:id/shows/page', account: approved },
+  seasonPage: { method: GET, path: '/api/libraries/:id/seasons/page', account: approved },
   showIndex: { method: GET, path: '/api/libraries/:id/shows/index', account: approved },
   unmatched: { method: GET, path: '/api/libraries/:id/unmatched', account: approved },
   libraryView: { method: PUT, path: '/api/libraries/:id/view', account: approved },

@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { FfmpegService } from '@/ffmpeg/ffmpegService'
+import { keepLatest } from '@/keepLatest'
 import type { MediaFile } from '@/media/mediaIndex'
 
 // How many files' probes are kept; the least recently asked goes first.
@@ -22,19 +23,13 @@ export const probeCacheOf = ({ read }: ProbeCacheProps) => {
   const probeOf = ({ file }: ProbeOfProps): Promise<unknown> => {
     const key = `${Math.round(file.mtimeMs)}:${file.path}`
     const held = kept.get(key)
-    if (held !== undefined) {
-      // Asked again, it becomes the most recent.
-      kept.delete(key)
-      kept.set(key, held)
-      return held
-    }
-    const probe = read(file.path)
-    kept.set(key, probe)
+    const probe = held ?? read(file.path)
+    // Asked again, it becomes the most recent.
+    keepLatest({ kept, key, value: probe, most: PROBES_KEPT })
+    if (held !== undefined) return held
     probe.catch(() => {
       if (kept.get(key) === probe) kept.delete(key)
     })
-    const [oldest] = kept.keys()
-    if (kept.size > PROBES_KEPT && oldest !== undefined) kept.delete(oldest)
     return probe
   }
   return { probeOf }

@@ -34,10 +34,13 @@ export const itemChildren = ({
   media,
   account,
 }: ItemChildrenProps): ItemChild[] => {
-  const children = metadata.childrenOnDisk(parentId).filter((child) => viewer.seesItem(child.id))
+  const held = metadata.childrenOnDisk(parentId)
+  const seenChildren = viewer.seenItems(held.map(({ id }) => id))
+  const children = held.filter(({ id }) => seenChildren.has(id))
   const episodeIds = ofType({ children, type: ITEM_TYPES.episode })
   const seasonIds = ofType({ children, type: ITEM_TYPES.season })
   const onDisk = metadata.episodesOnDisk(seasonIds)
+  const seenEpisodes = viewer.seenItems([...onDisk.values()].flat())
   const posters = metadata.libraryPosters({
     ids: seasonIds,
     sees: (libraryId) => viewer.seesLibrary(libraryId),
@@ -53,7 +56,7 @@ export const itemChildren = ({
   return children.flatMap((child): ItemChild[] => {
     switch (child.type) {
       case ITEM_TYPES.season: {
-        const shown = (onDisk.get(child.id) ?? []).filter((id) => viewer.seesItem(id))
+        const shown = (onDisk.get(child.id) ?? []).filter((id) => seenEpisodes.has(id))
         const timed = shown.flatMap((id) => runtimes.get(id) ?? [])
         return [
           {

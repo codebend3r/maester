@@ -334,7 +334,7 @@ jobs:
   build-iphone:
     name: 🎬 Build Raven iPhone
     needs: [standard-checks, keys]
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 120
     permissions: *native-permissions
     env:
@@ -368,7 +368,7 @@ jobs:
   build-wren-iphone:
     name: 🎵 Build Wren iPhone
     needs: [standard-checks, keys]
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 120
     permissions: *native-permissions
     env:
@@ -388,7 +388,7 @@ jobs:
   build-apple-tv:
     name: 🎬 Build Raven Apple TV
     needs: [standard-checks, keys]
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 120
     permissions: *native-permissions
     env:
@@ -405,7 +405,7 @@ jobs:
   build-wren-apple-tv:
     name: 🎵 Build Wren Apple TV
     needs: [standard-checks, keys]
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 120
     permissions: *native-permissions
     env:
@@ -510,8 +510,8 @@ jobs:
   build-mac:
     name: 🎬 Build Raven Mac
     needs: [standard-checks, keys]
-    # Standard macos-26 is arm64; macos-26-intel is explicitly not supported.
-    runs-on: macos-26
+    # GitHub's macOS 27 image, arm64, named for its Xcode: the one that has raven-xcode's.
+    runs-on: xcode-27
     timeout-minutes: 120
     permissions: *native-permissions
     steps:
@@ -545,7 +545,7 @@ jobs:
   build-wren-mac:
     name: 🎵 Build Wren Mac
     needs: [standard-checks, keys]
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     permissions: *native-permissions
     steps:

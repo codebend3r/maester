@@ -10,7 +10,14 @@ import {
 import { request as requestHttps } from 'node:https'
 import { basename, extname, join, resolve, sep } from 'node:path'
 import { pipeline } from 'node:stream'
-import { CACHE_POLICIES, CONTENT_TYPES, HEADERS, HTTP_METHODS, HTTP_STATUSES } from '@shared/http'
+import {
+  CACHE_POLICIES,
+  CONTENT_TYPES,
+  HEADERS,
+  HTTP_METHODS,
+  HTTP_STATUSES,
+  inlineBlocksOf,
+} from '@shared/http'
 
 import { ERROR_CODES, errorCodeOf, errorText } from '@/errors'
 import type { Timers } from '@/timers'
@@ -117,22 +124,14 @@ export const contentSecurityPolicy = ({
     "frame-ancestors 'none'",
   ].join('; ')
 
-const INLINE_SCRIPT = /<script>([\s\S]*?)<\/script>/gi
-
-const INLINE_STYLE = /<style>([\s\S]*?)<\/style>/gi
-
-type HashesOfProps = { html: string; pattern: RegExp }
-
-const hashesOf = ({ html, pattern }: HashesOfProps): string[] =>
-  [...html.matchAll(pattern)].map(([, body = '']) =>
-    createHash('sha256').update(body).digest('base64'),
-  )
+const hashesOf = (blocks: readonly string[]): string[] =>
+  blocks.map((block) => createHash('sha256').update(block).digest('base64'))
 
 // Each inline script and style of a page, hashed as `script-src` and `style-src` name them.
-export const inlineHashesOf = (html: string): InlineHashes => ({
-  scripts: hashesOf({ html, pattern: INLINE_SCRIPT }),
-  styles: hashesOf({ html, pattern: INLINE_STYLE }),
-})
+export const inlineHashesOf = (html: string): InlineHashes => {
+  const { scripts, styles } = inlineBlocksOf(html)
+  return { scripts: hashesOf(scripts), styles: hashesOf(styles) }
+}
 
 type WebRootForProps = {
   isPackaged: boolean

@@ -7,6 +7,12 @@ import { MetadataService } from '@/metadata/metadataService'
 import { SettingsRepository } from '@/settings/settingsRepository'
 import { ThumbnailService } from '@/thumbnails/thumbnailService'
 
+/**
+ * What health says of an ffmpeg that is there. Anyone may ask, so which version it is, and with it
+ * which holes it may have, is never said.
+ */
+const FFMPEG_FOUND = 'available'
+
 @Controller('api/health')
 export class HealthController {
   constructor(
@@ -26,7 +32,7 @@ export class HealthController {
     ])
     return {
       status: HEALTH_STATUSES.ok,
-      ffmpeg,
+      ffmpeg: ffmpeg === null ? null : FFMPEG_FOUND,
       tonemap,
       encoder: encoder.kind,
       thumbnailsPending: this.thumbnails.pending(),

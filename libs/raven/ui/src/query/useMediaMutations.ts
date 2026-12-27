@@ -23,7 +23,7 @@ type UseServerMediaMutationsProps = { api: ApiClient; media: MediaItem }
 export const useServerMediaMutations = ({ api, media }: UseServerMediaMutationsProps) => {
   const queryClient = useQueryClient()
   const queries = useMemo(() => ravenQueriesFor(api), [api])
-  const lists = wholeListings(KEY_PREFIXES.mediaLists(media.libraryId))
+  const lists = wholeListings(media.libraryId)
   const pages = { queryKey: KEY_PREFIXES.mediaPages(media.libraryId) }
 
   const favourite = useOptimisticMutation({

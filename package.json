@@ -24,6 +24,10 @@
     "ci:wren:android": "bash scripts/ci_device.sh wren-android",
     "ci:wren:tv:tvos": "bash scripts/ci_device.sh wren-apple-tv",
     "ci:wren:tv:android-tv": "bash scripts/ci_device.sh wren-android-tv",
+    "ci:raven:fire-tv": "PATH=$HOME/vega/bin:$PATH nx run @raven/vega:build:release",
+    "ci:raven:mac": "DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer} nx run @raven/desktop:make",
+    "ci:wren:mac": "DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer} nx run @wren/desktop:make",
+    "ci:web": "nx run-many -t build -p @raven/web @raven/splash @wren/web @sparrow/web",
     "ci:desktop:e2e": "bash scripts/ci_desktop_e2e.sh",
     "ci:docker": "bash scripts/ci_docker.sh",
     "claude-audit": "bash scripts/audit_claude_md.sh",
@@ -98,7 +102,7 @@
     "react-native": "npm:react-native-tvos@0.88.1-0",
     "react-native-gesture-handler": "3.3.0"
   },
-  "packageManager": "bun@1.4.2",
+  "packageManager": "bun@1.5.0",
   "nx": {
     "includedScripts": [],
     "targets": {

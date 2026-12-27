@@ -30,11 +30,11 @@ type ViewerHidingProps = {
 // A browser that sees every library but `hidden`, and an item when a library it sees holds it.
 const viewerHiding = ({ hidden, metadata }: ViewerHidingProps): Viewer => {
   const seesLibrary = (libraryId: number): boolean => libraryId !== hidden
-  const seesItem = (itemId: number): boolean => {
-    const holding = metadata.librariesHolding(itemId)
-    return holding.length === 0 || holding.some(seesLibrary)
+  const seenItems = (itemIds: readonly number[]): ReadonlySet<number> => {
+    const holding = metadata.librariesHoldingEach(itemIds)
+    return new Set(itemIds.filter((id) => (holding.get(id) ?? [hidden + 1]).some(seesLibrary)))
   }
-  return { listsLibrary: () => true, seesLibrary, seesItem, sees: () => true }
+  return { listsLibrary: () => true, seesLibrary, seenItems, sees: () => true }
 }
 
 describe("a page's children", () => {

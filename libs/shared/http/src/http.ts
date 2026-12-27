@@ -16,6 +16,7 @@ export const HEADERS = {
   cookie: 'cookie',
   etag: 'etag',
   forwardedFor: 'x-forwarded-for',
+  frameOptions: 'x-frame-options',
   host: 'host',
   ifRange: 'if-range',
   keepAlive: 'keep-alive',
@@ -35,6 +36,15 @@ export const HEADERS = {
   upgrade: 'upgrade',
   userAgent: 'user-agent',
   vary: 'vary',
+} as const
+
+/**
+ * What every answer of a web server carries, whatever it holds: a browser never guesses a type
+ * other than the one named, and never shows the answer in another site's frame.
+ */
+export const SAFE_HEADERS = {
+  [HEADERS.contentTypeOptions]: 'nosniff',
+  [HEADERS.frameOptions]: 'DENY',
 } as const
 
 export const CONTENT_TYPES = {

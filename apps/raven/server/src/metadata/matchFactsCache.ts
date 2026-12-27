@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { MatchItemType } from '@raven/core'
 import { CLOCK, type Clock, withinDeadline } from '@/clock'
+import { keepLatest } from '@/keepLatest'
 import { TmdbClient, TmdbError } from '@/metadata/tmdbClient'
 import type { MatchFacts } from '@/metadata/tmdbShapes'
 
@@ -69,10 +70,8 @@ export class MatchFactsCache {
     const kept = this.kept.get(key)
     if (kept != null && this.clock.now() - kept.at < DAY_MS) return kept.facts
     const facts = await this.tmdb.matchFacts({ type, tmdbId })
-    this.kept.delete(key)
-    this.kept.set(key, { facts, at: this.clock.now() })
-    const [oldest] = this.kept.keys()
-    if (this.kept.size > MOST_KEPT && oldest != null) this.kept.delete(oldest)
+    const value = { facts, at: this.clock.now() }
+    keepLatest({ kept: this.kept, key, value, most: MOST_KEPT })
     return facts
   }
 }

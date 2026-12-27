@@ -1,6 +1,9 @@
 import type { DatabaseService } from '@/db/database'
+import { ListingOrders } from '@/media/listingOrders'
+import { ListingPages } from '@/media/listingPages'
 import { MediaRepository } from '@/media/mediaRepository'
 import { SagaBackdrops } from '@/media/sagaBackdrops'
+import { SeasonListings } from '@/media/seasonListings'
 import { type AccountKey, VIEWING_ACCOUNTS } from '@/media/viewingAccountKeys'
 import type { AdoptedCounts } from '@/media/viewingAdoption'
 import { ItemImagesRepository } from '@/metadata/itemImagesRepository'
@@ -44,6 +47,15 @@ export const repositories = (database: DatabaseService) => {
     studios,
   )
   const sagaBackdrops = new SagaBackdrops(database)
+  const orders = new ListingOrders(database)
+  const media = new MediaRepository(
+    database,
+    metadata,
+    images,
+    sagaBackdrops,
+    new MusicRepository(database, pictureVersions),
+    orders,
+  )
   return {
     images,
     scores,
@@ -51,14 +63,16 @@ export const repositories = (database: DatabaseService) => {
     people,
     studios,
     sagaBackdrops,
-    media: new MediaRepository(
-      database,
-      metadata,
-      images,
-      sagaBackdrops,
-      new MusicRepository(database, pictureVersions),
-    ),
+    orders,
+    media,
+    seasons: new SeasonListings(database, metadata, media),
   }
+}
+
+// A library's listing read in pages over `database`, wired as the app wires it.
+export const listingPagesOf = (database: DatabaseService): ListingPages => {
+  const { media, orders, seasons } = repositories(database)
+  return new ListingPages(database, media, orders, seasons)
 }
 
 type ViewingCountsOfProps = {

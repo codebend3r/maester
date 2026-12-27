@@ -1060,13 +1060,16 @@ describe('LibraryPage for TV shows', () => {
         }),
       })
     const episodes = [episode(11, 1, 1), episode(12, 1, 2), episode(13, 2, 1)]
-    spies.list.mockImplementation(async () => episodes)
     serve()
     answerListings({
       spies: listings,
       items: episodes,
       shows: [showEntry()],
       unmatched: [unknownEpisode('unmatched')],
+      seasons: [
+        { show: showEntry().show, season: 1, episodes: 2, next: episode(11, 1, 1) },
+        { show: showEntry().show, season: 2, episodes: 1, next: episode(13, 2, 1) },
+      ],
     })
     await screen.findByRole('link', { name: 'Severance' })
     const level = screen.getByLabelText('Show')
@@ -1084,6 +1087,8 @@ describe('LibraryPage for TV shows', () => {
       '/shows/4/seasons/2',
     )
     expect(screen.getByText('2 episodes')).toBeInTheDocument()
+    expect(spies.list).not.toHaveBeenCalled()
+    expect(spies.shows).not.toHaveBeenCalled()
 
     await userEvent.selectOptions(level, 'episodes')
     await waitFor(() =>
@@ -1129,6 +1134,41 @@ describe('LibraryPage for TV shows', () => {
         expect.objectContaining({ sort: 'random', offset: 0, limit: 200 }),
       )
       expect(spies.shows).not.toHaveBeenCalled()
+    } finally {
+      startOnScreen(true)
+    }
+  })
+
+  it('reads a page of seasons only as its places near the screen, and deals Shuffle a random page', async () => {
+    const seasons = Array.from({ length: 70 }, (_, n) => ({
+      show: itemSummary({ id: 100 + n, type: 'show', title: `Show ${n}`, year: 2022 }),
+      season: 1,
+      episodes: 8,
+      next: mediaItem({ id: 500 + n, title: `Show ${n} - S01E01` }),
+    }))
+    startOnScreen(false)
+    try {
+      answerTv()
+      answerListings({ spies: listings, shows: [showEntry()], seasons })
+      renderLibraryPage()
+      await userEvent.selectOptions(await screen.findByLabelText('Show'), 'seasons')
+      expect(await screen.findByText('Show 59')).toBeInTheDocument()
+      expect(document.querySelectorAll('[data-slot]')).toHaveLength(10)
+      expect(screen.queryByText('Show 65')).toBeNull()
+
+      const next = document.querySelector('[data-slot="60"]')
+      if (!next) throw new Error('no stand-in at 60')
+      moveOnScreen({ target: next, isOnScreen: true })
+      expect(await screen.findByText('Show 65')).toBeInTheDocument()
+      expect(listings.seasonPage.mock.calls.map(([request]) => request.offset ?? 0)).toEqual([
+        0, 60,
+      ])
+
+      await userEvent.click(screen.getByRole('button', { name: 'Shuffle' }))
+      expect(await screen.findByText(/^Watching 5\d\d$/)).toBeInTheDocument()
+      expect(listings.seasonPage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sort: 'random', offset: 0, limit: 200 }),
+      )
     } finally {
       startOnScreen(true)
     }

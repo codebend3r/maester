@@ -7,10 +7,12 @@ description: >-
 # `xcodebuild -version`, read it from here: the device app's setup (raven-app-setup), the Mac's
 # native pieces (raven-desktop-native, and so the release), its app (raven-mac-app), its playback
 # checks (raven-mac-playback) and Wren for the Mac (wren-mac-app). A cached result is keyed on the
-# Xcode it was made with, so a job on another Xcode would miss every one.
+# Xcode it was made with, so a job on another Xcode would miss every one. It is the Xcode the App
+# Store gives a Mac, so a build made on one before a push is a build these jobs restore
+# (scripts/nx-cache/README.md); move it as that Mac's moves. Only the xcode-27 runner has it.
 runs:
   using: composite
   steps:
     - name: 🛠️ Select Xcode
       shell: bash
-      run: echo "DEVELOPER_DIR=/Applications/Xcode_26.6.app/Contents/Developer" >> "$GITHUB_ENV"
+      run: echo "DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer" >> "$GITHUB_ENV"

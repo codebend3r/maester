@@ -3,21 +3,21 @@ import {
   type LibrarySettings,
   type MediaItem,
   SHUFFLE_LENGTH,
+  type SeasonEntry,
   type ShowEntry,
   groupMedia,
   shuffled,
 } from '@raven/core'
 import { type Slotted, readEntries } from '@/lib/listingSlots'
-import { type SeasonEntry, seasonNext } from '@/pages/LibraryPage/seasons'
 
 /**
  * A library's listing: its shows or its seasons (none outside a TV library),
- * then the files listed as files. Shows and files read a page at a time hold
- * a waiting slot in each place whose page is not read yet.
+ * then the files listed as files. What is read a page at a time holds a
+ * waiting slot in each place whose page is not read yet.
  */
 export type Listing = {
   shows: Slotted<ShowEntry>[]
-  seasons: SeasonEntry[]
+  seasons: Slotted<SeasonEntry>[]
   files: Slotted<MediaItem>[]
 }
 
@@ -47,7 +47,7 @@ export const playQueue = ({
   const files = readEntries(listing.files)
   const nextEpisodes = [
     ...readEntries(listing.shows).flatMap((entry) => entry.next ?? []),
-    ...listing.seasons.flatMap((entry) => seasonNext(entry) ?? []),
+    ...readEntries(listing.seasons).flatMap((entry) => entry.next ?? []),
   ]
   const shownFiles =
     settings.view === LIBRARY_VIEWS.grouped

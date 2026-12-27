@@ -1,5 +1,5 @@
 import { type DynamicModule, Inject, Module, type OnModuleDestroy } from '@nestjs/common'
-import { APP_GUARD } from '@nestjs/core'
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core'
 import type { JWTVerifyGetKey } from 'jose'
 import { ADMIN_CONTROLLERS, AdminModule } from '@/admin/adminModule'
 import { AdminGuard } from '@/admin/adminGuard'
@@ -34,6 +34,8 @@ import { NOTIFICATIONS_CONTROLLERS, NotificationsModule } from '@/notifications/
 import type { OutboundFetch } from '@/outboundFetch'
 import { PLAYBACK_CONTROLLERS, PlaybackModule } from '@/playback/playbackModule'
 import { AccountRateGuard } from '@/rateLimits/accountRateGuard'
+import { RequestCostGuard } from '@/rateLimits/requestCostGuard'
+import { RequestCostMeter } from '@/rateLimits/requestCostMeter'
 import type { ReachabilityFetch } from '@/remoteAccess/reachability'
 import { REMOTE_ACCESS_CONTROLLERS, RemoteAccessModule } from '@/remoteAccess/remoteAccessModule'
 import { REPORTS_CONTROLLERS, ReportsModule } from '@/reports/reportsModule'
@@ -194,6 +196,9 @@ export class AppModule implements OnModuleDestroy {
         { provide: APP_GUARD, useClass: AccountGuard },
         // Then each account's own budget on the routes that check or hand out a secret.
         { provide: APP_GUARD, useClass: AccountRateGuard },
+        // Then each account's share of the server's time, before the first read is made for it.
+        { provide: APP_GUARD, useClass: RequestCostGuard },
+        { provide: APP_INTERCEPTOR, useClass: RequestCostMeter },
         // Every route passes the lock first; those marked PrivateBy, or on a controller that is, are held.
         { provide: APP_GUARD, useClass: LockGuard },
         // Then the admin lock, which holds back the routes marked AdminOnly.

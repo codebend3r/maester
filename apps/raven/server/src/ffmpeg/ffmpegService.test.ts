@@ -101,6 +101,18 @@ describe('FfmpegService', () => {
     }
   })
 
+  it('asks ffmpeg its version once, however many ask, and again after it found none', async () => {
+    const counting = join(state.dir, 'counting')
+    const asked = async (): Promise<number> => (await readFile(`${counting}.log`, 'utf8')).length
+    const ffmpeg = service('counting')
+    expect(await ffmpeg.version()).toBeNull()
+    await writeFile(counting, '#!/bin/sh\nprintf x >> "$0.log"\necho "ffmpeg version 7.1"\n')
+    await chmod(counting, 0o755)
+    const answers = await Promise.all([ffmpeg.version(), ffmpeg.version()])
+    expect([...answers, await ffmpeg.version()]).toEqual(Array(3).fill('ffmpeg version 7.1'))
+    expect(await asked()).toBe(1)
+  })
+
   // Both wait out the same second, side by side.
   it('reports a timeout as a timeout, so the scan can retry later', async () => {
     await Promise.all([

@@ -12,11 +12,11 @@ import {
 } from '@raven/core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { LibrariesRepository } from '@/libraries/librariesRepository'
-import { ListingPages } from '@/media/listingPages'
 import { MediaIndex } from '@/media/mediaIndex'
 import { BLANK_ITEM, type FetchedItem } from '@/metadata/tmdbShapes'
+import { WatchedRepository } from '@/media/watchedRepository'
 import { testDatabase } from '@/test/database'
-import { TEST_ACCOUNTS, repositories } from '@/test/repositories'
+import { TEST_ACCOUNTS, listingPagesOf, repositories } from '@/test/repositories'
 
 const PROBE = {
   duration: 60,
@@ -89,7 +89,7 @@ describe("a library's videos a page at a time", () => {
   const database = testDatabase('raven-pages-')
   const state: { libraryId: number; source: RatingSource | null } = { libraryId: 0, source: null }
   const media = () => repositories(database.get()).media
-  const pages = () => new ListingPages(database.get(), media())
+  const pages = () => listingPagesOf(database.get())
   const account = TEST_ACCOUNTS.a
   const source = (): RatingSource => {
     if (state.source === null) throw new Error('The library is not made yet')
@@ -249,7 +249,7 @@ describe("a TV library's shows a page at a time", () => {
   const database = testDatabase('raven-show-pages-')
   const state: { libraryId: number; source: RatingSource | null } = { libraryId: 0, source: null }
   const media = () => repositories(database.get()).media
-  const pages = () => new ListingPages(database.get(), media())
+  const pages = () => listingPagesOf(database.get())
   const account = TEST_ACCOUNTS.a
   const source = (): RatingSource => {
     if (state.source === null) throw new Error('The library is not made yet')
@@ -339,8 +339,96 @@ describe("a TV library's shows a page at a time", () => {
     expect(pagedIds({ sort })).toEqual(wholeIds({ sort }))
   })
 
+  type MarkProps = { ids: readonly number[]; watched: boolean }
+
+  type SeasonsProps = { offset?: number; limit?: number; search?: string }
+
+  const seasons = ({ offset = 0, limit = 60, search = '' }: SeasonsProps = {}) =>
+    pages().seasonPage({
+      libraryId: state.libraryId,
+      sort: MEDIA_SORTS.title,
+      search,
+      seed: 0,
+      offset,
+      limit,
+      account,
+    })
+
+  it('lays the pages of its seasons end to end, each show in the order its shows are listed', () => {
+    const { total } = seasons()
+    expect(total).toBe(SHOW_NAMES.length)
+    const paged = Array.from(
+      { length: Math.ceil(total / 2) },
+      (_, at) => seasons({ offset: at * 2, limit: 2 }).seasons,
+    ).flat()
+    expect(paged.map(({ show }) => show.id)).toEqual(wholeIds({ sort: MEDIA_SORTS.title }))
+    expect(paged).toEqual(seasons().seasons)
+  })
+
+  it('says how many episodes of a season are on disk, and starts it at the first not watched', () => {
+    const severance = () => {
+      const [found] = seasons({ search: 'severance' }).seasons
+      if (!found) throw new Error('Severance is not listed')
+      return found
+    }
+    expect(severance()).toMatchObject({ season: 1, episodes: 3 })
+    const episodesOf = media()
+      .list({ libraryId: state.libraryId, search: 'severance', account })
+      .map(({ id }) => id)
+    const first = severance().next?.id
+    expect(episodesOf).toContain(first)
+    if (first === undefined) throw new Error('Nothing to play')
+    const mark = ({ ids, watched }: MarkProps): void =>
+      new WatchedRepository(database.get()).set({
+        cards: ids.map((id) => ({ files: [{ id, duration: 60 }] })),
+        watched,
+        at: new Date(),
+        account,
+      })
+    mark({ ids: [first], watched: true })
+    expect(severance().next?.id).not.toBe(first)
+    // Another account's marks are its own, though what the library holds is remembered for both.
+    const [theirs] = pages().seasonPage({
+      libraryId: state.libraryId,
+      sort: MEDIA_SORTS.title,
+      search: 'severance',
+      seed: 0,
+      offset: 0,
+      limit: 60,
+      account: TEST_ACCOUNTS.b,
+    }).seasons
+    expect(theirs?.next?.id).toBe(first)
+    mark({ ids: episodesOf, watched: true })
+    expect(severance().next?.id).toBe(first)
+    mark({ ids: episodesOf, watched: false })
+  })
+
+  it('counts and plays the files matched to a season alone, as a daily show has, before its episodes', () => {
+    const { db } = database.get()
+    const files = media()
+      .list({ libraryId: state.libraryId, search: 'severance', account })
+      .map(({ id }) => id)
+    const [before] = seasons({ search: 'severance' }).seasons
+    const move = db.transaction(() => {
+      files.slice(0, 2).forEach((id, at) => {
+        db.prepare(
+          `UPDATE media_items
+              SET item_id = (SELECT parent_id FROM items WHERE id = item_id) WHERE media_id = ?`,
+        ).run(id)
+        db.prepare('UPDATE media SET title = ? WHERE id = ?').run(`Severance ${9 - at}`, id)
+      })
+      const [found] = seasons({ search: 'severance' }).seasons
+      expect(found).toMatchObject({ season: 1, episodes: 3, show: before?.show })
+      // By title, which runs against the order they were added in.
+      expect(found?.next?.id).toBe(files[1])
+      throw new Error('undone')
+    })
+    expect(move).toThrow('undone')
+    expect(seasons({ search: 'severance' }).seasons).toEqual([before])
+  })
+
   it('counts the shows a TV library holds, not its files', () => {
-    expect(pages().countShows({ libraryId: state.libraryId, account })).toBe(SHOW_NAMES.length)
+    expect(pages().countShows(state.libraryId)).toBe(SHOW_NAMES.length)
   })
 
   it('counts the shows, searched, and deals one random order across its pages', () => {

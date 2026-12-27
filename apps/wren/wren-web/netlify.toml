@@ -14,7 +14,7 @@ publish = "apps/wren/wren-web/dist"
 ignore = "bash apps/raven/netlify-ignore.sh apps/wren/wren-web apps/raven/netlify-build.sh scripts/bump_version.sh libs/raven/core libs/raven/ui libs/raven/wren libs/shared/http"
 
 [build.environment]
-BUN_VERSION = "1.4.2"
+BUN_VERSION = "1.5.0"
 BUN_FLAGS = "--frozen-lockfile"
 NX_DAEMON = "false"
 

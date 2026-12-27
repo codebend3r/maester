@@ -122,8 +122,8 @@ runs:
         profile: ${{ env.APP_AVD_PROFILE }}
         camera: ${{ env.APP_AVD_CAMERA }}
 
-    # A fresh simulator on the runtime of the selected Xcode's SDK, booted, with the build
-    # on it. A runner with no such runtime fails here rather than testing on another. A new
+    # A fresh simulator on the runner's newest runtime for the selected Xcode's SDK, booted,
+    # with the build on it. A new
     # iPhone simulator shows the keyboard's slide to type tutorial the second time the
     # keyboard comes up, and it held the app's main thread for 30 s under the search flow,
     # so the simulator is told it has shown it.

@@ -189,6 +189,11 @@ describe('upgrading cached anime release dates', () => {
     db.exec(
       "UPDATE items SET released = '2026-09-04', fetched_at = '2026-11-01' WHERE tmdb_id = '149'",
     )
+    // The running server's own watch over its tables, which no column can be dropped under.
+    db.prepare<[], string>("SELECT name FROM temp.sqlite_schema WHERE type = 'trigger'")
+      .pluck()
+      .all()
+      .forEach((name) => db.exec(`DROP TRIGGER temp."${name}"`))
     // Rewinding runs every later migration again; undo the ones a second run would refuse.
     db.exec('DROP INDEX media_library_dolby_vision')
     db.exec('ALTER TABLE media DROP COLUMN dolby_vision_only')

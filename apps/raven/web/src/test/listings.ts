@@ -8,6 +8,8 @@ import {
   MEDIA_SORTS,
   type MediaSort,
   RATING_SOURCES,
+  type SeasonEntry,
+  type SeasonPage,
   type ShowEntry,
   type ShowListingIndex,
   type ShowPage,
@@ -81,15 +83,28 @@ export const showPageOf = ({
   shows: shows.slice(offset, offset + limit),
 })
 
+type SeasonPageOfProps = PageProps & { seasons: readonly SeasonEntry[] }
+
+// The page of `seasons` a server answers from `offset`.
+const seasonPageOf = ({
+  seasons,
+  offset = 0,
+  limit = LISTING_PAGE.size,
+}: SeasonPageOfProps): SeasonPage => ({
+  total: seasons.length,
+  seasons: seasons.slice(offset, offset + limit),
+})
+
 /**
  * Spies on the reads a library's paged listing makes, its videos' index and
- * pages and its shows', for a test to answer with `answerListings`.
+ * pages, its shows' and its seasons' pages, for a test to answer with `answerListings`.
  */
 export const spyOnListings = () => ({
   mediaIndex: spyOn(api, 'getMediaIndex'),
   mediaPage: spyOn(api, 'listMediaPage'),
   showIndex: spyOn(api, 'getShowIndex'),
   showPage: spyOn(api, 'listShowPage'),
+  seasonPage: spyOn(api, 'listSeasonPage'),
 })
 
 export type ListingSpies = ReturnType<typeof spyOnListings>
@@ -101,6 +116,8 @@ type AnswerListingsProps = {
   // A TV library's shows, then the files no show was found for.
   shows?: readonly ShowEntry[]
   unmatched?: MediaItem[]
+  // A TV library's seasons.
+  seasons?: readonly SeasonEntry[]
 }
 
 // Answers every paged read as a server holding these listings would, a page sliced from each.
@@ -109,6 +126,7 @@ export const answerListings = ({
   items = [],
   shows = [],
   unmatched = [],
+  seasons = [],
 }: AnswerListingsProps): void => {
   spies.mediaIndex.mockImplementation(async ({ sort }) => mediaIndexOf({ items, sort }))
   spies.mediaPage.mockImplementation(async ({ offset, limit }) =>
@@ -117,6 +135,9 @@ export const answerListings = ({
   spies.showIndex.mockImplementation(async ({ sort }) => showIndexOf({ shows, unmatched, sort }))
   spies.showPage.mockImplementation(async ({ offset, limit }) =>
     showPageOf({ shows, offset, limit }),
+  )
+  spies.seasonPage.mockImplementation(async ({ offset, limit }) =>
+    seasonPageOf({ seasons, offset, limit }),
   )
 }
 

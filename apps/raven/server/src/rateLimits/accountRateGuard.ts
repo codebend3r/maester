@@ -1,29 +1,12 @@
-import {
-  type CanActivate,
-  type ExecutionContext,
-  HttpException,
-  Inject,
-  Injectable,
-} from '@nestjs/common'
-import { HTTP_STATUSES } from '@shared/server'
+import { type CanActivate, type ExecutionContext, Inject, Injectable } from '@nestjs/common'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { AuthSessions, accountOf } from '@/auth/authSessions'
 import { CLOCK, type Clock } from '@/clock'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { rateKeyOf } from '@/rateLimits/limitRavenRequests'
-import {
-  RATE_VERDICTS,
-  RequestCounts,
-  TOO_MANY_MESSAGES,
-  refusalOf,
-} from '@/rateLimits/limitRequests'
+import { RATE_VERDICTS, RequestCounts, TOO_MANY_MESSAGES } from '@/rateLimits/limitRequests'
 import { ACCOUNT_STRICT_LIMIT, RATE_LIMITS, RATE_TIERS, rateTierOf } from '@/rateLimits/rateTiers'
-
-type RefuseProps = Parameters<typeof refusalOf>[0]
-
-const refuse = (props: RefuseProps): never => {
-  throw new HttpException(refusalOf(props), HTTP_STATUSES.tooManyRequests)
-}
+import { refuse } from '@/rateLimits/refuse'
 
 /**
  * The `strict` tier, counted whole after the account gate, so the account is

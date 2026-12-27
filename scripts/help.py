@@ -296,6 +296,22 @@ GROUPS: tuple[Group, ...] = (
                 "The steps every device job shares, by name: install, libraries, fixture "
                 "(the fixture server, in the foreground) and fixture_wait.",
             ),
+            Command(
+                "ci:raven:fire-tv",
+                "The 🎬 Build Raven Fire TV job's build: the release packages, one an architecture.",
+                "The Vega SDK",
+            ),
+            Command(
+                "ci:raven:mac",
+                "The 🎬 Build Raven Mac job's package: Raven's dmg, never installed.",
+                "macOS + Xcode",
+            ),
+            Command(
+                "ci:wren:mac",
+                "The 🎵 Build Wren Mac job's package: Wren's dmg, never installed.",
+                "macOS + Xcode",
+            ),
+            Command("ci:web", "Builds every web app: Raven, Wren, maester.tv and Sparrow."),
             Command("ci:desktop:e2e", "The 🎬 E2E Raven Mac desktop job.", "macOS"),
             Command(
                 "web:e2e",

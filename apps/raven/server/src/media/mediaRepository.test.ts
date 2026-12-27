@@ -628,7 +628,7 @@ describe('listing what is in progress', () => {
 const EVERYONE: Viewer = {
   listsLibrary: () => true,
   seesLibrary: () => true,
-  seesItem: () => true,
+  seenItems: (itemIds) => new Set(itemIds),
   sees: () => true,
 }
 

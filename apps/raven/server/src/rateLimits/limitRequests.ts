@@ -49,6 +49,7 @@ export const TOO_MANY_MESSAGES = {
   address: 'Too many requests.',
   account: 'Too many requests for this account.',
   everyone: 'Too many requests from new addresses at once.',
+  costly: 'Too many slow requests at once.',
 } as const
 
 type TooManyMessage = (typeof TOO_MANY_MESSAGES)[keyof typeof TOO_MANY_MESSAGES]

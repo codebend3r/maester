@@ -228,6 +228,20 @@ describe('what each library holds, and the order they come in', () => {
     expect(libraries().get(clips.id)).toMatchObject({ itemCount: 3, unmatchedCount: 2 })
   })
 
+  it('counts again once a file or a setting changes, though it is asked the same thing', () => {
+    const clips = addLibrary({ name: 'Clips', frames: [HD, HD] })
+    const asked = libraries()
+    expect(asked.get(clips.id)).toMatchObject({ name: 'Clips', itemCount: 2, unmatchedCount: 0 })
+    new MatchFiles(database.get(), repositories(database.get()).metadata).setMatch({
+      ids: clips.files.slice(0, 1),
+      match: 'unmatched',
+    })
+    expect(asked.get(clips.id)).toMatchObject({ itemCount: 2, unmatchedCount: 1 })
+    database.get().db.prepare('DELETE FROM media WHERE id = ?').run(clips.files[0])
+    database.get().db.prepare("UPDATE libraries SET name = 'Shorts'").run()
+    expect(asked.get(clips.id)).toMatchObject({ name: 'Shorts', itemCount: 1, unmatchedCount: 0 })
+  })
+
   it('leads with the libraries whose probed videos are mostly 4K, then goes by name', () => {
     addLibrary({ name: 'Zulu', frames: [UHD] })
     // Scope 4K: short of 2160 lines, but 4K by its width. The unprobed files do not count.

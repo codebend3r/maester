@@ -27,7 +27,10 @@ const TABS: ReadonlyArray<readonly [QueryKey, unknown]> = [
   [KEY_PREFIXES.sagas(2), []],
   [queries.historyQuery({ libraryId: 2, show: HISTORY_SHOWS.all, limit: 50 }).queryKey, []],
   [queries.libraryFavouritesQuery(2).queryKey, []],
-  [KEY_PREFIXES.showLists(2), { shows: [], unmatched: [] }],
+  [
+    queries.showIndexQuery({ libraryId: 2, search: '', sort: MEDIA_SORTS.title }).queryKey,
+    { total: 0, jumps: null, unmatched: [] },
+  ],
 ]
 
 type SetUpProps = { media?: MediaItem }

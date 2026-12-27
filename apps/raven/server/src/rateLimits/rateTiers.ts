@@ -18,8 +18,10 @@ const MAX_CLIENTS = 10_000
 /**
  * Each tier's requests per client a minute. `limitRavenRequests` counts
  * `standard` and `media` from the internet only, the home network never;
- * `AccountRateGuard` counts `strict`, the home network too. Each tier counts
- * in a map of its own, and none drops a running window to make room.
+ * `AccountRateGuard` counts `strict`, the home network too, once the account
+ * gate let it by, and `STRICT_ARRIVALS_LIMIT` bounds those it did not. Each
+ * tier counts in a map of its own, and none drops a running window to make
+ * room.
  *
  * - `standard`, 1,200 (20 a second): a library grid scrolled hard asks a
  *   poster per card, a few hundred a minute, and the web app's first load
@@ -82,6 +84,19 @@ export const ACCOUNT_STRICT_LIMIT = {
 } as const satisfies RateLimit
 
 /**
+ * How many `strict` requests one address may send at all, counted from the internet before the
+ * account gate, which turns a caller with no account away before `AccountRateGuard` counts it. Five
+ * times what the guard allows, and in a map of its own, so a stranger behind a shared address stops
+ * a flood of their own long before they take anything from someone signed in there.
+ */
+export const STRICT_ARRIVALS_LIMIT = {
+  limit: 600,
+  windowMs: MINUTE_MS,
+  maxKeys: MAX_CLIENTS,
+  whenFull: WHEN_FULL.allow,
+} as const satisfies RateLimit
+
+/**
  * How much of an IPv6 address counts as one client in each tier: a phone or
  * a home's network is a /64, and a whole home or site is handed as much as a
  * /48, which the `strict` tier takes as one client so one allocation can not
@@ -98,7 +113,18 @@ const STRICTLY_LIMITED = Symbol('STRICTLY_LIMITED')
 // Marks a route that checks or hands out a secret, so it is counted in the `strict` tier.
 export const StrictlyLimited = () => SetMetadata(STRICTLY_LIMITED, true)
 
+const UNMETERED = Symbol('UNMETERED')
+
+/**
+ * Marks a read whose time is never counted (`RequestCosts`): the event stream, which costs nothing
+ * to hold and which a client past its budget must still be able to open again.
+ */
+export const Unmetered = () => SetMetadata(UNMETERED, true)
+
 const decorators = new Reflector()
+
+export const isUnmetered = (targets: MarkTargets): boolean =>
+  !!decorators.getAllAndOverride(UNMETERED, targets)
 
 /**
  * A route's tier: `strict` when marked `StrictlyLimited`, `media` on the
