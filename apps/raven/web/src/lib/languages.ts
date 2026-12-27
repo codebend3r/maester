@@ -33,13 +33,14 @@ const LANGUAGE_TAGS = [
   'tl',
 ] as const
 
+// A language by its English name, or its code when it has none known.
+export const languageNameOf = (tag: string): string =>
+  languageName({ tag, fallback: LANGUAGE_FALLBACKS.original }) ?? tag
+
 type LanguageOption = { tag: string; name: string }
 
 // Each offered language with its English name, by name; the language kept joins them when it is not offered.
 export const languageOptionsWith = (kept: string | null): LanguageOption[] =>
   [...new Set([...LANGUAGE_TAGS, ...(kept === null ? [] : [kept])])]
-    .map((tag) => ({
-      tag,
-      name: languageName({ tag, fallback: LANGUAGE_FALLBACKS.original }) ?? tag,
-    }))
+    .map((tag) => ({ tag, name: languageNameOf(tag) }))
     .toSorted((a, b) => a.name.localeCompare(b.name))

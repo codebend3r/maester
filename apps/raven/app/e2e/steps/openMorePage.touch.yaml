@@ -5,22 +5,25 @@ name: Open ${PAGE} from the phone's More sheet or the iPad's side menu
 # them in the side menu its header's menu button opens. With somebody streaming the owner's More
 # says so in its name, and this finds it only once nobody is. signIn.yaml says which of the
 # two this is. PAGE is the page's name as both say it, and the caller waits for what the page shows.
+# A simulator still busy from starting can lose the first press on either, so one that opened
+# nothing is made once more.
 ---
 - runFlow:
     when:
       true: ${output.isPhone !== false}
     commands:
-      - tapOn: More
-      - extendedWaitUntil:
-          visible: ${PAGE}
-          timeout: 10000
+      - retry:
+          maxRetries: 1
+          commands:
+            - tapOn: More
+            - extendedWaitUntil:
+                visible: ${PAGE}
+                timeout: 10000
       - tapOn: ${PAGE}
 - runFlow:
     when:
       true: ${output.isPhone === false}
     commands:
-      # A simulator still busy from starting can lose the first press, so one that opened nothing is
-      # made once more.
       - retry:
           maxRetries: 1
           commands:

@@ -72,6 +72,7 @@ const SPEAKER = 'M4.5 10a1 1 0 0 1 1-1h2.5l4-3.5v13L8 15H5.5a1 1 0 0 1-1-1z'
 const LOCK_BODY = roundRect({ x: 5, y: 10.5, w: 14, h: 10, r: 2.5 })
 const PANEL = roundRect({ x: 3.5, y: 4.5, w: 17, h: 15, r: 2.5 })
 const SCREEN = roundRect({ x: 3, y: 5.5, w: 18, h: 13, r: 2.5 })
+const MONITOR = roundRect({ x: 3, y: 5, w: 18, h: 12, r: 2.5 })
 const CALENDAR = roundRect({ x: 3.5, y: 5.5, w: 17, h: 15, r: 2.5 })
 const BALL = circle({ cx: 12, cy: 12, r: 8.5 })
 const BARS = `${roundRect({ x: 6.5, y: 5, w: 3.5, h: 14, r: 1.2 })}${roundRect({ x: 14, y: 5, w: 3.5, h: 14, r: 1.2 })}`
@@ -282,6 +283,13 @@ export const DRAWINGS = {
   volume: { stroke: `${SPEAKER}M15.5 9.5a3.5 3.5 0 0 1 0 5M18.3 7a7 7 0 0 1 0 10`, fill: SPEAKER },
   volumeLow: { stroke: `${SPEAKER}M15.5 9.5a3.5 3.5 0 0 1 0 5`, fill: SPEAKER },
   muted: { stroke: `${SPEAKER}M16 10l4 4M20 10l-4 4`, fill: SPEAKER },
+  // A monitor on its stand: how much picture a video plays at.
+  monitor: {
+    stroke: `${MONITOR}M12 17v3.5M8 20.5h8`,
+    fill: MONITOR,
+  },
+  // A large and a small A: how words are drawn, as subtitles are.
+  lettering: { stroke: 'M3.5 18L8 6l4.5 12M5 14h6M14.5 18l3-7.5 3 7.5M15.5 15.5h4' },
   captions: {
     stroke: `${SCREEN}M10.5 10.2a2 2 0 1 0 0 3.6M16.5 10.2a2 2 0 1 0 0 3.6`,
     fill: SCREEN,
