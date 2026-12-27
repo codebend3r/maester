@@ -17,6 +17,9 @@ import type { VideoEncoder } from '@/ffmpeg/encoder'
 
 export const QUIET = ['-hide_banner', '-loglevel', 'error', '-nostdin']
 
+// ffmpeg's `key=value` progress lines on stdout, read as a run goes.
+export const PROGRESS_TO_STDOUT = ['-progress', 'pipe:1', '-nostats'] as const
+
 /**
  * The file's first real video stream. The capital `V` passes over an
  * attached picture, the cover art an MKV, MP4 or audio file can carry, which

@@ -1,6 +1,8 @@
 import type { AudioTrack } from '@raven/core'
 import { QUIET, TONEMAP_FILTER, VIDEO_STREAM } from '@/ffmpeg/args'
-import { finishedMp4Args, textSubtitleMaps } from '@/ffmpeg/deviceDownloadArgs'
+import { type DownloadCopyProps, finishedMp4Args } from '@/ffmpeg/deviceDownloadArgs'
+import { DISPOSITIONS } from '@/ffmpeg/probe'
+import { textSubtitleInputs, textSubtitleMaps } from '@/ffmpeg/textSubtitles'
 
 /**
  * How an SDR copy's picture reaches 8-bit BT.709.
@@ -58,13 +60,11 @@ const audioOrder = ({ audio, defaultAudio }: AudioOrderProps): number[] => {
   ]
 }
 
-type SdrDownloadArgsProps = AudioOrderProps & {
-  input: string
-  output: string
-  picture: SdrPicture
-  // The `0:s:N` text subtitle tracks to carry as `mov_text`; picture ones are never listed.
-  textSubtitles: readonly number[]
-}
+type SdrDownloadArgsProps = DownloadCopyProps &
+  AudioOrderProps & {
+    input: string
+    picture: SdrPicture
+  }
 
 /**
  * A video as an MP4 any browser plays offline: its picture encoded again as 8-bit H.264
@@ -93,6 +93,7 @@ export const sdrDownloadArgs = ({
     '-y',
     '-i',
     input,
+    ...textSubtitleInputs(textSubtitles),
     '-map',
     VIDEO_STREAM,
     ...order.flatMap((index) => ['-map', `0:a:${index}`]),
@@ -110,7 +111,7 @@ export const sdrDownloadArgs = ({
     '-vf',
     FILTERS[picture],
     ...(order.length > 0 ? AUDIO : []),
-    ...order.flatMap((_, at) => [`-disposition:a:${at}`, at === 0 ? 'default' : '0']),
-    ...finishedMp4Args({ output, textSubtitles }),
+    ...order.flatMap((_, at) => [`-disposition:a:${at}`, at === 0 ? DISPOSITIONS.default : '0']),
+    ...finishedMp4Args({ output, audio: order, textSubtitles }),
   ]
 }

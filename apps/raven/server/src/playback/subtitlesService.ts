@@ -5,15 +5,19 @@ import { Inject, Injectable, NotFoundException, UnprocessableEntityException } f
 import {
   type PictureCue,
   SUBTITLE_SOURCES,
+  type SubtitleTrack,
   isOverlaySubtitle,
   isPictureCues,
   subtitleWindowRange,
 } from '@raven/core'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { pictureWindowArgs, subtitleFileArgs, subtitleWindowArgs } from '@/ffmpeg/args'
+import { vttWithoutNotes } from '@/ffmpeg/assNotes'
 import { FfmpegService } from '@/ffmpeg/ffmpegService'
+import { isAssSubtitle } from '@/ffmpeg/tracks'
 import type { MediaFile } from '@/media/mediaIndex'
 import { pictureCuesOf } from '@/playback/pictureCues'
+import type { Sidecar } from '@/playback/sidecars'
 import { TracksService } from '@/playback/tracksService'
 import { removeFiles } from '@/fileSweep'
 
@@ -46,6 +50,11 @@ const cachedPictures = async ({ path }: CachedPicturesProps): Promise<PictureCue
   } catch {
     return null
   }
+}
+
+type SubtitlesServiceConvertedProps = Omit<SubtitlesServiceVttProps, 'trackId'> & {
+  track: SubtitleTrack
+  sidecars: readonly Sidecar[]
 }
 
 type SubtitlesServiceExtractProps = {
@@ -169,10 +178,22 @@ export class SubtitlesService {
         'This subtitle track is a picture of text, which browsers cannot show.',
       )
     }
-    const number = Number(trackId.split('-')[1])
+    const text = await this.converted({ file, track, sidecars, window })
+    // Cleaned as it is read, so a track cached before its notes were left out is right too.
+    return isAssSubtitle(track) ? vttWithoutNotes(text) : text
+  }
+
+  // The track's WebVTT as ffmpeg writes it, from the cache or a fresh run.
+  private async converted({
+    file,
+    track,
+    sidecars,
+    window,
+  }: SubtitlesServiceConvertedProps): Promise<string> {
+    const number = Number(track.id.split('-')[1])
     const sidecar = track.source === SUBTITLE_SOURCES.external ? sidecars[number] : undefined
     const folder = join(this.dir, String(file.id))
-    const trackName = `${file.mtimeMs}-${trackId}-`
+    const trackName = `${file.mtimeMs}-${track.id}-`
     const part = sidecar ? `all.${Math.floor((await stat(sidecar.path)).mtimeMs)}` : String(window)
     const path = join(folder, `${trackName}${part}.vtt`)
 

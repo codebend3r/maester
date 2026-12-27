@@ -6,7 +6,7 @@ import {
   isString,
   languageTag,
 } from '@raven/core'
-import { CODEC_TYPES, type CodecType, rateOf } from '@/ffmpeg/probe'
+import { CODEC_TYPES, type CodecType, DISPOSITIONS, disposition, rateOf } from '@/ffmpeg/probe'
 
 type Stream = Record<string, unknown>
 
@@ -22,6 +22,12 @@ export type FileTracks = {
 // The subtitle codec an MP4 carries text in, which AVPlayer shows.
 export const MP4_TEXT_SUBTITLE = 'mov_text'
 
+// Advanced SubStation Alpha: ffmpeg's name for the codec and the muxer, and a file's extension.
+export const ASS_SUBTITLE = 'ass'
+
+// Its codecs, the older SSA among them, which are a sidecar's extensions too.
+const ASS_SUBTITLES = [ASS_SUBTITLE, 'ssa'] as const
+
 /**
  * Subtitle codecs ffmpeg turns into WebVTT. Everything else (PGS, VobSub,
  * DVB, XSUB) is a picture of text and would need OCR or burning in.
@@ -29,8 +35,7 @@ export const MP4_TEXT_SUBTITLE = 'mov_text'
 const TEXT_SUBTITLES: ReadonlySet<string> = new Set([
   'subrip',
   'srt',
-  'ass',
-  'ssa',
+  ...ASS_SUBTITLES,
   'webvtt',
   MP4_TEXT_SUBTITLE,
   'text',
@@ -48,13 +53,12 @@ const TEXT_SUBTITLES: ReadonlySet<string> = new Set([
 
 const isTextSubtitle = (codec: string | null): boolean => codec != null && TEXT_SUBTITLES.has(codec)
 
+// Whether a subtitle track is ASS, embedded or beside the file.
+export const isAssSubtitle = ({ codec }: SubtitleTrack): boolean =>
+  ASS_SUBTITLES.some((known) => known === codec)
+
 // The picture subtitle format the server reads into timed pictures itself: a Blu-ray's PGS.
 const PICTURE_CUE_CODEC = 'hdmv_pgs_subtitle'
-
-type FlagProps = { stream: Stream; name: string }
-
-const flag = ({ stream, name }: FlagProps): boolean =>
-  isRecord(stream.disposition) && stream.disposition[name] === 1
 
 type TagProps = { stream: Stream; name: string }
 
@@ -87,7 +91,7 @@ export const parseTracks = (output: unknown): FileTracks => {
     channels: isNumber(stream.channels) && stream.channels > 0 ? stream.channels : null,
     language: languageTag(tag({ stream, name: 'language' })),
     title: tag({ stream, name: 'title' }),
-    default: flag({ stream, name: 'default' }),
+    default: disposition({ stream, flag: DISPOSITIONS.default }),
   }))
   const subtitles = ofType(CODEC_TYPES.subtitle).map((stream, index): SubtitleTrack => ({
     id: `embedded-${index}`,
@@ -95,13 +99,15 @@ export const parseTracks = (output: unknown): FileTracks => {
     codec: codecOf(stream),
     language: languageTag(tag({ stream, name: 'language' })),
     title: tag({ stream, name: 'title' }),
-    default: flag({ stream, name: 'default' }),
-    forced: flag({ stream, name: 'forced' }),
-    hearingImpaired: flag({ stream, name: 'hearing_impaired' }),
+    default: disposition({ stream, flag: DISPOSITIONS.default }),
+    forced: disposition({ stream, flag: DISPOSITIONS.forced }),
+    hearingImpaired: disposition({ stream, flag: DISPOSITIONS.hearingImpaired }),
     supported: isTextSubtitle(codecOf(stream)),
     ...(codecOf(stream) === PICTURE_CUE_CODEC ? { hasPictureCues: true } : {}),
   }))
-  const video = ofType(CODEC_TYPES.video).find((stream) => !flag({ stream, name: 'attached_pic' }))
+  const video = ofType(CODEC_TYPES.video).find(
+    (stream) => !disposition({ stream, flag: DISPOSITIONS.attachedPicture }),
+  )
   const defaultAudio = audio.find((track) => track.default)?.index ?? audio[0]?.index ?? null
 
   return { audio, subtitles, defaultAudio, frameRate: frameRateOf(video) }

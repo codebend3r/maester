@@ -1,6 +1,7 @@
 import { AUDIO_CODECS, type AudioTrack, VIDEO_CODECS } from '@raven/core'
 import { describe, expect, it } from 'vitest'
 import { deviceDownloadArgs, progressSeconds } from '@/ffmpeg/deviceDownloadArgs'
+import { textSubtitle } from '@/test/textSubtitles'
 
 type TrackProps = { index: number; codec: string | null; channels: number | null }
 
@@ -84,10 +85,14 @@ describe('deviceDownloadArgs', () => {
       ...base,
       videoCodec: VIDEO_CODECS.h264,
       audio: [],
-      textSubtitles: [0, 2],
+      textSubtitles: [
+        textSubtitle({ stream: 0, cleaned: null }),
+        textSubtitle({ stream: 2, cleaned: null }),
+      ],
     })
     expect(args.join(' ')).toContain('-map 0:s:0 -map 0:s:2')
     expect(after({ args, flag: '-c:s' })).toBe('mov_text')
+    expect(args.join(' ')).not.toContain('-map_metadata:s')
     expect(deviceDownloadArgs({ ...base, videoCodec: null, audio: [] })).not.toContain('-c:s')
   })
 })
