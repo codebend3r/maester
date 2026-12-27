@@ -58,7 +58,7 @@ export const RELAY_SECRET_BYTES = 32
 /**
  * How long a media origin has to answer a relayed request when the server's own address is left
  * to fall back on. A LAN origin off this network may take a minute to refuse a connection, so the
- * relay goes to the server's own address well inside mpv's 15 s read and the stall budget.
+ * relay goes to the server's own address well inside mpv's read timeout and the stall budget.
  */
 export const ORIGIN_ANSWER_MS = 5000
 

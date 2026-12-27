@@ -9,14 +9,15 @@ import { PLAYER_MESSAGES } from '@/main/player/playerMessages'
  * Sent with every server title. lavf must not follow a redirect, which would carry the
  * server's cookie to wherever it points (Ruling 14). mpv has lavf reconnect a dropped
  * stream after 0, 1, 3 and 7 s and gives every read 60 s: these keep 0, 1 and 3 s (a
- * Wi-Fi blip) and 15 s a read, so a server that went away stops its title about 4 s
- * after the last byte. One that hangs would cost seven reads (about 2 minutes), so the
- * service's stall budget (`SERVER_STALL_MS`) ends the title first.
- * `stream-lavf-o` is applied after mpv's own lavf defaults, so it overrides them.
+ * Wi-Fi blip) and 35 s a read, past the server's 30 s HLS segment wait, so a slow
+ * transcode finishes its segment before mpv gives up. One that hangs would still wait
+ * through several reads, so the service's stall budget (`SERVER_STALL_MS`) ends a hung
+ * title first. `stream-lavf-o` is applied after mpv's own lavf defaults, so it
+ * overrides them.
  */
 const SERVER_LOAD_OPTIONS = {
   lavf: 'max_redirects=0,reconnect_delay_max=3',
-  networkTimeout: 15,
+  networkTimeout: 35,
 } as const
 
 export type ServerTarget = {

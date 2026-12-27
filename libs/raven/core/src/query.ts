@@ -9,9 +9,11 @@ export const toQueryString = (params: Record<string, string>): string =>
 
 type PathWithQueryProps = { path: string; query: Record<string, string> }
 
-// `path` with `query` after it, or `path` alone when the query is empty.
-export const pathWithQuery = ({ path, query }: PathWithQueryProps): string =>
-  Object.keys(query).length === 0 ? path : `${path}?${toQueryString(query)}`
+// `path` with `query` after whatever query it has, or `path` alone when `query` is empty.
+export const pathWithQuery = ({ path, query }: PathWithQueryProps): string => {
+  if (Object.keys(query).length === 0) return path
+  return `${path}${path.includes('?') ? '&' : '?'}${toQueryString(query)}`
+}
 
 // An address with no slash at its end, ready for a path that starts with one.
 export const withoutTrailingSlash = (address: string): string => address.replace(/\/+$/, '')

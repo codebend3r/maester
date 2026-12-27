@@ -2,6 +2,7 @@ import {
   ITEM_TYPES,
   type LiveDownload,
   type LiveStream,
+  MEDIA_PURPOSE_PARAM,
   type MediaItem,
   PLAYBACK_MODES,
   type PlaybackMode,
@@ -12,6 +13,7 @@ import { cardMarkOf } from '@/items'
 import { joinedOrNull } from '@/joined'
 import { resolutionLabel } from '@/media'
 import { plural } from '@/plural'
+import { pathWithQuery } from '@/query'
 
 type ClientProps = Pick<LiveStream, 'device' | 'browser'>
 
@@ -49,6 +51,14 @@ export const STREAMING_COPY = {
   stopDownload: ({ title, device }: StopDownloadProps) => `Stop downloading ${title} to ${device}`,
   couldNotStop: (reason: string) => `Could not stop it: ${reason}`,
 } as const
+
+/**
+ * A file request's address naming itself a download, after whatever query it
+ * has: the server's Streams page then lists it under Downloading, and never
+ * as someone streaming. Every app that keeps a file asks for it through this.
+ */
+export const asDownloadUrl = (url: string): string =>
+  pathWithQuery({ path: url, query: { [MEDIA_PURPOSE_PARAM]: STREAM_PURPOSES.download } })
 
 export const isLiveDownload = (stream: LiveStream): stream is LiveDownload =>
   stream.purpose === STREAM_PURPOSES.download

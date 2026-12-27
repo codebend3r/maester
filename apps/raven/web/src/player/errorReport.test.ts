@@ -104,7 +104,7 @@ describe('gathering a report', () => {
     })
   })
 
-  it('blanks a ticket in a failed way’s message, and takes the last failure’s spot', () => {
+  it('blanks a ticket in a failed way’s message', () => {
     const diagnostics = gatherDiagnostics({
       title: 'Busboys',
       problems: [],
@@ -142,6 +142,23 @@ describe('gathering a report', () => {
       'a?t=redacted',
       'b',
     ])
-    expect(diagnostics.position).toEqual({ resumeAt: 10, failedAt: 8 })
+  })
+
+  it('says where playback stood as it failed, with no ladder run', () => {
+    const diagnostics = gatherDiagnostics({
+      title: 'Phantom Menace',
+      problems: ['Raven could not keep playing this video.'],
+      resumeAt: 12,
+      context: {
+        ...NO_CONTEXT,
+        media: mediaItem({ id: 100366 }),
+        failedAt: 245.5,
+      },
+      pick: null,
+      appVersion: '0.12.0',
+    })
+    expect(isPlaybackDiagnostics(diagnostics)).toBe(true)
+    expect(diagnostics.media?.id ?? null).toBe(100366)
+    expect(diagnostics.position).toEqual({ resumeAt: 12, failedAt: 245.5 })
   })
 })

@@ -16,6 +16,7 @@ import { NativeStage } from '@/player/NativeStage'
 import { Preloader } from '@/player/Preloader'
 import { DolbyVisionNotice } from '@/player/DolbyVisionNotice'
 import { DIRECT_RENDITION } from '@/player/rendition'
+import { NO_CONTEXT, type ReportContext } from '@/player/errorReport'
 import { Stage } from '@/player/Stage'
 import { Unplayable } from '@/player/Unplayable'
 import { useLeave } from '@/player/useLeave'
@@ -38,17 +39,27 @@ const RUN_STATES = { running: 'running', failed: 'failed' } as const
 
 type RunState = (typeof RUN_STATES)[keyof typeof RUN_STATES]
 
+// Why a run stopped, and what a report of it says beyond that.
+type RunFailure = { message: string; context: ReportContext }
+
 // A player that fails once shows why, and stays failed: the one problem, and how to report it.
 const useRunFailure = () => {
-  const [problem, setProblem] = useState<string | null>(null)
-  const runState: RunState = problem === null ? RUN_STATES.running : RUN_STATES.failed
-  return { runState, problems: problem === null ? [] : [problem], fail: setProblem }
+  const [failure, fail] = useState<RunFailure | null>(null)
+  const runState: RunState = failure === null ? RUN_STATES.running : RUN_STATES.failed
+  return {
+    runState,
+    problems: failure === null ? [] : [failure.message],
+    context: failure?.context ?? NO_CONTEXT,
+    fail,
+  }
 }
 
-type FailedViewProps = { problems: string[]; onBack: () => void }
+type FailedViewProps = { problems: string[]; context: ReportContext; onBack: () => void }
 
-const FailedView = ({ problems, onBack }: FailedViewProps) => (
-  <Unplayable problems={problems} onBack={onBack} onTryAnyway={null} />
+type RunProps = FailedViewProps & { onFailure: (failure: RunFailure) => void }
+
+const FailedView = ({ problems, context, onBack }: FailedViewProps) => (
+  <Unplayable problems={problems} onBack={onBack} onTryAnyway={null} context={context} />
 )
 
 type EngineKind = Engine['kind']
@@ -88,17 +99,19 @@ type NativeViewProps = {
   onBack: () => void
 }
 
-type NativeRunProps = NativeViewProps & {
-  problems: string[]
-  onFailure: (message: string) => void
-}
+type NativeRunProps = NativeViewProps & RunProps
 
 const NativeRunning = ({ engine, onBack, onFailure }: NativeRunProps) => (
   <NativeStage
     key={sourceKey(engine.source)}
     engine={engine}
     onBack={onBack}
-    onFailure={onFailure}
+    onFailure={({ message, ...known }) =>
+      onFailure({
+        message,
+        context: { ...known, media: engine.file?.media ?? null, ladder: null },
+      })
+    }
   />
 )
 
@@ -108,9 +121,11 @@ const NATIVE_RUNS = {
 } as const satisfies Record<RunState, ComponentType<NativeRunProps>>
 
 const NativeView = ({ engine, onBack }: NativeViewProps) => {
-  const { runState, problems, fail } = useRunFailure()
+  const { runState, problems, context, fail } = useRunFailure()
   const Run = NATIVE_RUNS[runState]
-  return <Run engine={engine} onBack={onBack} problems={problems} onFailure={fail} />
+  return (
+    <Run engine={engine} onBack={onBack} problems={problems} context={context} onFailure={fail} />
+  )
 }
 
 type HtmlSourceKind = HtmlSource['kind']
@@ -153,10 +168,7 @@ type FilePlayerProps = {
   onBack: () => void
 }
 
-type FileRunProps = FilePlayerProps & {
-  problems: string[]
-  onFailure: (message: string) => void
-}
+type FileRunProps = FilePlayerProps & RunProps
 
 const FileRunning = ({ source, onBack, onFailure }: FileRunProps) => {
   const selection = useFileSelection(source.subtitles)
@@ -166,7 +178,7 @@ const FileRunning = ({ source, onBack, onFailure }: FileRunProps) => {
       onBack={onBack}
       rendition={DIRECT_RENDITION}
       selection={selection}
-      onFailure={({ message }) => onFailure(message)}
+      onFailure={({ message }) => onFailure({ message, context: NO_CONTEXT })}
       onSlow={null}
       steppedDown={null}
       choices={null}
@@ -181,9 +193,11 @@ const FILE_RUNS = {
 } as const satisfies Record<RunState, ComponentType<FileRunProps>>
 
 const FilePlayer = ({ source, onBack }: FilePlayerProps) => {
-  const { runState, problems, fail } = useRunFailure()
+  const { runState, problems, context, fail } = useRunFailure()
   const Run = FILE_RUNS[runState]
-  return <Run source={source} onBack={onBack} problems={problems} onFailure={fail} />
+  return (
+    <Run source={source} onBack={onBack} problems={problems} context={context} onFailure={fail} />
+  )
 }
 
 type ServerPlayerProps = {
@@ -218,6 +232,7 @@ const UnplayableView = ({ source, onBack, playback, selection }: UnplayableViewP
       audio: selection.audio,
       subtitle: selection.subtitle,
       ladder: playback.facts,
+      failedAt: playback.facts.attempts.at(-1)?.position ?? null,
     }}
   />
 )

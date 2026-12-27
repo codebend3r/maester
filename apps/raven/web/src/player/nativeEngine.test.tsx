@@ -7,6 +7,7 @@ import {
   DEFAULT_CAPTION_STYLE,
   ITEM_TYPES,
   type MediaTracks,
+  type PlaybackDiagnostics,
   PLAYER_COMMANDS,
   type PlayerCommand,
   type PlayerEvent,
@@ -386,6 +387,34 @@ describe('the native engine', () => {
     await fake.emit({ type: 'error', reason: 'decode', message: 'Bad frame' })
     expect(screen.getByText('Bad frame')).toBeInTheDocument()
     expect(screen.getByText('Raven could not play this video.')).toBeInTheDocument()
+  })
+
+  it('includes media, tracks and position when reporting a native failure', async () => {
+    const user = userEvent.setup()
+    const fake = fakePlayer()
+    const sent: PlaybackDiagnostics[] = []
+    const send = mock(async (diagnostics: PlaybackDiagnostics) => {
+      sent.push(diagnostics)
+    })
+    const media = mediaItem({ id: 100366, videoCodec: 'hevc', audioCodec: 'eac3' })
+    renderNative({
+      player: fake.player,
+      file: { media, api },
+      services: servicesFor({ report: { send, appVersion: '0.12.0' } }),
+    })
+    await settled()
+    await fake.emit({ type: 'tracks', tracks: TRACKS })
+    await fake.emit({ type: 'time', time: 184.5 })
+    await fake.emit({ type: 'error', reason: 'decode', message: 'Bad frame' })
+    await user.click(screen.getByRole('button', { name: 'Report this error' }))
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]).toMatchObject({
+      problems: ['Bad frame'],
+      media: { id: 100366, videoCodec: 'hevc', audioCodec: 'eac3' },
+      tracks: { audio: TRACKS.audio[0], subtitle: null, audioCount: 2, subtitleCount: 1 },
+      playback: null,
+      position: { resumeAt: 0, failedAt: 184.5 },
+    })
   })
 
   it('tells the host about an engine error before Unplayable shows', async () => {

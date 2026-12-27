@@ -8,6 +8,7 @@ import {
 } from '@/contract'
 import {
   STREAMING_COPY,
+  asDownloadUrl,
   streamCardsOf,
   streamingPeopleIn,
   streamsLineOf,
@@ -146,5 +147,16 @@ describe('streamsLineOf', () => {
   it('says nothing while only downloads run, or nothing at all', () => {
     expect(streamsLineOf([download()])).toBeNull()
     expect(streamsLineOf([])).toBeNull()
+  })
+})
+
+describe("a download's address", () => {
+  it('names its purpose after whatever query it has', () => {
+    expect(asDownloadUrl('https://raven.test/api/media/7/file')).toBe(
+      'https://raven.test/api/media/7/file?purpose=download',
+    )
+    expect(asDownloadUrl('https://raven.test/api/media/7/file?t=ticket')).toBe(
+      'https://raven.test/api/media/7/file?t=ticket&purpose=download',
+    )
   })
 })

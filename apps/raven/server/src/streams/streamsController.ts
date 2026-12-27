@@ -15,6 +15,7 @@ import type { FastifyRequest } from 'fastify'
 import { AdminOnly } from '@/admin/adminGuard'
 import { AuthSessions, accountOf } from '@/auth/authSessions'
 import { LibrariesRepository } from '@/libraries/librariesRepository'
+import { HiddenLibraries } from '@/lock/hiddenLibrariesParam'
 import { Public } from '@/lock/lockGuard'
 import { MediaRepository } from '@/media/mediaRepository'
 import { describeClient } from '@/streams/clientInfo'
@@ -23,9 +24,20 @@ import { ROUTE_PARAMS } from '@/requestParts'
 import { ViewingAccount } from '@/media/viewingAccountParam'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 
-type LiveStreamsOfProps = { sessions: readonly StreamSession[]; account: AccountKey }
+type LiveStreamsOfProps = {
+  sessions: readonly StreamSession[]
+  account: AccountKey
+  // The libraries locked to the caller, whose streams and downloads are left out.
+  hidden: readonly number[]
+}
 
-// Who is streaming what: the admin sees and stops everyone's, an account sees its own.
+/**
+ * Who is streaming what: the admin sees and stops everyone's, an account sees
+ * its own. A stream or a download of a library locked to the caller is left
+ * out, as if there were none, until that caller unlocks it: a download begun
+ * past the PIN carries on by its permit once the library locks again, and
+ * the page must not name its title meanwhile.
+ */
 @Controller()
 export class StreamsController {
   constructor(
@@ -39,8 +51,11 @@ export class StreamsController {
   @AdminOnly()
   @Header(HEADERS.cacheControl, CACHE_POLICIES.noStore)
   @Get(LIVE_STREAM_PATHS.everyone)
-  list(@ViewingAccount() account: AccountKey): LiveStream[] {
-    return this.liveStreamsOf({ sessions: this.sessions.list(), account })
+  list(
+    @ViewingAccount() account: AccountKey,
+    @HiddenLibraries() hidden: readonly number[],
+  ): LiveStream[] {
+    return this.liveStreamsOf({ sessions: this.sessions.list(), account, hidden })
   }
 
   /**
@@ -51,11 +66,15 @@ export class StreamsController {
    */
   @Header(HEADERS.cacheControl, CACHE_POLICIES.noStore)
   @Get(LIVE_STREAM_PATHS.mine)
-  mine(@Req() request: FastifyRequest, @ViewingAccount() account: AccountKey): LiveStream[] {
+  mine(
+    @Req() request: FastifyRequest,
+    @ViewingAccount() account: AccountKey,
+    @HiddenLibraries() hidden: readonly number[],
+  ): LiveStream[] {
     const viewerId = accountOf(this.auth.callerOf({ request }))?.id ?? null
     if (viewerId === null) return []
     const own = this.sessions.list().filter((session) => session.client.viewer?.id === viewerId)
-    return this.liveStreamsOf({ sessions: own, account })
+    return this.liveStreamsOf({ sessions: own, account, hidden })
   }
 
   /**
@@ -70,10 +89,10 @@ export class StreamsController {
     if (!this.sessions.stop(id)) throw new NotFoundException('That stream is not live any more')
   }
 
-  private liveStreamsOf({ sessions, account }: LiveStreamsOfProps): LiveStream[] {
+  private liveStreamsOf({ sessions, account, hidden }: LiveStreamsOfProps): LiveStream[] {
     return sessions.flatMap((session): LiveStream[] => {
       const media = this.media.get({ id: session.mediaId, account })
-      if (media == null) return []
+      if (media == null || hidden.includes(media.libraryId)) return []
       const stream = {
         id: session.id,
         media,

@@ -7,6 +7,7 @@ import {
 } from '@raven/core'
 import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react'
 import { NATIVE_ENGINE_COPY } from '@/player/copy'
+import type { ReportContext } from '@/player/errorReport'
 import {
   type EngineHandle,
   type NativePlayer,
@@ -34,10 +35,15 @@ const messageOf = (error: unknown): string =>
 
 type PlayerErrorEvent = Extract<PlayerEvent, { type: typeof PLAYER_EVENTS.error }>
 
+// Why the player stopped, and what this engine knew as it did.
+export type NativeFailure = Pick<ReportContext, 'tracks' | 'audio' | 'subtitle' | 'failedAt'> & {
+  message: string
+}
+
 type UseNativeEngineProps = {
   player: NativePlayer
   source: PlayerSource
-  onFailure: (message: string) => void
+  onFailure: (failure: NativeFailure) => void
   toggleFullscreen: () => void
 }
 
@@ -69,7 +75,15 @@ export const useNativeEngine = ({
   const duration = title.duration ?? state.elementDuration
   const selection = useNativeTrackSelection({ tracks, player })
 
-  const fail = useEffectEvent(onFailure)
+  const failWith = (message: string) =>
+    onFailure({
+      message,
+      tracks,
+      audio: selection.audio,
+      subtitle: selection.subtitle,
+      failedAt: position.current,
+    })
+  const fail = useEffectEvent(failWith)
   const tellHost = useEffectEvent(({ reason, message }: PlayerErrorEvent) => {
     if (onEngineError === null) return
     onEngineError({ reason, message })
@@ -178,7 +192,7 @@ export const useNativeEngine = ({
         audio: selection.audio,
         subtitle: selection.subtitle?.id ?? null,
       })
-      .catch((error: unknown) => onFailure(messageOf(error)))
+      .catch((error: unknown) => failWith(messageOf(error)))
   }
 
   const actions: EngineHandle['actions'] = {
