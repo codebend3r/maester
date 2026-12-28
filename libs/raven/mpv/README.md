@@ -14,7 +14,7 @@ it with bsdtar (`tar` on macOS and on Windows), places the DLL and `include/mpv`
 `resources/win32-x64` with `provenance/build.json`, and runs `audit:native:windows`:
 the DLL's digest matches the lock, its PE header says x64, it imports only Windows'
 own DLLs and the Vulkan loader (every other dependency is linked in), and it exports
-what the addon calls. The PR checks' `🎬 Build Raven Windows native` job does this on
+what the addon calls. The PR checks' `🎬 Build Raven Windows` job does this on
 `windows-2025`. The archive carries no license notices; the build's own sources and
 licenses are in that repository at the pinned release.
 
@@ -77,8 +77,8 @@ bun mpv:native
 ```
 
 The root command defaults `DEVELOPER_DIR` to `/Applications/Xcode.app/Contents/Developer`,
-respecting an explicit override. Nx orders both checks after the uncached `build:native`,
-which depends on cached `fetch:libmpv`. This builds missing runtime resources and refreshes
+respecting an explicit override. Nx orders the tests after `build:native`, which depends on
+`fetch:libmpv`, both cached, and the audit after `record:sources`, which is not: it refreshes the
 HEAD-specific sources and provenance after every cache restoration, rebase or squash.
 Direct Nx native targets also follow these dependencies, but need `DEVELOPER_DIR` supplied
 when the system's `xcode-select` points to Command Line Tools.
@@ -93,7 +93,8 @@ component on that disposable runner only. No local system installation is implie
 `fetch:libmpv` is a cached Nx target (about 7 minutes cold), keyed on the source lock, the
 patches, the build scripts in `src/build/`, node-addon-api's version and the Xcode version. The
 addon's sources and build, the audit, the tests and the package version stay out of the key: the
-audit only accepts or rejects what the build made, and `build:native` reruns it. CI's Nx remote
+audit only accepts or rejects what the build made, and `record:sources` reruns it. `build:native`
+is cached too, on those inputs and the addon's own sources and tools. CI's Nx remote
 cache on Balerion (`scripts/nx-cache/README.md`) serves the build to every later run with the
 same inputs. Without it nothing carries it from one run to the next: Nx 24 keeps its local
 cache under `~/.nx/<workspace id>/cache` and finds an entry only through a database named for
@@ -201,10 +202,10 @@ check, not a p99 performance measurement.
 `test:native` is a cached Nx target, keyed on this project's files (the native sources and
 build scripts among them), its dependencies' production files and the Xcode version, which
 together fix the addon and libmpv it loads. A run whose inputs match an earlier pass restores
-that pass. The test process loads built resources; Nx first runs its uncached `build:native`
-dependency, which refreshes the current HEAD's source receipt after cached runtime restoration.
-The audit has the same prerequisite. A source receipt mismatch must be repaired by that build,
-not by weakening the audit or manually relabeling cached provenance.
+that pass. The test process loads built resources, which Nx first builds or restores through
+`build:native`. The audit's prerequisite is `record:sources`, never cached, which writes the current
+HEAD's source receipt. A source receipt mismatch must be repaired by that target, not by weakening
+the audit or manually relabeling cached provenance.
 
 Local P3 implementation/review readiness can be conditional on generic gates and
 syntax-only Objective-C++ checks when the developer's Metal Toolchain is absent.

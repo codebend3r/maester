@@ -18,6 +18,8 @@
 # yy, day of the year, hour and minute (`263311742`), passed to app.config.ts as the run
 # number CI would pass. TestFlight's yymmddHHMM is too large for Android. It is set even in CI,
 # where Actions' own GITHUB_RUN_NUMBER counts runs and would fall below every earlier upload.
+# device-release.yml builds a listing's two bundles at once, so it names each one's in
+# PLAY_VERSION_CODE, the phone's one above the TV's.
 set -euo pipefail
 source "$(dirname "$0")/play_key.sh"
 cd "${APP_DIR:-$(dirname "$0")/..}"
@@ -40,7 +42,7 @@ export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 export APP_VARIANT=production
 export EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN=
 export ORG_GRADLE_PROJECT_reactNativeArchitectures=arm64-v8a,armeabi-v7a
-GITHUB_RUN_NUMBER="$(date -u +%y%j%H%M)"
+GITHUB_RUN_NUMBER="${PLAY_VERSION_CODE:-$(date -u +%y%j%H%M)}"
 export GITHUB_RUN_NUMBER
 
 VERSION="$(bun -e 'console.log(require("./package.json").version)')"

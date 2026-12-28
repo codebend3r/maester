@@ -21,6 +21,13 @@
       "format",
       "format:check",
       "test"
-    ]
+    ],
+    "targets": {
+      "test": {
+        "inputs": [
+          "{workspaceRoot}/**/*"
+        ]
+      }
+    }
   }
 }

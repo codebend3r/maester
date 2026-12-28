@@ -4,13 +4,11 @@ description: >-
   the DLL, builds the N-API addon against it with MSVC, runs the headless libmpv tests and
   uploads the resources as an artifact named for the commit.
 
-# The 🎬 Build Raven Windows native job of pull-request-checks.yml.
-# The job's nx-remote-cache step points Nx at the cache for every step here.
+# The first step of the 🎬 Build Raven Windows job of pull-request-checks.yml. The job's
+# nx-remote-cache step points Nx at the cache for every step here.
 #
-# What an earlier run already made on exactly these inputs is not made again: the `pass` the
-# keys job found names the run and the commit that hold it, and the steps here download that
-# run's artifacts beside the checkout, skip the work, and upload them again under this commit's
-# name. A download that fails does the work as if nothing had been found.
+# What an earlier run already made on exactly these inputs is not made again (earlier-work): the
+# steps here skip the work and upload that run's artifacts again under this commit's name.
 inputs:
   sha:
     description: The commit the artifact is named for.
@@ -25,29 +23,12 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: 📥 The Windows native resources an earlier run made
-      id: earlier-0
-      if: fromJSON(inputs.pass).passed && fromJSON(inputs.pass).run != github.run_id
-      continue-on-error: true
-      uses: actions/download-artifact@v8
-      with:
-        name: raven-native-win32-x64-${{ fromJSON(inputs.pass).sha }}
-        run-id: ${{ fromJSON(inputs.pass).run }}
-        github-token: ${{ github.token }}
-        path: ${{ runner.temp }}/earlier/raven-native-win32-x64
-
-    # Reused only when everything this job uploads came down. A run started again finds its
-    # own entry, which the downloads above skip: starting every job again drops the artifacts
-    # its attempt before uploaded, so the job builds and uploads them again.
-    - name: ♻️ Reuse the earlier run's work
+    - name: ♻️ Reuse an earlier run's work
       id: earlier
-      if: steps.earlier-0.outcome == 'success'
-      shell: bash
-      env:
-        EARLIER_RUN: ${{ fromJSON(inputs.pass).run }}
-      run: |
-        echo "reused=true" >> "$GITHUB_OUTPUT"
-        echo "::notice title=Already built::Run $EARLIER_RUN made this on the same inputs; nothing is built again."
+      uses: ./.github/actions/earlier-work
+      with:
+        pass: ${{ inputs.pass }}
+        artifacts: raven-native-win32-x64
 
     - name: 🔩 Fetch libmpv, build the addon, audit and test them
       if: steps.earlier.outputs.reused != 'true'
@@ -60,6 +41,8 @@ runs:
         name: raven-native-win32-x64-${{ inputs.sha }}
         path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/raven-native-win32-x64', runner.temp) || 'libs/raven/mpv/resources/win32-x64' }}
         if-no-files-found: error
+        # A re-run of this job replaces what its first attempt left.
+        overwrite: true
 
     # The last step, so only a job whose every step passed is remembered, under this run and
     # the commit its artifacts are named for. A job with no key remembers nothing.

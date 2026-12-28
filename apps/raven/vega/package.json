@@ -51,6 +51,38 @@
       "e2e"
     ],
     "targets": {
+      "build:release": {
+        "dependsOn": [
+          "^build"
+        ],
+        "inputs": [
+          "default",
+          "^production",
+          {
+            "env": "RAVEN_VEGA_BYPASS_ORIGIN"
+          }
+        ],
+        "outputs": [
+          "{projectRoot}/device/build/*-release/*.vpkg"
+        ],
+        "cache": true
+      },
+      "build:debug": {
+        "dependsOn": [
+          "^build"
+        ],
+        "inputs": [
+          "default",
+          "^production",
+          {
+            "env": "RAVEN_VEGA_BYPASS_ORIGIN"
+          }
+        ],
+        "outputs": [
+          "{projectRoot}/device/build/*-debug/*.vpkg"
+        ],
+        "cache": true
+      },
       "e2e": {
         "dependsOn": [
           "^build"

@@ -5,16 +5,21 @@
 #   bunx nx run @raven/app:testflight:ios
 #   bunx nx run @raven/app:testflight:tvos
 #
-# Signing is Xcode's automatic, cloud-managed signing for the paid team: the archive is signed
-# for development and the export signs it again with an Apple Distribution certificate and an
-# App Store profile, both of which Xcode makes the first time. It authenticates with the App
-# Store Connect API key when apple_team.sh's asc_auth finds an issuer (ASC_KEY_ISSUER_ID, or
-# ~/.appstoreconnect/issuer_id), and with the Apple ID signed in to Xcode otherwise. The app
-# record (bundle id tv.maester.raven, with the tvOS platform added for the Apple
-# TV) must already exist in App Store Connect: the API cannot create one.
+# Signing is Xcode's automatic, cloud-managed signing for the paid team, at the export alone: it
+# signs with an Apple Distribution certificate Apple holds and an App Store profile, both of which
+# Xcode makes the first time. The archive is built unsigned and sealed ad hoc, since signing it for
+# development would make a new certificate on every fresh CI runner until the team ran out of them.
+# The seal carries each bundle's entitlements, which is where the export reads them from.
+# It authenticates with the App Store Connect API key when apple_team.sh's asc_auth finds an
+# issuer (ASC_KEY_ISSUER_ID, or ~/.appstoreconnect/issuer_id), and with the Apple ID signed in to
+# Xcode otherwise. The key needs the Admin role, which cloud signing asks for. The app record
+# (bundle id tv.maester.raven, with the tvOS platform added for the Apple TV) must already exist in
+# App Store Connect: the API cannot create one.
 #
-# Every upload of a version needs a build number above the last, so the build number is the
-# time of the build (yymmddHHMM), passed to app.config.ts as the run number CI would pass.
+# Every upload of a version needs a build number above the last, so the build number is the build's
+# UTC minute (yymmddHHMM), passed to app.config.ts as the run number CI would pass. It is set even
+# in CI (testflight-release.yml), where Actions' own GITHUB_RUN_NUMBER counts runs and would fall
+# below every earlier upload.
 #
 # Wren's uploads (`testflight:ios` in apps/wren/wren-app, `testflight:tvos` in apps/wren/wren-tv)
 # run this script too, naming their own folder and Xcode project through APP_DIR and APP_NAME.
@@ -41,7 +46,10 @@ case "$PLATFORM" in
 esac
 
 export APP_VARIANT=production
-export GITHUB_RUN_NUMBER="${GITHUB_RUN_NUMBER:-$(date +%y%m%d%H%M)}"
+# CI's app setup names the fixture server here, which an uploaded app must never open on.
+export EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN=
+GITHUB_RUN_NUMBER="$(date -u +%y%m%d%H%M)"
+export GITHUB_RUN_NUMBER
 OUT="build/testflight-$PLATFORM"
 ARCHIVE="$OUT/$APP_NAME.xcarchive"
 
@@ -60,9 +68,19 @@ mkdir -p "$OUT"
 
 say "Archiving"
 xcodebuild -workspace "ios/$APP_NAME.xcworkspace" -scheme "$APP_NAME" -configuration Release \
-  -destination "$DESTINATION" -archivePath "$ARCHIVE" \
-  -allowProvisioningUpdates ${AUTH[@]+"${AUTH[@]}"} \
-  DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic archive -quiet
+  -destination "$DESTINATION" -archivePath "$ARCHIVE" CODE_SIGNING_ALLOWED=NO archive -quiet
+
+# Inside out, since a bundle's seal covers what it holds. An app or an extension is sealed with the
+# entitlements its target names, ios/<target>/<target>.entitlements; without them the export would
+# sign an app whose Top Shelf cannot reach the group it shares.
+say "Sealing the archive"
+APP="$ARCHIVE/Products/Applications/$APP_NAME.app"
+find "$APP" -name '*.framework' -prune -exec codesign --force --sign - {} +
+find "$APP" -name '*.appex' -prune -print0 | while IFS= read -r -d '' extension; do
+  target="$(basename "$extension" .appex)"
+  codesign --force --sign - --entitlements "ios/$target/$target.entitlements" "$extension"
+done
+codesign --force --sign - --entitlements "ios/$APP_NAME/$APP_NAME.entitlements" "$APP"
 
 cat >"$OUT/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

@@ -4,14 +4,12 @@ description: >-
   the player's tests and main's suite read, audits them and runs the headless libmpv tests. The
   caller checks out the commit first.
 
-# The first step of the 🎬 Build Raven Mac job of pull-request-checks.yml. One
-# native build feeds packaging, the player's tests and main's suite through an artifact. The
-# native build selects Xcode for the steps after it; the job's nx-remote-cache step sets Nx's cache.
+# The first step of the 🎬 Build Raven Mac job of pull-request-checks.yml. One native build
+# feeds the app, the player's tests and main's suite through an artifact. It selects Xcode for the
+# steps after it; the job's nx-remote-cache step sets Nx's cache.
 #
-# What an earlier run already made on exactly these inputs is not made again: the `pass` the
-# keys job found names the run and the commit that hold it, and the steps here download that
-# run's artifacts beside the checkout, skip the work, and upload them again under this commit's
-# name. A download that fails does the work as if nothing had been found.
+# What an earlier run already made on exactly these inputs is not made again (earlier-work): the
+# steps here skip the work and upload that run's artifacts again under this commit's name.
 inputs:
   sha:
     description: The commit that was checked out, which the artifacts are named for.
@@ -26,51 +24,15 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: 📥 The playback handoff an earlier run made
-      id: earlier-0
-      if: fromJSON(inputs.pass).passed && fromJSON(inputs.pass).run != github.run_id
-      continue-on-error: true
-      uses: actions/download-artifact@v8
-      with:
-        name: raven-native-handoff-${{ fromJSON(inputs.pass).sha }}
-        run-id: ${{ fromJSON(inputs.pass).run }}
-        github-token: ${{ github.token }}
-        path: ${{ runner.temp }}/earlier/raven-native-handoff
-
-    - name: 📥 The native playback resources an earlier run made
-      id: earlier-1
-      if: fromJSON(inputs.pass).passed && fromJSON(inputs.pass).run != github.run_id
-      continue-on-error: true
-      uses: actions/download-artifact@v8
-      with:
-        name: raven-native-darwin-arm64-${{ fromJSON(inputs.pass).sha }}
-        run-id: ${{ fromJSON(inputs.pass).run }}
-        github-token: ${{ github.token }}
-        path: ${{ runner.temp }}/earlier/raven-native-darwin-arm64
-
-    - name: 📥 The matching native sources an earlier run made
-      id: earlier-2
-      if: fromJSON(inputs.pass).passed && fromJSON(inputs.pass).run != github.run_id
-      continue-on-error: true
-      uses: actions/download-artifact@v8
-      with:
-        name: raven-native-sources-${{ fromJSON(inputs.pass).sha }}
-        run-id: ${{ fromJSON(inputs.pass).run }}
-        github-token: ${{ github.token }}
-        path: ${{ runner.temp }}/earlier/raven-native-sources
-
-    # Reused only when everything this job uploads came down. A run started again finds its
-    # own entry, which the downloads above skip: starting every job again drops the artifacts
-    # its attempt before uploaded, so the job builds and uploads them again.
-    - name: ♻️ Reuse the earlier run's work
+    - name: ♻️ Reuse an earlier run's work
       id: earlier
-      if: steps.earlier-0.outcome == 'success' && steps.earlier-1.outcome == 'success' && steps.earlier-2.outcome == 'success'
-      shell: bash
-      env:
-        EARLIER_RUN: ${{ fromJSON(inputs.pass).run }}
-      run: |
-        echo "reused=true" >> "$GITHUB_OUTPUT"
-        echo "::notice title=Already built::Run $EARLIER_RUN made this on the same inputs; nothing is built again."
+      uses: ./.github/actions/earlier-work
+      with:
+        pass: ${{ inputs.pass }}
+        artifacts: |
+          raven-native-handoff
+          raven-native-darwin-arm64
+          raven-native-sources
 
     # Shared with desktop-release.yml so a release builds as this does.
     - name: 🔩 Build the native pieces

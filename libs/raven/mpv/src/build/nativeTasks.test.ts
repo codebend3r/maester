@@ -1,25 +1,25 @@
 import { describe, expect, test } from 'bun:test'
 import { resolve } from 'node:path'
-import { isString, listOf, object } from '@raven/core'
+import { isBoolean, isString, listOf, object } from '@raven/core'
 import { project } from '@/build/context'
 
 const TASKS = {
   fetch: 'fetch:libmpv',
   build: 'build:native',
+  record: 'record:sources',
   audit: 'audit:native',
   test: 'test:native',
   unit: 'test',
   root: 'mpv:native',
 } as const
 const isTask = object({ dependsOn: listOf(isString) })
+const isCacheableTask = object({ dependsOn: listOf(isString), cache: isBoolean })
 const isNativePackage = object({
   scripts: object({ [TASKS.unit]: isString }),
   nx: object({
     targets: object({
-      [TASKS.build]: object({
-        dependsOn: listOf(isString),
-        cache: (value: unknown): value is false => value === false,
-      }),
+      [TASKS.build]: isCacheableTask,
+      [TASKS.record]: isCacheableTask,
       [TASKS.audit]: isTask,
       [TASKS.test]: isTask,
     }),
@@ -34,15 +34,21 @@ const readNativePackage = async () => {
 }
 
 describe('native task prerequisites', () => {
-  test('builds the pinned runtime before refreshing the current HEAD source receipt', async () => {
+  test('the addon is built against the pinned runtime and kept by Nx', async () => {
     const config = await readNativePackage()
     expect(config.nx.targets[TASKS.build].dependsOn).toContain(TASKS.fetch)
-    expect(config.nx.targets[TASKS.build].cache).toBe(false)
+    expect(config.nx.targets[TASKS.build].cache).toBe(true)
   })
 
-  test('audit and tests wait for the uncached addon and source receipt refresh', async () => {
+  test('the source receipt names the current HEAD, so it is written every time', async () => {
     const config = await readNativePackage()
-    expect(config.nx.targets[TASKS.audit].dependsOn).toContain(TASKS.build)
+    expect(config.nx.targets[TASKS.record].dependsOn).toContain(TASKS.build)
+    expect(config.nx.targets[TASKS.record].cache).toBe(false)
+  })
+
+  test('the audit waits for the receipt and the tests for the addon', async () => {
+    const config = await readNativePackage()
+    expect(config.nx.targets[TASKS.audit].dependsOn).toContain(TASKS.record)
     expect(config.nx.targets[TASKS.test].dependsOn).toContain(TASKS.build)
   })
 

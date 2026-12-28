@@ -1,0 +1,45 @@
+name: ♻️ Reuse an earlier run's work
+description: >-
+  Downloads what an earlier run made on exactly these inputs, so the calling action can skip its
+  work and upload the same artifacts again under this commit's name. Each lands in a folder of its
+  own, `<runner temp>/earlier/<artifact>`.
+
+# The first step of every native build's action in pull-request-checks.yml, as remember-pass is the
+# last. The `pass` the keys job found names the run and the commit that hold the work. It is reused
+# only when every artifact came down: one that was deleted or expired leaves `reused` unset, and the
+# caller does its work as if nothing had been found. A run started again finds its own entry, which
+# is skipped: starting every job again drops the artifacts its attempt before uploaded.
+inputs:
+  pass:
+    description: JSON, the caller's `pass`, an entry in the keys job's `passes`, or `null`.
+    required: true
+  artifacts:
+    description: Every artifact the caller uploads, one a line, each without the commit it is named for.
+    required: true
+outputs:
+  reused:
+    description: "'true' when every artifact came down."
+    value: ${{ steps.download.outputs.reused }}
+
+runs:
+  using: composite
+  steps:
+    - name: 📥 Download what an earlier run made
+      id: download
+      if: fromJSON(inputs.pass).passed && fromJSON(inputs.pass).run != github.run_id
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        ARTIFACTS: ${{ inputs.artifacts }}
+        EARLIER_RUN: ${{ fromJSON(inputs.pass).run }}
+        EARLIER_SHA: ${{ fromJSON(inputs.pass).sha }}
+      run: |
+        for artifact in $ARTIFACTS; do
+          if ! gh run download "$EARLIER_RUN" --repo "$GITHUB_REPOSITORY" \
+            --name "$artifact-$EARLIER_SHA" --dir "$RUNNER_TEMP/earlier/$artifact"; then
+            echo "::notice title=Building again::Run $EARLIER_RUN no longer holds $artifact."
+            exit 0
+          fi
+        done
+        echo "reused=true" >> "$GITHUB_OUTPUT"
+        echo "::notice title=Already built::Run $EARLIER_RUN made this on the same inputs; nothing is built again."

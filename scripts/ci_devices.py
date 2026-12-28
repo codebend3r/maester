@@ -84,14 +84,8 @@ def builds() -> dict[str, Device]:
 
 
 def build_key(key: str) -> str:
-    """What a device's build is remembered under once it passes, its name in jobSuites.json."""
+    """The job that builds a device, its own, and what the build is remembered under once it passes."""
     return f"build-{key}"
-
-
-def build_job(key: str) -> str:
-    """The job that builds a device: its own on Android, and its platform's one Mac on Apple."""
-    device = devices()[key]
-    return f"build-{device['platform']}" if is_apple(device) else build_key(key)
 
 
 def e2e_job(key: str) -> str:
@@ -119,7 +113,7 @@ def is_apple(device: Device) -> bool:
 
 
 def build_env(device: Device) -> dict[str, str]:
-    """A build's `APP_*` variables in pull-request-checks.yml, its job's or its step's."""
+    """A build's `APP_*` variables in pull-request-checks.yml, its job's."""
     env = {
         "APP_SETUP": device["platform"],
         "APP_PROJECT": device["dir"],

@@ -21,7 +21,9 @@ when it answers does it set `NX_SELF_HOSTED_REMOTE_CACHE_SERVER` and
 fails a run outright when its remote cache is unreachable; with the check, a down NAS, router or
 ISP makes CI slower, not red. The job's log then carries a warning naming the answer it got.
 
-Local runs never use it: a Mac caches in `.nx/cache`.
+Local runs leave it alone and cache in `.nx/cache`, unless their environment carries the two
+variables above. A Mac given both can fill it before a push, for each build whose key names no tool
+the Mac has in another version (an Apple build names its Xcode).
 
 ## The job passes
 

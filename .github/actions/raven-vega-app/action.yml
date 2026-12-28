@@ -1,0 +1,90 @@
+name: 🎬 Raven Fire TV app build
+description: >-
+  Builds Raven's release packages for Fire TV's Vega OS, one for each architecture, and uploads
+  them as an artifact named for the commit. The caller checks out that commit first.
+
+# The one step of the 🎬 Build Raven Fire TV job of pull-request-checks.yml. No end to end job reads
+# the packages: the flows need Amazon's virtual device (apps/raven/vega/CLAUDE.md).
+#
+# What an earlier run already made on exactly these inputs is not made again (earlier-work): the
+# steps here skip the work and upload that run's artifacts again under this commit's name.
+inputs:
+  sha:
+    description: The commit that was checked out, which the artifacts are named for.
+    required: true
+  node-version:
+    description: The Node Metro runs on, at least 22.18 (metro.config.ts).
+    required: true
+  pass:
+    description: >-
+      JSON, this job's entry in the keys job's `passes`: its `key`, and the `run` and `sha` of
+      what an earlier run made when it `passed`.
+    required: false
+    default: 'null'
+
+runs:
+  using: composite
+  steps:
+    - name: ♻️ Reuse an earlier run's work
+      id: earlier
+      uses: ./.github/actions/earlier-work
+      with:
+        pass: ${{ inputs.pass }}
+        artifacts: raven-vega
+
+    - name: 🍞 Set up Bun
+      if: steps.earlier.outputs.reused != 'true'
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version-file: package.json
+
+    - name: 🟩 Set up Node
+      if: steps.earlier.outputs.reused != 'true'
+      uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: 📦 Install
+      if: steps.earlier.outputs.reused != 'true'
+      uses: ./.github/actions/bun-install
+
+    # Amazon's installer, which asks for no account, as its CI page says to run it:
+    # https://developer.amazon.com/docs/vega/2.0/continuous-integration. The version is the one the
+    # `vega` command reads from the project; the virtual device, over half the SDK, is left out.
+    - name: 🔥 Install the Vega SDK
+      if: steps.earlier.outputs.reused != 'true'
+      shell: bash
+      env:
+        NONINTERACTIVE: 'true'
+        SKIP_VVD_INSTALL: 'true'
+      run: |
+        set -euo pipefail
+        VEGA_SDK_VERSION="$(jq -er .vegaSdkVersion apps/raven/vega/device/vega-sdk-requirements.json)"
+        export VEGA_SDK_VERSION
+        curl --fail --silent --show-error --location --retry 3 \
+          https://sdk-installer.vega.labcollab.net/get_vvm.sh --output "$RUNNER_TEMP/get_vvm.sh"
+        bash "$RUNNER_TEMP/get_vvm.sh"
+        echo "$HOME/vega/bin" >> "$GITHUB_PATH"
+
+    - name: 🏗️ Build the release packages
+      if: steps.earlier.outputs.reused != 'true'
+      shell: bash
+      run: bunx nx run @raven/vega:build:release
+
+    - name: 📤 Fire TV packages
+      uses: actions/upload-artifact@v7
+      with:
+        name: raven-vega-${{ inputs.sha }}
+        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/raven-vega', runner.temp) || 'apps/raven/vega/device/build/*-release/*.vpkg' }}
+        if-no-files-found: error
+        # A re-run of a job whose later step failed replaces what its first attempt left.
+        overwrite: true
+
+    # The last step, so only a job whose every step passed is remembered, under this run and
+    # the commit its artifacts are named for. A job with no key remembers nothing.
+    - name: ⚡ Remember the pass
+      if: steps.earlier.outputs.reused != 'true' && fromJSON(inputs.pass).key
+      uses: ./.github/actions/remember-pass
+      with:
+        key: ${{ fromJSON(inputs.pass).key }}
+        sha: ${{ inputs.sha }}

@@ -6,7 +6,11 @@
     "libsDir": "libs"
   },
   "namedInputs": {
-    "sharedGlobals": ["{workspaceRoot}/tsconfig.base.json", "{workspaceRoot}/tooling/**/*"],
+    "sharedGlobals": [
+      "{workspaceRoot}/tsconfig.base.json",
+      "{workspaceRoot}/tooling/**/*",
+      "!{workspaceRoot}/tooling/ci/**/*"
+    ],
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
     "production": [
       "default",

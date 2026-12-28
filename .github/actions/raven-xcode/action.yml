@@ -5,9 +5,9 @@ description: >-
 
 # The one place the Xcode version is named. Every Apple build, and the Nx cache keys that run
 # `xcodebuild -version`, read it from here: the device app's setup (raven-app-setup), the Mac's
-# native pieces (raven-desktop-native, and so the release), its app (raven-mac-app) and its
-# playback checks (raven-mac-playback). A cached result is keyed on the Xcode it was made with,
-# so a job on another Xcode would miss every one.
+# native pieces (raven-desktop-native, and so the release), its app (raven-mac-app), its playback
+# checks (raven-mac-playback) and Wren for the Mac (wren-mac-app). A cached result is keyed on the
+# Xcode it was made with, so a job on another Xcode would miss every one.
 runs:
   using: composite
   steps:

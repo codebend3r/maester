@@ -12,8 +12,8 @@ name: 📱 Android releases
 # came out before this workflow its APKs: `gh workflow run device-release.yml -f tag=v0.8.10`.
 #
 # The same tag also sends raven's Google Play bundles, the TV's and the phone's, to Play's
-# internal track, once the repository variable RAVEN_PLAY_UPLOAD is `on` (see the `play` job),
-# and Wren's, once WREN_PLAY_UPLOAD is `on` (see the `play-wren` job).
+# internal track, once the repository variable RAVEN_PLAY_UPLOAD is `on` (see the `play` and
+# `play-send` jobs), and Wren's, once WREN_PLAY_UPLOAD is `on` (see `play-wren`).
 on:
   push:
     tags:
@@ -143,23 +143,60 @@ jobs:
       - name: 📤 Upload the APK
         run: gh release upload "$TAG" release/* --clobber
 
-  # raven's App Bundles for Google Play, the TV's and the phone's, signed with the upload key and
-  # sent to Play's internal track. Off until the repository variable RAVEN_PLAY_UPLOAD is `on`,
-  # since it needs three secrets and an app Play has already taken one bundle of by hand (its API
-  # uploads to an app only after that): RAVEN_PLAY_UPLOAD_STORE, the upload key's PKCS12 store
-  # in base64, RAVEN_UPLOAD_PASSWORD, its password, and GOOGLE_PLAY_SERVICE_ACCOUNT, the JSON key
-  # of a service account Play Console has given release rights. The release is a draft until
-  # RAVEN_PLAY_STATUS says `completed`, as Play requires while the app has never been published.
+  # The versionCodes of this release's Google Play bundles, which both listings share. A listing's
+  # two bundles are built at once and Play wants the phone's above the TV's, so they are named here:
+  # the UTC minute (`play_bundle.sh`) for the TV's and one more for the phone's.
+  play-codes:
+    name: 🔢 Name the Google Play version codes
+    if: vars.RAVEN_PLAY_UPLOAD == 'on' || vars.WREN_PLAY_UPLOAD == 'on'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      android-tv: ${{ steps.codes.outputs.android-tv }}
+      android: ${{ steps.codes.outputs.android }}
+    steps:
+      - name: 🔢 Name the version codes
+        id: codes
+        run: |
+          code=$(date -u +%y%j%H%M)
+          {
+            echo "android-tv=$code"
+            echo "android=$((code + 1))"
+          } >> "$GITHUB_OUTPUT"
+
+  # raven's App Bundles for Google Play, the TV's and the phone's, each built in a job of its own
+  # and signed with the upload key; `play-send` sends both to Play's internal track. Off until the
+  # repository variable RAVEN_PLAY_UPLOAD is `on`, since it needs three secrets and an app Play has
+  # already taken one bundle of by hand (its API uploads to an app only after that):
+  # RAVEN_PLAY_UPLOAD_STORE, the upload key's PKCS12 store in base64, RAVEN_UPLOAD_PASSWORD, its
+  # password, and GOOGLE_PLAY_SERVICE_ACCOUNT, the JSON key of a service account Play Console has
+  # given release rights. The release is a draft until RAVEN_PLAY_STATUS says `completed`, as Play
+  # requires while the app has never been published.
   play:
-    name: ▶️ Build and send the Google Play bundles
+    name: ${{ matrix.bundle.name }}
+    needs: play-codes
     if: vars.RAVEN_PLAY_UPLOAD == 'on'
     runs-on: ubuntu-24.04
-    # Two Release builds of React Native for two ABIs, one after the other.
-    timeout-minutes: 120
-    env:
+    # A Release build of React Native for two ABIs, warm or cold.
+    timeout-minutes: 90
+    env: &play-env
       NX_CACHE_URL: ${{ vars.NX_CACHE_URL }}
       NX_CACHE_TOKEN: ${{ secrets.NX_CACHE_TOKEN }}
-    steps:
+    strategy:
+      fail-fast: false
+      matrix:
+        bundle:
+          - name: 📺 Build Raven's Android TV bundle
+            artifact: play-raven-android-tv
+            folder: apps/raven/app
+            target: '@raven/app:play:android-tv'
+            platform: android-tv
+          - name: 📱 Build Raven's Android phone bundle
+            artifact: play-raven-android
+            folder: apps/raven/app
+            target: '@raven/app:play:android'
+            platform: android
+    steps: &play-build-steps
       - name: 📥 Checkout the tag
         uses: actions/checkout@v7
         with:
@@ -172,13 +209,14 @@ jobs:
         uses: ./.github/actions/check-release-tag
         with:
           tag: ${{ env.TAG }}
-          folder: apps/raven/app
+          folder: ${{ matrix.bundle.folder }}
 
+      # The Android TV setup serves every Android build.
       - name: 🧰 Set up the app build
         uses: ./.github/actions/raven-app-setup
         with:
           platform: android-tv
-          project: apps/raven/app
+          project: ${{ matrix.bundle.folder }}
           node-version: ${{ env.APP_NODE_VERSION }}
 
       # The store goes to the runner's temporary folder, which is wiped with the job, and its
@@ -192,17 +230,34 @@ jobs:
           base64 --decode <<< "$STORE" > "$store"
           echo "RAVEN_UPLOAD_STORE_FILE=$store" >> "$GITHUB_ENV"
 
-      # One after the other, since both prebuild the same android/ folder. Each takes its build's
-      # UTC minute as its versionCode, so the phone's lands above the TV's.
-      - name: 📺 Build the Android TV bundle
+      - name: 🏗️ Build the bundle
         env:
           RAVEN_UPLOAD_PASSWORD: ${{ secrets.RAVEN_UPLOAD_PASSWORD }}
-        run: bunx nx run @raven/app:play:android-tv --excludeTaskDependencies
+          PLAY_VERSION_CODE: ${{ needs.play-codes.outputs[matrix.bundle.platform] }}
+        run: bunx nx run ${{ matrix.bundle.target }} --excludeTaskDependencies
 
-      - name: 📱 Build the Android phone bundle
-        env:
-          RAVEN_UPLOAD_PASSWORD: ${{ secrets.RAVEN_UPLOAD_PASSWORD }}
-        run: bunx nx run @raven/app:play:android --excludeTaskDependencies
+      - name: 📤 Bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.bundle.artifact }}
+          path: ${{ matrix.bundle.folder }}/build/play-${{ matrix.bundle.platform }}/*.aab
+          if-no-files-found: error
+          retention-days: 5
+          overwrite: true
+
+  # One upload for the listing, so Play gets the TV's bundle and the phone's as one release.
+  play-send:
+    name: ▶️ Send Raven to Google Play
+    needs: play
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: 📥 Bundles
+        uses: actions/download-artifact@v8
+        with:
+          pattern: play-raven-*
+          path: bundles
+          merge-multiple: true
 
       # Pinned to v1.1.5's commit, since it holds the service account's key.
       - name: 📤 Send the bundles to the internal track
@@ -210,7 +265,7 @@ jobs:
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
           packageName: tv.maester.raven
-          releaseFiles: apps/raven/app/build/play-*/*.aab
+          releaseFiles: bundles/*.aab
           releaseName: ${{ env.TAG }}
           track: internal
           status: ${{ vars.RAVEN_PLAY_STATUS || 'draft' }}
@@ -222,55 +277,40 @@ jobs:
   # a first Wren bundle has been uploaded by hand, and a draft until WREN_PLAY_STATUS says
   # `completed`.
   play-wren:
-    name: 🎵 Build and send Wren's Google Play bundles
+    name: ${{ matrix.bundle.name }}
+    needs: play-codes
     if: vars.WREN_PLAY_UPLOAD == 'on'
     runs-on: ubuntu-24.04
-    # Two Release builds of React Native for two ABIs, one after the other.
-    timeout-minutes: 120
-    env:
-      NX_CACHE_URL: ${{ vars.NX_CACHE_URL }}
-      NX_CACHE_TOKEN: ${{ secrets.NX_CACHE_TOKEN }}
+    timeout-minutes: 90
+    env: *play-env
+    strategy:
+      fail-fast: false
+      matrix:
+        bundle:
+          - name: 🎵 Build Wren's Android TV bundle
+            artifact: play-wren-android-tv
+            folder: apps/wren/wren-tv
+            target: '@wren/tv:play:android-tv'
+            platform: android-tv
+          - name: 🎵 Build Wren's Android phone bundle
+            artifact: play-wren-android
+            folder: apps/wren/wren-app
+            target: '@wren/app:play:android'
+            platform: android
+    steps: *play-build-steps
+
+  play-wren-send:
+    name: 🎵 Send Wren to Google Play
+    needs: play-wren
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - name: 📥 Checkout the tag
-        uses: actions/checkout@v7
+      - name: 📥 Bundles
+        uses: actions/download-artifact@v8
         with:
-          ref: ${{ env.TAG }}
-
-      - name: 🗄️ Nx remote cache
-        uses: ./.github/actions/nx-remote-cache
-
-      - name: 🏷️ Check the tag
-        uses: ./.github/actions/check-release-tag
-        with:
-          tag: ${{ env.TAG }}
-          folder: apps/wren/wren-app
-
-      # The Android TV setup serves both Wrens; only the phone's Gradle dependencies are cached.
-      - name: 🧰 Set up the app build
-        uses: ./.github/actions/raven-app-setup
-        with:
-          platform: android-tv
-          project: apps/wren/wren-app
-          node-version: ${{ env.APP_NODE_VERSION }}
-
-      - name: 🔑 Upload key
-        env:
-          STORE: ${{ secrets.RAVEN_PLAY_UPLOAD_STORE }}
-        run: |
-          store="$RUNNER_TEMP/raven-play-upload.p12"
-          base64 --decode <<< "$STORE" > "$store"
-          echo "RAVEN_UPLOAD_STORE_FILE=$store" >> "$GITHUB_ENV"
-
-      # One after the other, so the phone's UTC minute versionCode lands above the TV's.
-      - name: 📺 Build the Android TV bundle
-        env:
-          RAVEN_UPLOAD_PASSWORD: ${{ secrets.RAVEN_UPLOAD_PASSWORD }}
-        run: bunx nx run @wren/tv:play:android-tv --excludeTaskDependencies
-
-      - name: 📱 Build the Android phone bundle
-        env:
-          RAVEN_UPLOAD_PASSWORD: ${{ secrets.RAVEN_UPLOAD_PASSWORD }}
-        run: bunx nx run @wren/app:play:android --excludeTaskDependencies
+          pattern: play-wren-*
+          path: bundles
+          merge-multiple: true
 
       # Pinned to v1.1.5's commit, since it holds the service account's key.
       - name: 📤 Send the bundles to the internal track
@@ -278,7 +318,7 @@ jobs:
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
           packageName: tv.maester.wren
-          releaseFiles: apps/wren/wren-tv/build/play-*/*.aab,apps/wren/wren-app/build/play-*/*.aab
+          releaseFiles: bundles/*.aab
           releaseName: ${{ env.TAG }}
           track: internal
           status: ${{ vars.WREN_PLAY_STATUS || 'draft' }}

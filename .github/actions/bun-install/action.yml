@@ -8,10 +8,12 @@ description: >-
 
 # node_modules holds each OS's own binaries (oxlint, esbuild, rollup, better-sqlite3, Nx), so the
 # key names the OS and the architecture, and a Linux install never lands on macOS or Windows.
-# pull-request-checks.yml installs once for Linux and once for Windows in a job of its own, and every
-# other job on that OS restores that one. A Mac has no install job there, since a job of its own
-# would wait in line for a Mac before any build could. Where no job installs first, each job that
-# misses installs for itself, and the runs after restore what the first of them saved. A cache hit skips lefthook's postinstall, which CI never needs.
+# pull-request-checks.yml installs once for Linux and once for Windows in a job of its own, and
+# every other job on that OS restores that one. A Mac has no install job there, since a job of its
+# own would wait in line for a Mac before any build could. Where no job installs first, each job
+# that misses installs for itself, and the runs after restore what the first of them saved. A cache
+# hit skips lefthook's postinstall, which CI never needs. A job whose steps are several actions
+# installs once: the first leaves a mark the rest skip on.
 #
 # Windows is the exception: Bun links each package's dependencies with junctions, which the
 # cache's tar restores as links Node cannot follow (`EPERM: operation not permitted, stat` on
@@ -30,9 +32,16 @@ inputs:
 runs:
   using: composite
   steps:
+    # The runner's temporary folder is emptied before each job, so the mark never outlives one.
+    - name: 🔖 Skip an install this job already made
+      id: job
+      shell: bash
+      run: |
+        if [ -f "$RUNNER_TEMP/bun-installed" ]; then echo "installed=true" >> "$GITHUB_OUTPUT"; fi
+
     - name: 📦 Restore node_modules
       id: restore
-      if: runner.os != 'Windows'
+      if: runner.os != 'Windows' && steps.job.outputs.installed != 'true'
       uses: actions/cache@v6
       with:
         lookup-only: ${{ inputs.prime }}
@@ -46,7 +55,7 @@ runs:
 
     - name: 📦 Restore Bun's downloads
       id: downloads
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.job.outputs.installed != 'true'
       uses: actions/cache@v6
       with:
         lookup-only: ${{ inputs.prime }}
@@ -58,7 +67,12 @@ runs:
     # Fails instead of rewriting bun.lock when package.json and the lockfile disagree.
     - name: 📦 Install
       if: >-
-        !(steps.restore.outputs.cache-hit == 'true' ||
+        !(steps.job.outputs.installed == 'true' || steps.restore.outputs.cache-hit == 'true' ||
         (inputs.prime == 'true' && steps.downloads.outputs.cache-hit == 'true'))
       shell: bash
       run: bun install --frozen-lockfile
+
+    - name: 🔖 Mark this job installed
+      if: inputs.prime != 'true'
+      shell: bash
+      run: touch "$RUNNER_TEMP/bun-installed"

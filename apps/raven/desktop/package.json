@@ -20,7 +20,9 @@
     "install:electron": "install-electron",
     "lint:ts": "oxlint",
     "lint:ts:fix": "oxlint --fix",
-    "make": "electron-forge make",
+    "make": "bun run --sequential make:clean make:forge",
+    "make:clean": "rm -rf out/make",
+    "make:forge": "electron-forge make",
     "package": "electron-forge package",
     "release:assets": "bun src/build/releaseAssets.ts",
     "smoke:packaged": "bun src/build/smokePackaged.ts",
@@ -30,7 +32,8 @@
     "test:watch": "bun test --dots --watch src/main src/shared",
     "typecheck": "bun run --parallel typecheck:main typecheck:preload",
     "typecheck:main": "tsgo --noEmit -p tsconfig.main.json",
-    "typecheck:preload": "tsgo --noEmit -p tsconfig.preload.json"
+    "typecheck:preload": "tsgo --noEmit -p tsconfig.preload.json",
+    "unpack:made": "bun src/build/unpackMade.ts"
   },
   "dependencies": {
     "@raven/core": "workspace:*",
@@ -64,9 +67,6 @@
     ],
     "includedScripts": [
       "build",
-      "build:clean",
-      "build:main",
-      "build:preload",
       "typecheck",
       "typecheck:main",
       "typecheck:preload",
@@ -84,11 +84,34 @@
       "stage:mpv",
       "package",
       "make",
+      "unpack:made",
       "deploy:mac",
       "audit:bundle",
       "smoke:packaged",
       "release:assets"
     ],
+    "namedInputs": {
+      "packaging": [
+        "production",
+        {
+          "dependentTasksOutputFiles": "**/dist/**/*",
+          "transitive": true
+        },
+        {
+          "dependentTasksOutputFiles": "**/staging/mpv/**/*.{node,dylib,dll}"
+        },
+        {
+          "env": "RAVEN_SIGN_IDENTITY"
+        },
+        {
+          "env": "RAVEN_NOTARIZE_PROFILE"
+        },
+        "xcode",
+        {
+          "runtime": "uname -sm"
+        }
+      ]
+    },
     "targets": {
       "build": {
         "dependsOn": [
@@ -176,32 +199,62 @@
         "cache": false
       },
       "stage:mpv": {
-        "cache": false
+        "cache": false,
+        "outputs": [
+          "{projectRoot}/staging"
+        ]
       },
       "package": {
-        "cache": false,
+        "cache": true,
         "dependsOn": [
           "build",
           "stage:mpv"
+        ],
+        "inputs": [
+          "packaging",
+          "^production"
+        ],
+        "outputs": [
+          "{projectRoot}/out/Raven-darwin-arm64",
+          "{projectRoot}/out/Raven-win32-x64"
         ]
       },
       "make": {
-        "cache": false,
+        "cache": true,
         "dependsOn": [
           "build",
           "stage:mpv"
+        ],
+        "inputs": [
+          "packaging",
+          "^production"
+        ],
+        "outputs": [
+          "{projectRoot}/out/make"
         ]
       },
       "deploy:mac": {
-        "cache": false
+        "cache": false,
+        "dependsOn": [
+          "unpack:made"
+        ]
       },
       "audit:bundle": {
-        "cache": false
+        "cache": false,
+        "dependsOn": [
+          "unpack:made"
+        ]
       },
       "smoke:packaged": {
-        "cache": false
+        "cache": false,
+        "dependsOn": [
+          "unpack:made"
+        ]
       },
       "release:assets": {
+        "cache": false
+      },
+      "unpack:made": {
         "cache": false
       }
     }
