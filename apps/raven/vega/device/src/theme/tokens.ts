@@ -52,6 +52,12 @@ export const SPACE = {
   edge: 64,
 } as const
 
+/**
+ * The web's display face, `--font-display`, which every time in the player is set in. Vega OS
+ * finds it as `assets/fonts/Young Serif.ttf`: the file is named as the family is, space and all.
+ */
+export const DISPLAY_FONT = 'Young Serif'
+
 export const FONT_SIZES = {
   small: 18,
   body: 22,

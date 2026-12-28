@@ -4,12 +4,14 @@ tags:
   - touch
 ---
 - runFlow: signIn.yaml
+- runFlow: steps/slowControls.touch.yaml
 - runFlow: steps/openFilmUnstarted.touch.yaml
 # The film is an MKV, which plays through the server's HLS remux.
 - runFlow:
     file: steps/playAndPause.touch.yaml
     env:
       PLAY: Play
+- runFlow: steps/showControls.touch.yaml
 # Android reads the scrubber's value with its name ("Position, 0:11 of 1:00"); iOS keeps the two apart.
 - assertVisible: 'Position(, .*)?'
 - assertVisible: Back 10 seconds

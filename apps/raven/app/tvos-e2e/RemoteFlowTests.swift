@@ -195,7 +195,8 @@ final class RemoteFlowTests: RemoteTestCase {
     let paused = try XCTUnwrap(playedSeconds())
 
     remote.press(.right, forDuration: 2)
-    sleep(2)
+    // Read before the controls go, three seconds after the key comes up.
+    sleep(1)
     let ahead = try XCTUnwrap(playedSeconds())
     XCTAssertGreaterThan(ahead, paused + 15, "Two seconds held go further than a skip")
     XCTAssertLessThan(ahead, 60, "The film has not run out")
@@ -215,6 +216,8 @@ final class RemoteFlowTests: RemoteTestCase {
     let back = try XCTUnwrap(playedSeconds())
     XCTAssertLessThan(back, ahead, "Left held runs the film back")
     sleep(3)
+    // Left alone the controls have gone, and Up brings them back.
+    press(.up)
     XCTAssertGreaterThan(
       try XCTUnwrap(playedSeconds()), back, "Playing before the hold, it plays on after it")
   }

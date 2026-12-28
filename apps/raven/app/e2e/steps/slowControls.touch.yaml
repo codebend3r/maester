@@ -1,0 +1,35 @@
+appId: tv.maester.raven
+name: From Home, have the player's controls linger ten seconds, and come back to Home
+# The player's controls fade three seconds after the last touch, paused or playing, and a flow
+# that reads or presses them makes a press and a check between every two touches. Ten seconds,
+# the most Settings offers, leaves each of those room on a slow simulator. The app opens again
+# afterwards, so the flow goes on from Home, with the setting read back from the device.
+---
+- runFlow:
+    file: openMorePage.touch.yaml
+    env:
+      PAGE: Settings
+- extendedWaitUntil:
+    visible: Prefer direct play
+    timeout: 30000
+- runFlow:
+    file: settingsTab.touch.yaml
+    env:
+      TAB: Advanced
+- extendedWaitUntil:
+    visible: 'Hide the player.s controls after: .*'
+    timeout: 10000
+# A press that lands while the row is still settling from the swipe opens nothing, so it is made
+# once more.
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: 'Hide the player.s controls after: .*'
+      - extendedWaitUntil:
+          visible: 10 seconds
+          timeout: 10000
+- tapOn: 10 seconds
+- extendedWaitUntil:
+    visible: 'Hide the player.s controls after: 10 seconds'
+    timeout: 10000
+- runFlow: relaunch.touch.yaml

@@ -1,0 +1,13 @@
+appId: tv.maester.raven
+name: In the player, wait for the controls to fade, then bring them back
+# The controls fade once left alone, paused or not, and the picture then says a press on it shows
+# them. Waiting for that gives the presses that follow the whole linger: asking whether they have
+# faded costs Maestro seven seconds of it whenever they have not, and the next press then finds
+# them gone. A press with them up would play or pause, so it is made only once they have gone.
+---
+- extendedWaitUntil:
+    visible: Show the controls
+    timeout: 30000
+- tapOn:
+    point: 50%, 30%
+    waitToSettleTimeoutMs: 500

@@ -1191,7 +1191,7 @@ describe('the player chrome', () => {
 
 // Last in the file: with the fake timers ahead of them, the Back tests above time out.
 describe('the controls fading out', () => {
-  const IDLE_MS = 5_000
+  const IDLE_MS = CONTROLS_LINGER_SECONDS.initial * 1_000
   beforeEach(() => {
     stubTracks()
     jest.useFakeTimers()
@@ -1205,7 +1205,7 @@ describe('the controls fading out', () => {
   const bar = () => screen.getByRole('slider', { name: 'Seek' }).closest('.controls')
   const idle = (ms: number) => act(() => jest.advanceTimersByTime(ms))
 
-  it('hides the controls and the cursor after five idle seconds, paused or not', () => {
+  it('hides the controls and the cursor after three idle seconds, paused or not', () => {
     const { container } = renderIdle()
     idle(IDLE_MS - 1)
     expect(bar()).not.toHaveClass('hidden')
@@ -1219,7 +1219,7 @@ describe('the controls fading out', () => {
     ['a mouse move', () => fireEvent.pointerMove(screen.getByRole('slider', { name: 'Seek' }))],
     ['a key press', () => press('x')],
     ['a click', () => fireEvent.pointerDown(screen.getByRole('slider', { name: 'Seek' }))],
-  ])('brings them back on %s, and hides them again five seconds later', (_name, wake) => {
+  ])('brings them back on %s, and hides them again three seconds later', (_name, wake) => {
     renderIdle()
     idle(IDLE_MS)
     expect(bar()).toHaveClass('hidden')

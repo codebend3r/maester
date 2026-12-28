@@ -429,14 +429,14 @@ describe('Advanced on SettingsPage', () => {
 
   const slider = () => screen.getByRole('slider', { name: "Hide the player's controls after" })
 
-  it("sets how long the player's controls linger, from three to ten seconds, five at first", () => {
+  it("sets how long the player's controls linger, from three to ten seconds, three at first", () => {
     renderWithProviders({ ui: <SettingsPage />, playback: null, route: '/?tab=advanced' })
     const advanced = screen.getByRole('region', { name: 'Advanced' })
     expect(within(advanced).getByRole('slider')).toBe(slider())
-    expect(slider()).toHaveValue('5')
+    expect(slider()).toHaveValue('3')
     expect(slider()).toHaveAttribute('min', '3')
     expect(slider()).toHaveAttribute('max', '10')
-    expect(slider()).toHaveAttribute('aria-valuetext', '5 seconds')
+    expect(slider()).toHaveAttribute('aria-valuetext', '3 seconds')
     fireEvent.change(slider(), { target: { value: '8' } })
     expect(usePlayerPrefs.getState().controlsLingerSeconds).toBe(8)
     expect(within(advanced).getByText('8 seconds')).toBeInTheDocument()

@@ -4,18 +4,20 @@ tags:
   - touch
 ---
 - runFlow: signIn.yaml
+- runFlow: steps/slowControls.touch.yaml
 - runFlow: steps/downloadFilm.touch.yaml
 # The row plays the file on the device, under raven's own controls.
 - runFlow:
     file: steps/playAndPause.touch.yaml
     env:
       PLAY: Play Kestrel Point
+- runFlow: steps/showControls.touch.yaml
 # Android reads the scrubber's value with its name ("Position, 0:11 of 1:00"); iOS keeps the two apart.
 - assertVisible: 'Position(, .*)?'
 - assertVisible: Back 10 seconds
 - assertVisible: Forward 10 seconds
 # Back returns to Downloads, where the download is deleted, so the device holds nothing.
-- runFlow: steps/back.yaml
+- runFlow: steps/leavePlayer.touch.yaml
 - extendedWaitUntil:
     visible: On this device
     timeout: 30000

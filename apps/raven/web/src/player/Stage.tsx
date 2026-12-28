@@ -17,9 +17,12 @@ import {
   classNames,
   usePlayerPrefs,
   useHostServices,
+  PLAY_REPEAT_COPY,
+  PLAY_REPEAT_ICONS,
+  useRepeat,
+  useRepeatCountdown,
 } from '@raven/ui/headless'
 import { type EngineOf, Icon } from '@raven/ui'
-import { PLAYER_ACTIONS_COPY } from '@/player/copy'
 import { type MenuSection, isMenuSection } from '@/player/menus'
 import {
   audioPillLabel,
@@ -35,7 +38,6 @@ import type { Handoff } from '@raven/ui/headless'
 import type { PlayChoices } from '@/player/playChoices'
 import { Preloader } from '@/player/Preloader'
 import type { Rendition } from '@/player/rendition'
-import { PLAY_REPEAT_ICONS } from '@/lib/playRepeat'
 import { SettingsMenu } from '@/player/SettingsMenu'
 import { ShortcutsDialog } from '@/player/ShortcutsDialog'
 import { ShortcutsTip } from '@/player/ShortcutsTip'
@@ -43,7 +45,6 @@ import { useHostChromeSync } from '@/player/useHostChromeSync'
 import { useHtmlEngine } from '@/player/useHtmlEngine'
 import type { PlaybackFailure, StepDown } from '@/player/usePlaybackLadder'
 import { OVERLAYS, type Overlay, usePlayerActions } from '@/player/usePlayerActions'
-import { useRepeat, useRepeatCountdown } from '@/player/useRepeat'
 import { useResumeNotice } from '@/player/useResumeNotice'
 import { useShortcutsTip } from '@/player/useShortcutsTip'
 import { type Fullscreen, useBezel, useFullscreen, useIdle, useNow } from '@/player/useStageChrome'
@@ -166,7 +167,7 @@ export const PlayerChrome = ({
     hasEnded: state.ended,
     restart: actions.restart,
     onRestarted: (setting) =>
-      flash({ icon: PLAY_REPEAT_ICONS[setting], text: PLAYER_ACTIONS_COPY.playingAgain }),
+      flash({ icon: PLAY_REPEAT_ICONS[setting], text: PLAY_REPEAT_COPY.playingAgain }),
   })
   const upNext = useUpNext({
     hasEnded: state.ended,

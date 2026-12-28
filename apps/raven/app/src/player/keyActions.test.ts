@@ -103,6 +103,10 @@ describe('keyAnswerOf', () => {
     expect(keyAnswerOf({ ...playing, press: pressOf('c'), subtitles: null })).toBeNull()
   })
 
+  it('steps Repeat on r', () => {
+    expect(keyAnswerOf({ ...playing, press: pressOf('r') })).toEqual({ type: KEY_ANSWERS.repeat })
+  })
+
   it('leaves on Escape and ignores the keys the chrome has no control for', () => {
     expect(keyAnswerOf({ ...playing, press: pressOf(KEYS.escape) })).toEqual({
       type: KEY_ANSWERS.leave,

@@ -6,7 +6,7 @@ import { VEGA_COPY } from '@/copy'
 import { FilmStrip } from '@/components/FilmStrip'
 import { SEEK_MARKS, type SeekShown } from '@/player/remoteSeek'
 import type { Film } from '@/queries/queries'
-import { COLOURS, FONT_SIZES, RADII, SEEK_LINE, SPACE } from '@/theme/tokens'
+import { COLOURS, DISPLAY_FONT, FONT_SIZES, RADII, SEEK_LINE, SPACE } from '@/theme/tokens'
 
 // The skip's seconds or the hold's speed, "+10" or "4×", and the same in words for the screen reader.
 type SeekWords = { figure: string; said: string; isBack: boolean }
@@ -164,7 +164,12 @@ const styles = StyleSheet.create({
   },
   arrowBack: { borderRightWidth: ARROW.length, borderRightColor: COLOURS.onPicture },
   arrowForward: { borderLeftWidth: ARROW.length, borderLeftColor: COLOURS.onPicture },
-  time: { color: COLOURS.onPicture, fontSize: FONT_SIZES.hero, fontVariant: ['tabular-nums'] },
+  time: {
+    fontFamily: DISPLAY_FONT,
+    color: COLOURS.onPicture,
+    fontSize: FONT_SIZES.hero,
+    fontVariant: ['tabular-nums'],
+  },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.medium },
   line: {
     flex: 1,
@@ -176,5 +181,10 @@ const styles = StyleSheet.create({
   },
   played: { backgroundColor: COLOURS.leafBright },
   crossed: { backgroundColor: COLOURS.leafBright, opacity: 0.5 },
-  length: { color: COLOURS.onPicture, fontSize: FONT_SIZES.body, fontVariant: ['tabular-nums'] },
+  length: {
+    fontFamily: DISPLAY_FONT,
+    color: COLOURS.onPicture,
+    fontSize: FONT_SIZES.body,
+    fontVariant: ['tabular-nums'],
+  },
 })

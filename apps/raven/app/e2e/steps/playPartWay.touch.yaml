@@ -15,6 +15,7 @@ name: From a title's page, play it, pause, leave it ten seconds in and go back t
 - retry:
     maxRetries: 2
     commands:
+      - runFlow: showControls.touch.yaml
       - tapOn: Back to the start
       - extendedWaitUntil:
           visible: '(Position, )?0:00 of .*|0:00'
@@ -23,4 +24,4 @@ name: From a title's page, play it, pause, leave it ten seconds in and go back t
       - extendedWaitUntil:
           visible: '(Position, )?0:(09|10|11) of .*|0:(09|10|11)'
           timeout: 10000
-- runFlow: back.yaml
+- runFlow: leavePlayer.touch.yaml

@@ -5,6 +5,7 @@ tags:
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/healHome.dpad.yaml
+- runFlow: steps/slowControls.dpad.yaml
 # Binging, in the show's status panel, puts the show on the binge list. Back through
 # the library and Libraries to Home, where the show now stands first as a Binge card, which the
 # remote reaches from the side menu's row along the first row of Home.

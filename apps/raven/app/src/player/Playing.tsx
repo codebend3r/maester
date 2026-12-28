@@ -64,7 +64,10 @@ import { isStillServed } from '@/player/stallCheck'
 import { useServerWarmUp } from '@/player/useServerWarmUp'
 import { usePlayerPicks } from '@/player/usePlayerPicks'
 import { usePlayingSource } from '@/player/usePlayingSource'
+import { type PictureSize, isSizeKnown } from '@/player/pictureSize'
+import { useScreenLock } from '@/player/useScreenLock'
 import { useStepDownWatch } from '@/player/useStepDownWatch'
+import { useVideoRepeat } from '@/player/useVideoRepeat'
 import { imageOf } from '@/queries/cards'
 import { present } from '@/queries/lines'
 import { usePlayerHeading } from '@/queries/usePlayerHeading'
@@ -159,7 +162,8 @@ export type PlayingProps = {
  * One video down its plan's ladder, under the platform's chrome: the session asks for each way's
  * source and steps down from the spot when one fails, the player's events drive the shared
  * video state, and that state drives the progress the server hears. An episode's next in its
- * show is on the chrome's Next, and plays by itself once this one ends while autoplay is on.
+ * show is on the chrome's Next, and plays by itself once this one ends while autoplay is on and
+ * the video is not set to repeat.
  */
 export const Playing = ({
   media,
@@ -232,20 +236,16 @@ export const Playing = ({
     isServed: isStillServed,
   })
   const [duration, setDuration] = useState(media.duration)
+  /**
+   * The server's size is the file's own, which for a phone's clip is often the picture lying on
+   * its side with a note to turn it; the player says how it is shown, once it has loaded.
+   */
+  const [size, setSize] = useState<PictureSize>(media)
+  useScreenLock(size)
   // Asked for once the video is open, so making them never holds its start back.
   const film = useVideoFrames({
     mediaId: hasFilmStrip && !isOpeningOf(state) ? media.id : null,
     session,
-  })
-  // From the credits on, what plays next is readied, so it starts at once.
-  const isAtCredits = isAtCreditsOf({
-    time: video.time,
-    duration,
-    credits: markers.data?.credits ?? null,
-  })
-  useServerWarmUp({
-    session,
-    target: isAtCredits && nextMedia !== null ? { mediaId: nextMedia.id, at: null } : null,
   })
   const player = useRef<VideoRef>(null)
   // A refetched video is a new object; the sink, and the save it waits on, stay the same.
@@ -334,10 +334,38 @@ export const Playing = ({
     hear({ type: AUDIO_HEARINGS.sought, attempt: state.attempt, clock: target })
   }
 
+  const restart = () => {
+    seek(0)
+    setPaused(false)
+  }
+
+  // While the video repeats nothing plays after it by itself; Next still goes on.
+  const { control: repeat, isRepeating } = useVideoRepeat({
+    hasEnded: video.ended,
+    restart,
+    time: video.time,
+    duration,
+  })
+  // From the credits on, what plays next is readied, so it starts at once.
+  const isAtCredits = isAtCreditsOf({
+    time: video.time,
+    duration,
+    credits: markers.data?.credits ?? null,
+  })
+  useServerWarmUp({
+    session,
+    target:
+      isAtCredits && !isRepeating && nextMedia !== null
+        ? { mediaId: nextMedia.id, at: null }
+        : null,
+  })
+  const carryOnFromEnd = useEffectEvent(() => {
+    if (shouldAutoplay && !isRepeating) playNext()
+  })
+
   const togglePlay = () => {
     if (video.ended) {
-      seek(0)
-      setPaused(false)
+      restart()
       return
     }
     setPaused((paused) => !paused)
@@ -355,7 +383,7 @@ export const Playing = ({
           onEnd: () => {
             setPaused(true)
             dispatchVideo({ type: VIDEO_EVENTS.ended })
-            if (shouldAutoplay) playNext()
+            carryOnFromEnd()
           },
           /**
            * The server letting go of the source (a ticket past its life, an HLS session it ended)
@@ -369,7 +397,8 @@ export const Playing = ({
             }),
           onAudioTracks: ({ audioTracks }) =>
             hear({ type: AUDIO_HEARINGS.tracks, attempt, reported: audioTracks }),
-          onLoad: ({ duration: length, audioTracks }) => {
+          onLoad: ({ duration: length, audioTracks, naturalSize }) => {
+            if (isSizeKnown(naturalSize)) setSize(naturalSize)
             hear({ type: AUDIO_HEARINGS.loaded, attempt, reported: audioTracks, place: audioPlace })
             if (length > 0) setDuration(length)
             dispatchVideo({ type: VIDEO_EVENTS.duration, duration: length > 0 ? length : null })
@@ -416,6 +445,7 @@ export const Playing = ({
         caption={showing.length === 0 ? null : showing.map((cue) => cue.text).join('\n')}
         captionStyle={captionStyle}
         pictures={pictures}
+        pictureSize={size}
         audio={
           tracks === null || tracks.audio.length < 2 || ladder === null
             ? null
@@ -459,6 +489,7 @@ export const Playing = ({
                 onChoose: pickQuality,
               }
         }
+        repeat={source === null ? null : repeat}
         isOpening={isOpeningOf(state)}
         notice={noticeOf(state)}
         onBack={onBack}

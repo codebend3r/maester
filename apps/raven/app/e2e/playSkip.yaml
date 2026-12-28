@@ -4,6 +4,7 @@ tags:
   - touch
 ---
 - runFlow: signIn.yaml
+- runFlow: steps/slowControls.touch.yaml
 - runFlow: steps/openFilmUnstarted.touch.yaml
 - runFlow:
     file: steps/playAndPause.touch.yaml
@@ -14,6 +15,7 @@ tags:
 # ("0:10 of 1:00"). Either says the spot. A seek on a paused stream can land a second to either
 # side of the spot asked for, so ten seconds in is read as 0:09 to 0:11.
 # A film has no video before it, so the button left of the skips goes back to its start.
+- runFlow: steps/showControls.touch.yaml
 - tapOn: Back to the start
 - extendedWaitUntil:
     visible: '(Position, )?0:00 of .*|0:00'

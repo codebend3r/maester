@@ -36,6 +36,7 @@ export const KEY_ANSWERS = {
   togglePlay: PLAYER_ANSWERS.togglePlay,
   volume: PLAYER_ANSWERS.volume,
   subtitle: 'subtitle',
+  repeat: 'repeat',
   leave: 'leave',
 } as const
 
@@ -44,6 +45,7 @@ export type KeyAnswer =
   | Exclude<PlayerAnswer, { type: typeof PLAYER_ANSWERS.host }>
   | { type: typeof KEY_ANSWERS.skip; direction: SkipStep['direction'] }
   | { type: typeof KEY_ANSWERS.subtitle; key: string }
+  | { type: typeof KEY_ANSWERS.repeat }
   | { type: typeof KEY_ANSWERS.leave }
 
 // The subtitle picker as the keys see it: each option's key and the one picked.
@@ -86,18 +88,19 @@ type HostAnswerOfProps = {
   subtitles: SubtitleChoice | null
 }
 
-// The chrome's answer to an action core hands back to its host: subtitles and Escape only.
+// The chrome's answer to an action core hands back to its host: subtitles, Repeat and Escape only.
 const hostAnswerOf = ({ action, subtitles }: HostAnswerOfProps): KeyAnswer | null => {
   switch (action.type) {
     case PLAYER_ACTIONS.toggleSubtitles:
       return subtitleToggleOf(subtitles)
     case PLAYER_ACTIONS.escape:
       return { type: KEY_ANSWERS.leave }
+    case PLAYER_ACTIONS.cycleRepeat:
+      return { type: KEY_ANSWERS.repeat }
     case PLAYER_ACTIONS.toggleFullscreen:
     case PLAYER_ACTIONS.stepFrame:
     case PLAYER_ACTIONS.stepSpeed:
     case PLAYER_ACTIONS.stepCaptionSize:
-    case PLAYER_ACTIONS.cycleRepeat:
     case PLAYER_ACTIONS.setRepeat:
     case PLAYER_ACTIONS.toggleStats:
     case PLAYER_ACTIONS.showShortcuts:
@@ -122,9 +125,9 @@ const actionAnswerOf = ({ action, subtitles, ...state }: ActionAnswerOfProps): K
  * The web player's answer to a key, as the touch chrome can give it: play or pause, a skip
  * either way (how far is the chrome's skip ladder's to say, since the buttons and the double
  * taps climb it too), a tenth of the video, the start or the end, the volume by the web's step,
- * mute, subtitles on or off, and Escape to leave. Full screen, frame steps, speeds, caption
- * sizes, repeat, the stats and the shortcut list are the web's alone: iOS plays full screen, and
- * the chrome offers none of the rest.
+ * mute, subtitles on or off, Repeat's next setting, and Escape to leave. Full screen, frame
+ * steps, speeds, caption sizes, the stats and the shortcut list are the web's alone: iOS plays
+ * full screen, and the chrome offers none of the rest.
  */
 export const keyAnswerOf = ({ press, ...playing }: KeyAnswerOfProps): KeyAnswer | null => {
   const action = shortcutFor(press)

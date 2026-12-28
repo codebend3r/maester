@@ -40,8 +40,8 @@ import { useHeldSeek } from '@/layouts/useHeldSeek'
 import { useRemote } from '@/layouts/useRemote'
 import { useSkipMark } from '@/layouts/useSkipMark'
 import { TV_GUTTER, TV_SIZES } from '@/theme/tvSizes'
-import { FRAME_EDGES, useDpadChromeStyles } from '@/layouts/PlayerChromeStyles.dpad'
-import { PlayerShade } from '@/layouts/PlayerShade.dpad'
+import { DPAD_SHADES, FRAME_EDGES, useDpadChromeStyles } from '@/layouts/PlayerChromeStyles.dpad'
+import { PlayerShade } from '@/layouts/PlayerShade'
 import { FilmStrip } from '@/layouts/PlayerFilmStrip.dpad'
 import { READOUT_HEIGHT, SkipMark } from '@/layouts/PlayerSeekMarks.dpad'
 import type { Focusable } from '@/layouts/PlayerButtons.dpad'
@@ -256,7 +256,7 @@ const DpadPlayer = ({
           style={[StyleSheet.absoluteFill, { opacity }]}
         >
           {isStripShown && <View pointerEvents="none" style={styles.stripScrim} />}
-          {!isStripShown && <PlayerShade />}
+          {!isStripShown && <PlayerShade {...DPAD_SHADES} />}
           <Controls
             audio={audio}
             channels={channels}

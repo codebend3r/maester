@@ -35,6 +35,7 @@ jest.mock('react-native/Libraries/Utilities/Platform', () => {
 })
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
+  useNavigation: () => ({ setOptions: () => {} }),
   useRouter: () => ({ push: jest.fn(), back: mockBack, canGoBack: () => true }),
   // The chrome holds a pop while its controls show; these tests leave by its Back plate.
   usePreventRemove: () => () => {},

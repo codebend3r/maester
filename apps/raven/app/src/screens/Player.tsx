@@ -36,6 +36,8 @@ import { type KeptVideo, PLAY_ORIGINS, playOriginOf, usePatience } from '@/playe
 import { mediaSourcesFor } from '@/player/mediaSources'
 import { Playing, type PlayingProps } from '@/player/Playing'
 import { type PlayWay, serverWayOf } from '@/player/playWay'
+import type { PictureSize } from '@/player/pictureSize'
+import { useScreenLock } from '@/player/useScreenLock'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
 import { downloadedVideoOf } from '@/downloads/downloadVisibility'
 import { APP_ROUTE_PARAMS, PLAY_FROM, ROUTE_TARGETS, hrefOf, secondsOf } from '@/routes'
@@ -49,6 +51,8 @@ const PLAY_NETWORK_KEY = 'playNetwork'
 const NO_CHAPTERS: readonly Chapter[] = []
 
 const NO_PICTURES: readonly PictureCue[] = []
+
+const UNKNOWN_SIZE: PictureSize = { width: null, height: null }
 
 type ReadyPlayerProps = Omit<PlayingProps, 'way' | 'summary'>
 
@@ -65,6 +69,7 @@ const Waiting = ({ notice, onBack }: WaitingProps) => (
     caption={null}
     captionStyle={DEFAULT_CAPTION_STYLE}
     pictures={NO_PICTURES}
+    pictureSize={UNKNOWN_SIZE}
     notice={notice}
     onBack={onBack}
     heading={NO_HEADING}
@@ -78,6 +83,7 @@ const Waiting = ({ notice, onBack }: WaitingProps) => (
     next={null}
     previous={null}
     quality={null}
+    repeat={null}
     subtitles={null}
     summary={null}
     surface={null}
@@ -177,6 +183,8 @@ const useServerWay = ({
 // A video once the server's playback settings, its tracks and where it plays from are known.
 const ReadyPlayer = (props: ReadyPlayerProps) => {
   const { session, media } = props
+  // Turned as soon as the video is known, while the way to play it is still planned.
+  useScreenLock(media)
   const policy = usePlaybackPolicy({ queries: session.queries })
   const tracks = useQuery(session.queries.tracksQuery(media.id))
   /**

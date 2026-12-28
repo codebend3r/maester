@@ -12,7 +12,7 @@ type UseSkipMarkProps = {
 }
 
 // The last skip a chrome shows, counted so the same one twice starts its mark afresh.
-type ShownSkip = { step: SkipStep; count: number }
+export type ShownSkip = { step: SkipStep; count: number }
 
 /**
  * The one skip a chrome makes, whatever asked for it: a button, a key, the remote or a double

@@ -1,6 +1,12 @@
 import { useRef } from 'react'
 import type { BezelState } from '@/player/Bezel'
-import { CAPTION_SIZE_NAMES, useHostServices, usePlayerPrefs } from '@raven/ui/headless'
+import {
+  CAPTION_SIZE_NAMES,
+  PLAY_REPEAT_COPY,
+  PLAY_REPEAT_ICONS,
+  useHostServices,
+  usePlayerPrefs,
+} from '@raven/ui/headless'
 import { PLAYER_ACTIONS_COPY } from '@/player/copy'
 import type { EngineHandle } from '@raven/ui/headless'
 import type { MenuSection } from '@/player/menus'
@@ -22,7 +28,6 @@ import {
   stepSpeed,
 } from '@raven/core'
 import { FIXED_VOLUME_NOTE } from '@/player/fixedVolume'
-import { PLAY_REPEAT_ICONS } from '@/lib/playRepeat'
 
 // Frames per second to step by when the file does not say.
 const FALLBACK_FRAME_RATE = 24
@@ -114,7 +119,7 @@ export const usePlayerActions = ({
 
   const changeRepeat = (next: PlayRepeat) => {
     setRepeat(next)
-    flash({ icon: PLAY_REPEAT_ICONS[next], text: PLAYER_ACTIONS_COPY.repeat[next] })
+    flash({ icon: PLAY_REPEAT_ICONS[next], text: PLAY_REPEAT_COPY.set[next] })
   }
 
   const toggleSubtitles = () => {

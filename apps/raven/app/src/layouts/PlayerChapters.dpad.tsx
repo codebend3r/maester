@@ -7,7 +7,7 @@ import { useFocusOnMount } from '@/layouts/focus'
 import { foldLabelOf } from '@/layouts/gridKit'
 import { type Focusable, PillButton } from '@/layouts/PlayerButtons.dpad'
 import { PLAYER_COPY } from '@/layouts/playerKit'
-import { Text } from '@/layouts/Text'
+import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { LINE_RATIO } from '@/layouts/textHeights'
 import { CHIP_COLOURS } from '@/theme/appTheme'
 import { APP_ICONS } from '@/theme/icons'
@@ -68,7 +68,9 @@ const ChapterCell = ({ chapter, place, isCurrent, onChoose }: ChapterCellProps) 
           <Text numberOfLines={1} style={[styles.name, focused && styles.ink]}>
             {name}
           </Text>
-          <Text style={[styles.at, focused && styles.ink]}>{at}</Text>
+          <Text style={[styles.at, focused && styles.ink]} variant={TEXT_VARIANTS.display}>
+            {at}
+          </Text>
         </>
       )}
     </Pressable>

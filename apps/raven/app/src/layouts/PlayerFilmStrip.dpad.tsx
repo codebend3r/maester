@@ -11,7 +11,7 @@ import { Image, StyleSheet, View } from 'react-native'
 
 import type { PlayerFrames } from '@/layouts/playerKit'
 import { HoldSpeed, HoldTime } from '@/layouts/PlayerSeekMarks.dpad'
-import { Text } from '@/layouts/Text'
+import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { LINE_RATIO } from '@/layouts/textHeights'
 import { TV_SIZES, tvSize } from '@/theme/tvSizes'
 import { pictureStyles } from '@/theme/useTheme'
@@ -92,7 +92,7 @@ export const FilmStrip = ({ frames, pictureOf, hold, foot }: FilmStripProps) => 
       <View style={styles.words}>
         <HoldTime hold={hold} />
         <HoldSpeed hold={hold} />
-        <Text numberOfLines={1} style={styles.span}>
+        <Text numberOfLines={1} style={styles.span} variant={TEXT_VARIANTS.display}>
           {holdSpanOf(hold)}
         </Text>
       </View>

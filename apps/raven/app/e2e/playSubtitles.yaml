@@ -4,6 +4,7 @@ tags:
   - touch
 ---
 - runFlow: signIn.yaml
+- runFlow: steps/slowControls.touch.yaml
 - runFlow:
     file: steps/openEpisode.touch.yaml
     env:
@@ -16,6 +17,7 @@ tags:
 # The episode's two sidecars, English and Spanish, each say one line from its first second to
 # its last but two, so ten seconds in a line is always up. Back to the start first, so the skip
 # lands inside the minute wherever the pause did.
+- runFlow: steps/showControls.touch.yaml
 - tapOn: Back to the start
 - tapOn: Forward 10 seconds
 # A clean install plays with subtitles off, and the picker, a glass icon, says so. It opens the
@@ -27,6 +29,7 @@ tags:
 - retry:
     maxRetries: 1
     commands:
+      - runFlow: steps/showControls.touch.yaml
       - tapOn: 'Subtitles: Off'
       - extendedWaitUntil:
           visible: English
@@ -42,6 +45,7 @@ tags:
 - retry:
     maxRetries: 1
     commands:
+      - runFlow: steps/showControls.touch.yaml
       - tapOn: 'Subtitles: English'
       - extendedWaitUntil:
           visible: Spanish
@@ -58,6 +62,7 @@ tags:
 - retry:
     maxRetries: 1
     commands:
+      - runFlow: steps/showControls.touch.yaml
       - tapOn: 'Subtitles: Spanish'
       - extendedWaitUntil:
           visible: 'Off'

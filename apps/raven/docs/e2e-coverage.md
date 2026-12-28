@@ -122,7 +122,7 @@ These suites last ran on 2026-12-24, from the working tree of the branch that ad
 | Autoplay rolls on to the next video at the end | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
 | Autoplay off holds at the end | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
 | Shuffle on and off inside the player | ✅ | ✅ | ✅ | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 |
-| Repeat plays the video once more or always, and holds back what is up next | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Repeat plays the video once more or always, and holds back what is up next | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ |
 | Playback info, or the video info overlay | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
 | Player keyboard shortcuts | ✅ | ✅ | ✅ | ➖ | ❌ | ➖ | ➖ | ➖ | ➖ |
 | Leaving the player returns to the page it was opened from | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |

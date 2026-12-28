@@ -1,9 +1,8 @@
 import { PLAY_REPEATS, songRepeatOf } from '@raven/core'
 import { Icon } from '@raven/ui'
-import { useAudioQueue } from '@raven/ui/headless'
+import { PLAY_REPEAT_ICONS, PLAY_REPEAT_NAMES, useAudioQueue } from '@raven/ui/headless'
 import { REPEAT_MARK_COPY } from '@/components/RepeatMark/copy'
 import styles from '@/components/RepeatMark/RepeatMark.module.scss'
-import { PLAY_REPEAT_ICONS, PLAY_REPEAT_NAMES } from '@/lib/playRepeat'
 
 type RepeatMarkProps = { trackId: number }
 

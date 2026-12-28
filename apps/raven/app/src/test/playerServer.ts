@@ -96,6 +96,15 @@ export const BUSBOYS_DUAL = { ...BUSBOYS_MP4, id: 22, fileName: 'Busboys (2026) 
 // The film with a Blu-ray picture track beside its text one: Japanese PGS.
 export const BUSBOYS_PICTURES = { ...BUSBOYS_MP4, id: 25, fileName: 'Busboys (2026) Pictures.mkv' }
 
+// The film as a phone records one held upright, taller than it is wide.
+export const BUSBOYS_VERTICAL = {
+  ...BUSBOYS_MP4,
+  id: 26,
+  fileName: 'Busboys (2026) Vertical.mp4',
+  width: 1080,
+  height: 1920,
+}
+
 // The picture track's language, as the picker names it.
 export const PICTURE_LANGUAGE = 'Japanese'
 
@@ -168,6 +177,7 @@ const FILES = [
   { media: BUSBOYS_UNSUBTITLED, tracks: UNSUBTITLED_TRACKS },
   { media: BUSBOYS_DUAL, tracks: DUAL_TRACKS },
   { media: BUSBOYS_PICTURES, tracks: PICTURE_TRACKS },
+  { media: BUSBOYS_VERTICAL, tracks: UNSUBTITLED_TRACKS },
   { media: GOOD_NEWS_MP4, tracks: UNSUBTITLED_TRACKS },
   { media: HALF_LOOP_MP4, tracks: UNSUBTITLED_TRACKS },
 ] as const

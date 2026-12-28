@@ -5,6 +5,7 @@ tags:
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/healHome.dpad.yaml
+- runFlow: steps/slowControls.dpad.yaml
 - runFlow:
     file: steps/menuRow.dpad.yaml
     env:

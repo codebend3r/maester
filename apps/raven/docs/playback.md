@@ -85,7 +85,7 @@ The first time a signed-in viewer opens the web app or Raven on the desktop on a
 
 ## Repeat
 
-The player's **Repeat** button, on the web and in the Raven app for Mac and Windows, steps through Once, Always and Off. Once plays the video one more time and turns itself off; Always plays it again until it is turned off. While it is on, nothing plays after the video by itself and no Up next card shows, though Next still moves on, and another video starts with Repeat off. The app's **Playback** menu has the same three under Repeat.
+The player's **Repeat** button, on the web, in the Raven app for Mac and Windows and on iPhone, iPad and Android phones, steps through Once, Always and Off. Once plays the video one more time and turns itself off; Always plays it again until it is turned off. While it is on, nothing plays after the video by itself and no Up next card shows, though Next still moves on, and another video starts with Repeat off. The app's **Playback** menu has the same three under Repeat.
 
 ## Keyboard
 

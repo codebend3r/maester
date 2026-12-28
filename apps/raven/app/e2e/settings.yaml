@@ -61,7 +61,7 @@ tags:
     env:
       TAB: Advanced
 - extendedWaitUntil:
-    visible: 'Hide the player.s controls after: .*'
+    visible: 'Hide the player.s controls after: 3 seconds'
     timeout: 10000
 # Closed and opened again with nothing cleared, the app still wears the theme picked.
 - runFlow: steps/relaunch.touch.yaml

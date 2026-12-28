@@ -28,7 +28,29 @@ import { UNCONFIGURED_STORAGE } from '@/stores/storage'
 export const PLAYER_PREFS_KEY = 'raven-player'
 
 // How many seconds the player's controls linger once nothing stirs: the slider's ends and where it starts.
-export const CONTROLS_LINGER_SECONDS = { min: 3, max: 10, initial: 5 } as const
+export const CONTROLS_LINGER_SECONDS = { min: 3, max: 10, initial: 3 } as const
+
+/**
+ * The version the prefs are stored under. Before 1 the controls lingered five seconds unless
+ * changed, and that default was stored with everything else.
+ */
+const PLAYER_PREFS_VERSION = 1
+
+// How long the controls lingered by default before version 1, in seconds.
+const FORMER_LINGER_SECONDS = 5
+
+type MigratedOfProps = { stored: unknown; version: number }
+
+/**
+ * The stored prefs as this version reads them: a linger still at the former default takes the
+ * new one, since nothing stored says whether it was ever picked; any other is the viewer's.
+ */
+const migratedOf = ({ stored, version }: MigratedOfProps): Record<string, unknown> => {
+  if (!isRecord(stored)) return {}
+  if (version >= PLAYER_PREFS_VERSION) return stored
+  if (stored.controlsLingerSeconds !== FORMER_LINGER_SECONDS) return stored
+  return { ...stored, controlsLingerSeconds: CONTROLS_LINGER_SECONDS.initial }
+}
 
 // How many seconds the countdown to what is up next runs: the slider's ends and where it starts.
 export const AUTOPLAY_COUNTDOWN_SECONDS = { min: 5, max: 60, initial: 15 } as const
@@ -200,6 +222,8 @@ export const usePlayerPrefs = create<PlayerPrefs>()(
         name: PLAYER_PREFS_KEY,
         storage: createJSONStorage(() => UNCONFIGURED_STORAGE),
         skipHydration: true,
+        version: PLAYER_PREFS_VERSION,
+        migrate: (stored, version) => migratedOf({ stored, version }),
         partialize: ({
           volume,
           muted,
@@ -219,7 +243,7 @@ export const usePlayerPrefs = create<PlayerPrefs>()(
           crossfade,
           equalizer,
           visualizer,
-        }) => ({
+        }): Record<string, unknown> => ({
           volume,
           muted,
           captionStyle,
