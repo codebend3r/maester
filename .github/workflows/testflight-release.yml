@@ -1,9 +1,11 @@
 name: ✈️ TestFlight releases
 
 # Sends every Apple device app to TestFlight on each pushed vX.Y.Z tag (scripts/bump_version.sh
-# --push): Raven for the iPhone and iPad and for the Apple TV, and Wren for the same. Each lands in
-# TestFlight once Apple has processed it (5 to 30 minutes). Only three-number tags run it: a
-# vX.Y.Z.N build tag never does.
+# --push): Raven for the iPhone and iPad and for the Apple TV, and Wren for the same. Once Apple has
+# processed a build (5 to 30 minutes), the `friends` job hands it to the friends who test through
+# the public links on maester.tv: it adds the build to the app's Friends group and submits it for
+# beta review, and they get it when Apple approves it. Only three-number tags run it: a vX.Y.Z.N
+# build tag never does.
 #
 # A tag uploads nothing until the repository variable TESTFLIGHT_UPLOAD is `on`, since it needs
 # three secrets: ASC_KEY, the text of an App Store Connect API key's .p8, ASC_KEY_ID, its id, and
@@ -12,7 +14,8 @@ name: ✈️ TestFlight releases
 #
 # A run from the Actions tab names a tag and uploads that tag's apps, whatever the variable says:
 # `gh workflow run testflight-release.yml -f tag=v0.13.0`. The tag must hold this workflow, since
-# the build is the tag's own script (apps/raven/app/scripts/testflight.sh).
+# the build is the tag's own script (apps/raven/app/scripts/testflight.sh). When only the hand-over
+# failed, re-run the failed jobs: the build is already uploaded and is not made again.
 on:
   push:
     tags:
@@ -40,28 +43,36 @@ env:
 
 jobs:
   testflight:
-    name: ${{ matrix.app.name }}
+    name: ${{ matrix.app.emoji }} Send ${{ matrix.app.name }}
     if: vars.TESTFLIGHT_UPLOAD == 'on' || github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     timeout-minutes: 120
     strategy:
       # One app failing still sends the others, and a re-run of it sends no other app again.
       fail-fast: false
-      matrix:
+      matrix: &apps
         app:
-          - name: 🎬 Send Raven for iPhone and iPad
+          - name: Raven for iPhone and iPad
+            emoji: 🎬
+            bundle: tv.maester.raven
             platform: ios
             folder: apps/raven/app
             target: '@raven/app:testflight:ios'
-          - name: 🎬 Send Raven for Apple TV
+          - name: Raven for Apple TV
+            emoji: 🎬
+            bundle: tv.maester.raven
             platform: tvos
             folder: apps/raven/app
             target: '@raven/app:testflight:tvos'
-          - name: 🎵 Send Wren for iPhone and iPad
+          - name: Wren for iPhone and iPad
+            emoji: 🎵
+            bundle: tv.maester.wren
             platform: ios
             folder: apps/wren/wren-app
             target: '@wren/app:testflight:ios'
-          - name: 🎵 Send Wren for Apple TV
+          - name: Wren for Apple TV
+            emoji: 🎵
+            bundle: tv.maester.wren
             platform: tvos
             folder: apps/wren/wren-tv
             target: '@wren/tv:testflight:tvos'
@@ -113,3 +124,42 @@ jobs:
         env:
           APPLE_TEAM_ID: VF8PR3CHKX
         run: bunx nx run ${{ matrix.app.target }} --excludeTaskDependencies
+
+      # For the job below, which a re-run of its own reads it from again.
+      - name: 🔢 Keep the build number
+        uses: actions/upload-artifact@v7
+        with:
+          name: testflight-${{ matrix.app.bundle }}-${{ matrix.app.platform }}
+          path: ${{ matrix.app.folder }}/build/testflight-${{ matrix.app.platform }}/build-number.txt
+          if-no-files-found: error
+          overwrite: true
+
+  friends:
+    name: ${{ matrix.app.emoji }} Give friends ${{ matrix.app.name }}
+    needs: testflight
+    # An app that failed to upload fails its own leg here, at the download, and holds back no other.
+    if: ${{ !cancelled() && needs.testflight.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: *apps
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+
+      - name: 🔢 The build number
+        uses: actions/download-artifact@v8
+        with:
+          name: testflight-${{ matrix.app.bundle }}-${{ matrix.app.platform }}
+
+      - name: 🤝 Hand the build to the Friends group
+        env:
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_ISSUER_ID: ${{ secrets.ASC_KEY_ISSUER_ID }}
+          BUNDLE: ${{ matrix.app.bundle }}
+          PLATFORM: ${{ matrix.app.platform }}
+        run: python3 scripts/testflight_friends.py "$BUNDLE" "$PLATFORM" "$(cat build-number.txt)"

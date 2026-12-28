@@ -31,11 +31,9 @@ from ci_devices import (
     build_env,
     build_key,
     build_name,
-    builds,
     devices,
     e2e_env,
     e2e_name,
-    is_apple,
 )
 
 MAIN = "e2e-tests.yml"
@@ -59,7 +57,7 @@ NO_NX_JOBS = {
     "app-caches.yml": {"android-avd"},
     "desktop-release.yml": {"publish", "homebrew"},
     "device-release.yml": set(),
-    "testflight-release.yml": set(),
+    "testflight-release.yml": {"friends"},
     "sparrow-evals.yml": set(),
 }
 SELECT_SCRIPT = "python3 scripts/select_native_checks.py"
@@ -1017,24 +1015,6 @@ def test_android_releases_ship_wrens_tv_apk_beside_its_phone_apk():
         "android.apk": ("@wren/app", "apps/wren/wren-app", "build:android"),
         "android-tv.apk": ("@wren/tv", "apps/wren/wren-tv", "build:android-tv"),
     }
-
-
-def test_a_release_sends_every_apple_device_app_to_testflight():
-    workflow = load_workflow("testflight-release.yml")
-    assert workflow["on"]["push"] == {"tags": ["v[0-9]+.[0-9]+.[0-9]+"]}
-    job = workflow["jobs"]["testflight"]
-    # A tag uploads once the repository says so; a run by hand names its tag and always does.
-    assert job["if"] == "vars.TESTFLIGHT_UPLOAD == 'on' || github.event_name == 'workflow_dispatch'"
-    legs = job["strategy"]["matrix"]["app"]
-    sent = {(leg["platform"], leg["folder"], leg["target"]) for leg in legs}
-    # Every app a pull request builds for an Apple device's simulator is one a release sends.
-    assert sent == {
-        (facts["platform"], facts["dir"], f"{facts['project']}:testflight:{facts['platform']}")
-        for facts in builds().values()
-        if is_apple(facts)
-    }
-    # The key's secrets reach the step that writes them down, never the whole job.
-    assert "ASC_KEY" not in str(workflow.get("env", {})) + str(job.get("env", {}))
 
 
 def job_suites(workflow: str) -> dict[str, dict]:

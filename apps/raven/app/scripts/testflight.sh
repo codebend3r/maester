@@ -19,7 +19,9 @@
 # Every upload of a version needs a build number above the last, so the build number is the build's
 # UTC minute (yymmddHHMM), passed to app.config.ts as the run number CI would pass. It is set even
 # in CI (testflight-release.yml), where Actions' own GITHUB_RUN_NUMBER counts runs and would fall
-# below every earlier upload.
+# below every earlier upload. An upload leaves it in build/testflight-<platform>/build-number.txt,
+# which testflight-release.yml gives the repo root's scripts/testflight_friends.py, to hand that
+# build to the friends who test.
 #
 # Wren's uploads (`testflight:ios` in apps/wren/wren-app, `testflight:tvos` in apps/wren/wren-tv)
 # run this script too, naming their own folder and Xcode project through APP_DIR and APP_NAME.
@@ -107,5 +109,7 @@ say "Uploading to App Store Connect"
 xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$OUT/export" \
   -exportOptionsPlist "$OUT/ExportOptions.plist" \
   -allowProvisioningUpdates ${AUTH[@]+"${AUTH[@]}"}
+
+echo "$GITHUB_RUN_NUMBER" >"$OUT/build-number.txt"
 
 say "Build $GITHUB_RUN_NUMBER is uploaded: it shows in TestFlight once App Store Connect has processed it"
