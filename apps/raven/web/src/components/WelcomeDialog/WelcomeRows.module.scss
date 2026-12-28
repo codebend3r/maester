@@ -1,0 +1,103 @@
+.rows {
+  // The column the icons stand in, which an open row's panel starts after.
+  --row-icon: 1.5rem;
+
+  display: grid;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+
+  & + & {
+    border-top: 1px solid var(--color-line);
+  }
+}
+
+// What it is, what is set now, and the chevron that says it opens.
+.row {
+  display: grid;
+  grid-template-columns: var(--row-icon) auto minmax(0, 1fr) auto;
+  grid-template-areas: 'icon label value chevron';
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-size-tall);
+  padding: var(--space-1) var(--space-0);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-bark);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-hover);
+  }
+
+  // Drawn inside the row: the scrolling body would cut a ring outside it.
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: -2px;
+  }
+}
+
+.icon {
+  grid-area: icon;
+  display: grid;
+  color: var(--color-lichen);
+}
+
+.label {
+  grid-area: label;
+}
+
+.value {
+  grid-area: value;
+  color: var(--color-lichen);
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+  text-align: end;
+}
+
+.chevron {
+  grid-area: chevron;
+  display: grid;
+  color: var(--color-lichen);
+
+  [aria-expanded='true'] > & {
+    rotate: 180deg;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: rotate 150ms var(--ease-out);
+  }
+}
+
+.lookValue {
+  display: inline-grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+// The subtitle colour on the player's own dark plate, so it reads in a light theme too.
+.sample {
+  padding: var(--space-text-y) var(--space-text-x);
+  border-radius: var(--radius-sm);
+  background: var(--color-picture-glass);
+  font-family: var(--font-display);
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  padding: var(--space-0) var(--space-0) var(--space-3)
+    calc(var(--space-0) + var(--row-icon) + var(--space-1));
+
+  @media (max-width: 30rem) {
+    padding-inline-start: var(--space-0);
+  }
+}

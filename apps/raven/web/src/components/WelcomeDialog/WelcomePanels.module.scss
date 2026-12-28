@@ -1,0 +1,188 @@
+.hint {
+  color: var(--color-lichen);
+  font-size: var(--font-size-xs);
+  text-wrap: pretty;
+}
+
+// A group with no box of its own: its legend is only read aloud.
+.choice {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.options {
+  display: grid;
+  gap: var(--space-hair);
+}
+
+.option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-size-compact);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-hover);
+  }
+
+  &:has(input:checked) {
+    background: var(--color-moss);
+  }
+}
+
+.select {
+  width: 100%;
+  min-height: var(--control-size);
+  background-color: var(--color-deep);
+  font-size: var(--font-size-sm);
+}
+
+// The language kept is one of the picker's, not one of the rows over it.
+.chosen {
+  border-color: var(--color-bark);
+}
+
+.segments {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  gap: var(--space-hair);
+  padding: var(--space-hair);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-deep);
+}
+
+// Holds its hidden radio, so focusing it scrolls to the segment.
+.segment {
+  position: relative;
+  display: grid;
+  place-content: center;
+  min-height: var(--control-size-compact);
+  border-radius: var(--radius-sm);
+  color: var(--color-birch);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-hover);
+  }
+
+  &:has(input:checked) {
+    background: var(--color-leaf);
+    color: var(--color-on-leaf);
+  }
+
+  &:has(input:focus-visible) {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color 150ms ease;
+  }
+}
+
+.subtitles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.look {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+
+  @media (max-width: 30rem) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.swatches {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: start;
+}
+
+// Room for a finger round a smaller dot; the chosen one is ringed.
+.swatch {
+  position: relative;
+  display: grid;
+  place-content: center;
+  width: var(--control-size-compact);
+  height: var(--control-size-compact);
+  cursor: pointer;
+}
+
+.dot {
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-outline);
+}
+
+.swatch input:checked + .dot {
+  outline: 2px solid var(--color-bark);
+  outline-offset: 2px;
+}
+
+// Focused, the ring steps out from the chosen one's, so the two are told apart.
+.swatch:has(input:focus-visible) {
+  border-radius: var(--radius-md);
+  outline: var(--focus-ring);
+}
+
+/*
+ * A strip of a little screen: a dusk sky over dark ground, so every caption colour is
+ * read over both a bright and a dark part of a picture.
+ */
+.preview {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  min-height: var(--space-8);
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(
+      circle at 78% 30%,
+      var(--color-preview-sun) 0 var(--space-1),
+      transparent calc(var(--space-1) + 1px)
+    ),
+    linear-gradient(
+      180deg,
+      var(--color-preview-sky) 0%,
+      var(--color-preview-horizon) 70%,
+      var(--color-preview-ground) 70% 100%
+    );
+  overflow: hidden;
+}
+
+// The player's own cue, at the scale of this little screen.
+.cue {
+  max-width: 100%;
+  padding: var(--space-text-y) var(--space-text-x);
+  border-radius: var(--radius-sm);
+  background: var(--color-picture-glass);
+  color: var(--caption-colour, var(--color-on-picture));
+  font-family: var(--font-display);
+  font-size: calc(var(--font-size-sm) * var(--caption-scale, 1));
+  font-synthesis-weight: none;
+  font-weight: 400;
+  line-height: var(--line-caption);
+  text-align: center;
+  text-shadow: var(--shadow-text);
+  overflow-wrap: anywhere;
+}

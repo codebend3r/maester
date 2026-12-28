@@ -1,252 +1,149 @@
-// The eyebrow over what the welcome asks, at the head of the modal's body.
-.header {
-  display: grid;
-  gap: var(--space-1);
+/*
+ * The welcome's own frame: its header and buttons stay while the rows between them scroll, on a
+ * screen too short for an open one. The drawn design's 520px, in the middle of the window.
+ */
+.dialog {
+  --welcome-width: 32.5rem;
+
+  width: min(var(--welcome-width), calc(100vw - 2 * var(--space-4)));
+  max-width: none;
+  max-height: calc(100dvh - 2 * var(--space-4));
+  padding: 0;
+  overflow: hidden;
+
+  // A phone's sheet, rising from the foot of the screen at its full width.
+  @media (max-width: 40rem) {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: calc(100dvh - var(--space-5));
+    margin: 0;
+    border-width: 1px 0 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
 }
 
-.eyebrow {
-  color: var(--color-leaf-bright);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  letter-spacing: var(--tracking-eyebrow);
-  text-transform: uppercase;
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'header'
+    'body'
+    'footer';
+  max-height: inherit;
+}
+
+.header {
+  grid-area: header;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'title close'
+    'intro intro';
+  align-items: center;
+  gap: 0 var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+
+  // The sheet's handle, a mark at its top edge that nothing is dragged by.
+  @media (max-width: 40rem) {
+    grid-template-areas:
+      'handle handle'
+      'title close'
+      'intro intro';
+    padding: var(--space-1) var(--space-2) var(--space-2) var(--space-3);
+
+    &::before {
+      grid-area: handle;
+      justify-self: center;
+      width: var(--space-6);
+      height: var(--space-0);
+      border-radius: var(--radius-pill);
+      background: var(--color-line-strong);
+      content: '';
+    }
+  }
+}
+
+.title {
+  grid-area: title;
+}
+
+.close {
+  grid-area: close;
 }
 
 .intro {
-  color: var(--color-birch);
+  grid-area: intro;
+  color: var(--color-lichen);
+  font-size: var(--font-size-sm);
   text-wrap: pretty;
 }
 
 .body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: var(--space-5);
-}
-
-.field,
-.pick {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.label {
-  font-weight: 600;
-}
-
-.hint,
-.note {
-  color: var(--color-lichen);
-  font-size: var(--font-size-sm);
-  text-wrap: pretty;
-}
-
-// Off and On side by side, each a card that says what it means; the chosen one is filled and ruled.
-.cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
-
-  @media (max-width: 30rem) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas:
-    'input label'
-    '. hint';
-  align-items: center;
-  gap: var(--space-0) var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg);
-  cursor: pointer;
-
-  @media (prefers-reduced-motion: no-preference) {
-    transition:
-      background-color 150ms ease,
-      border-color 150ms ease;
-  }
-
-  &:has(input:checked) {
-    border-color: var(--color-leaf-bright);
-    background: var(--color-moss);
-  }
-
-  &:has(input:focus-visible) {
-    outline: var(--focus-ring);
-    outline-offset: 2px;
-  }
-}
-
-.card input {
-  grid-area: input;
-}
-
-.cardLabel {
-  grid-area: label;
-  font-weight: 600;
-}
-
-.cardHint {
-  grid-area: hint;
-  color: var(--color-lichen);
-  font-size: var(--font-size-sm);
-  text-wrap: pretty;
-}
-
-// The preview beside what changes it; under it once the dialog is narrow.
-.captions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas: 'preview choices';
-  align-items: start;
-  gap: var(--space-4);
-  padding: var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg);
-  background: var(--color-deep);
-
-  @media (max-width: 40rem) {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'preview'
-      'choices';
-  }
-}
-
-/*
- * A little screen: a dusk sky over dark ground, so every caption colour is
- * read over both a bright and a dark part of a picture.
- */
-.preview {
-  grid-area: preview;
-  display: grid;
-  align-items: end;
-  justify-items: center;
-  aspect-ratio: 16 / 9;
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background:
-    radial-gradient(circle at 72% 30%, var(--color-preview-sun) 0 9%, transparent 10%),
-    linear-gradient(
-      180deg,
-      var(--color-preview-sky) 0%,
-      var(--color-preview-horizon) 58%,
-      var(--color-preview-ground) 58% 100%
-    );
-  box-shadow: var(--shadow-panel);
-  overflow: hidden;
-}
-
-// The player's own cue, at the scale of this little screen.
-.cue {
-  max-width: 100%;
-  padding: var(--space-text-y) var(--space-text-x);
-  border-radius: var(--radius-sm);
-  background: var(--color-picture-glass);
-  color: var(--caption-colour, var(--color-on-picture));
-  font-family: var(--font-display);
-  font-size: calc(var(--font-size-sm) * var(--caption-scale, 1));
-  font-synthesis-weight: none;
-  font-weight: 400;
-  line-height: var(--line-caption);
-  text-align: center;
-  text-shadow: var(--shadow-text);
-  overflow-wrap: anywhere;
-}
-
-.captionChoices {
-  grid-area: choices;
-  display: grid;
-  gap: var(--space-4);
-}
-
-// Auto-placed and wrapping: a run of pills never scrolls sideways.
-.pills {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
-  gap: var(--space-1);
-}
-
-// Pills with longer names, as the video qualities have: one row, each as wide as its name needs, wrapping once narrow.
-.widePills {
-  grid-template-columns: none;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(max-content, 1fr);
-
-  @media (max-width: 48rem) {
-    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-    grid-auto-flow: row;
-    grid-auto-columns: auto;
-  }
-}
-
-.widePills .pillLabel {
-  white-space: nowrap;
-}
-
-.pill {
-  display: grid;
-  cursor: pointer;
-}
-
-.pillLabel {
-  display: grid;
-  grid-auto-flow: column;
-  justify-content: center;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-pill);
-  font-size: var(--font-size-sm);
-
-  @media (prefers-reduced-motion: no-preference) {
-    transition:
-      background-color 150ms ease,
-      border-color 150ms ease;
-  }
-}
-
-.pill input:checked + .pillLabel {
-  border-color: var(--color-leaf);
-  background: var(--color-leaf);
-  color: var(--color-on-leaf);
-}
-
-.pill input:focus-visible + .pillLabel {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-}
-
-.swatch {
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-outline);
+  grid-area: body;
+  padding: 0 var(--space-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .footer {
+  grid-area: footer;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  grid-template-areas: 'note later save';
-  align-items: center;
-  gap: var(--space-2);
+  grid-template-columns: auto auto;
+  grid-template-areas: 'later save';
+  justify-content: end;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-line);
 
+  // Side by side, each half the sheet, clear of the phone's own bar.
   @media (max-width: 40rem) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'note note'
-      'later save';
-    justify-items: end;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
+    padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
   }
 }
 
-.note {
-  grid-area: note;
-  justify-self: start;
+.footer .later {
+  grid-area: later;
+  border-color: var(--color-line-strong);
+  border-radius: var(--radius-pill);
+}
+
+.footer .save {
+  grid-area: save;
+  border-radius: var(--radius-pill);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open] {
+    animation: welcome-in 200ms var(--ease-out);
+
+    @media (max-width: 40rem) {
+      animation-name: welcome-up;
+    }
+  }
+
+  .dialog[open]::backdrop {
+    animation: welcome-scrim-in 200ms var(--ease-out);
+  }
+}
+
+@keyframes welcome-in {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+
+@keyframes welcome-up {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes welcome-scrim-in {
+  from {
+    opacity: 0;
+  }
 }

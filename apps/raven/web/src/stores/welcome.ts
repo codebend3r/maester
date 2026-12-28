@@ -3,11 +3,12 @@ import { create } from 'zustand'
 import { keptInStorage, STORE_KEYS } from '@/stores/storage'
 
 /**
- * Which welcome this build asks. Raise it when the welcome gains a question every viewer should
- * answer, as it did for video quality: each device is then asked once more, its earlier answers
- * filled in. A device that saw the welcome before editions were counted reads as having seen none.
+ * Which welcome this build asks. Raise it when every viewer should be asked again, as when it
+ * gained video quality (2) and when it became rows that say what is set (3): each device is then
+ * asked once more, its earlier answers filled in. A device that saw the welcome before editions
+ * were counted reads as having seen none.
  */
-export const WELCOME_EDITION = 2
+export const WELCOME_EDITION = 3
 
 type WelcomeState = {
   // The edition of the welcome this device was last shown, 0 when never; set as it opens.
