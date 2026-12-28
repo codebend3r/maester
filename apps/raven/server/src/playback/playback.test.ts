@@ -23,6 +23,7 @@ import { ScannerService } from '@/scanner/scannerService'
 import { BROWSER_ENCODINGS, adminCookie, testConfig } from '@/test/app'
 import { PGS_BOX, encodeRichClip } from '@/test/clips'
 import { apiFor } from '@/test/server'
+import { ASS_WITH_NOTES, SRT_WITH_BRACES } from '@/test/textSubtitles'
 
 const run = promisify(execFile)
 
@@ -117,6 +118,8 @@ describe('playback', () => {
     })
     // Latin-1 rather than UTF-8, as plenty of old sidecars are.
     await writeFile(join(media, 'Rich (2026).en.forced.srt'), Buffer.from(SIDECAR, 'latin1'))
+    await writeFile(join(media, 'Rich Pictures (2026).en.ass'), ASS_WITH_NOTES)
+    await writeFile(join(media, 'Rich Pictures (2026).fr.srt'), SRT_WITH_BRACES)
     state.app = await createApp({
       config: testConfig({ dataDir: join(state.root, 'data'), mediaDir: media }),
       quiet: true,
@@ -261,6 +264,19 @@ describe('playback', () => {
     await writeFile(path, Buffer.from(SIDECAR, 'latin1'))
     await utimes(path, new Date(), new Date(Date.now() + 120_000))
     expect(await read()).toEqual([{ start: 5, end: 6, text: 'Café forced' }])
+  })
+
+  it("leaves an ASS track's notes out, read afresh or from the cache", async () => {
+    const read = () => api().getSubtitles({ id: picturesId(), trackId: 'external-0' })
+    const shown = [{ start: 1, end: 2, text: '<i>Mine for coal.</i>' }]
+    expect(await read()).toEqual(shown)
+    expect(await read()).toEqual(shown)
+  })
+
+  it('keeps the braces of an SRT track, which are its words', async () => {
+    expect(await api().getSubtitles({ id: picturesId(), trackId: 'external-1' })).toEqual([
+      { start: 0.5, end: 2, text: 'Type {name} here' },
+    ])
   })
 
   it('refuses unsafe subtitle cache names before looking up tracks', async () => {

@@ -33,12 +33,20 @@ export const numeric = (value: unknown): number | null => {
   return isNumber(parsed) && parsed > 0 ? parsed : null
 }
 
-// The `disposition` flags raven reads off a stream.
-const DISPOSITIONS = { default: 'default', attachedPicture: 'attached_pic' } as const
+// The `disposition` flags Raven reads off a stream and writes onto a copy's.
+export const DISPOSITIONS = {
+  default: 'default',
+  forced: 'forced',
+  hearingImpaired: 'hearing_impaired',
+  attachedPicture: 'attached_pic',
+} as const
 
-type DispositionProps = { stream: Stream; flag: string }
+type Disposition = (typeof DISPOSITIONS)[keyof typeof DISPOSITIONS]
 
-const disposition = ({ stream, flag }: DispositionProps): boolean =>
+type DispositionProps = { stream: Stream; flag: Disposition }
+
+// Whether ffprobe says the stream carries the flag.
+export const disposition = ({ stream, flag }: DispositionProps): boolean =>
   isRecord(stream.disposition) && stream.disposition[flag] === 1
 
 // 10 from "yuv420p10le", 12 from "yuv444p12be", 8 from "yuv420p".

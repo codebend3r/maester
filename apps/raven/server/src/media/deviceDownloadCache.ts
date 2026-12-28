@@ -1,5 +1,5 @@
 import { stat, statfs } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import {
   Inject,
   Injectable,
@@ -16,12 +16,14 @@ import {
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import {
   deviceDownloadArgs,
-  type FinishedMp4ArgsProps,
+  type DownloadCopyProps,
   progressSeconds,
 } from '@/ffmpeg/deviceDownloadArgs'
 import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import { FFMPEG_SIGNALS, PROCESS_EVENTS } from '@/ffmpeg/toolProcesses'
 import { sdrDownloadArgs, sdrPictureOf } from '@/ffmpeg/sdrDownloadArgs'
+import { type TextSubtitle, textSubtitlesOf } from '@/ffmpeg/textSubtitles'
+import { withCleanedSubtitles } from '@/media/cleanedSubtitles'
 import { MediaIndex } from '@/media/mediaIndex'
 import { type OutputCache, createOutputCache } from '@/media/outputCache'
 import { createOnce } from '@/once'
@@ -90,7 +92,7 @@ type DeviceDownloadCacheArgsOfProps = Pick<
 > & { probed: Probed }
 
 // One copy's ffmpeg arguments, for the temporary file it writes and the text subtitles it carries.
-type ArgsFor = (props: FinishedMp4ArgsProps) => string[]
+type ArgsFor = (props: DownloadCopyProps) => string[]
 
 type DeviceDownloadCacheConvertProps = {
   args: string[]
@@ -251,27 +253,34 @@ export class DeviceDownloadCache implements OnApplicationBootstrap, OnModuleDest
     if (room.bavail * room.bsize < source.size * ROOM_MARGIN) {
       throw new DeviceDownloadRefusal(DEVICE_DOWNLOAD_FAILURES.noRoom)
     }
-    const textSubtitles = probed.tracks.subtitles.flatMap((track, at) =>
-      track.supported ? [at] : [],
-    )
+    const textSubtitles = textSubtitlesOf(probed.tracks.subtitles)
     await this.cache.write({
       target,
       version: versionOf(mtimeMs),
       extension: EXTENSION,
       run: (output) =>
         this.conversions.run(async () => {
+          const copyWith = (carried: readonly TextSubtitle[]): Promise<void> =>
+            this.convert({
+              args: argsFor({ output, textSubtitles: carried }),
+              durationSeconds,
+              job,
+            })
           try {
-            await this.convert({ args: argsFor({ output, textSubtitles }), durationSeconds, job })
+            await withCleanedSubtitles({
+              input: path,
+              dir: dirname(output),
+              textSubtitles,
+              // Reading the tracks out is not the copy's progress: a run of unknown length reports none.
+              extract: (args) => this.convert({ args, durationSeconds: null, job }),
+              use: copyWith,
+            })
           } catch (error) {
             // A subtitle track mov_text cannot hold is no reason to give up the picture and sound.
             if (textSubtitles.length === 0) throw error
             this.logger.warn(`Copying media ${mediaId} again without its subtitles`)
             job.progress = 0
-            await this.convert({
-              args: argsFor({ output, textSubtitles: [] }),
-              durationSeconds,
-              job,
-            })
+            await copyWith([])
           }
         }),
     })

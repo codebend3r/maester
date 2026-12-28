@@ -1,5 +1,11 @@
 import { AUDIO_CODECS, type AudioTrack, type DolbyVisionConfig } from '@raven/core'
-import { QUIET, copyVideo, eac3OrCopyArgs } from '@/ffmpeg/args'
+import { PROGRESS_TO_STDOUT, QUIET, copyVideo, eac3OrCopyArgs } from '@/ffmpeg/args'
+import {
+  type TextSubtitle,
+  textSubtitleInputs,
+  textSubtitleMaps,
+  trackTagArgs,
+} from '@/ffmpeg/textSubtitles'
 import { MP4_TEXT_SUBTITLE } from '@/ffmpeg/tracks'
 
 // ffprobe's names for the audio codecs AVPlayer plays from an MP4 as they are; any other becomes E-AC-3.
@@ -10,32 +16,36 @@ const MP4_COPY_AUDIO = [
   AUDIO_CODECS.mp3,
 ] as const
 
-// Where ffmpeg writes its `key=value` progress lines: stdout, read as the run goes.
-const PROGRESS_TO_STDOUT = 'pipe:1'
-
 // Each audio track by its own output stream, since the copy carries them all.
 const audioArgs = (track: AudioTrack): string[] =>
   eac3OrCopyArgs({ track, copies: MP4_COPY_AUDIO, stream: track.index })
 
-export type FinishedMp4ArgsProps = {
+// What every download copy is told, whichever way it is made.
+export type DownloadCopyProps = {
   output: string
-  // The `0:s:N` text subtitle tracks the run mapped, which the file carries as `mov_text`.
-  textSubtitles: readonly number[]
+  // The text subtitle tracks to carry as `mov_text`; picture ones are never listed.
+  textSubtitles: readonly TextSubtitle[]
 }
 
-// The `-map` of each text subtitle track a download copy carries.
-export const textSubtitleMaps = (textSubtitles: readonly number[]): string[] =>
-  textSubtitles.flatMap((at) => ['-map', `0:s:${at}`])
+type FinishedMp4ArgsProps = DownloadCopyProps & {
+  // The `0:a:N` tracks in the order the copy carries them.
+  audio: readonly number[]
+}
 
 /**
  * How every download copy ends: its text subtitles as `mov_text`, the languages, titles and
  * chapters kept, the index first so the finished file opens at once, and ffmpeg's progress
  * on stdout.
  */
-export const finishedMp4Args = ({ output, textSubtitles }: FinishedMp4ArgsProps): string[] => [
+export const finishedMp4Args = ({
+  output,
+  audio,
+  textSubtitles,
+}: FinishedMp4ArgsProps): string[] => [
   ...(textSubtitles.length > 0 ? ['-c:s', MP4_TEXT_SUBTITLE] : []),
   '-map_metadata',
   '0',
+  ...trackTagArgs({ audio, textSubtitles }),
   '-map_chapters',
   '0',
   // A long film with sparse subtitles queues many packets before the first cue.
@@ -43,23 +53,18 @@ export const finishedMp4Args = ({ output, textSubtitles }: FinishedMp4ArgsProps)
   '4096',
   '-movflags',
   '+faststart',
-  '-progress',
-  PROGRESS_TO_STDOUT,
-  '-nostats',
+  ...PROGRESS_TO_STDOUT,
   '-f',
   'mp4',
   output,
 ]
 
-type DeviceDownloadArgsProps = {
+type DeviceDownloadArgsProps = DownloadCopyProps & {
   input: string
-  output: string
   videoCodec: string | null
   // The picture's Dolby Vision configuration, kept in the copy; null for a picture without one.
   dolbyVision: DolbyVisionConfig | null
   audio: readonly AudioTrack[]
-  // The `0:s:N` text subtitle tracks to carry as `mov_text`; picture ones are never listed.
-  textSubtitles: readonly number[]
 }
 
 /**
@@ -83,6 +88,7 @@ export const deviceDownloadArgs = ({
     '-y',
     '-i',
     input,
+    ...textSubtitleInputs(textSubtitles),
     '-map',
     video.map,
     '-map',
@@ -90,7 +96,7 @@ export const deviceDownloadArgs = ({
     ...textSubtitleMaps(textSubtitles),
     ...video.output,
     ...audio.flatMap(audioArgs),
-    ...finishedMp4Args({ output, textSubtitles }),
+    ...finishedMp4Args({ output, audio: audio.map((track) => track.index), textSubtitles }),
   ]
 }
 

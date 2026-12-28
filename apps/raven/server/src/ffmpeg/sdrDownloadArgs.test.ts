@@ -2,6 +2,7 @@ import { AUDIO_CODECS, type AudioTrack } from '@raven/core'
 import { describe, expect, it } from 'vitest'
 import { TONEMAP_FILTER } from '@/ffmpeg/args'
 import { SDR_PICTURES, sdrDownloadArgs, sdrPictureOf } from '@/ffmpeg/sdrDownloadArgs'
+import { textSubtitle } from '@/test/textSubtitles'
 
 type TrackProps = { index: number; codec: string }
 
@@ -85,7 +86,14 @@ describe('sdrDownloadArgs', () => {
   })
 
   it('maps only the text subtitles it is given, as mov_text', () => {
-    const args = sdrDownloadArgs({ ...base, picture: SDR_PICTURES.plain, textSubtitles: [0, 2] })
+    const args = sdrDownloadArgs({
+      ...base,
+      picture: SDR_PICTURES.plain,
+      textSubtitles: [
+        textSubtitle({ stream: 0, cleaned: null }),
+        textSubtitle({ stream: 2, cleaned: null }),
+      ],
+    })
     expect(args.join(' ')).toContain('-map 0:s:0 -map 0:s:2')
     expect(after({ args, flag: '-c:s' })).toBe('mov_text')
     expect(sdrDownloadArgs({ ...base, picture: SDR_PICTURES.plain })).not.toContain('-c:s')

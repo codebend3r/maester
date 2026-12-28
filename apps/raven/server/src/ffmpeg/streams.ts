@@ -4,11 +4,12 @@ import {
   VIDEO_RANGES,
   type VideoRange,
   type VideoStream,
-  isRecord,
 } from '@raven/core'
 import {
   CODEC_TYPES,
   COLOR_TRANSFERS,
+  DISPOSITIONS,
+  disposition,
   dolbyVisionOf,
   hasDolbyVision,
   isDolbyVisionOnly,
@@ -51,7 +52,7 @@ const rangeOf = (stream: Stream): VideoRange => {
 }
 
 const isCoverArt = (stream: Stream): boolean =>
-  isRecord(stream.disposition) && stream.disposition.attached_pic === 1
+  disposition({ stream, flag: DISPOSITIONS.attachedPicture })
 
 /**
  * Reads the picture and every audio track in detail from `ffprobe

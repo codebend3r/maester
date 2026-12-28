@@ -21,12 +21,14 @@ import {
   fillPath,
   isRecord,
   isString,
+  parseWebVtt,
   pathWithQuery,
 } from '@raven/core'
 import { HEADERS } from '@shared/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '@/app'
 import { FfmpegService } from '@/ffmpeg/ffmpegService'
+import { CODEC_TYPES } from '@/ffmpeg/probe'
 import { RAVEN_CONTENT_TYPES } from '@/http'
 import { DEVICE_DOWNLOAD_FAILURES, DeviceDownloadCache } from '@/media/deviceDownloadCache'
 import { MediaIndex } from '@/media/mediaIndex'
@@ -34,6 +36,7 @@ import { ScannerService } from '@/scanner/scannerService'
 import { NOT_WATCHING, adminCookie, injectAs, testConfig } from '@/test/app'
 import { encodeRichClip, encodeTrack } from '@/test/clips'
 import { apiFor } from '@/test/server'
+import { ASS_WITH_NOTES, SRT_WITH_BRACES } from '@/test/textSubtitles'
 
 const run = promisify(execFile)
 
@@ -123,6 +126,35 @@ const encodeFlacMkv = async ({ path, seconds }: EncodeFlacMkvProps): Promise<voi
   await rm(cues)
 }
 
+// An MKV with two tagged audio tracks, an SRT track and, after it, the ASS one flagged default and forced.
+const encodeAssMkv = async (path: string): Promise<void> => {
+  const ass = `${path}.ass`
+  const srt = `${path}.srt`
+  await Promise.all([writeFile(ass, ASS_WITH_NOTES), writeFile(srt, SRT_WITH_BRACES)])
+  const video = 'testsrc2=size=320x240:rate=24:duration=3'
+  const sound = 'sine=frequency=440:duration=3'
+  const args = [
+    ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', video, '-f', 'lavfi', '-i', sound],
+    ['-i', srt, '-i', ass, '-map', '0', '-map', '1', '-map', '1', '-map', '2', '-map', '3'],
+    ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-c:s', 'copy'],
+    ['-metadata:s:a:0', 'language=jpn', '-metadata:s:a:1', 'language=fre'],
+    ['-metadata:s:a:1', 'title=Doublage', '-metadata:s:s:0', 'language=ger'],
+    ['-metadata:s:s:1', 'language=eng', '-metadata:s:s:1', 'title=Honorifics'],
+    ['-disposition:s:0', '0', '-disposition:s:1', 'default+forced'],
+    [path],
+  ].flat()
+  await run('ffmpeg', args)
+  await Promise.all([rm(ass), rm(srt)])
+}
+
+type CuesInProps = { path: string; stream: number }
+
+// The cues of one subtitle track of a finished copy.
+const cuesIn = async ({ path, stream }: CuesInProps) => {
+  const args = ['-v', 'error', '-i', path, '-map', `0:s:${stream}`, '-f', 'webvtt', '-']
+  return parseWebVtt((await run('ffmpeg', args)).stdout)
+}
+
 // A ticket on the injected app's own address, which has no origin of its own: its paths are relative.
 const ownAddress = (ticket: string): MediaAccess => ({
   origin: { kind: MEDIA_ORIGIN_KINDS.lan, url: '' },
@@ -131,7 +163,7 @@ const ownAddress = (ticket: string): MediaAccess => ({
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
-// Three videos and a track, on a server that keeps at most one byte of device copies.
+// Four videos and a track, on a server that keeps at most one byte of device copies.
 describe('device downloads', () => {
   const state: {
     root: string
@@ -139,9 +171,10 @@ describe('device downloads', () => {
     flac: number
     rich: number
     spare: number
+    notes: number
     track: number
     app: NestFastifyApplication | null
-  } = { root: '', admin: '', flac: 0, rich: 0, spare: 0, track: 0, app: null }
+  } = { root: '', admin: '', flac: 0, rich: 0, spare: 0, notes: 0, track: 0, app: null }
   const app = (): NestFastifyApplication => {
     if (!state.app) throw new Error('app not started')
     return state.app
@@ -192,6 +225,7 @@ describe('device downloads', () => {
       seconds: 2,
       cues: CUES,
     })
+    await encodeAssMkv(join(state.root, 'films', 'Akira (1988).mkv'))
     await encodeTrack({
       path: join(state.root, 'music', 'Blur', 'Blur', '01 Beetlebum.flac'),
       seconds: 2,
@@ -223,6 +257,7 @@ describe('device downloads', () => {
     state.flac = idNamed('Amélie (2001).mkv')
     state.rich = idNamed('Heat (1995).mkv')
     state.spare = idNamed('Ran (1985).mkv')
+    state.notes = idNamed('Akira (1988).mkv')
     state.track = index.idsForLibrary(music.id)[0] ?? 0
   })
 
@@ -420,6 +455,42 @@ describe('device downloads', () => {
       encode.mockRestore()
     }
   })
+
+  it.each(Object.values(DEVICE_DOWNLOAD_VARIANTS))(
+    "leaves an ASS track's notes out of the %s copy, and keeps every track's tags and flags",
+    async (variant) => {
+      const ready = await prepared({ id: state.notes, variant })
+      expect(ready.state).toBe(DEVICE_DOWNLOAD_STATES.ready)
+      const path = join(state.root, `notes.${variant}.mp4`)
+      await writeFile(path, await download({ id: state.notes, variant }))
+
+      expect(await cuesIn({ path, stream: 0 })).toEqual([
+        { start: 0.5, end: 2, text: 'Type {name} here' },
+      ])
+      expect(await cuesIn({ path, stream: 1 })).toEqual([
+        { start: 1, end: 2, text: '<i>Mine for coal.</i>' },
+      ])
+      const { streams } = await probed(path)
+      expect(streams.filter(({ type }) => type !== CODEC_TYPES.video)).toEqual([
+        expect.objectContaining({ type: CODEC_TYPES.audio, language: 'jpn' }),
+        expect.objectContaining({ type: CODEC_TYPES.audio, language: 'fre', title: 'Doublage' }),
+        expect.objectContaining({ type: CODEC_TYPES.subtitle, language: 'ger' }),
+        expect.objectContaining({
+          type: CODEC_TYPES.subtitle,
+          language: 'eng',
+          title: 'Honorifics',
+        }),
+      ])
+      const { tracks } = await app().get(FfmpegService).probeFile(path)
+      expect(tracks.subtitles.map((track) => [track.default, track.forced])).toEqual([
+        [false, false],
+        [true, true],
+      ])
+      // The cleaned tracks the copy was made from are gone.
+      const left = await readdir(join(copies(), String(state.notes)))
+      expect(left.filter((name) => name.startsWith('.'))).toEqual([])
+    },
+  )
 
   it('answers 400 for a variant it does not know', async () => {
     const url = pathWithQuery({
