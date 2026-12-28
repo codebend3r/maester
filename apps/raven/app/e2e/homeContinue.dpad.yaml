@@ -2,6 +2,7 @@ appId: tv.maester.raven
 name: On a TV the hero's Play plays its title, Back leaves it under Continue watching, and a mark on its page clears the spot
 tags:
   - dpad
+  - player
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/healHome.dpad.yaml

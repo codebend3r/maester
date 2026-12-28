@@ -54,8 +54,6 @@ install_maestro() {
   fi
 }
 
-# The fixture server and an app build would each run the libraries' build (it starts
-# with `rm -rf dist`) at once, so they are built once here and both skip their own.
 # RAVEN_E2E_PREPARED=1 is `bun e2e --parallel`'s: it installed and built the libraries once
 # before its lanes started, so a lane never rebuilds a dist another lane is reading.
 is_prepared() { [ "${RAVEN_E2E_PREPARED:-}" = 1 ]; }
@@ -66,7 +64,7 @@ build_libraries() {
     return
   fi
   step 'Build the libraries'
-  bunx nx run-many -t build -p @raven/core @raven/ui @raven/audio @raven/keys @raven/native @raven/wren @raven/wren-data @raven/wren-native @shared/server
+  bash scripts/build_app_libraries.sh
 }
 
 # run_fixture: the fixture server in the foreground (`bun ci:app fixture`), unless

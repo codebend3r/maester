@@ -36,9 +36,9 @@
     "format:check": "oxfmt --check ."
   },
   "devDependencies": {
-    "oxfmt": "0.77.0",
-    "oxlint": "1.92.0",
-    "supabase": "3.0.0"
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "supabase": "3.8.0"
   },
   "nx": {
     "projectType": "application",

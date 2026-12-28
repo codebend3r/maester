@@ -4,7 +4,8 @@
 # called flaky), keeps each suite's whole output in a log of its own, and ends with a table. Each
 # suite is the root script its CI job's local twin is, so a failure here is debugged with that
 # script and its skill. Every suite closes what it opened, pass or fail: the simulators it booted,
-# the emulators it started, and Simulator, DeviceHub, Xcode or Android Studio if it launched them. A Mac runs suites 1 to 15; Windows runs 16 alone.
+# the emulators it started, and Simulator, DeviceHub, Xcode or Android Studio if it launched them.
+# A Mac runs every suite but 16, which Windows runs alone.
 #
 #   bun run e2e                     every suite this system can run, one after another, past Nx's cache
 #   bun run e2e --parallel          the same in lanes: web and Mac first, then Apple beside Android
@@ -35,7 +36,9 @@ SUITES='1|mac|web|Raven web|web:e2e
 13|mac|android|Wren on Android phones|ci:wren:android
 14|mac|apple|Wren on Apple TV|ci:wren:tv:tvos
 15|mac|android|Wren on Android TV|ci:wren:tv:android-tv
-16|windows|windows|Raven for Windows|desktop:e2e:windows'
+16|windows|windows|Raven for Windows|desktop:e2e:windows
+17|mac|android|Raven player on Android TV|ci:raven:android-tv:player
+18|mac|android|Raven player on Android phones|ci:raven:android:player'
 
 # The lanes --parallel runs. The web lane goes first and alone: its Playwright suites rebuild the
 # libraries past the cache, and a build starts by deleting its dist. The device lanes then run
@@ -66,7 +69,8 @@ IS_LIST=false
 IS_PARALLEL=false
 ONLY=''
 FROM=1
-CACHE_ARGS=(--skip-nx-cache)
+# Empty with --cached. Not an array: Bash 3.2, which macOS ships, calls an empty one unbound.
+CACHE_FLAG='--skip-nx-cache'
 TRIES=2
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -74,7 +78,7 @@ while [ $# -gt 0 ]; do
     --parallel) IS_PARALLEL=true ;;
     --only) ONLY=",${2:-},"; shift ;;
     --from) FROM="${2:-}"; shift ;;
-    --cached) CACHE_ARGS=() ;;
+    --cached) CACHE_FLAG='' ;;
     --no-retry) TRIES=1 ;;
     *) usage ;;
   esac
@@ -93,12 +97,12 @@ is_picked() {
 }
 
 if [ "$IS_LIST" = true ]; then
-  printf '%-3s %-25s %-23s %-8s %s\n' '#' 'Suite' 'Root script' 'Lane' 'Here'
+  printf '%-3s %-31s %-27s %-8s %s\n' '#' 'Suite' 'Root script' 'Lane' 'Here'
   while IFS='|' read -r number system lane name script; do
     here='not picked'
     [ "$system" = "$SYSTEM" ] || here="no, $system only"
     is_picked "$number" "$system" && here='yes'
-    printf '%-3s %-25s %-23s %-8s %s\n' "$number" "$name" "$script" "$lane" "$here"
+    printf '%-3s %-31s %-27s %-8s %s\n' "$number" "$name" "$script" "$lane" "$here"
   done <<< "$SUITES"
   exit 0
 fi
@@ -111,7 +115,7 @@ while IFS='|' read -r number system _ _ _; do
   is_picked "$number" "$system" && picked_count=$((picked_count + 1))
 done <<< "$SUITES"
 if [ "$picked_count" -eq 0 ]; then
-  echo "No suite to run here: suites 1 to 15 need macOS and suite 16 needs Windows." >&2
+  echo "No suite to run here: suite 16 needs Windows and the others macOS." >&2
   exit 2
 fi
 
@@ -207,10 +211,10 @@ run_suite() {
     # stdin from /dev/null, so no suite reads the rest of a loop's list.
     local status
     if [ "$output" = echo ]; then
-      bun run "$script" "${CACHE_ARGS[@]}" < /dev/null 2>&1 | tee -a "$log"
+      bun run "$script" ${CACHE_FLAG:+"$CACHE_FLAG"} < /dev/null 2>&1 | tee -a "$log"
       status=${PIPESTATUS[0]}
     else
-      bun run "$script" "${CACHE_ARGS[@]}" < /dev/null >> "$log" 2>&1
+      bun run "$script" ${CACHE_FLAG:+"$CACHE_FLAG"} < /dev/null >> "$log" 2>&1
       status=$?
     fi
     if [ "$status" -eq 0 ]; then
@@ -300,10 +304,10 @@ else
   done <<< "$SUITES"
 fi
 
-printf '\n%-3s %-25s %-7s %5s  %s\n' '#' 'Suite' 'Result' 'Min' 'Log'
+printf '\n%-3s %-31s %-7s %5s  %s\n' '#' 'Suite' 'Result' 'Min' 'Log'
 sort -t '|' -k1,1n "$RESULTS_FILE" | while IFS='|' read -r number name result minutes log; do
   [ -n "$number" ] || continue
-  printf '%-3s %-25s %-7s %5s  %s\n' "$number" "$name" "$result" "$minutes" "$log"
+  printf '%-3s %-31s %-7s %5s  %s\n' "$number" "$name" "$result" "$minutes" "$log"
 done
 
 failed=$(grep -c '|failed|' "$RESULTS_FILE")

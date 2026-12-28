@@ -224,7 +224,7 @@ jobs:
       APP_LOGS: raven-app-tvos-e2e-logs
     steps: *e2e-steps
 
-  # Every flow the remote drives (`e2e:android-tv`, all but the touch ones), which first point the
+  # The flows the remote drives, but those that play video (`e2e:android-tv`), which first point the
   # emulator's 127.0.0.1:8490 at the runner's with `adb reverse`, so the app signs in to the address
   # the iPhone uses.
   # The flows drive the device ANDROID_SERIAL names and no other: the runner's one emulator takes
@@ -251,8 +251,32 @@ jobs:
       ANDROID_SERIAL: emulator-5554
     steps: *e2e-steps
 
-  # Every flow a finger drives (`e2e:android`, the `touch` ones), on an Android phone emulator and
-  # the phone's own build, which keeps the music service and has no leanback launcher.
+  # The remote's flows that play video (tagged `player`), on the same build and a second emulator: one
+  # emulator runs a flow at a time, and all of them together outlast a job.
+  e2e-android-tv-player:
+    name: 🎬 E2E Raven Android TV player
+    needs: select
+    if: needs.select.outputs.app_selected == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      BUILD_RUN_ID: ${{ needs.select.outputs.app_run }}
+      BUILD_MISSING: ${{ needs.select.outputs.app_build }}
+      BUILD_SHA: ${{ needs.select.outputs.app_sha }}
+      APP_SETUP: android-tv
+      APP_PROJECT: apps/raven/app
+      APP_ARTIFACT: raven-app-android-tv
+      APP_BUNDLE: ''
+      APP_FLOWS: bunx nx run @raven/app:e2e:android-tv:player
+      APP_LOGS: raven-app-android-tv-player-e2e-logs
+      APP_AVD_TARGET: android-tv
+      APP_AVD_PROFILE: tv_1080p
+      APP_AVD_CAMERA: none
+      ANDROID_SERIAL: emulator-5554
+    steps: *e2e-steps
+
+  # The flows a finger drives, but those that play video (`e2e:android`), on an Android phone
+  # emulator and the phone's own build, which keeps the music service and has no leanback launcher.
   e2e-android-phone:
     name: 🎬 E2E Raven Android phone
     needs: select
@@ -269,6 +293,29 @@ jobs:
       APP_BUNDLE: ''
       APP_FLOWS: bunx nx run @raven/app:e2e:android
       APP_LOGS: raven-app-android-e2e-logs
+      APP_AVD_TARGET: google_apis
+      APP_AVD_PROFILE: pixel_7
+      APP_AVD_CAMERA: virtualscene
+      ANDROID_SERIAL: emulator-5554
+    steps: *e2e-steps
+
+  # The touch flows that play video, split from the phone's other flows as the TV's are.
+  e2e-android-phone-player:
+    name: 🎬 E2E Raven Android phone player
+    needs: select
+    if: needs.select.outputs.app_selected == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      BUILD_RUN_ID: ${{ needs.select.outputs.app_run }}
+      BUILD_MISSING: ${{ needs.select.outputs.app_build }}
+      BUILD_SHA: ${{ needs.select.outputs.app_sha }}
+      APP_SETUP: android-tv
+      APP_PROJECT: apps/raven/app
+      APP_ARTIFACT: raven-app-android
+      APP_BUNDLE: ''
+      APP_FLOWS: bunx nx run @raven/app:e2e:android:player
+      APP_LOGS: raven-app-android-player-e2e-logs
       APP_AVD_TARGET: google_apis
       APP_AVD_PROFILE: pixel_7
       APP_AVD_CAMERA: virtualscene

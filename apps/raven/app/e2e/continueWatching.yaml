@@ -2,6 +2,7 @@ appId: tv.maester.raven
 name: A film left part way waits under Continue watching on Home and on its own page, until its spot is cleared
 tags:
   - touch
+  - player
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/slowControls.touch.yaml

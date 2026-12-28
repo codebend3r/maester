@@ -1,6 +1,7 @@
 import { dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { compile } from 'sass'
+// TypeScript 7 has no compiler API, so this package stays on 6 while the rest of the repo is on 7.
 import ts from 'typescript'
 
 /**

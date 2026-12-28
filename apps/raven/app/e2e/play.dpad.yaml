@@ -2,6 +2,7 @@ appId: tv.maester.raven
 name: The remote plays a film from Home, skips ahead, and Back leaves it under Continue watching
 tags:
   - dpad
+  - player
 ---
 - runFlow: signIn.yaml
 # A run stopped part way can leave the film under Continue watching, so the flow clears it

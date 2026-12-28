@@ -1,16 +1,16 @@
 {
   "version": "5",
   "specifiers": {
-    "npm:nodemailer@10.0.15": "10.0.15"
+    "npm:nodemailer@11.4.0": "11.4.0"
   },
   "npm": {
-    "nodemailer@10.0.15": {
-      "integrity": "sha512-EUqp5PhtcsYXs9Fq/lS7s/8zlTrnBqmzZWzFFROrNikMiz+om/YRKMwqN907t+0A1KKyT8jd39CBUbFZmaZmcA=="
+    "nodemailer@11.4.0": {
+      "integrity": "sha512-QBKGdTjfrPZQaqVYiq8fORsH4/kDb3gSoYtARkD0RPTP51OXm1eZdWW1lBapbTpHWq5vQrrL7vj60O3fYZzUSw=="
     }
   },
   "workspace": {
     "dependencies": [
-      "npm:nodemailer@10.0.15"
+      "npm:nodemailer@11.4.0"
     ]
   }
 }

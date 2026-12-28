@@ -2,6 +2,7 @@ appId: tv.maester.raven
 name: A film left part way offers to resume from its spot, and resumes there
 tags:
   - touch
+  - player
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/slowControls.touch.yaml

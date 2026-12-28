@@ -31,7 +31,7 @@ export type AudioTags = {
   // The track's artists, in credit order: `artists` when the tags list them, else the one `artist`.
   artists: string[]
   album: string | null
-  // The album's artists: `albumartists` when listed, else the one `albumartist`.
+  // The album's artists: `albumArtists` when listed, else the one `albumArtist`.
   albumArtists: string[]
   trackNumber: number | null
   disc: number | null
@@ -157,27 +157,27 @@ export const audioTagsOf = (common: ICommonTagsResult): AudioTags => ({
   title: text(common.title),
   artists: credited({ names: common.artists ?? [], one: common.artist }),
   album: text(common.album),
-  albumArtists: credited({ names: common.albumartists ?? [], one: common.albumartist }),
-  trackNumber: whole(common.track.no),
-  disc: whole(common.disk.no),
-  year: releaseYearOf(common.year) ?? yearOf(common.date) ?? yearOf(common.releasedate),
-  originalYear: releaseYearOf(common.originalyear) ?? yearOf(common.originaldate),
-  releaseDate: releaseDateOf(common.releasedate) ?? releaseDateOf(common.date),
-  genres: texts(common.genre),
-  isCompilation: common.compilation === true,
-  label: text(common.label?.[0]),
-  isrc: text(common.isrc?.[0]),
-  recordingMbid: text(common.musicbrainz_recordingid),
-  releaseMbid: text(common.musicbrainz_albumid),
-  releaseGroupMbid: text(common.musicbrainz_releasegroupid),
-  artistMbids: texts(common.musicbrainz_artistid),
-  albumArtistMbids: texts(common.musicbrainz_albumartistid),
-  releaseTypes: texts(common.releasetype).map((type) => type.toLowerCase()),
+  albumArtists: credited({ names: common.albumArtists ?? [], one: common.albumArtist }),
+  trackNumber: whole(common.trackNumber),
+  disc: whole(common.discNumber),
+  year: releaseYearOf(common.year) ?? yearOf(common.date) ?? yearOf(common.releaseDate),
+  originalYear: releaseYearOf(common.originalYear) ?? yearOf(common.originalDate),
+  releaseDate: releaseDateOf(common.releaseDate) ?? releaseDateOf(common.date),
+  genres: texts(common.genres),
+  isCompilation: !!common.compilation,
+  label: text(common.labels?.[0]),
+  isrc: text(common.isrcs?.[0]),
+  recordingMbid: text(common.mbRecordingId),
+  releaseMbid: text(common.mbReleaseId),
+  releaseGroupMbid: text(common.mbReleaseGroupId),
+  artistMbids: texts(common.mbArtistId),
+  albumArtistMbids: texts(common.mbAlbumArtistId),
+  releaseTypes: texts(common.releaseType).map((type) => type.toLowerCase()),
   replayGain: {
-    trackGain: common.replaygain_track_gain?.dB ?? null,
-    trackPeak: common.replaygain_track_peak?.ratio ?? null,
-    albumGain: common.replaygain_album_gain?.dB ?? null,
-    albumPeak: common.replaygain_album_peak?.ratio ?? null,
+    trackGain: common.replayGainTrackGain?.dB ?? null,
+    trackPeak: common.replayGainTrackPeak?.ratio ?? null,
+    albumGain: common.replayGainAlbumGain?.dB ?? null,
+    albumPeak: common.replayGainAlbumPeak?.ratio ?? null,
   },
   hasCover: (common.picture?.length ?? 0) > 0,
 })
@@ -222,7 +222,7 @@ export const audioFormatOf = (format: IFormat): AudioFormat => {
   return {
     sampleRate: whole(format.sampleRate),
     bitDepth: whole(format.bitsPerSample),
-    isLossless: format.lossless === true || (codec !== null && LOSSLESS_CODECS.has(codec)),
+    isLossless: !!format.lossless || (codec !== null && LOSSLESS_CODECS.has(codec)),
   }
 }
 
