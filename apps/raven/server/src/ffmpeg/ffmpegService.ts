@@ -264,7 +264,7 @@ export class FfmpegService implements OnApplicationBootstrap {
 
   // How this ffmpeg takes an HLS run's version-dependent flags, from its version.
   async hlsDialect(): Promise<HlsDialect> {
-    return hlsDialectOf(await this.ffmpegVersion())
+    return hlsDialectOf(await this.version())
   }
 
   /**
@@ -282,10 +282,7 @@ export class FfmpegService implements OnApplicationBootstrap {
    * 9.0 at 0. Two different builds can cut a run off its plan.
    */
   async warnOfMismatchedTools(): Promise<void> {
-    const [ffmpeg, ffprobe] = await Promise.all([
-      this.ffmpegVersion(),
-      this.toolVersion(TOOLS.ffprobe),
-    ])
+    const [ffmpeg, ffprobe] = await Promise.all([this.version(), this.toolVersion(TOOLS.ffprobe)])
     const mismatch = toolMismatch({ ffmpeg, ffprobe })
     if (mismatch) this.logger.warn(mismatch)
   }
@@ -391,14 +388,15 @@ export class FfmpegService implements OnApplicationBootstrap {
     return filters.has('zscale') && filters.has('tonemap')
   }
 
-  // "ffmpeg version 7.1.1-1+b1" style first line, or null when ffmpeg is missing.
-  async version(): Promise<string | null> {
-    return this.toolVersion(TOOLS.ffmpeg)
-  }
-
-  // ffmpeg's `-version` line, asked once.
-  private ffmpegVersion(): Promise<string | null> {
-    this.versionLine ??= this.version()
+  /**
+   * ffmpeg's "ffmpeg version 7.1.1-1+b1" style first line, or null when it is missing. Asked once,
+   * since each ask starts a process; one that found none is asked again.
+   */
+  version(): Promise<string | null> {
+    this.versionLine ??= this.toolVersion(TOOLS.ffmpeg).then((line) => {
+      if (line === null) this.versionLine = null
+      return line
+    })
     return this.versionLine
   }
 

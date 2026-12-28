@@ -1,4 +1,4 @@
-import { isMediaList, isShowEntry } from '@/contract/items'
+import { isItemSummary, isMediaItem, isMediaList, isShowEntry } from '@/contract/items'
 import { isJumpField } from '@/contract/sorting'
 import { type Infer, isString, listOf, nullable, object, wholeNumberIn } from '@/schema'
 
@@ -25,6 +25,32 @@ export const isShowPage = object({
 })
 
 export type ShowPage = Infer<typeof isShowPage>
+
+// One season of a TV library, as its Seasons view lists it.
+export const isSeasonEntry = object({
+  // The show it belongs to, whose poster it wears.
+  show: isItemSummary,
+  // Its number; 0 is the show's specials.
+  season: isPlace,
+  // How many of its episodes are on disk.
+  episodes: isPlace,
+  // What Play starts: its first episode not yet watched, else its first.
+  next: nullable(isMediaItem),
+})
+
+export type SeasonEntry = Infer<typeof isSeasonEntry>
+
+/**
+ * A page of a TV library's seasons: `GET /api/libraries/:id/seasons/page`, its shows in the
+ * order and search `/shows` lists them in, each one's seasons by number with its specials last.
+ */
+export const isSeasonPage = object({
+  // How many seasons the whole searched listing holds.
+  total: isPlace,
+  seasons: listOf(isSeasonEntry),
+})
+
+export type SeasonPage = Infer<typeof isSeasonPage>
 
 // One step of a listing's jump strip, as the index answers it.
 export const isJumpMark = object({

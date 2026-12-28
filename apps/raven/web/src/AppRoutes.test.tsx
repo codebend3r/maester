@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, spyOn } from 'bun:test'
-import { act, cleanup, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import {
   ApiError,
   AUTH_CONFIG_STATES,
@@ -19,7 +19,7 @@ import { asDesktop, downloadsMain, sentOfType } from '@/test/desktop'
 import { albumDetails, musicLibrary } from '@/test/music'
 import { renderWithProviders } from '@/test/render'
 import { useServerReach } from '@/stores/serverReach'
-import { comingSoonShelfPath } from '@/lib/appPaths'
+import { APP_PATHS, comingSoonShelfPath } from '@/lib/appPaths'
 
 describe('AppRoutes signed out', () => {
   const fetch = spyOn(window, 'fetch')
@@ -50,6 +50,44 @@ describe('AppRoutes signed out', () => {
   })
 })
 
+describe('AppRoutes opened at Home', () => {
+  const hero = spyOn(api, 'getHero')
+  const inProgress = spyOn(api, 'getHomeInProgress')
+
+  beforeEach(() => {
+    hero.mockImplementation(() => new Promise(() => {}))
+    inProgress.mockImplementation(() => new Promise(() => {}))
+  })
+
+  afterEach(() => {
+    hero.mockReset()
+    inProgress.mockReset()
+  })
+
+  it("asks for Home's first reads at once, before the frame's code is in", async () => {
+    renderWithProviders({ ui: <AppRoutes />, route: APP_PATHS.home })
+    expect(hero).toHaveBeenCalledTimes(1)
+    expect(inProgress).toHaveBeenCalledTimes(1)
+    // Home itself then draws from those reads, asking for neither again.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument()
+    expect(hero).toHaveBeenCalledTimes(1)
+    expect(inProgress).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for none of them on another page', async () => {
+    renderWithProviders({ ui: <AppRoutes />, route: APP_PATHS.shortcuts })
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+    expect(hero).not.toHaveBeenCalled()
+    expect(inProgress).not.toHaveBeenCalled()
+  })
+
+  it('asks for none of them while nobody is signed in', () => {
+    renderWithProviders({ ui: <AppRoutes />, route: APP_PATHS.home, authConfig: readyConfig })
+    expect(hero).not.toHaveBeenCalled()
+    expect(inProgress).not.toHaveBeenCalled()
+  })
+})
+
 describe('AppRoutes inside Raven', () => {
   const list = spyOn(api, 'listLibraries')
 
@@ -61,7 +99,10 @@ describe('AppRoutes inside Raven', () => {
     asDesktop(client)
     renderWithProviders({ ui: <AppRoutes />, route: DESKTOP_PATHS.downloads })
     expect(await screen.findByRole('heading', { level: 1, name: 'Downloads' })).toBeInTheDocument()
-    expect(sentOfType({ client, type: DESKTOP_REQUESTS.ready })).toHaveLength(1)
+    // Raven's own layer is a chunk of its own, which may draw after the page.
+    await waitFor(() =>
+      expect(sentOfType({ client, type: DESKTOP_REQUESTS.ready })).toHaveLength(1),
+    )
   })
 
   it('keeps the music mode while the server is out of reach, and goes back once it answers', async () => {

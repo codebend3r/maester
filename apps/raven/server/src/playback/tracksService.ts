@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { MediaTracks, SubtitleTrack } from '@raven/core'
 import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import { parseTracks } from '@/ffmpeg/tracks'
+import { keepLatest } from '@/keepLatest'
 import { type MediaFile, MediaIndex } from '@/media/mediaIndex'
 import { type Sidecar, findSidecars } from '@/playback/sidecars'
 
@@ -55,11 +56,7 @@ export class TracksService {
     if (cached && Date.now() - cached.at < CACHE_MS) return cached.tracks
 
     const tracks = this.read(file)
-    this.cache.delete(key)
-    this.cache.set(key, { at: Date.now(), tracks })
-    // A Map keeps insertion order, so the first key is the oldest.
-    const oldest = this.cache.size > CACHE_LIMIT ? this.cache.keys().next().value : undefined
-    if (oldest != null) this.cache.delete(oldest)
+    keepLatest({ kept: this.cache, key, value: { at: Date.now(), tracks }, most: CACHE_LIMIT })
     // A failure is not worth remembering: the share may just have been asleep.
     tracks.catch(() => this.cache.delete(key))
     return tracks

@@ -4,6 +4,7 @@ import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common'
 import { openSqlite, refreshStatistics } from '@shared/server'
 import type Sqlite from 'better-sqlite3'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
+import { CatalogVersion } from '@/db/catalogVersion'
 import { MIGRATIONS } from '@/db/migrations'
 import { registerSearchFold } from '@/search/searchWords'
 
@@ -48,6 +49,8 @@ const CACHE_MIB = 128
 @Injectable()
 export class DatabaseService implements OnModuleDestroy {
   readonly db: Sqlite.Database
+  // Which state of the libraries the connection reads, for the answers remembered until it changes.
+  readonly catalog: CatalogVersion
 
   constructor(@Inject(SERVER_CONFIG) config: ServerConfig) {
     adoptLegacyDatabase({ dataDir: config.dataDir })
@@ -59,6 +62,7 @@ export class DatabaseService implements OnModuleDestroy {
       cacheMiB: CACHE_MIB,
     })
     registerSearchFold({ db: this.db })
+    this.catalog = new CatalogVersion(this.db)
   }
 
   /**

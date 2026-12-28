@@ -16,7 +16,7 @@ const TRACKS = { audio: [], subtitles: [], defaultAudio: null, frameRate: 24 }
 const EVERYONE: Viewer = {
   listsLibrary: () => true,
   seesLibrary: () => true,
-  seesItem: () => true,
+  seenItems: (itemIds) => new Set(itemIds),
   sees: () => true,
 }
 

@@ -3,6 +3,7 @@ import {
   type UseQueryOptions,
   useQueries,
   useQuery,
+  keepPreviousData,
   useQueryClient,
 } from '@tanstack/react-query'
 import {
@@ -13,7 +14,6 @@ import {
   MATCH_STATES,
   type MediaItem,
   type MediaSort,
-  type ShowListing,
   THUMBNAIL_STATES,
   jumpScale,
   listingPageOffset,
@@ -31,7 +31,7 @@ import {
   mediaListQuery,
   mediaPageQuery,
   showIndexQuery,
-  showListQuery,
+  seasonPageQuery,
   showPageQuery,
 } from '@/lib/queries'
 import { useCanMatch } from '@/lib/useCanMatch'
@@ -44,25 +44,28 @@ import {
 } from '@/lib/listingSlots'
 import { useNearPages } from '@/lib/useNearPages'
 import { NOTHING_LISTED, type Listing } from '@/pages/LibraryPage/libraryShape'
-import { seasonsOf } from '@/pages/LibraryPage/seasons'
 import { SHOW_LEVELS, type ShowLevel } from '@/lib/showLevels'
 import { POLL_MS, anyPending, useMatchingPassDone } from '@/pages/LibraryPage/useMatchingPassDone'
 import { useScanDone } from '@/pages/LibraryPage/useScanDone'
 
 /**
- * How a listing is read: a page of shows or of files at a time as their
- * places near the screen, or whole, for the two layouts that need every
- * entry to build their groups (a grouped view's buckets, a TV library's
- * seasons).
+ * How a listing is read: a page of shows, of seasons or of files at a time
+ * as their places near the screen, or whole, for a grouped view, which needs
+ * every file to build its buckets.
  */
-const LISTING_READS = { shows: 'shows', files: 'files', whole: 'whole' } as const
+const LISTING_READS = {
+  shows: 'shows',
+  seasons: 'seasons',
+  files: 'files',
+  whole: 'whole',
+} as const
 
 type ListingReadKind = (typeof LISTING_READS)[keyof typeof LISTING_READS]
 
 type ReadKindOfProps = { settings: LibrarySettings; level: ShowLevel }
 
 const readKindOf = ({ settings, level }: ReadKindOfProps): ListingReadKind => {
-  if (level === SHOW_LEVELS.seasons) return LISTING_READS.whole
+  if (level === SHOW_LEVELS.seasons) return LISTING_READS.seasons
   if (level === SHOW_LEVELS.shows) return LISTING_READS.shows
   return settings.view === LIBRARY_VIEWS.grouped ? LISTING_READS.whole : LISTING_READS.files
 }
@@ -249,55 +252,61 @@ const useShowPages = ({
   }
 }
 
-type WholeOfProps = {
-  isSeasons: boolean
-  shows: ShowListing | undefined
-  files: MediaItem[] | undefined
-}
-
-// A TV library's seasons, which every episode fills and the shows order and search, or every file.
-const wholeOf = ({ isSeasons, shows, files }: WholeOfProps): Listing | undefined => {
-  if (!files) return undefined
-  if (!isSeasons) return { ...NOTHING_LISTED, files }
-  return shows && { ...NOTHING_LISTED, seasons: seasonsOf({ shows: shows.shows, files }) }
-}
-
-type WholeReadProps = ReadProps & { isSeasons: boolean }
-
 /**
- * A listing read whole, for the layouts that group every entry: a grouped
- * view's buckets, or a TV library's seasons, which go by their shows'
- * search and order, so their episodes are read whole and unsearched.
+ * A TV library's seasons read a page at a time, in the order their shows
+ * list. They have no index: the first page says how many there are, and no
+ * strip jumps through them.
  */
+const useSeasonPages = ({ listing, isEnabled, near, watch }: ReadProps): ListingReadOfFiles => {
+  const first = useQuery({
+    ...seasonPageQuery({ ...listing, offset: 0 }),
+    enabled: isEnabled,
+    // The seasons listed before stand while a new search or order is on its way.
+    placeholderData: keepPreviousData,
+  })
+  const paged = usePagedSlots({
+    total: isEnabled ? (first.data?.total ?? 0) : 0,
+    pageQuery: (offset) => seasonPageQuery({ ...listing, offset }),
+    entriesOf: (page) => page.seasons,
+    near,
+    watch,
+  })
+  return {
+    listing: keptRead({
+      data: first.data && { ...NOTHING_LISTED, seasons: paged.slots },
+      error: first.error,
+    }),
+    leftover: 0,
+    scale: null,
+    pageError: paged.pageError,
+    readAll: async () => ({ ...NOTHING_LISTED, seasons: await paged.readAll() }),
+    files: [],
+  }
+}
+
+// A listing read whole, for a grouped view, whose buckets take in every file.
 const useWholeListing = ({
   listing,
   settings,
   isEnabled,
-  isSeasons,
   canMatch,
-}: WholeReadProps): ListingReadOfFiles => {
-  const shows = useQuery({ ...showListQuery(listing), enabled: isEnabled && isSeasons })
-  const files = useQuery({
-    ...mediaListQuery(isSeasons ? { ...listing, search: '' } : listing),
+}: ReadProps): ListingReadOfFiles => {
+  const whole = useQuery({
+    ...mediaListQuery(listing),
     enabled: isEnabled,
     refetchInterval: ({ state }) => pollDelay({ canMatch, files: state.data ?? [] }),
   })
-  const read = wholeOf({ isSeasons, shows: shows.data, files: files.data })
-  // Only a read this layout makes can fail it; the other may hold an old failure.
-  const error = (isSeasons ? shows.error : null) ?? files.error
+  const files = whole.data ?? []
+  const listed = whole.data && { ...NOTHING_LISTED, files }
   return {
-    listing: keptRead({ data: read, error }),
+    listing: keptRead({ data: listed, error: whole.error }),
     leftover: 0,
-    scale: read
-      ? jumpScale({
-          sort: settings.sort,
-          files: readEntries(read.files),
-          source: settings.ratingsSource,
-        })
+    scale: listed
+      ? jumpScale({ sort: settings.sort, files, source: settings.ratingsSource })
       : null,
     pageError: null,
-    readAll: async () => read ?? NOTHING_LISTED,
-    files: readEntries(read?.files ?? []),
+    readAll: async () => listed ?? NOTHING_LISTED,
+    files,
   }
 }
 
@@ -313,11 +322,13 @@ type UseLibraryListingProps = {
 
 /**
  * What a library lists, one shape whatever its type: a TV library's shows,
- * its seasons or its episodes, or every file of any other. Shows and files are read a page at a time, only as
- * their places near the screen, after the index that says how many there
- * are and where the strip's marks fall; a place not read yet is a waiting
- * slot. While thumbnails are made or files matched each read page keeps
- * filling in; a scan's changes come by the server's event and its end.
+ * its seasons or its episodes, or every file of any other. Shows and files
+ * are read a page at a time, only as their places near the screen, after the
+ * index that says how many there are and where the strip's marks fall, and
+ * seasons after their first page, which says how many there are; a place not
+ * read yet is a waiting slot. While thumbnails are made or files matched each
+ * read page keeps filling in; a scan's changes come by the server's event and
+ * its end.
  */
 export const useLibraryListing = ({
   libraryId,
@@ -338,11 +349,11 @@ export const useLibraryListing = ({
   const reads = {
     [LISTING_READS.shows]: useShowPages({ ...props, isEnabled: kind === LISTING_READS.shows }),
     [LISTING_READS.files]: useFilePages({ ...props, isEnabled: kind === LISTING_READS.files }),
-    [LISTING_READS.whole]: useWholeListing({
+    [LISTING_READS.seasons]: useSeasonPages({
       ...props,
-      isEnabled: kind === LISTING_READS.whole,
-      isSeasons: level === SHOW_LEVELS.seasons,
+      isEnabled: kind === LISTING_READS.seasons,
     }),
+    [LISTING_READS.whole]: useWholeListing({ ...props, isEnabled: kind === LISTING_READS.whole }),
   } as const satisfies Record<ListingReadKind, ListingReadOfFiles>
   const { files, ...read } = reads[kind]
 

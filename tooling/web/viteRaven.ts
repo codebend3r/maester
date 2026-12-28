@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto'
 import { DEFAULT_SERVER_ORIGIN, URL_PROTOCOLS } from '@raven/core'
-import { loadEnv } from 'vite'
+import { HEADERS, SAFE_HEADERS, webPagePolicy } from '@shared/http'
+import { type Plugin, loadEnv } from 'vite'
 
 // What the Vite configs of raven's web app and Wren's share.
 
@@ -36,6 +38,43 @@ export const NETLIFY_DEFINES = {
   'import.meta.env.VITE_PICTURE_CDN': JSON.stringify(IS_NETLIFY ? NETLIFY_IMAGE_CDN : ''),
   'import.meta.env.VITE_API_ORIGIN': JSON.stringify(IS_NETLIFY ? DEFAULT_SERVER_ORIGIN : ''),
 } as const
+
+const sha256 = (text: string): string => createHash('sha256').update(text).digest('base64')
+
+/**
+ * The headers Netlify sends with every file of the site, as its `_headers` file writes them: those
+ * Raven's own server sends with its page (`serveWebApp`), the policy naming what `html` carries
+ * inline. The `/api` proxy's answers carry Raven's own.
+ */
+export const netlifyHeadersFor = (html: string): string => {
+  const headers = {
+    ...SAFE_HEADERS,
+    [HEADERS.contentSecurityPolicy]: webPagePolicy({ html, sha256 }),
+  }
+  const lines = Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`)
+  return ['/*', ...lines, ''].join('\n')
+}
+
+const PAGE_FILE = 'index.html'
+
+/**
+ * Writes `_headers` beside the page in a Netlify build, from the page as built: the policy names
+ * its inline blocks by hash, so it can not be written down in `netlify.toml`.
+ */
+export const netlifyHeaders = (): Plugin => ({
+  name: 'raven-netlify-headers',
+  apply: 'build',
+  generateBundle: {
+    order: 'post',
+    handler(_options, bundle) {
+      if (!IS_NETLIFY) return
+      const page = bundle[PAGE_FILE]
+      if (page?.type !== 'asset') throw new Error(`The build has no ${PAGE_FILE} to read`)
+      const html = typeof page.source === 'string' ? page.source : page.source.toString()
+      this.emitFile({ type: 'asset', fileName: '_headers', source: netlifyHeadersFor(html) })
+    },
+  },
+})
 
 const WEB_PROTOCOLS = new Set<string>([URL_PROTOCOLS.http, URL_PROTOCOLS.https])
 

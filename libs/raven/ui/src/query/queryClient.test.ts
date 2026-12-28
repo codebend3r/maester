@@ -45,7 +45,7 @@ describe("a library's listing keys", () => {
       queries.mediaListQuery(listing).queryKey,
       queries.mediaPageQuery({ ...listing, offset: 60 }).queryKey,
       queries.mediaIndexQuery(listing).queryKey,
-      queries.showListQuery(listing).queryKey,
+      queries.seasonPageQuery({ ...listing, offset: 0 }).queryKey,
       queries.showPageQuery({ ...listing, offset: 0 }).queryKey,
       queries.showIndexQuery(listing).queryKey,
     ]
@@ -54,12 +54,7 @@ describe("a library's listing keys", () => {
       client.getQueriesData(filters).map(([queryKey]) => queryKey)
     expect(found({ queryKey: KEY_PREFIXES.mediaLists(2) })).toHaveLength(3)
     expect(found({ queryKey: KEY_PREFIXES.showLists(2) })).toHaveLength(3)
-    expect(found(wholeListings(KEY_PREFIXES.mediaLists(2)))).toEqual([
-      queries.mediaListQuery(listing).queryKey,
-    ])
-    expect(found(wholeListings(KEY_PREFIXES.showLists(2)))).toEqual([
-      queries.showListQuery(listing).queryKey,
-    ])
+    expect(found(wholeListings(2))).toEqual([queries.mediaListQuery(listing).queryKey])
     expect(found({ queryKey: KEY_PREFIXES.libraries })).toHaveLength(keys.length)
   })
 })

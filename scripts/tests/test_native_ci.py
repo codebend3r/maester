@@ -703,7 +703,7 @@ def test_the_mac_s_builds_build_the_named_commit_and_pass_the_handoff(
     key: str, action: str, handoff_action: str
 ):
     job = load_workflow(PULL_REQUEST)["jobs"][MAC_JOB]
-    assert job["runs-on"] == "macos-26"
+    assert job["runs-on"] == "xcode-27"
     assert action_step(job, action)["with"] == {"sha": NATIVE_SHA, "pass": step_pass(key)}
     # The native build uploads the handoff and the app reads this run's.
     assert any(

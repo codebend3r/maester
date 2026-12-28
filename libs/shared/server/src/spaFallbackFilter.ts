@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { type ArgumentsHost, Catch, type ExceptionFilter, NotFoundException } from '@nestjs/common'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { CACHE_POLICIES, CONTENT_TYPES, HEADERS, HTTP_METHODS } from '@shared/http'
+import { pagePolicyOf } from '@/pagePolicy'
 
 type SpaFallbackFilterProps = {
   indexPath: string | null
@@ -43,6 +44,7 @@ export class SpaFallbackFilter implements ExceptionFilter {
           .code(200)
           .header(HEADERS.contentType, CONTENT_TYPES.html)
           .header(HEADERS.cacheControl, CACHE_POLICIES.noCache)
+          .header(HEADERS.contentSecurityPolicy, pagePolicyOf(html))
           .send(html),
       notFound,
     )

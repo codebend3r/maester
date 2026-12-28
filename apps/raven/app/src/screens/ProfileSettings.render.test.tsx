@@ -67,7 +67,7 @@ describe("Settings' Profile on a phone or tablet", () => {
     await fireEvent.press(screen.getByRole('button', { name: PROFILE_COPY.save }))
     expect(await screen.findByText(PROFILE_COPY.saved)).toBeTruthy()
     expect(mockAccount.profile).toEqual({ username: 'Lovelace', avatar: null })
-    expect(screen.getByText('Lovelace')).toBeTruthy()
+    expect(await screen.findByText('Lovelace')).toBeTruthy()
   })
 
   it('says a username another account goes by is taken', async () => {

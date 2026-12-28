@@ -45,7 +45,7 @@ jobs:
   testflight:
     name: ${{ matrix.app.emoji }} Send ${{ matrix.app.name }}
     if: vars.TESTFLIGHT_UPLOAD == 'on' || github.event_name == 'workflow_dispatch'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 120
     strategy:
       # One app failing still sends the others, and a re-run of it sends no other app again.
@@ -99,6 +99,9 @@ jobs:
           platform: ${{ matrix.app.platform }}
           project: ${{ matrix.app.folder }}
           node-version: ${{ env.APP_NODE_VERSION }}
+
+      - name: 📱 Apple's platform
+        run: bash scripts/ensure_apple_platform.sh ${{ matrix.app.platform }}
 
       # The key goes to the runner's temporary folder, which is wiped with the job, under the file
       # name xcodebuild's key id is read from.

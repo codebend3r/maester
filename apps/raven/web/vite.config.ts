@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { SERVICE_WORKER } from '#serviceWorkerPaths'
 import { type Plugin, defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
-import { NETLIFY_DEFINES, VENDOR_GROUPS, apiProxy } from '@tooling/web/viteRaven'
+import { NETLIFY_DEFINES, VENDOR_GROUPS, apiProxy, netlifyHeaders } from '@tooling/web/viteRaven'
 
 // The environment variables only this build and its dev server read.
 const ENV = {
@@ -162,7 +162,14 @@ const entryFileName = ({ name }: EntryChunk) =>
   name === SERVICE_WORKER.entry ? SERVICE_WORKER.file : HASHED_ENTRY
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), restartOnRavenEnv(), inlineRavenMark(), preloadStylesheets(), preloadFonts()],
+  plugins: [
+    react(),
+    restartOnRavenEnv(),
+    inlineRavenMark(),
+    preloadStylesheets(),
+    preloadFonts(),
+    netlifyHeaders(),
+  ],
   define: {
     'import.meta.env.VITE_HOME_CONTINUE_COUNT': JSON.stringify(homeContinueCount(mode)),
     ...NETLIFY_DEFINES,

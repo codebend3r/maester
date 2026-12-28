@@ -31,9 +31,6 @@
     ],
     "xcode": [
       {
-        "env": "DEVELOPER_DIR"
-      },
-      {
         "runtime": "xcodebuild -version"
       }
     ],

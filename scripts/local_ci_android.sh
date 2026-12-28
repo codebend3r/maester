@@ -25,8 +25,9 @@ export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 # JAVA_HOME names: a newer JDK (Homebrew's 27) fails the build with "Unsupported class file".
 export JAVA_HOME='/Applications/Android Studio.app/Contents/jbr/Contents/Home'
 # React Native compiles its native code once per ABI, four by default; the emulator here
-# is arm64, so the build makes only that. An Nx input of the build and the flows.
-export ORG_GRADLE_PROJECT_reactNativeArchitectures=arm64-v8a
+# is arm64, so the build makes only that unless the caller names another (run-ci-builds names
+# CI's x86_64, so CI restores the APK). An Nx input of the build and the flows.
+export ORG_GRADLE_PROJECT_reactNativeArchitectures="${ORG_GRADLE_PROJECT_reactNativeArchitectures:-arm64-v8a}"
 export MAESTRO_DRIVER_STARTUP_TIMEOUT=300000
 export MAESTRO_CLI_NO_ANALYTICS=1
 FAILURE_HINT="Maestro's screenshots and logs: ~/.maestro/tests; $FAILURE_HINT"

@@ -81,12 +81,12 @@ export class PeopleController {
     if (!search) return []
     const viewer = this.lock.viewer({ request })
     const wanted = search.toLowerCase()
-    return this.people
-      .named({ search, limit: SEARCH_CANDIDATES })
-      .map((person) => ({
+    const named = this.people.named({ search, limit: SEARCH_CANDIDATES })
+    const seen = viewer.seenItems(named.flatMap(({ titleIds }) => titleIds))
+    return named
+      .map(({ titleIds, ...person }) => ({
         ...person,
-        // A director who also acts in a title is credited on it twice.
-        titles: new Set(this.people.creditedItemIds(person.id).filter(viewer.seesItem)).size,
+        titles: titleIds.filter((id) => seen.has(id)).length,
       }))
       .filter((person) => person.titles > 0)
       .toSorted(
@@ -109,7 +109,8 @@ export class PeopleController {
     const person = this.personOnDisk(id)
     if (!person) throw new NotFoundException(`No person ${id}`)
     const viewer = this.lock.viewer({ request })
-    const credits = person.credits.filter((credit) => viewer.seesItem(credit.item.id))
+    const seen = viewer.seenItems(person.credits.map(({ item }) => item.id))
+    const credits = person.credits.filter(({ item }) => seen.has(item.id))
     /**
      * A person whose titles are all hidden from this caller is never looked
      * up, but one credited on no title on disk (known from Coming soon) is;

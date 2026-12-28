@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import fastifyStatic from '@fastify/static'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { CACHE_POLICIES, HEADERS } from '@shared/http'
+import { pagePolicyOf } from '@/pagePolicy'
 import { SpaFallbackFilter } from '@/spaFallbackFilter'
 
 type ServeWebAppProps = {
@@ -15,7 +17,9 @@ type ServeWebAppProps = {
  * so in Docker there is one port and no CORS. With no `webDir` (in
  * development, where Vite serves the app and proxies to the server) a miss is
  * a plain 404. `serverPrefixes` name where the server's routes live, so a miss
- * under one stays JSON instead of becoming the app's page.
+ * under one stays JSON instead of becoming the app's page. Every page goes out
+ * with a Content Security Policy that names what it carries inline
+ * (`webPagePolicy`).
  */
 export const serveWebApp = async ({
   app,
@@ -39,6 +43,10 @@ export const serveWebApp = async ({
           HEADERS.cacheControl,
           path.includes('/assets/') ? CACHE_POLICIES.immutable : CACHE_POLICIES.noCache,
         )
+        // Read at each answer, as the fallback's page is: a rebuilt app may carry other inline blocks.
+        if (path.endsWith('.html')) {
+          reply.header(HEADERS.contentSecurityPolicy, pagePolicyOf(readFileSync(path, 'utf8')))
+        }
       },
     })
   }

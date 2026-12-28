@@ -262,17 +262,6 @@ export const ravenQueriesFor = (api: ApiClient) => {
         placeholderData: keepPreviousData,
       }),
 
-    showListQuery: (listing: Listing) =>
-      queryOptions({
-        queryKey: [
-          ...KEY_PREFIXES.showLists(listing.libraryId),
-          { search: listing.search, sort: listing.sort, seed: listing.seed },
-        ],
-        queryFn: () => api.listShows(listing),
-        gcTime: LISTING_GC_MS,
-        placeholderData: keepPreviousData,
-      }),
-
     // A page of a library's videos, `LISTING_PAGE.size` of them from `offset`.
     mediaPageQuery: (page: ListingPage) =>
       queryOptions({
@@ -286,6 +275,14 @@ export const ravenQueriesFor = (api: ApiClient) => {
       queryOptions({
         queryKey: [...KEY_PREFIXES.showPages(page.libraryId), listingPageOf(page)],
         queryFn: () => api.listShowPage({ ...page, limit: LISTING_PAGE.size }),
+        gcTime: LISTING_GC_MS,
+      }),
+
+    // A page of a TV library's seasons, in the order its shows list in.
+    seasonPageQuery: (page: ListingPage) =>
+      queryOptions({
+        queryKey: [...KEY_PREFIXES.seasonPages(page.libraryId), listingPageOf(page)],
+        queryFn: () => api.listSeasonPage({ ...page, limit: LISTING_PAGE.size }),
         gcTime: LISTING_GC_MS,
       }),
 

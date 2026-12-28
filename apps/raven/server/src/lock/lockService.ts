@@ -19,6 +19,7 @@ import { WrongTries } from '@/lock/wrongTries'
 import { MediaIndex } from '@/media/mediaIndex'
 import { MetadataRepository } from '@/metadata/metadataRepository'
 import { MusicRepository } from '@/music/musicRepository'
+import { SettingsRepository } from '@/settings/settingsRepository'
 
 // What a route's `:id` names, so its library can be found: a library, a video, a movie or show, or an album.
 export const PRIVACIES = {
@@ -38,8 +39,8 @@ export type Viewer = {
   listsLibrary: (libraryId: number) => boolean
   // A library's videos show when it is not locked, or this caller has unlocked it.
   seesLibrary: (libraryId: number) => boolean
-  // A movie or show shows when a library it may show from holds a file of it.
-  seesItem: (itemId: number) => boolean
+  // Which of these titles, seasons and episodes show: those a library this caller sees holds a file of.
+  seenItems: (itemIds: readonly number[]) => ReadonlySet<number>
   // Whether what a route's id names may show; an id that names nothing is the route's to refuse.
   sees: (args: SeesProps) => boolean
 }
@@ -65,7 +66,7 @@ const SESSION_MS = 12 * 60 * 60_000
 const EVERYTHING: Viewer = {
   listsLibrary: () => true,
   seesLibrary: () => true,
-  seesItem: () => true,
+  seenItems: (itemIds) => new Set(itemIds),
   sees: () => true,
 }
 
@@ -121,12 +122,21 @@ export class LockService {
     @Inject(LibrariesRepository) private readonly libraries: Pick<LibrariesRepository, 'lockedIds'>,
     @Inject(MediaIndex) private readonly index: Pick<MediaIndex, 'libraryOf'>,
     @Inject(MetadataRepository)
-    private readonly metadata: Pick<MetadataRepository, 'librariesHolding'>,
+    private readonly metadata: Pick<MetadataRepository, 'librariesHoldingEach'>,
     @Inject(Management) private readonly management: Pick<Management, 'canManage' | 'isLegacy'>,
     @Inject(AuthSessions) private readonly sessions: Pick<AuthSessions, 'callerOf'>,
     @Inject(MusicRepository) private readonly music: Pick<MusicRepository, 'libraryOfAlbum'>,
+    @Inject(SettingsRepository) settings: Pick<SettingsRepository, 'pinTries' | 'setPinTries'>,
   ) {
-    this.tries = new WrongTries({ tries: config.libraryPinTries, waitMs: PIN_PAUSE_MS })
+    // Kept in the database, so neither a restart nor a release hands a guesser a fresh set of tries.
+    this.tries = new WrongTries({
+      tries: config.libraryPinTries,
+      waitMs: PIN_PAUSE_MS,
+      store: {
+        read: () => settings.pinTries(),
+        write: (tried) => settings.setPinTries(tried),
+      },
+    })
   }
 
   get available(): boolean {
@@ -193,14 +203,16 @@ export class LockService {
     const isHidden = !this.management.canManage({ request })
     const listsLibrary = (libraryId: number): boolean => !isHidden || !locked.has(libraryId)
     const seesLibrary = (libraryId: number): boolean => !locked.has(libraryId)
-    const seesItem = (itemId: number): boolean => {
-      const holding = this.metadata.librariesHolding(itemId)
-      /**
-       * An item no library holds is one a type change or rescan left waiting;
-       * it may be a locked library's.
-       */
-      return holding.some(seesLibrary)
-    }
+    /**
+     * Read in one statement however many are asked for. An item no library holds is one a type
+     * change or rescan left waiting; it may be a locked library's, so it is left out.
+     */
+    const seenItems = (itemIds: readonly number[]): ReadonlySet<number> =>
+      new Set(
+        [...this.metadata.librariesHoldingEach(itemIds)].flatMap(([itemId, holding]) =>
+          holding.some(seesLibrary) ? [itemId] : [],
+        ),
+      )
     const sees = ({ privacy, id }: SeesProps): boolean => {
       switch (privacy) {
         case PRIVACIES.library:
@@ -210,7 +222,7 @@ export class LockService {
           return libraryId == null || seesLibrary(libraryId)
         }
         case PRIVACIES.item:
-          return seesItem(id)
+          return seenItems([id]).has(id)
         case PRIVACIES.album: {
           const libraryId = this.music.libraryOfAlbum(id)
           return libraryId == null || seesLibrary(libraryId)
@@ -221,7 +233,7 @@ export class LockService {
         }
       }
     }
-    return { listsLibrary, seesLibrary, seesItem, sees }
+    return { listsLibrary, seesLibrary, seenItems, sees }
   }
 
   /**

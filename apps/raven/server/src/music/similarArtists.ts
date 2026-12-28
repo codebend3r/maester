@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { CLOCK, type Clock } from '@/clock'
 import { DatabaseService } from '@/db/database'
+import { keepLatest } from '@/keepLatest'
 import {
   LISTENBRAINZ_AWAY_MS,
   ListenBrainzClient,
@@ -85,10 +86,8 @@ export class SimilarArtists {
   }
 
   private remember({ artistId, forMs }: SimilarArtistsRememberProps): void {
-    this.memo.delete(artistId)
-    this.memo.set(artistId, this.clock.now() + forMs)
-    const [oldest] = this.memo.keys()
-    if (this.memo.size > MEMO_LIMIT && oldest !== undefined) this.memo.delete(oldest)
+    const value = this.clock.now() + forMs
+    keepLatest({ kept: this.memo, key: artistId, value, most: MEMO_LIMIT })
   }
 
   private save({ artistId, similar }: SimilarArtistsSaveProps): void {

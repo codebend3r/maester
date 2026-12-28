@@ -14,6 +14,7 @@ import {
   MATCH_STATES,
   RATING_SOURCES,
 } from '@raven/core'
+import { CatalogMemo } from '@/db/catalogMemo'
 import { DatabaseService } from '@/db/database'
 import { LOCAL } from '@/metadata/localItems'
 
@@ -147,6 +148,27 @@ const UPDATE_LIBRARY = `UPDATE libraries
     SET name = @name, ${SETTING_COLUMNS.map((column) => `${column} = @${column}`).join(', ')}
   WHERE id = @id`
 
+/**
+ * Every library, or the one asked for. The ones the admin has placed come
+ * first, in their order. The rest follow with the 4K libraries first, those
+ * whose probed videos are mostly 4K, then the others, each by name, so the
+ * side menu, the Libraries page and Home all lead with them. Each count reads
+ * an index, never the files themselves; a probe fills in the width, so
+ * `m.width IS NOT NULL` picks the probed files and lets the 4K test read
+ * `media_library_probed`. The order names the 4K test's column rather than an
+ * expression over the counts, which SQLite would count again to sort by.
+ */
+const COUNTED_ROWS = `SELECT l.id, l.name, l.created_at,
+         ${SETTING_COLUMNS.map((column) => `l.${column}`).join(', ')},
+         (SELECT COUNT(*) FROM media m WHERE m.library_id = l.id) AS item_count,
+         (SELECT COUNT(*) FROM media m WHERE m.library_id = l.id AND m.match = '${MATCH_STATES.unmatched}')
+           AS unmatched_count,
+         (SELECT 2 * COUNT(*) FILTER (WHERE ${IS_4K}) > COUNT(*)
+            FROM media m WHERE m.library_id = l.id AND m.width IS NOT NULL) AS is_4k
+    FROM libraries l
+   WHERE ? IS NULL OR l.id = ?
+   ORDER BY l.position IS NULL, l.position, is_4k DESC, l.name COLLATE NOCASE`
+
 type SamePathsProps = {
   before: readonly string[]
   after: readonly string[]
@@ -162,6 +184,9 @@ type PathRow = {
   layout: string | null
   group_folders: number
 }
+
+// How many answers of the counted rows are kept: one of every library, and one a library.
+const COUNTED_KEPT = 64
 
 type LibrariesRepositorySaveLayoutsProps = {
   id: number
@@ -185,37 +210,28 @@ type LibrariesRepositoryUpdateProps = { id: number; input: LibraryInput }
 
 @Injectable()
 export class LibrariesRepository {
-  constructor(@Inject(DatabaseService) private readonly database: DatabaseService) {}
+  private readonly counted: CatalogMemo<readonly LibraryRow[]>
+
+  constructor(@Inject(DatabaseService) private readonly database: DatabaseService) {
+    this.counted = new CatalogMemo({ catalog: database.catalog, maxEntries: COUNTED_KEPT })
+  }
 
   private get db() {
     return this.database.db
   }
 
   /**
-   * Every library, or just one when `id` is given. The ones the admin has
-   * placed come first, in their order. The rest follow with the 4K libraries
-   * first, those whose probed videos are mostly 4K, then the others, each by
-   * name, so the side menu, the Libraries page and Home all lead with them.
-   * Each count reads an index, never the files themselves; a probe fills
-   * in the width, so `m.width IS NOT NULL` picks the probed files and lets
-   * the 4K test read `media_library_probed`. The order names the 4K test's
-   * column rather than an expression over the counts, which SQLite would
-   * count again to sort by.
+   * Every library's row, or just one's when `id` is given, kept until a file or a library changes:
+   * nearly every request reads them, and counting every file each time takes milliseconds.
    */
+  private countedRows(id: number | null): readonly LibraryRow[] {
+    const read = () =>
+      this.db.prepare<[number | null, number | null], LibraryRow>(COUNTED_ROWS).all(id, id)
+    return this.counted.of({ key: String(id), read })
+  }
+
   private rows(id: number | null): LibraryRecord[] {
-    const libraries = this.db
-      .prepare<[number | null, number | null], LibraryRow>(
-        `SELECT l.id, l.name, l.created_at, ${SETTING_COLUMNS.map((column) => `l.${column}`).join(', ')},
-                (SELECT COUNT(*) FROM media m WHERE m.library_id = l.id) AS item_count,
-                (SELECT COUNT(*) FROM media m WHERE m.library_id = l.id AND m.match = '${MATCH_STATES.unmatched}')
-                  AS unmatched_count,
-                (SELECT 2 * COUNT(*) FILTER (WHERE ${IS_4K}) > COUNT(*)
-                   FROM media m WHERE m.library_id = l.id AND m.width IS NOT NULL) AS is_4k
-           FROM libraries l
-          WHERE ? IS NULL OR l.id = ?
-          ORDER BY l.position IS NULL, l.position, is_4k DESC, l.name COLLATE NOCASE`,
-      )
-      .all(id, id)
+    const libraries = this.countedRows(id)
     const paths = this.db
       .prepare<[number | null, number | null], PathRow>(
         `SELECT library_id, path, layout, group_folders FROM library_paths

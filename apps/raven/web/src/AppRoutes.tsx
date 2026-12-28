@@ -1,5 +1,6 @@
+import { usePrefetchQuery } from '@tanstack/react-query'
 import { type ComponentType, Suspense, useEffect } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import {
   AUTH_ROUTES,
   DESKTOP_PATHS,
@@ -30,6 +31,8 @@ import { BROWSER_PLAY_PATH } from '@/browserDownloads/paths'
 import { useBrowserDownloads } from '@/stores/browserDownloads'
 import { type AppHostKind, APP_HOSTS, useAppHost } from '@/stores/appHost'
 import { useDownloadsHostOrNone } from '@/stores/downloadsHost'
+import { useIsServed } from '@/lib/accessState'
+import { heroQuery, homeInProgressQuery } from '@/lib/queries'
 import { useLogToasts } from '@/lib/useLogToasts'
 import { APP_PATHS, comingSoonShelfPath } from '@/lib/appPaths'
 import { DOWNLOADS_PATHS } from '@/downloads/paths'
@@ -81,9 +84,8 @@ const HistoryPage = lazyPage(() =>
 const NotificationsPage = lazyPage(() =>
   import('@/pages/NotificationsPage/NotificationsPage').then((module) => module.NotificationsPage),
 )
-const HomePage = lazyPage(() =>
-  import('@/pages/HomePage/HomePage').then((module) => module.HomePage),
-)
+const loadHomePage = () => import('@/pages/HomePage/HomePage').then((module) => module.HomePage)
+const HomePage = lazyPage(loadHomePage)
 const LibrariesPage = lazyPage(() =>
   import('@/pages/LibrariesPage/LibrariesPage').then((module) => module.LibrariesPage),
 )
@@ -239,6 +241,29 @@ const useKeepOfflinePages = (engine: BrowserDownloads | null): void => {
   }, [engine])
 }
 
+// What Home stands in, outermost first: each is otherwise asked for only once the one around it draws.
+const HOME_CHUNKS = [loadPlayerLayer, loadAppShell, loadHomePage] as const
+
+const FetchHome = () => {
+  usePrefetchQuery(heroQuery)
+  usePrefetchQuery(homeInProgressQuery)
+  useEffect(() => {
+    // The route that draws a chunk asks for it again itself, and reports one that failed.
+    Promise.all(HOME_CHUNKS.map((load) => load())).catch(() => undefined)
+  }, [])
+  return null
+}
+
+/**
+ * Home's code and its first reads, all asked for as soon as the server answers the viewer, so
+ * Home draws once with its titles rather than after a wait for each layer around it.
+ */
+const OpenHome = () => {
+  const isServed = useIsServed()
+  const { pathname } = useLocation()
+  return isServed && pathname === APP_PATHS.home && <FetchHome />
+}
+
 /**
  * A download's player, where the downloads host keeps them: Raven's of a file main granted,
  * the browser's of one it keeps.
@@ -294,6 +319,7 @@ export const AppRoutes = () => {
   useKeepOfflinePages(engine)
   return (
     <>
+      <OpenHome />
       {/* While a page's chunk loads, the loader the gate shows while the account is read. */}
       <Suspense fallback={<LoadingScreen />}>
         <Routes>

@@ -22,8 +22,8 @@ fails a run outright when its remote cache is unreachable; with the check, a dow
 ISP makes CI slower, not red. The job's log then carries a warning naming the answer it got.
 
 Local runs leave it alone and cache in `.nx/cache`, unless their environment carries the two
-variables above. A Mac given both can fill it before a push, for each build whose key names no tool
-the Mac has in another version (an Apple build names its Xcode).
+variables above. A Mac given both can fill it before a push. An Apple build's key names its Xcode's
+version, so the Mac needs the one `.github/actions/raven-xcode/action.yml` selects.
 
 ## The job passes
 

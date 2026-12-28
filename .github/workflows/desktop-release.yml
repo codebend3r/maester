@@ -28,8 +28,8 @@ concurrency:
 jobs:
   build:
     name: 🖥️ Build Raven for macOS arm64
-    # Standard macos-26 is arm64; macos-26-intel is explicitly not supported.
-    runs-on: macos-26
+    # GitHub's macOS 27 image, arm64, named for its Xcode: the one that has raven-xcode's.
+    runs-on: xcode-27
     # Room for the libmpv source build, which runs cold whenever the Nx remote cache holds no
     # result for its inputs.
     timeout-minutes: 150
@@ -98,7 +98,7 @@ jobs:
   # Wren has a job of its own, so it never waits for Raven to build.
   build-wren:
     name: 🎵 Build Wren for macOS arm64
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
       NX_CACHE_URL: ${{ vars.NX_CACHE_URL }}

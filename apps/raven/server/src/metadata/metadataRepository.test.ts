@@ -285,6 +285,16 @@ describe('the libraries holding each item, and the people cleared up', () => {
     expect(metadata().librariesHoldingEach([]).size).toBe(0)
   })
 
+  it('finds an item in a library the moment a file of it arrives there', () => {
+    const asked = metadata()
+    expect(asked.librariesHolding(ids.bare)).toEqual([])
+    const mediaId = file({ libraryId: ids.films, root: '/films', name: 'Bare.mkv' })
+    asked.link({ mediaIds: [mediaId], itemIds: [ids.bare] })
+    expect(asked.librariesHolding(ids.bare)).toEqual([ids.films])
+    database.get().db.prepare('DELETE FROM media WHERE id = ?').run(mediaId)
+    expect(asked.librariesHolding(ids.bare)).toEqual([])
+  })
+
   it("asks for the scores of a library's movies and shows, reaching a show through its episodes, and of nothing else", () => {
     const stored = metadata()
     const local = stored.save({

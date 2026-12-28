@@ -62,10 +62,7 @@ export class DolbyVisionTitles {
     const episodes = new Map(
       rows.flatMap((row) => (row.show_id == null ? [] : [[row.show_id, row.episodes] as const])),
     )
-    const shows =
-      episodes.size === 0
-        ? []
-        : this.media.listShows({ libraryId, showIds: [...episodes.keys()], account })
+    const shows = this.media.pickedShows({ libraryId, showIds: [...episodes.keys()], account })
     const files = this.media
       .getMany({ ids: rows.flatMap((row) => row.media_id ?? []), account })
       .toSorted((a, b) => titleOf(a).localeCompare(titleOf(b), undefined, { sensitivity: 'base' }))

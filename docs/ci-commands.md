@@ -28,6 +28,17 @@ Each device's command runs its build job and its end to end job, which CI runs o
 
 <!-- /devices -->
 
+## Builds with no device
+
+These build what no device's command does, and stop there: nothing is installed or opened. Each is one Nx run whose build is cached, so it is restored while its sources are unchanged.
+
+| Command | Nx target | Needs | What it makes |
+| --- | --- | --- | --- |
+| `bun ci:raven:fire-tv` | `@raven/vega:build:release` | The Vega SDK | Raven's release packages for Fire TV, one for each architecture. |
+| `bun ci:raven:mac` | `@raven/desktop:make` | macOS, Xcode and `libs/raven/mpv/resources` | Raven's dmg for Mac. |
+| `bun ci:wren:mac` | `@wren/desktop:make` | macOS and Xcode | Wren's dmg for Mac. |
+| `bun ci:web` | `build` of `@raven/web`, `@raven/splash`, `@wren/web` and `@sparrow/web` | | Every web app's built site. |
+
 The ✅ Checks job lives in `.github/workflows/pull-request-checks.yml`. The native build jobs are listed there too, one job each with no workflow called, every one on every pull request; their steps live in the actions under `.github/actions/`. The end to end jobs live in `.github/workflows/e2e-tests.yml` and nowhere else: it runs on every push to main, on the builds the merged pull request uploaded, and builds nothing.
 
 ## Options

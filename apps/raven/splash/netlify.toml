@@ -11,7 +11,7 @@ publish = "apps/raven/splash/dist"
 ignore = "bash apps/raven/netlify-ignore.sh apps/raven/splash libs/shared/http"
 
 [build.environment]
-BUN_VERSION = "1.4.2"
+BUN_VERSION = "1.5.0"
 BUN_FLAGS = "--frozen-lockfile"
 NX_DAEMON = "false"
 

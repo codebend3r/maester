@@ -4,7 +4,13 @@ import { HTTP_METHODS } from '@shared/server'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { limitRequests } from '@/rateLimits/limitRequests'
 import { netlifyClientOf } from '@/rateLimits/netlifyClient'
-import { RATE_LIMITS, RATE_PREFIX_BITS, RATE_TIERS, type RateTier } from '@/rateLimits/rateTiers'
+import {
+  RATE_LIMITS,
+  RATE_PREFIX_BITS,
+  RATE_TIERS,
+  type RateTier,
+  STRICT_ARRIVALS_LIMIT,
+} from '@/rateLimits/rateTiers'
 import { type ClientRequest, clientAddressOf, isLanRequest } from '@/remoteAccess/clientNetwork'
 import { type RouteMark, routeMarks } from '@/routeMarks'
 
@@ -41,18 +47,20 @@ type LimitRavenRequestsProps = {
   proxySecret: Uint8Array | null
 }
 
-// The tiers this hook counts: `strict` is `AccountRateGuard`'s, which knows the account.
+// The budgets this hook keeps: `strict`'s own is `AccountRateGuard`'s, which knows the account.
 const HOOK_LIMITS = {
+  [RATE_TIERS.strict]: STRICT_ARRIVALS_LIMIT,
   [RATE_TIERS.standard]: RATE_LIMITS[RATE_TIERS.standard],
   [RATE_TIERS.media]: RATE_LIMITS[RATE_TIERS.media],
 } as const
 
 /**
  * Counts each request from the internet against its client in its route's
- * `standard` or `media` tier (`rateTierOf`), before the route runs, and
- * answers 429 past the tier's limit. The home network is never counted
- * here, and a path no route declares is given no more than the `standard`
- * tier. The `strict` tier is counted by `AccountRateGuard` alone.
+ * tier (`rateTierOf`), before the route runs, and answers 429 past the
+ * limit. The home network is never counted here, and a path no route
+ * declares is given no more than the `standard` tier. The `strict` tier is
+ * `AccountRateGuard`'s; here its requests only meet `STRICT_ARRIVALS_LIMIT`,
+ * since one the account gate turns away never reaches that guard.
  */
 export const limitRavenRequests = ({
   fastify,
@@ -71,11 +79,7 @@ export const limitRavenRequests = ({
   limitRequests({
     fastify,
     limits: HOOK_LIMITS,
-    tierOf: (request) => {
-      const tier = tierOf(request)
-      if (tier === RATE_TIERS.strict || isLanRequest({ request })) return null
-      return tier
-    },
+    tierOf: (request) => (isLanRequest({ request }) ? null : tierOf(request)),
     clientOf: ({ request, tier }) => rateKeyOf({ request, tier, proxySecret }),
     now,
   })

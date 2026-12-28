@@ -2,7 +2,6 @@ import { MEDIA_SORTS, RATING_SOURCES } from '@raven/core'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { DatabaseService } from '@/db/database'
 import { LibrariesRepository } from '@/libraries/librariesRepository'
-import { ListingPages } from '@/media/listingPages'
 import { MediaIndex } from '@/media/mediaIndex'
 import { MovieSplits } from '@/media/movieSplits'
 import { ViewingRepository } from '@/media/viewingRepository'
@@ -10,7 +9,7 @@ import { MatchFiles } from '@/metadata/matchFiles'
 import { BLANK_ITEM, type FetchedSaga } from '@/metadata/tmdbShapes'
 import { testDatabase } from '@/test/database'
 import { planLikeProduction, tracedDatabase } from '@/test/queryPlans'
-import { TEST_ACCOUNTS, repositories } from '@/test/repositories'
+import { TEST_ACCOUNTS, listingPagesOf, repositories } from '@/test/repositories'
 
 const STONE: FetchedSaga = { tmdbId: '1001', name: 'The Stone Collection' }
 
@@ -45,10 +44,14 @@ const READS = {
 const VIEWING_READS = {
   'its cards': ({ database, libraryId }) =>
     repositories(database).media.list({ libraryId, account }),
-  'its shows': ({ database, libraryId }) =>
-    repositories(database).media.listShows({ libraryId, account }),
+  'a few of its seasons': ({ database, libraryId, itemIds }) =>
+    repositories(database).seasons.entries({
+      libraryId,
+      seasons: itemIds.map((showId) => ({ showId, season: 1, episodes: 1 })),
+      account,
+    }),
   'a few of its shows': ({ database, libraryId, itemIds }) =>
-    repositories(database).media.listShows({ libraryId, showIds: itemIds, account }),
+    repositories(database).media.pickedShows({ libraryId, showIds: itemIds, account }),
   'its videos in progress': ({ database, libraryId }) =>
     repositories(database).media.listInProgress({ libraryId, account }),
   'its history': ({ database, libraryId }) =>
@@ -80,10 +83,23 @@ const WHOLE_LIBRARY_READS = {
     new MediaIndex(database).forLibrary(libraryId),
   'where its files sit': ({ database, libraryId }) =>
     new MatchFiles(database, repositories(database).metadata).layoutRows(libraryId),
-  'its shows': VIEWING_READS['its shows'],
+  'the order of its shows': ({ database, libraryId }) =>
+    repositories(database).orders.shows({
+      libraryId,
+      search: '',
+      sort: MEDIA_SORTS.ratingHigh,
+      seed: 0,
+    }),
+  'the titles a search looks through': ({ database, libraryId }) =>
+    repositories(database).orders.mediaIds({
+      libraryId,
+      search: 'alex',
+      sort: MEDIA_SORTS.title,
+      seed: 0,
+    }),
+  'its seasons': ({ database, libraryId }) => repositories(database).seasons.byShow(libraryId),
   'a page of its videos': ({ database, libraryId }) => {
-    const { media } = repositories(database)
-    return new ListingPages(database, media).mediaPage({
+    return listingPagesOf(database).mediaPage({
       libraryId,
       search: '',
       sort: MEDIA_SORTS.ratingHigh,
@@ -94,7 +110,7 @@ const WHOLE_LIBRARY_READS = {
     })
   },
   'the index of its videos': ({ database, libraryId }) =>
-    new ListingPages(database, repositories(database).media).mediaIndex({
+    listingPagesOf(database).mediaIndex({
       libraryId,
       search: '',
       sort: MEDIA_SORTS.ratingHigh,

@@ -68,17 +68,13 @@ type DealtProps = {
   libraryId: number
   search: string
   level: ShowLevel
-  // What the page lists now: a TV library's seasons come from it.
-  listed: Listing
 }
 
 /**
  * What Shuffle deals from, read as it is pressed: the listing in a fresh
- * random order, as many as one read holds; seasons, which are read whole,
- * as listed.
+ * random order, as many as one read holds.
  */
-const dealtListing = async ({ libraryId, search, level, listed }: DealtProps): Promise<Listing> => {
-  if (level === SHOW_LEVELS.seasons) return listed
+const dealtListing = async ({ libraryId, search, level }: DealtProps): Promise<Listing> => {
   const deal = {
     libraryId,
     search,
@@ -86,6 +82,10 @@ const dealtListing = async ({ libraryId, search, level, listed }: DealtProps): P
     seed: dealSeed(),
     offset: 0,
     limit: LISTING_PAGE.most,
+  }
+  if (level === SHOW_LEVELS.seasons) {
+    const page = await api.listSeasonPage(deal)
+    return { ...NOTHING_LISTED, seasons: page.seasons }
   }
   if (level === SHOW_LEVELS.shows) {
     const page = await api.listShowPage(deal)
@@ -170,7 +170,6 @@ export const AllSection = ({ library, frame }: SectionProps) => {
       libraryId: library.id,
       search: view.query,
       level: shownLevel,
-      listed,
     })
     const link = queueLink({ queue: playQueue({ settings, listing: dealt }).shuffled() })
     if (link) navigate(link.to, { state: link.state })

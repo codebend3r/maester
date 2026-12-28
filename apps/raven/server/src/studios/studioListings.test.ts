@@ -14,7 +14,7 @@ describe('studios', () => {
 
   const listings = (): StudioListings => {
     const { studios, media } = repositories(database.get())
-    return new StudioListings(studios, media, pictureVersionsOf(database.get()))
+    return new StudioListings(studios, media, pictureVersionsOf(database.get()), database.get())
   }
 
   type TitleLibraryKind = typeof LIBRARY_KINDS.movies | typeof LIBRARY_KINDS.shows

@@ -1,15 +1,23 @@
-import { Controller, Get, Inject, Param, ParseIntPipe, Query } from '@nestjs/common'
+import {
+  Controller,
+  Get,
+  Inject,
+  Param,
+  ParseIntPipe,
+  Query,
+  Req,
+  type StreamableFile,
+} from '@nestjs/common'
 import {
   type HistoryEntry,
   type ItemSummary,
   type LibraryCounts,
   type ListingIndex,
-  type MediaItem,
   type MediaListParams,
   type MediaPage,
   type PosterEntry,
   type Saga,
-  type ShowListing,
+  type SeasonPage,
   type ShowListingIndex,
   type ShowPage,
   type UnmatchedFile,
@@ -20,6 +28,7 @@ import {
   matchTypeFor,
   mediaListQuery,
 } from '@raven/core'
+import type { FastifyRequest } from 'fastify'
 import type { LibraryRecord } from '@/libraries/librariesRepository'
 import { LibraryById } from '@/libraries/libraryById'
 import { LibraryViews, isMovieLibrary } from '@/libraries/libraryViews'
@@ -42,6 +51,7 @@ import { MusicRepository } from '@/music/musicRepository'
 import { QUERY_FLAGS, QUERY_PARAMS, pageLimit } from '@/queryValues'
 import { ROUTE_PARAMS } from '@/requestParts'
 import { LIBRARY_ROUTES } from '@/libraries/libraryRoutes'
+import { WholeListings } from '@/libraries/wholeListings'
 import { StudioListings } from '@/studios/studioListings'
 
 // A listing's search, sort and seed, read as the client's `mediaListQuery.encode` wrote them.
@@ -71,6 +81,7 @@ export class LibraryListingsController {
     @Inject(MusicMatchStore) private readonly matches: MusicMatchStore,
     @Inject(ListingPages) private readonly pages: ListingPages,
     @Inject(StudioListings) private readonly studios: StudioListings,
+    @Inject(WholeListings) private readonly whole: WholeListings,
   ) {}
 
   // The library's played videos, last played first; `watched=true` keeps the ones watched.
@@ -90,28 +101,26 @@ export class LibraryListingsController {
     return withShowPosters({ entries, libraryId: library.id, metadata: this.items })
   }
 
-  // A TV shows library as its shows, with the files no show was found for after.
+  // A TV shows library as its shows, with the files no show was found for after: a `ShowListing`.
   @Get(':id/shows')
   listShows(
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
     @Query() query: unknown,
     @ViewingAccount() account: AccountKey,
-  ): ShowListing {
-    const params = listParams(query)
-    const libraryId = library.id
-    return {
-      shows: this.media.listShows({ libraryId, ...params, account }),
-      unmatched: this.media.listUnmatched({ libraryId, search: params.search, account }),
-    }
+    @Req() request: FastifyRequest,
+  ): StreamableFile {
+    return this.whole.showList({ libraryId: library.id, ...listParams(query), account, request })
   }
 
+  // Every video of the library: a list of `MediaItem`.
   @Get(':id/media')
   listMedia(
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
     @Query() query: unknown,
     @ViewingAccount() account: AccountKey,
-  ): MediaItem[] {
-    return this.media.list({ libraryId: library.id, ...listParams(query), account })
+    @Req() request: FastifyRequest,
+  ): StreamableFile {
+    return this.whole.mediaList({ libraryId: library.id, ...listParams(query), account, request })
   }
 
   // A page of its videos, as `/media` lists them, with how many the whole listing holds.
@@ -145,6 +154,16 @@ export class LibraryListingsController {
     @ViewingAccount() account: AccountKey,
   ): ShowPage {
     return this.pages.showPage({ libraryId: library.id, ...pageParams(query), account })
+  }
+
+  // A page of a TV library's seasons, its shows as `/shows` lists them, with how many there are in all.
+  @Get(':id/seasons/page')
+  listSeasonPage(
+    @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
+    @Query() query: unknown,
+    @ViewingAccount() account: AccountKey,
+  ): SeasonPage {
+    return this.pages.seasonPage({ libraryId: library.id, ...pageParams(query), account })
   }
 
   // How many shows `/shows` lists, the files no show was found for, and the jump strip over both.
@@ -186,7 +205,7 @@ export class LibraryListingsController {
       dolbyVision: this.dolbyVision.count(libraryId),
       studios: this.studios.count([libraryId]),
       ...(listsShows(library.settings.kind) && {
-        shows: this.pages.countShows({ libraryId, account }),
+        shows: this.pages.countShows(libraryId),
       }),
       ...(listsAlbums(library.settings.kind) && {
         albums: this.music.countAlbums(libraryId),

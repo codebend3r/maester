@@ -53,10 +53,21 @@ runs:
         project: ${{ env.APP_PROJECT }}
         node-version: ${{ inputs.node-version }}
 
+    # A build Nx restores needs no simulators. One it has to make does, and the runner's can be
+    # older than its Xcode, so only a build that failed without them downloads them and goes again.
     - name: 🏗️ Build
       if: steps.earlier.outputs.reused != 'true'
       shell: bash
-      run: ${{ env.APP_BUILD }}
+      run: |
+        if ${{ env.APP_BUILD }}; then
+          exit 0
+        fi
+        if [ -z "${APP_RUNTIME:-}" ] || bash scripts/ensure_apple_platform.sh "$APP_RUNTIME" --check; then
+          exit 1
+        fi
+        echo "::warning::The runner lacks the simulators this Xcode builds for; downloading them and building again"
+        bash scripts/ensure_apple_platform.sh "$APP_RUNTIME"
+        ${{ env.APP_BUILD }}
 
     # How much of the compile ccache served, to tell a warm cache from a cold one.
     - name: 📊 ccache

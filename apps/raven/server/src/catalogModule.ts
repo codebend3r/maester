@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common'
 import { LibrariesRepository } from '@/libraries/librariesRepository'
 import { MediaIndex } from '@/media/mediaIndex'
+import { ListingOrders } from '@/media/listingOrders'
 import { MediaRepository } from '@/media/mediaRepository'
 import { SagaBackdrops } from '@/media/sagaBackdrops'
 import { AiDecisions } from '@/metadata/aiDecisions'
@@ -34,6 +35,7 @@ import { StudioListings } from '@/studios/studioListings'
     MusicRepository,
     MusicCoverStore,
     MusicMatchStore,
+    ListingOrders,
     MediaRepository,
     AiDecisions,
     MatchFiles,
@@ -46,6 +48,7 @@ import { StudioListings } from '@/studios/studioListings'
     ItemOverrides,
     ItemStudios,
     LibrariesRepository,
+    ListingOrders,
     MatchFiles,
     MediaIndex,
     MediaRepository,

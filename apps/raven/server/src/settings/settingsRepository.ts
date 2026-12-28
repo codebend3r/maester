@@ -21,6 +21,7 @@ import {
 } from '@raven/core'
 import { DatabaseService } from '@/db/database'
 import { parseJsonAs } from '@/db/json'
+import { NOTHING_TRIED, type Tried, isTried } from '@/lock/wrongTries'
 
 export const SETTINGS_KEYS = {
   playback: 'playback',
@@ -33,6 +34,7 @@ export const SETTINGS_KEYS = {
   remoteAccess: 'remoteAccess',
   server: 'server',
   downloads: 'downloads',
+  pinTries: 'pinTries',
 } as const
 
 // The owner who took over the viewing recorded before accounts, and when.
@@ -167,6 +169,18 @@ export class SettingsRepository {
    */
   downloadSecret(): string {
     return this.secretAt({ key: SETTINGS_KEYS.downloads })
+  }
+
+  /**
+   * The wrong library PINs in a row, and the pause they earned, kept so that a restart does not
+   * forget them and both instances of a release count one guesser once.
+   */
+  pinTries(): Tried {
+    return this.merged({ key: SETTINGS_KEYS.pinTries, defaults: NOTHING_TRIED, guard: isTried })
+  }
+
+  setPinTries(tried: Tried): void {
+    this.write({ key: SETTINGS_KEYS.pinTries, value: tried })
   }
 
   private secretAt({ key }: SettingsRepositorySecretAtProps): string {

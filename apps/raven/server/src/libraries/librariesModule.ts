@@ -6,6 +6,7 @@ import { LibraryCurationController } from '@/libraries/libraryCurationController
 import { LibraryJobsController } from '@/libraries/libraryJobsController'
 import { LibraryListingsController } from '@/libraries/libraryListingsController'
 import { LibraryViews } from '@/libraries/libraryViews'
+import { WholeListings } from '@/libraries/wholeListings'
 import { RatingsRefresh } from '@/libraries/ratingsRefresh'
 import { MarkersModule } from '@/markers/markersModule'
 import { MediaModule } from '@/media/mediaModule'
@@ -38,7 +39,7 @@ export const LIBRARIES_CONTROLLERS = [
     ScannerModule,
   ],
   controllers: [...LIBRARIES_CONTROLLERS],
-  providers: [LibraryViews, RatingsRefresh],
+  providers: [LibraryViews, RatingsRefresh, WholeListings],
   exports: [RatingsRefresh],
 })
 export class LibrariesModule {}

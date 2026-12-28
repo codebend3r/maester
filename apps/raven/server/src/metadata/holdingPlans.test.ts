@@ -13,7 +13,7 @@ type ReadProps = {
   ids: { show: number; movie: number }
 }
 
-type Read = (from: ReadProps) => Map<number, number[]>
+type Read = (from: ReadProps) => ReadonlyMap<number, readonly number[]>
 
 // The reads that find which libraries hold a file of an item.
 const READS = {

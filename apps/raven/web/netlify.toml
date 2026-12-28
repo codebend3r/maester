@@ -21,7 +21,7 @@ ignore = "bash apps/raven/netlify-ignore.sh apps/raven/web apps/raven/netlify-bu
 directory = "apps/raven/web/netlify/functions"
 
 [build.environment]
-BUN_VERSION = "1.4.2"
+BUN_VERSION = "1.5.0"
 BUN_FLAGS = "--frozen-lockfile"
 NX_DAEMON = "false"
 

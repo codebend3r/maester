@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { HLS_PARAMS } from '@raven/core'
-import { CACHE_POLICIES, HEADERS, HTTP_STATUSES } from '@shared/server'
+import { CACHE_POLICIES, HEADERS, HTTP_STATUSES, SAFE_HEADERS } from '@shared/server'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from '@/app'
-import { RATE_LIMITS, RATE_TIERS } from '@/rateLimits/rateTiers'
+import { RATE_LIMITS, RATE_TIERS, STRICT_ARRIVALS_LIMIT } from '@/rateLimits/rateTiers'
 import {
   type InjectOptions,
   NOT_WATCHING,
@@ -99,6 +99,7 @@ describe('rate limits', () => {
     expect(refused.statusCode).toBe(HTTP_STATUSES.tooManyRequests)
     expect(refused.headers[HEADERS.retryAfter]).toBe('45')
     expect(refused.headers[HEADERS.cacheControl]).toBe(CACHE_POLICIES.noStore)
+    expect(refused.headers).toMatchObject(SAFE_HEADERS)
     expect(refused.json()).toEqual({
       statusCode: HTTP_STATUSES.tooManyRequests,
       message: 'Too many requests. Try again in 45 seconds.',
@@ -136,6 +137,18 @@ describe('rate limits', () => {
     expect(gated.filter((status) => status === HTTP_STATUSES.tooManyRequests)).toEqual([])
     const echoed = await statuses({ options: { url: ECHO, remoteAddress }, times: STRICT })
     expect(echoed.filter((status) => status === HTTP_STATUSES.tooManyRequests)).toEqual([])
+  })
+
+  it('stops a flood of strict requests the account gate refuses, spending nothing else of theirs', async () => {
+    const remoteAddress = away(81)
+    const options = requestOf({ route: GATED, remoteAddress })
+    const gated = await allStatuses({ options, times: STRICT_ARRIVALS_LIMIT.limit })
+    expect(gated.filter((status) => status === HTTP_STATUSES.tooManyRequests)).toEqual([])
+    const refused = await app().inject(options)
+    expect(refused.statusCode).toBe(HTTP_STATUSES.tooManyRequests)
+    expect(Number(refused.headers[HEADERS.retryAfter])).toBeGreaterThan(0)
+    const page = await app().inject({ url: pathOf({ route: ROUTES.lockState }), remoteAddress })
+    expect(page.statusCode).toBe(HTTP_STATUSES.ok)
   })
 
   it('lets an ordinary route take the standard limit, and counts a path no route declares with it', async () => {

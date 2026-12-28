@@ -52,7 +52,7 @@ jobs:
   # target its build job runs, all at once; `test_native_ci.py` checks the two lists agree.
   build-apple:
     name: ${{ matrix.platform.name }}
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -88,6 +88,10 @@ jobs:
           platform: ${{ matrix.platform.id }}
           project: ${{ matrix.platform.project }}
           node-version: ${{ env.APP_NODE_VERSION }}
+
+      - name: 📱 Simulators
+        if: runner.os == 'macOS'
+        run: bash scripts/ensure_apple_platform.sh ${{ matrix.platform.id }}
 
       # Past Nx's cache, which would otherwise restore the build and compile nothing.
       - name: 🔨 Build

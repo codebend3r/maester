@@ -21,6 +21,7 @@ import { OUTBOUND_FETCH, type OutboundFetch } from '@/outboundFetch'
 import { REACHABILITY_FETCH, type ReachabilityFetch } from '@/remoteAccess/reachability'
 import { ScanControl } from '@/scanner/scanControl'
 import { WATCH_OPTIONS, type WatchOptions } from '@/scanner/libraryWatcher'
+import { RequestCosts } from '@/rateLimits/requestCosts'
 import { SettingsRepository } from '@/settings/settingsRepository'
 import { STARTUP_HELD, StartupWork } from '@/startupWork'
 
@@ -92,6 +93,7 @@ export class CoreModule {
         SettingsRepository,
         { provide: LISTENBRAINZ_TIMEOUT_MS, useValue: DEFAULT_LISTENBRAINZ_TIMEOUT_MS },
         ScanControl,
+        RequestCosts,
         { provide: CLOCK, useValue: clock },
       ],
       exports: [
@@ -113,6 +115,7 @@ export class CoreModule {
         SettingsRepository,
         LISTENBRAINZ_TIMEOUT_MS,
         ScanControl,
+        RequestCosts,
         CLOCK,
       ],
     }
