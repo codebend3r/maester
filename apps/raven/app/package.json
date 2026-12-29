@@ -39,7 +39,8 @@
     "e2e:android-tv:flows": "maestro test --platform android --udid ${ANDROID_SERIAL:?set ANDROID_SERIAL to the Android TV emulator, as bun run ci:raven:android-tv does} --exclude-tags touch,ipad,player e2e",
     "e2e:android-tv:player": "bun run --sequential e2e:reverse e2e:android-tv:player:flows",
     "e2e:android-tv:player:flows": "maestro test --platform android --udid ${ANDROID_SERIAL:?set ANDROID_SERIAL to the Android TV emulator, as bun run ci:raven:android-tv does} --include-tags player --exclude-tags touch e2e",
-    "e2e:ipad": "DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer} maestro test --platform ios --exclude-tags dpad e2e",
+    "e2e:ipad": "DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer} maestro test --platform ios --exclude-tags dpad,player e2e",
+    "e2e:ipad:player": "DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer} maestro test --platform ios --include-tags player --exclude-tags dpad e2e",
     "e2e:reverse": "${ANDROID_HOME:?set ANDROID_HOME to the Android SDK folder}/platform-tools/adb reverse tcp:8490 tcp:8490",
     "e2e:tvos": "DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer} xcodebuild test -project ios/Raven.xcodeproj -scheme RavenRemoteTests -destination \"platform=tvOS Simulator,name=${TVOS_SIMULATOR:-Apple TV 4K (3rd generation)}\" -derivedDataPath build/tvos-e2e CODE_SIGNING_ALLOWED=NO",
     "format": "oxfmt .",
@@ -171,6 +172,7 @@
       "e2e:android",
       "e2e:android:player",
       "e2e:ipad",
+      "e2e:ipad:player",
       "dev:ios",
       "dev:ipad",
       "dev:tvos",
@@ -356,6 +358,16 @@
         "cache": true
       },
       "e2e:ipad": {
+        "inputs": [
+          "default",
+          "^production",
+          "nativeApp",
+          "xcode",
+          "againstServer"
+        ],
+        "cache": true
+      },
+      "e2e:ipad:player": {
         "inputs": [
           "default",
           "^production",

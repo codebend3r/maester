@@ -8,6 +8,10 @@
       "projects": ["@raven/app"],
       "targets": ["e2e:ipad"]
     },
+    "e2e-ipad-player": {
+      "projects": ["@raven/app"],
+      "targets": ["e2e:ipad:player"]
+    },
     "e2e-apple-tv": {
       "projects": ["@raven/app"],
       "targets": ["e2e:tvos"]

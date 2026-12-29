@@ -16,6 +16,7 @@
     "ci:app": "bash scripts/ci_app.sh",
     "ci:raven:ios": "bash scripts/ci_device.sh iphone",
     "ci:raven:ipad": "bash scripts/ci_device.sh ipad",
+    "ci:raven:ipad:player": "bash scripts/ci_device.sh ipad-player",
     "ci:raven:tvos": "bash scripts/ci_device.sh apple-tv",
     "ci:raven:android-tv": "bash scripts/ci_device.sh android-tv",
     "ci:raven:android-tv:player": "bash scripts/ci_device.sh android-tv-player",

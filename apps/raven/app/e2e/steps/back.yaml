@@ -1,26 +1,5 @@
 appId: tv.maester.raven
-name: Press Back, and press it again if a system banner took the press
+name: Press Back, and stand the simulator upright again
 ---
-# Back sits in the top left corner, under where iOS draws its banners. A fresh simulator posts an
-# Apple Intelligence follow-up a few minutes in, and a press that lands on its banner opens
-# Settings instead, leaving raven in the background on the page Back was meant to leave. Settings
-# then shows "Return to Raven" in the status bar, so go back and press Back once more.
-- tapOn: Back
-- runFlow:
-    when:
-      platform: iOS
-      visible: Return to Raven
-    commands:
-      - tapOn: Return to Raven
-      - extendedWaitUntil:
-          visible: Back
-          timeout: 10000
-      - tapOn: Back
-# A flow that turned the simulator on its side with the player (playAndPause.touch.yaml) has
-# left the player by this Back, so the simulator stands upright again with the page.
-- runFlow:
-    when:
-      true: ${output.isTurned === true}
-    commands:
-      - setOrientation: PORTRAIT
-      - evalScript: ${output.isTurned = false}
+- runFlow: pressBack.yaml
+- runFlow: standUpright.yaml

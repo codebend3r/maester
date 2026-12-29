@@ -1,7 +1,7 @@
 ---
 name: run-all-e2e
 description: >-
-  Use when every end to end suite should run locally to confirm they all pass, or to find which one broke: "run all the e2e tests", "run every e2e locally", "verify all end to end tests pass", "which e2e is failing", "run the 🎬 E2E Tests workflow here", "run bun e2e", before merging a change to the 🎬 E2E Tests workflow, or when a push to main turned several E2E jobs red. Covers the one command, the sixteen suites and their order, what to check first, reading the results, rerunning one suite, and the Windows suite.
+  Use when every end to end suite should run locally to confirm they all pass, or to find which one broke: "run all the e2e tests", "run every e2e locally", "verify all end to end tests pass", "which e2e is failing", "run the 🎬 E2E Tests workflow here", "run bun e2e", before merging a change to the 🎬 E2E Tests workflow, or when a push to main turned several E2E jobs red. Covers the one command, the nineteen suites and their order, what to check first, reading the results, rerunning one suite, and the Windows suite.
 ---
 
 # Run every end to end suite locally
@@ -36,16 +36,17 @@ It is `scripts/run_all_e2e.sh`. Run it yourself in the background (two to three 
 | 16  | Raven for Windows              | `desktop:e2e:windows`        | Playwright, Electron                        | Windows only, below  |
 | 17  | Raven player on Android TV     | `ci:raven:android-tv:player` | Maestro, `raven_tv` emulator, 11's build    | `run-android-tv-e2e` |
 | 18  | Raven player on Android phones | `ci:raven:android:player`    | Maestro, `raven_phone` emulator, 12's build | `run-android-e2e`    |
+| 19  | Raven player on iPad           | `ci:raven:ipad:player`       | Maestro, iPad simulator, 6's build          | `run-ios-e2e`        |
 
-A Mac runs every suite but 16, which runs only on Windows. 17 and 18 are the flows that play video, which 11 and 12 leave out. `bun e2e --list` prints this order and what this system will run.
+A Mac runs every suite but 16, which runs only on Windows. 17, 18 and 19 are the flows that play video, which 11, 12 and 7 leave out. `bun e2e --list` prints this order and what this system will run.
 
-| Flag         | Does                                                                                                      |
-| ------------ | --------------------------------------------------------------------------------------------------------- |
-| `--parallel` | Runs in lanes: web and Mac (1 to 5) first, then Apple (6 to 10, 14) beside Android (11 to 13, 15, 17, 18) |
-| `--only 6,7` | Those suites alone, by number                                                                             |
-| `--from 10`  | From that suite on, after a run that stopped                                                              |
-| `--cached`   | Lets Nx restore a suite that already passed with the same inputs: a quick check, not a verification       |
-| `--no-retry` | A failure is a failure, with no second try                                                                |
+| Flag         | Does                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------- |
+| `--parallel` | Runs in lanes: web and Mac (1 to 5) first, then Apple (6 to 10, 14, 19) beside Android (11 to 13, 15, 17, 18) |
+| `--only 6,7` | Those suites alone, by number                                                                                 |
+| `--from 10`  | From that suite on, after a run that stopped                                                                  |
+| `--cached`   | Lets Nx restore a suite that already passed with the same inputs: a quick check, not a verification           |
+| `--no-retry` | A failure is a failure, with no second try                                                                    |
 
 ## Cleaning up
 
@@ -57,7 +58,7 @@ Every suite closes what it opened before the next one starts, whether it passed 
 
 1. The web and Mac lane (1 to 5) runs first and alone, since its Playwright suites rebuild the libraries past the cache and a build starts by deleting its `dist`.
 2. The runner then installs, builds the device libraries once and starts the fixture server on 8490, which both device lanes share.
-3. The Apple lane (6 to 10, 14) and the Android lane (11 to 13, 15, 17, 18) run side by side, each in its own order. `RAVEN_E2E_PREPARED=1` tells the device jobs to skip their own install and library build. Their output goes to their logs only; the screen shows each suite's start and result.
+3. The Apple lane (6 to 10, 14, 19) and the Android lane (11 to 13, 15, 17, 18) run side by side, each in its own order. `RAVEN_E2E_PREPARED=1` tells the device jobs to skip their own install and library build. Their output goes to their logs only; the screen shows each suite's start and result.
 
 Expect it to take about as long as the web lane plus the longer device lane. Both device lanes at once load the Mac heavily (Xcode, Gradle, simulators and emulators): when a flow fails on a timeout here and passes alone, it is load, not the change; rerun it with `--only N`.
 

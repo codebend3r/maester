@@ -3,10 +3,10 @@ description: >-
   Runs a device's flows on the build its pull request uploaded: Maestro on an iPhone or iPad
   simulator or on an Android emulator, or the Siri Remote's XCUITest on an Apple TV simulator,
   against a real, accountless Raven server. The caller checks out the commit first and names
-  the device in its job's `APP_*` variables and the build in its `BUILD_*` ones.
+  the device in its job's or its step's `APP_*` variables and the build in its `BUILD_*` ones.
 
-# Shared by every device's end to end job in e2e-tests.yml: one list of steps, and what a device
-# needs is its job's `APP_*` variables, which tooling/ci/devices.json holds and
+# Shared by every device's end to end suite in e2e-tests.yml: one list of steps, and what a device
+# needs is its `APP_*` variables, which tooling/ci/devices.json holds and
 # `test_native_ci.py` holds the jobs to. The platform is an input of its own, so no step tells a
 # simulator from an emulator by a variable left empty. A job that already passed on exactly what
 # the commit holds runs none of it: the `pass` the selection found says so, as the build jobs'
@@ -58,6 +58,15 @@ runs:
         project: ${{ env.APP_PROJECT }}
         node-version: ${{ inputs.node-version }}
         compiles: false
+
+    # The Apple devices' suites share one Mac, and one that failed or ran out of time cleans up
+    # nothing, so each starts by clearing what the last left: the fixture server, whose state its
+    # flows changed and whose port the next needs, a booted simulator Maestro could drive instead,
+    # and Maestro's logs, which the retry below reads. Nothing is there to clear for the first.
+    - name: 🧹 Clear the suite before
+      if: fromJSON(inputs.pass).passed != true && inputs.platform != 'android-tv'
+      shell: bash
+      run: bash scripts/clear_apple_suite.sh
 
     # A real, accountless Raven server with open film, series and music libraries, started
     # in the background while the tools and the build download. It prints its ready line

@@ -1,0 +1,10 @@
+appId: tv.maester.raven
+name: Stand the simulator upright, if the flow turned it on its side with the player
+# playAndPause.touch.yaml turns it, and the player must have closed before it stands up again.
+---
+- runFlow:
+    when:
+      true: ${output.isTurned === true}
+    commands:
+      - setOrientation: PORTRAIT
+      - evalScript: ${output.isTurned = false}
