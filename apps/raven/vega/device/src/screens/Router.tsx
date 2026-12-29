@@ -3,6 +3,7 @@ import { BackHandler } from 'react-native'
 
 import { BACK_EVENT, topOf, useNavigation } from '@/navigation/navigation'
 import { type Screen, type ScreenKind, SCREEN_KINDS } from '@/navigation/screens'
+import { AccountScreen } from '@/screens/AccountScreen'
 import { HomeScreen } from '@/screens/HomeScreen'
 import { ItemScreen } from '@/screens/ItemScreen'
 import { PlayerScreen } from '@/screens/PlayerScreen'
@@ -23,6 +24,7 @@ const SCREEN_VIEWS = {
   [SCREEN_KINDS.requestShelf]: RequestShelfScreen,
   [SCREEN_KINDS.requestTitle]: RequestTitleScreen,
   [SCREEN_KINDS.streams]: StreamsScreen,
+  [SCREEN_KINDS.account]: AccountScreen,
 } as const satisfies ScreenViews
 
 type ScreenViewOfProps<K extends ScreenKind> = { kind: K; screen: Screen<K> }

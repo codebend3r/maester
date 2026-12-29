@@ -1,6 +1,7 @@
 import { filmStripOf, stripLeftOf, stripOpacityOf } from '@raven/core'
-import { Image, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
+import { ServerImage } from '@/components/ServerImage'
 import type { Film } from '@/queries/queries'
 import { COLOURS, FILM_STRIP, RADII } from '@/theme/tokens'
 
@@ -34,11 +35,7 @@ export const FilmStrip = ({ film: { frames, urlOf }, at }: FilmStripProps) => (
             },
           ]}
         >
-          <Image
-            resizeMode="contain"
-            source={{ uri: urlOf(index) }}
-            style={StyleSheet.absoluteFill}
-          />
+          <ServerImage resizeMode="contain" uri={urlOf(index)} style={StyleSheet.absoluteFill} />
         </View>
       ))}
     </View>

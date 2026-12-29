@@ -24,6 +24,7 @@ export default defineConfig({
         styles: fileURLToPath(new URL('./src/styles.ts', import.meta.url)),
         index: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
         headless: fileURLToPath(new URL('./src/headless.ts', import.meta.url)),
+        deviceSignIn: fileURLToPath(new URL('./src/deviceSignIn.ts', import.meta.url)),
         auth: fileURLToPath(new URL('./src/auth.ts', import.meta.url)),
         queries: fileURLToPath(new URL('./src/queries.ts', import.meta.url)),
         itemStatus: fileURLToPath(new URL('./src/itemStatus.ts', import.meta.url)),

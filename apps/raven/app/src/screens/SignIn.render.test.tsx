@@ -15,7 +15,7 @@ import {
 } from '@raven/native/testing'
 
 import { useAccountSession } from '@/account/session'
-import { TOUCH_SCAN_COPY } from '@/layouts/copy'
+import { SCAN_NOTES } from '@/layouts/copy'
 import type * as DevicePlatform from '@/platform/devicePlatform'
 import { DEVICE_KINDS, type DeviceKind } from '@/platform/platform'
 import { APP_ROUTES } from '@/routes'
@@ -227,7 +227,7 @@ describe('SignIn', () => {
       mockDeviceKind.mockReturnValue(DEVICE_KINDS.ipad)
       await render(<SignIn />)
       expect(await screen.findByText(DEVICE_SCAN_COPY.title)).toBeTruthy()
-      expect(screen.getByText(TOUCH_SCAN_COPY.note)).toBeTruthy()
+      expect(screen.getByText(SCAN_NOTES[DEVICE_KINDS.ipad])).toBeTruthy()
       expect(screen.getByLabelText(DEVICE_SCAN_COPY.qrLabel)).toBeTruthy()
       expect(screen.getByText(DEVICE_SCAN_COPY.orOpen(server.address))).toBeTruthy()
       expect(screen.getByLabelText(`Code ${server.spokenCode}`)).toBeTruthy()
@@ -251,11 +251,25 @@ describe('SignIn', () => {
       expect(mockSignIn).not.toHaveBeenCalled()
     })
 
-    it('shows an iPhone no code: it signs in with its keyboard', async () => {
+    it.each([DEVICE_KINDS.iphone, DEVICE_KINDS.ipad, DEVICE_KINDS.androidPhone])(
+      'shows an %s one code and only one, naming the device, with the form whole',
+      async (kind) => {
+        mockDeviceKind.mockReturnValue(kind)
+        await render(<SignIn />)
+        await screen.findByText(DEVICE_SCAN_COPY.title)
+        expect(screen.getAllByLabelText(DEVICE_SCAN_COPY.qrLabel)).toHaveLength(1)
+        expect(screen.getByText(SCAN_NOTES[kind])).toBeTruthy()
+        expect(server.started()).toEqual([SIGN_IN_COPY.deviceNames[kind]])
+        expect(screen.getByLabelText('Email')).toBeTruthy()
+        expect(screen.getByLabelText('Password')).toBeTruthy()
+      },
+    )
+
+    it('signs a phone in with its keyboard while its code is up', async () => {
       await render(<SignIn />)
+      await screen.findByText(DEVICE_SCAN_COPY.title)
       await signInAsViewer()
       expect(mockDismissTo).toHaveBeenCalledWith(APP_ROUTES.home)
-      expect(screen.queryByText(DEVICE_SCAN_COPY.title)).toBeNull()
     })
   })
 })

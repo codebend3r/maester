@@ -36,10 +36,14 @@ export type ScanPanelProps = {
   onRenew: () => void
 }
 
+// What a code to scan asks of the viewer, naming the device the phone approves.
+export const scanNoteFor = (device: string): string =>
+  `Point your phone's camera at the code, then approve this ${device}. No typing.`
+
 // Sign-in's code to scan, in the words every app says it in.
 export const DEVICE_SCAN_COPY = {
   title: 'Scan to sign in',
-  note: "Point your phone's camera at the code, then approve this TV. No typing.",
+  note: scanNoteFor('TV'),
   // What the QR code is called aloud.
   qrLabel: 'QR code that opens the approve page on your phone',
   orOpen: (address: string) => `Or open ${address} and enter`,
@@ -54,6 +58,13 @@ export const DEVICE_SCAN_COPY = {
  * hour of them, so a screen left on sign-in does not ask the database all night.
  */
 const CODES_PER_WATCH = 3
+
+/**
+ * How often, and how many times in all, a screen that got no code asks for one again: half an
+ * hour of it, for a TV whose app opens before its network does.
+ */
+const RETRY_MS = 10_000
+const RETRIES_PER_WATCH = 180
 
 const SCHEME = /^https?:\/\//
 
@@ -78,10 +89,14 @@ type WatchDeviceSignInProps = {
 // An opened sign-in to keep asking about, and the moment its code runs out.
 type AskProps = { opened: OpenedDeviceSignIn; until: number }
 
+// What a watch has left: codes to show, and asks for one that did not come.
+type ShowProps = { codesLeft: number; retriesLeft: number }
+
 /**
  * Shows a code and asks until it is approved, answering the approver's session. A code that ran
  * out or was spent is followed by a new one, `CODES_PER_WATCH` in all, and then the screen is
- * told the code expired, for the viewer to ask again. Null when it stopped or no code is offered.
+ * told the code expired, for the viewer to ask again. No code to show is asked for again every
+ * `RETRY_MS`, `RETRIES_PER_WATCH` in all. Null when it stopped or no code ever came.
  */
 export const watchDeviceSignIn = ({
   open,
@@ -99,7 +114,7 @@ export const watchDeviceSignIn = ({
     return ask({ opened, until })
   }
 
-  const show = async (codesLeft: number): Promise<DeviceSession | null> => {
+  const show = async ({ codesLeft, retriesLeft }: ShowProps): Promise<DeviceSession | null> => {
     if (codesLeft === 0) {
       onLink({ kind: DEVICE_LINK_STATES.expired })
       return null
@@ -108,7 +123,9 @@ export const watchDeviceSignIn = ({
     if (isStopped()) return null
     if (opened === null) {
       onLink(null)
-      return null
+      if (retriesLeft === 0) return null
+      await wait(RETRY_MS)
+      return isStopped() ? null : show({ codesLeft, retriesLeft: retriesLeft - 1 })
     }
     onLink({
       kind: DEVICE_LINK_STATES.ready,
@@ -118,10 +135,10 @@ export const watchDeviceSignIn = ({
     })
     const session = await ask({ opened, until: now() + opened.expiresInMs })
     if (session !== null || isStopped()) return session
-    return show(codesLeft - 1)
+    return show({ codesLeft: codesLeft - 1, retriesLeft })
   }
 
-  return show(CODES_PER_WATCH)
+  return show({ codesLeft: CODES_PER_WATCH, retriesLeft: RETRIES_PER_WATCH })
 }
 
 // Whose web app a code opens, so the phone that scans it sees the app being signed in to.

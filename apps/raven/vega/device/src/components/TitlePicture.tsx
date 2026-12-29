@@ -1,7 +1,8 @@
 import { ITEM_IMAGE_KINDS, type ItemDetails, type MediaItem, primaryVersion } from '@raven/core'
 import { useState } from 'react'
-import { Image, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 
+import { ServerImage } from '@/components/ServerImage'
 import { VEGA_COPY } from '@/copy'
 import { progressIn } from '@/item/underWay'
 import { api } from '@/server/server'
@@ -29,7 +30,7 @@ const MarkedPicture = ({ picture, size, media }: MarkedPictureProps) => {
   return (
     <View style={[styles.frame, size]}>
       {shown !== null && (
-        <Image source={{ uri: shown }} style={styles.picture} onError={() => setHasFailed(true)} />
+        <ServerImage uri={shown} style={styles.picture} onError={() => setHasFailed(true)} />
       )}
       {progress !== null && (
         <View

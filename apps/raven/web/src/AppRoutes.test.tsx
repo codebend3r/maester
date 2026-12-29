@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import {
+  ACCOUNT_RPC_PATH,
   ApiError,
   AUTH_CONFIG_STATES,
   AUTH_PATHS,
   AUTH_ROUTES,
   DESKTOP_PATHS,
   DESKTOP_REQUESTS,
+  DEVICE_SIGN_IN_RPCS,
   UPCOMING_SHELVES,
 } from '@raven/core'
 import { KEY_PREFIXES } from '@raven/ui/headless'
@@ -26,7 +28,7 @@ describe('AppRoutes signed out', () => {
 
   afterEach(() => fetch.mockReset())
 
-  it('asks the server for its accounts config and nothing else on the sign-in page', async () => {
+  it('asks the server for its accounts config, then the accounts for one code to scan, and nothing else on the sign-in page', async () => {
     fetch.mockImplementation(
       Object.assign(async () => Response.json(readyConfig), { preconnect: () => undefined }),
     )
@@ -46,7 +48,10 @@ describe('AppRoutes signed out', () => {
 
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
     await new Promise((resolve) => setTimeout(resolve, 50))
-    expect(fetch.mock.calls.map(([url]) => String(url))).toEqual([AUTH_PATHS.config])
+    expect(fetch.mock.calls.map(([url]) => String(url))).toEqual([
+      AUTH_PATHS.config,
+      `${readyConfig.supabaseUrl}${ACCOUNT_RPC_PATH}${DEVICE_SIGN_IN_RPCS.start}`,
+    ])
   })
 })
 

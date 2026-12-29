@@ -8,9 +8,9 @@ export {
   AUTH_OUTCOMES,
   type AccountSession,
   type AuthOutcome,
-  LINK_SITES,
   requestPasswordReset,
 } from '@/account/supabaseAuth'
+export { LINK_SITES } from '@raven/ui/deviceSignIn'
 export {
   DEVICE_LINK_STATES,
   DEVICE_SCAN_COPY,

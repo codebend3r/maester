@@ -1,22 +1,20 @@
-import { createApiClient, isString } from '@raven/core'
+import { createApiClient } from '@raven/core'
+import { accessTokenNow, refreshingFetch } from '@raven/native/account'
 
-import { BYPASS_GLOBAL } from '@/server/bypassGlobal'
-
-// What the entry set before the app loaded, read as untrusted: anything but a string is none.
-const bypassed: unknown = Reflect.get(globalThis, BYPASS_GLOBAL)
-
-const BYPASS_ORIGIN = isString(bypassed) ? bypassed : ''
+import { useAccountSession } from '@/account/session'
+import { RAVEN_SERVER } from '@/server/ravenServer'
 
 /**
- * Whether this is a test build that names a server taking no sign-in, which the app then opens
- * straight to Home on. A real build names none until device sign-in lands, and says so.
+ * Every call to the server, on React Native's own fetch, carrying the signed-in account's token.
+ * One the server no longer takes is renewed once and the call made again.
  */
-export const IS_SIGN_IN_BYPASSED = BYPASS_ORIGIN !== ''
-
-// Every call to the server, on React Native's own fetch.
 export const api = createApiClient({
-  baseUrl: BYPASS_ORIGIN,
-  fetch: (url, init) => fetch(url, init),
+  baseUrl: RAVEN_SERVER.origin,
+  accessToken: () => accessTokenNow({ session: useAccountSession }),
+  fetch: refreshingFetch({
+    fetch: (url, init) => fetch(url, init),
+    refresh: () => useAccountSession.getState().refresh(),
+  }),
 })
 
 export type Api = typeof api

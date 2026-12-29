@@ -22,6 +22,12 @@ describe('useNavigation', () => {
     ])
   })
 
+  it('starts over on Home alone for the next account', () => {
+    useNavigation.getState().open({ kind: SCREEN_KINDS.item, itemId: 7 })
+    useNavigation.getState().restart()
+    expect(useNavigation.getState().stack).toEqual([HOME_SCREEN])
+  })
+
   it('leaves Home to the system, so Back there closes the app', () => {
     expect(useNavigation.getState().back()).toBe(false)
     expect(useNavigation.getState().stack).toEqual([HOME_SCREEN])

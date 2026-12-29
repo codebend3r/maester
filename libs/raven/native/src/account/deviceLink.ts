@@ -1,5 +1,5 @@
 import type { FetchLike } from '@raven/core'
-import { type LinkSite, type OpenedDeviceSignIn, openDeviceSignInFor } from '@raven/ui/headless'
+import { type LinkSite, type OpenedDeviceSignIn, openDeviceSignInFor } from '@raven/ui/deviceSignIn'
 
 import { readAuthConfig } from '@/account/supabaseAuth'
 
@@ -8,7 +8,7 @@ export {
   DEVICE_SCAN_COPY,
   type DeviceLink,
   type ScanPanelProps,
-} from '@raven/ui/headless'
+} from '@raven/ui/deviceSignIn'
 
 type OpenDeviceSignInProps = {
   // The Raven server the account signs in to, whose auth config names the database and the web.

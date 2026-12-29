@@ -1,14 +1,37 @@
 // The QR code's side: big enough for a phone across a desk to read.
 $qr-size: 13.75rem;
+// Its side on a phone, whose whole panel fits under the form on the first screen.
+$qr-size-narrow: 8rem;
 
 .scan {
   display: grid;
+  grid-template-areas:
+    'words'
+    'qr'
+    'address'
+    'code';
   gap: var(--space-4);
   justify-items: center;
   text-align: center;
+
+  // The code stands beside its words where the panel is under the form.
+  @media (max-width: 48rem) {
+    &:has(.qr) {
+      grid-template-areas:
+        'qr words'
+        'qr address'
+        'qr code';
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--space-1) var(--space-4);
+      align-items: center;
+      justify-items: start;
+      text-align: start;
+    }
+  }
 }
 
 .scanWords {
+  grid-area: words;
   display: grid;
   gap: var(--space-1);
 }
@@ -18,9 +41,15 @@ $qr-size: 13.75rem;
   line-height: var(--line-heading);
 }
 
-.scanNote {
+.scanNote,
+.address {
   color: var(--color-birch);
   font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.address {
+  grid-area: address;
 }
 
 .qr {
@@ -29,9 +58,16 @@ $qr-size: 13.75rem;
   block-size: $qr-size;
   inline-size: $qr-size;
   border-radius: var(--radius-lg);
+  grid-area: qr;
+
+  @media (max-width: 48rem) {
+    block-size: $qr-size-narrow;
+    inline-size: $qr-size-narrow;
+  }
 }
 
 .code {
+  grid-area: code;
   color: var(--color-bark);
   font-size: var(--font-size-lg);
   font-weight: 600;

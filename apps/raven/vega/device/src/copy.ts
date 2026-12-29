@@ -1,3 +1,5 @@
+import { MEMBER_STATUSES, SIGN_IN_ERRORS, type SignInErrorCopy } from '@raven/core'
+
 type MarkSaidProps = { value: string; select: string }
 
 type ToggleWordsProps = { words: string; isOn: boolean }
@@ -80,7 +82,42 @@ export const VEGA_COPY = {
   },
   noWayToPlay: 'This video has no way to play on this device.',
   playbackFailed: 'This video stopped playing.',
-  signInTitle: 'Sign in comes next',
-  signInBody:
-    'Raven on Fire TV signs in with a code from your phone in its next version. This build names no server, so there is nothing to show yet.',
+  signIn: {
+    title: 'Sign in to continue',
+    email: 'Email',
+    password: 'Password',
+    submit: 'Sign in',
+    // What the phone approving this TV's code is told is asking.
+    deviceName: 'Raven on Fire TV',
+  },
+  // The account this TV is signed in with, and one the server lets no further in.
+  account: {
+    title: 'Account',
+    signedInAs: (email: string) => `Signed in as ${email}.`,
+    signOut: 'Sign out',
+    checkAgain: 'Check again',
+    held: {
+      [MEMBER_STATUSES.pending]: {
+        title: 'Waiting for approval',
+        body: 'The owner of this Raven approves each new account by hand. You can start watching once they have.',
+      },
+      [MEMBER_STATUSES.revoked]: {
+        title: 'Your access was removed',
+        body: "The owner of this Raven removed this account's access. Ask them if you think that is a mistake.",
+      },
+      [MEMBER_STATUSES.suspended]: {
+        title: 'Your access is suspended',
+        body: 'The owner of this Raven has suspended this account for now. You can watch again once they restore your access.',
+      },
+    },
+  },
 } as const
+
+// What each sign-in error says; a refusal says the account service's own words.
+export const SIGN_IN_ERROR_COPY = {
+  [SIGN_IN_ERRORS.missing]: 'Enter your email and password.',
+  [SIGN_IN_ERRORS.badCredentials]: 'Email or password is incorrect.',
+  [SIGN_IN_ERRORS.unreachable]: "Couldn't reach Raven. Check your connection and try again.",
+  [SIGN_IN_ERRORS.full]: 'This TV already keeps as many servers as it can.',
+  [SIGN_IN_ERRORS.notAdded]: "This server couldn't be added.",
+} as const satisfies SignInErrorCopy

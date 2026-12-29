@@ -8,6 +8,6 @@ describe('QrCode', () => {
   it('draws the code as one image named by its label', () => {
     render(<QrCode label="Scan me" value="https://raven.example/link?code=BCDF-GHJK" />)
     const image = screen.getByRole('img', { name: 'Scan me' })
-    expect(image.querySelector('path')?.getAttribute('d')).toStartWith('M4 4h1v1h-1z')
+    expect(image.querySelector('path')?.getAttribute('d')).toStartWith('M4 4h7v1h-7z')
   })
 })

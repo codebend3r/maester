@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { DEVICE_SCAN_COPY, autofillFor, keyboardFor } from '@raven/native/headless'
+import { autofillFor, keyboardFor } from '@raven/native/headless'
 
 import { type FieldProps, type FormKit, type FormProps } from '@/layouts/formKit'
 import { FIELD_COPY } from '@/layouts/copy'
@@ -86,7 +86,6 @@ export const focusForm: FormKit = {
   ScanPanel: scanPanelOf({
     sizes: TV_SIZES,
     qrSide: TV_SIZES.space8 * 5,
-    note: DEVICE_SCAN_COPY.note,
     FormButton,
   }),
   useFormStyles: useTvFormStyles,

@@ -13,7 +13,7 @@ import { HTTP_METHODS, HTTP_STATUSES } from '@shared/server'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 
 /**
- * The code the fixture's sign-in hands out, which the iPad flow reads off the screen as
+ * The code the fixture's sign-in hands out, which the touch flow reads off the screen as
  * `BCDF-GHJK`, and how long it stands and how often the screen asks after it, in seconds.
  */
 const STARTED = {
@@ -47,7 +47,7 @@ const answersOf = ({ origin }: AnswerProps) => ({
 type SwitchableDeviceSignInProps = { instance: FastifyInstance; origin: string }
 
 /**
- * Signing in by a scanned code on the accountless fixture, for the device app's iPad flow
+ * Signing in by a scanned code on the accountless fixture, for the device app's touch flow
  * (`apps/raven/app/e2e/signInScan.yaml`): off until a flow posts to `SWITCH_PATH`, so every other
  * flow and suite keeps a server with accounts off. While it is on, the auth config says accounts
  * are ready with the fixture's own origin as the Supabase project and the web, a started sign-in

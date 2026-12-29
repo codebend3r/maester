@@ -1,11 +1,14 @@
 import {
+  DEVICE_SCAN_COPY,
   LOCKED_LIBRARY_SHARED_COPY,
   NOW_PLAYING_SHARED_COPY,
   PIN_PAD_SHARED_COPY,
   REPEAT_COPY,
   SERVER_SWITCHER_SHARED_COPY,
+  scanNoteFor,
 } from '@raven/ui/headless'
 
+import { DEVICE_KIND_TRAITS, DEVICE_KINDS, type DeviceKind } from '@/platform/platform'
 import type { PersonCard } from '@/queries/itemPage'
 
 // The name every form wears above its own title, always in the display font.
@@ -56,10 +59,18 @@ export const SERVER_SWITCHER_COPY = {
 // What the checkbox under a secret field says.
 export const FIELD_COPY = { showPassword: 'Show password' } as const
 
-// What an iPad's code to scan asks of the viewer; a TV's words are `DEVICE_SCAN_COPY`'s.
-export const TOUCH_SCAN_COPY = {
-  note: "Point your phone's camera at the code, then approve this iPad. No typing.",
-} as const
+// What a phone's code to scan asks of the viewer: another phone, since this one cannot scan itself.
+const phoneScanNote = (phone: string): string =>
+  `Scan with another phone already signed in, then approve this ${phone}.`
+
+// What each device's code to scan asks of the viewer, naming the device the phone approves.
+export const SCAN_NOTES = {
+  [DEVICE_KINDS.tvos]: DEVICE_SCAN_COPY.note,
+  [DEVICE_KINDS.androidTv]: DEVICE_SCAN_COPY.note,
+  [DEVICE_KINDS.ipad]: scanNoteFor(DEVICE_KIND_TRAITS[DEVICE_KINDS.ipad].name),
+  [DEVICE_KINDS.iphone]: phoneScanNote(DEVICE_KIND_TRAITS[DEVICE_KINDS.iphone].name),
+  [DEVICE_KINDS.androidPhone]: phoneScanNote(DEVICE_KIND_TRAITS[DEVICE_KINDS.androidPhone].name),
+} as const satisfies Record<DeviceKind, string>
 
 // A TV picker's option chosen now, marked with a tick.
 export const PICKER_LIST_COPY = { chosen: (label: string) => `✓ ${label}` } as const

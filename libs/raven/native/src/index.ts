@@ -2,11 +2,8 @@
  * What reaches the device itself: the keychain, React Native's app state and event stream, and
  * NetInfo, react-native-svg, `@raven/audio`'s player, `react-native-video` and the TV apps' launch intro. What runs anywhere, bun's tests included, is in `headless.ts`.
  */
-export {
-  type AccountSessionStore,
-  accessTokenNow,
-  createAccountSession,
-} from '@/account/accountSession'
+export { createAccountSession } from '@/account/accountSession'
+export { type AccountSessionStore, accessTokenNow } from '@/account/accountSessionStore'
 export { QrCode } from '@/account/QrCode'
 export { deviceDisk } from '@/downloads/deviceTransfer'
 export { secretStore } from '@/servers/deviceSecretStore'

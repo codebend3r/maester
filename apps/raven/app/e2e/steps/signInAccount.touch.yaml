@@ -39,15 +39,9 @@ env:
       - extendedWaitUntil:
           visible: Sign in to continue
           timeout: 30000
-# A phone signs in with its own keyboard, and is offered no code to scan; an iPad shows one beside
-# the form, which signInScan.yaml reads, and signIn.yaml says which of the two this is. A slow
-# emulator's keyboard can double a letter, so the email is read back, and a refused sign-in is
-# typed again.
-- runFlow:
-    when:
-      true: ${output.isPhone !== false}
-    commands:
-      - assertNotVisible: Scan to sign in
+# The device signs in with its own keyboard here; the code to scan shown with the form is
+# signInScan.yaml's to read. A slow emulator's keyboard can double a letter, so the email is read
+# back, and a refused sign-in is typed again.
 - retry:
     maxRetries: 2
     commands:

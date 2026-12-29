@@ -1,3 +1,7 @@
+import { COMPUTER_NAMES, DESKTOP_PLATFORMS } from '@raven/core'
+import { scanNoteFor } from '@raven/ui/deviceSignIn'
+import { APP_HOSTS } from '@/stores/appHost'
+
 export const SIGN_IN_COPY = {
   wrongCredentials: 'Email or password is wrong.',
   unconfirmed: 'Confirm your email to sign in.',
@@ -11,7 +15,24 @@ export const SIGN_IN_COPY = {
   signingIn: 'Signing in…',
   newToRaven: 'New to Raven?',
   createAccount: 'Create an account',
-  // What the phone approving Raven for Mac's code to scan is told is asking.
-  macName: 'Raven on Mac',
-  macScanNote: "Point your phone's camera at the code, then approve this Mac. No typing.",
+} as const
+
+/**
+ * The code to scan's words, by where the page runs: what the phone approving it is told is
+ * asking, and the note over the code. A browser may be on a phone itself, so its note asks for a
+ * phone already signed in rather than for "your phone".
+ */
+export const SCAN_COPY = {
+  [DESKTOP_PLATFORMS.mac]: {
+    deviceName: 'Raven on Mac',
+    note: scanNoteFor(COMPUTER_NAMES[DESKTOP_PLATFORMS.mac]),
+  },
+  [DESKTOP_PLATFORMS.windows]: {
+    deviceName: 'Raven on Windows',
+    note: scanNoteFor(COMPUTER_NAMES[DESKTOP_PLATFORMS.windows]),
+  },
+  [APP_HOSTS.browser]: {
+    deviceName: 'Raven on the web',
+    note: 'Scan the code with a phone already signed in, then approve this browser. No typing.',
+  },
 } as const

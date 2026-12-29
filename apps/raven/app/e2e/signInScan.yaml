@@ -1,7 +1,7 @@
 appId: tv.maester.raven
-name: An iPad's sign-in shows a code to scan beside the form
+name: A phone's or an iPad's sign-in shows one code to scan with the form
 tags:
-  - ipad
+  - touch
 env:
   SIGN_IN_SWITCH: http://127.0.0.1:8490/__fixture/device-sign-in
 # The accountless build skips sign-in, so the flow opens it by its deep link. The fixture has
@@ -13,21 +13,37 @@ env:
 # the window stays for every flow after. So the app is opened again, on Home, before the turn.
 onFlowComplete:
   - evalScript: '${http.delete(SIGN_IN_SWITCH)}'
-  - launchApp
-  - setOrientation: PORTRAIT
+  - runFlow:
+      when:
+        platform: iOS
+      commands:
+        - launchApp
+        - setOrientation: PORTRAIT
 ---
 - launchApp:
     clearState: true
     clearKeychain: true
 - runFlow: steps/systemDialogs.yaml
 - extendedWaitUntil:
-    visible: 'Films|FEATURED IN .*|Featured in .*'
+    visible: 'Films|FEATURED IN .*|Featured in .*|Details for .*'
     timeout: 60000
+# An iPhone's pages hang off a tab bar, whose last tab is More, and an iPad's off a sidebar.
+- evalScript: ${output.isPad = false}
+- runFlow:
+    when:
+      platform: iOS
+      notVisible: More
+    commands:
+      - evalScript: ${output.isPad = true}
 - evalScript: "${http.post(SIGN_IN_SWITCH, { body: '' })}"
 # Sign-in lies sideways on an iPad, and iPadOS draws an app that asks for the side an upright
 # iPad is not on in a window of that shape, where Maestro finds nothing. So the iPad is turned
 # before sign-in opens, and stood upright again however the flow ends.
-- setOrientation: LANDSCAPE_LEFT
+- runFlow:
+    when:
+      true: ${output.isPad}
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
 # iOS asks before an app's own link opens it. A tap on Open made before iOS has asked misses,
 # and the link is left on Home, so a link that opened nothing is opened once more.
 - retry:
@@ -48,11 +64,25 @@ onFlowComplete:
       - extendedWaitUntil:
           visible: Scan to sign in
           timeout: 30000
-- assertVisible: "Point your phone's camera at the code, then approve this iPad. No typing."
+# The words name the device in hand, and the camera asked for is another device's than a phone's own.
+- runFlow:
+    when:
+      true: ${output.isPad}
+    commands:
+      - assertVisible: "Point your phone's camera at the code, then approve this iPad. No typing."
+- runFlow:
+    when:
+      true: ${!output.isPad}
+    commands:
+      - assertVisible: Scan with another phone already signed in, then approve this (iPhone|phone)\.
 - assertVisible: QR code that opens the approve page on your phone
 - assertVisible: Or open 127.0.0.1:8490/link and enter
 # The code is read out a letter at a time, which is what Maestro matches.
 - assertVisible: Code B C D F G H J K
+# There is one code and no second.
+- assertNotVisible:
+    text: QR code that opens the approve page on your phone
+    index: 1
 # The form stays whole beside it, for a viewer who would rather type.
 - assertVisible: Email
 - assertVisible: Password

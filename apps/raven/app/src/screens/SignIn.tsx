@@ -22,7 +22,7 @@ import { BUTTON_TONES, Field, Form, FormButton, ScanPanel, useFormStyles } from 
 import { useAccountSession } from '@/account/session'
 import { TEST_ACCOUNT } from '@/account/testAccount'
 import { DEVICE_PLATFORM, deviceKind } from '@/platform/devicePlatform'
-import { APP_PLATFORMS, type AppPlatform, DEVICE_KINDS, type DeviceKind } from '@/platform/platform'
+import { APP_PLATFORMS, type AppPlatform } from '@/platform/platform'
 import { APP_ROUTES } from '@/routes'
 import { SIGN_IN_COPY } from '@/screens/copy'
 import { useActiveServer } from '@/stores/activeServer'
@@ -43,21 +43,6 @@ const RESET_NOTICE_COPY = {
   [RESET_NOTICES.unreachable]: SIGN_IN_COPY.reset.unreachable,
   [RESET_NOTICES.needsEmail]: SIGN_IN_COPY.reset.needsEmail,
 } as const satisfies ResetNoticeCopy
-
-/**
- * What each TV and an iPad call themselves to the phone approving their code. A phone has none:
- * it signs in with its own keyboard, so it starts no code and shows none.
- */
-const DEVICE_NAMES = {
-  [DEVICE_KINDS.tvos]: SIGN_IN_COPY.deviceNames.tvos,
-  [DEVICE_KINDS.androidTv]: SIGN_IN_COPY.deviceNames.androidTv,
-  [DEVICE_KINDS.ipad]: SIGN_IN_COPY.deviceNames.ipad,
-  [DEVICE_KINDS.iphone]: undefined,
-  [DEVICE_KINDS.androidPhone]: undefined,
-} as const satisfies Record<DeviceKind, string | undefined>
-
-// What this device calls itself to the phone approving its code, or nothing for one that shows none.
-const deviceNameOf = (): string | undefined => DEVICE_NAMES[deviceKind()]
 
 // How to fill a field without the remote's keyboard, where the remote has no button for it on screen.
 const ENTRY_HINTS = {
@@ -114,7 +99,7 @@ type AccountFormProps = {
 }
 
 /**
- * The account's email and password, and on a TV or an iPad the code a phone scans to skip both.
+ * The account's email and password, and the code a phone already signed in scans to skip both.
  * Forgot password? emails the typed address a link to choose a new one on the web.
  */
 const AccountForm = ({
@@ -233,8 +218,8 @@ const useSignInFlow = signInFlowFor({
 
 /**
  * The first launch: the account's email and password (the web's Supabase sign-in, against the
- * one server the app talks to), over `@raven/native`'s `signInFlowFor`, and on a TV or an iPad a
- * code to scan with a phone instead of typing either. It never asks for a PIN.
+ * one server the app talks to), over `@raven/native`'s `signInFlowFor`, and on every device a
+ * code to scan with a signed-in phone instead of typing either. It never asks for a PIN.
  */
 export const SignIn = () => {
   const router = useRouter()
@@ -257,7 +242,7 @@ export const SignIn = () => {
   } = useSignInFlow({
     initial: { email: TEST_ACCOUNT?.email ?? '', password: TEST_ACCOUNT?.password ?? '' },
     onDone: goHome,
-    deviceName: deviceNameOf(),
+    deviceName: SIGN_IN_COPY.deviceNames[deviceKind()],
   })
 
   const view = signInViewOf({

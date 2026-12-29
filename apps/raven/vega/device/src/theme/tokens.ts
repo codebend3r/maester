@@ -123,6 +123,12 @@ export const STREAMING = {
   picture: { width: 114, height: 171 },
 } as const
 
+/**
+ * Sign-in: the form's width, the panel's beside it, and how wide its QR code may be, read by a
+ * phone from the sofa.
+ */
+export const SIGN_IN = { form: 380, panel: 340, qr: 210 } as const
+
 // A poster's width on a shelf; its height keeps the 2:3 of a film poster.
 export const POSTER = { width: 200, height: 300 } as const
 

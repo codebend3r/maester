@@ -15,12 +15,13 @@ import {
 } from '@raven/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ComponentType } from 'react'
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { ActionButton } from '@/components/ActionButton'
 import { QueryBody } from '@/components/QueryBody'
 import { ReleaseDate } from '@/components/ReleaseDate'
 import { ScoresPanel } from '@/components/ScoresPanel'
+import { ServerImage } from '@/components/ServerImage'
 import { scoreCellsOf } from '@/item/scoreCells'
 import { type Screen, SCREEN_KINDS } from '@/navigation/screens'
 import {
@@ -170,10 +171,7 @@ const TitlePage = ({ ask, details }: TitlePageProps) => {
     <ScrollView contentContainerStyle={styles.page}>
       <View style={styles.hero}>
         {details.poster !== null && (
-          <Image
-            source={{ uri: api.tmdbPosterSources(details.poster).src }}
-            style={styles.poster}
-          />
+          <ServerImage uri={api.tmdbPosterSources(details.poster).src} style={styles.poster} />
         )}
         <View style={styles.words}>
           <Text style={styles.eyebrow}>{REQUESTS_COPY.title}</Text>
