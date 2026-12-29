@@ -2,6 +2,7 @@ appId: tv.maester.raven
 name: In the player Forward 10 seconds, Back 10 seconds and Back to the start each move the spot
 tags:
   - touch
+  - player
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/slowControls.touch.yaml

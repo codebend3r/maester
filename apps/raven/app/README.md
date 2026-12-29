@@ -28,6 +28,7 @@ Run every script through Nx from the repo root, as `bunx nx run @raven/app:<scri
 | `e2e:tvos`                                       | The Apple TV's XCUITest in `tvos-e2e/`, driven by the Siri Remote, against the same server |
 | `e2e:android-tv`                                 | The Maestro flows the remote drives, on the Android TV emulator, against the same server   |
 | `e2e:android`                                    | The touch Maestro flows, on the Android phone emulator `ANDROID_SERIAL` names              |
+| `e2e:android-tv:player`, `e2e:android:player`    | The flows that play video, which the two above leave out                                   |
 
 `ios/`, `android/` and `build/` are generated and gitignored. `prebuild:ios` and `prebuild:tvos` write the same `ios/` folder. Each `build:*` runs its own `prebuild:*` first (bun runs a `pre` script before the script it names), so a build always starts from a fresh native project for its platform.
 
@@ -49,7 +50,7 @@ xcrun simctl launch booted tv.maester.raven
 
 - **Release builds.** `build:ios`, `build:tvos` and `build:android-tv` carry their own bundle, so they run with no Metro. `APP_VARIANT=development` before one lets it reach the fixture server or a LAN server over plain http; without it the build is the one a device gets.
 - **Tests.** `test` and `test:screens` run in `verify` and need no simulator. A PR's checks run `test`; `test:screens` runs on each push to main (`e2e-tests.yml`).
-- **End to end.** `bunx nx run @raven/server:serve:fixture` starts a real server on `http://127.0.0.1:8490`. Against it, on a development-variant build, `bunx nx run @raven/app:e2e` runs the iPhone's Maestro flows, `bunx nx run @raven/app:e2e:tvos` the Apple TV's XCUITest and `bunx nx run @raven/app:e2e:android-tv` the Android TV's Maestro flows, as [End to end](docs/end-to-end.md) says.
+- **End to end.** `bunx nx run @raven/server:serve:fixture` starts a real server on `http://127.0.0.1:8490`. Against it, on a development-variant build, `bunx nx run @raven/app:e2e` runs the iPhone's Maestro flows, `bunx nx run @raven/app:e2e:tvos` the Apple TV's XCUITest and `bunx nx run @raven/app:e2e:android-tv` and `bunx nx run @raven/app:e2e:android-tv:player` the Android TV's Maestro flows, as [End to end](docs/end-to-end.md) says.
 
 ## More
 

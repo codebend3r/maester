@@ -39,38 +39,38 @@
     "typecheck": "tsgo --noEmit"
   },
   "dependencies": {
-    "@formatjs/intl-displaynames": "8.0.1",
-    "@formatjs/intl-getcanonicallocales": "3.3.0",
-    "@formatjs/intl-locale": "5.4.2",
-    "@formatjs/intl-pluralrules": "7.0.2",
-    "@formatjs/intl-relativetimeformat": "13.0.1",
+    "@formatjs/intl-displaynames": "8.0.7",
+    "@formatjs/intl-getcanonicallocales": "4.0.2",
+    "@formatjs/intl-locale": "5.6.1",
+    "@formatjs/intl-pluralrules": "8.0.0",
+    "@formatjs/intl-relativetimeformat": "13.0.7",
     "@raven/audio": "workspace:*",
     "@raven/core": "workspace:*",
     "@raven/ui": "workspace:*",
     "@react-native-community/netinfo": "12.0.1",
     "@shared/http": "workspace:*",
-    "expo-file-system": "58.0.13",
-    "expo-secure-store": "58.0.2",
+    "expo-file-system": "58.0.18",
+    "expo-secure-store": "58.0.4",
     "react-native-sse": "1.2.1",
-    "react-native-svg": "15.16.1"
+    "react-native-svg": "15.16.2"
   },
   "devDependencies": {
     "@jest/globals": "30.5.2",
-    "@testing-library/react-native": "14.1.0",
-    "@types/bun": "1.4.4",
-    "@types/react": "19.3.0",
+    "@testing-library/react-native": "14.1.1",
+    "@types/bun": "1.5.0",
+    "@types/react": "19.3.4",
     "@typescript/native-preview": "7.0.0-dev.20260707.2",
-    "oxfmt": "0.77.0",
-    "oxlint": "1.92.0",
-    "react-native": "npm:react-native-tvos@0.88.1-0",
-    "tsc-alias": "1.9.10",
-    "typescript": "6.0.3"
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "react-native": "npm:react-native-tvos@0.88.2-0",
+    "tsc-alias": "1.9.12",
+    "typescript": "7.1.2"
   },
   "peerDependencies": {
-    "@tanstack/react-query": "5.107.1",
+    "@tanstack/react-query": "5.109.0",
     "react": "19.3.0",
     "react-native-video": "6.19.3",
-    "zustand": "5.1.0"
+    "zustand": "5.1.1"
   },
   "nx": {
     "projectType": "library",

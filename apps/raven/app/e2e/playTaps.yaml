@@ -2,6 +2,7 @@ appId: tv.maester.raven
 name: In the player a tap on the picture plays while the controls are up, only brings them back once they have gone, and then pauses
 tags:
   - touch
+  - player
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/slowControls.touch.yaml

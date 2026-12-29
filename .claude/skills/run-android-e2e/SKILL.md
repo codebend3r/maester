@@ -16,6 +16,12 @@ It is `scripts/ci_device.sh android-phone`, the `android-phone` row of `tooling/
 
 It is the local twin of the `🎬 Build Raven Android phone` job (`.github/workflows/pull-request-checks.yml`, on a pull request) and the `🎬 E2E Raven Android phone` job (`e2e-tests.yml`, on main), which runs the flows on the APK the pull request built.
 
+The flows that play video, tagged `player`, are a job of their own, `🎬 E2E Raven Android phone player`, since one emulator runs a flow at a time and all of them together outlast a CI job. Its twin runs on the same build and emulator, so run both for the whole suite:
+
+```bash
+bun ci:raven:android:player
+```
+
 ## Always the emulator
 
 The flows run on the Android emulator, the AVD `raven_phone`, and nowhere else. Never run them on a real phone, even when one is attached over adb, and never on the Android TV emulator.
@@ -39,7 +45,7 @@ Each step runs alone when named after the root script, with the job's environmen
 | Wait for the emulator    | `bun ci:raven:android emulator_wait` | `sys.boot_completed` on `raven_phone`, then animations off                                                                                                                                                                                                | no           |
 | Install the APK          | `bun ci:raven:android install`       | `adb install -r` on the emulator, uninstalling first when a build signed with another key is there                                                                                                                                                        | no, instant  |
 | Wait for the fixture     | `bun ci:app fixture_wait`            | Waits up to three minutes for the server to listen, which it does only once it is ready                                                                                                                                                                   | no           |
-| App end to end           | `bun ci:raven:android e2e`           | `@raven/app:e2e:android`: `adb reverse tcp:8490 tcp:8490`, the emulator's camera scene (`e2e:camera`), then the flows tagged `touch`: `library`, `item`, `play`, `search`, `musicMenu` and `scanTvCode`                                                   | yes          |
+| App end to end           | `bun ci:raven:android e2e`           | `@raven/app:e2e:android`: `adb reverse tcp:8490 tcp:8490`, the emulator's camera scene (`e2e:camera`), then the flows tagged `touch` but not `player`                                                                                                     | yes          |
 
 It sets `ANDROID_HOME` (`~/Library/Android/sdk` unless set), `JAVA_HOME` (Android Studio's JDK), `APP_VARIANT=development`, `EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN=http://127.0.0.1:8490` and `ORG_GRADLE_PROJECT_reactNativeArchitectures=arm64-v8a` (only the local emulator's ABI). The last three are baked into the APK and are Nx inputs of the build and the flows, so the cache keys stay the same run to run. The fixture server stops when the script ends; the emulator is left running so a rerun skips its boot (`adb -s <serial> emu kill` closes it).
 

@@ -2,6 +2,7 @@ appId: tv.maester.raven
 name: On a TV Studios opens a studio on Play something, steps to the next in its place, Back leaves in one, and it plays something
 tags:
   - dpad
+  - player
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/healHome.dpad.yaml

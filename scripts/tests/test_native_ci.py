@@ -912,7 +912,9 @@ def test_each_android_job_boots_the_emulator_its_flows_need():
     phone = ("google_apis", "pixel_7", "virtualscene")
     assert emulators == {
         "android-tv": tv,
+        "android-tv-player": tv,
         "android-phone": phone,
+        "android-phone-player": phone,
         "wren-android": phone,
         "wren-android-tv": tv,
     }

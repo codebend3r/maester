@@ -2,6 +2,7 @@ appId: tv.maester.raven
 name: A downloaded film plays from Downloads, from its file on the device
 tags:
   - touch
+  - player
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/slowControls.touch.yaml

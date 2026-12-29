@@ -20,12 +20,12 @@ Read on 2026-12-26 from the suites themselves. A new end to end test, or a new a
 | Raven Windows | `apps/raven/desktop/e2e`, all but `hardened.e2e.ts` | Playwright driving Electron, against a stand-in server | 🎬 E2E Raven Windows desktop |
 | iPhone | `apps/raven/app/e2e`, the flows not tagged `dpad` or `ipad` | Maestro on an iPhone simulator | 🎬 E2E Raven iPhone |
 | iPad | `apps/raven/app/e2e`, the flows not tagged `dpad`: the iPhone's and those tagged `ipad` | Maestro on an iPad simulator | 🎬 E2E Raven iPad |
-| Android phone | `apps/raven/app/e2e`, the flows tagged `touch` | Maestro on an Android phone emulator | 🎬 E2E Raven Android phone |
-| Android TV | `apps/raven/app/e2e`, the flows not tagged `touch` or `ipad` | Maestro on an Android TV emulator, with the remote's keys | 🎬 E2E Raven Android TV |
+| Android phone | `apps/raven/app/e2e`, the flows tagged `touch` | Maestro on an Android phone emulator | 🎬 E2E Raven Android phone and 🎬 E2E Raven Android phone player |
+| Android TV | `apps/raven/app/e2e`, the flows not tagged `touch` or `ipad` | Maestro on an Android TV emulator, with the remote's keys | 🎬 E2E Raven Android TV and 🎬 E2E Raven Android TV player |
 | Apple TV | `apps/raven/app/tvos-e2e` | XCUITest pressing the Siri Remote | 🎬 E2E Raven Apple TV |
 | Vega OS | `apps/raven/vega/device/e2e` | Appium's Vega driver and WebdriverIO under bun's test runner, on the Vega Virtual Device, against `@raven/server`'s fixture | None: CI builds the app but has no Vega Virtual Device, so `bunx nx run @raven/vega:e2e` runs only on a Mac that has one |
 
-Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, `dpad` or `ipad`, so the iPhone, the iPad and the Android phone run the same flows, the iPad adds the `ipad` ones, and Android TV runs the `dpad` ones. `signIn.yaml` has none and every other flow starts with it.
+Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, `dpad` or `ipad`, so the iPhone, the iPad and the Android phone run the same flows, the iPad adds the `ipad` ones, and Android TV runs the `dpad` ones. `signIn.yaml` has none and every other flow starts with it. A flow that plays video is tagged `player` too, which puts it in its Android device's player job.
 
 These suites last ran on 2026-12-24, from the working tree of the branch that added the streaming, Requests and library Downloads tests, on hidden simulators and emulators on a Mac. Those are local passes, not CI's. Every flow passed on the iPhone, the iPad, the Android phone and Android TV, all 65 of the web's tests passed, and so did the Apple TV's `RemoteFlowTests`, `StreamsTests` and `SignInByCodeTests`, while its two `DevicePlaybackTests` skipped themselves (note 5). The two TVs passed once `layouts/focus.ts` was fixed: a press of the remote soon after Back was undone. Raven on the desktop and Raven on Vega OS were not run. Of the desktop suite only what that branch adds is still to run (note 40): on main, CI's Windows job ran its 84 tests and passed on 2026-12-23, and the Mac job has passed too.
 

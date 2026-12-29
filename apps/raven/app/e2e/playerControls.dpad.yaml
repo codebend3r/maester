@@ -2,6 +2,7 @@ appId: tv.maester.raven
 name: The TV player's controls skip back, go back to the start, turn the subtitles on and off, and change the audio track
 tags:
   - dpad
+  - player
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/healHome.dpad.yaml

@@ -2,6 +2,7 @@ appId: tv.maester.raven
 name: Studios opens a studio, steps to the next in its place, leads into a title and back, closes, and plays something
 tags:
   - touch
+  - player
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/slowControls.touch.yaml

@@ -2,6 +2,7 @@ appId: tv.maester.raven
 name: A film plays from its page under raven's controls, and Back returns to the page
 tags:
   - touch
+  - player
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/slowControls.touch.yaml

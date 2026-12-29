@@ -250,10 +250,8 @@ runs:
         done
         exit 1
 
-    # The fixture server and the app build are two Nx processes that would each run the
-    # libraries' `build` (it starts with `rm -rf dist`) at once, so the server could import
-    # `dist` between `tsc` and `tsc-alias`, while it still holds `@/` paths. Built once here,
-    # so both skip their own dependency builds.
+    # Built once here, so the fixture server and the app build both skip their own dependency
+    # builds; the script says why.
     - name: 🧱 Build the libraries
       shell: bash
-      run: bunx nx run-many -t build -p @raven/core @raven/ui @raven/audio @raven/keys @raven/native @raven/top-shelf @raven/wren @raven/wren-data @raven/wren-native @shared/server
+      run: bash scripts/build_app_libraries.sh

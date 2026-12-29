@@ -1,10 +1,5 @@
 import { LYRICS_KINDS, LYRICS_SOURCES, NO_LYRICS } from '@raven/core'
-import {
-  type ICommonTagsResult,
-  type IFormat,
-  LyricsContentType,
-  TimestampFormat,
-} from 'music-metadata'
+import { type IFormat, LyricsContentType, TimestampFormat } from 'music-metadata'
 import { describe, expect, it } from 'vitest'
 import {
   audioChaptersOf,
@@ -15,13 +10,6 @@ import {
   codecNameOf,
   lyricsOfTags,
 } from '@/music/audioReader'
-
-// What `music-metadata` folds a file with no tags to.
-const BLANK: ICommonTagsResult = {
-  track: { no: null, of: null },
-  disk: { no: null, of: null },
-  movementIndex: { no: null, of: null },
-}
 
 const FLAC: IFormat = {
   tagTypes: ['vorbis'],
@@ -41,32 +29,33 @@ describe('audioTagsOf', () => {
   it('reads every field a Picard-tagged FLAC carries, ids and ReplayGain included', () => {
     expect(
       audioTagsOf({
-        ...BLANK,
         title: 'Paranoid Android',
         artist: 'Radiohead',
         artists: ['Radiohead'],
         album: 'OK Computer',
-        albumartist: 'Radiohead',
-        track: { no: 2, of: 12 },
-        disk: { no: 1, of: 1 },
+        albumArtist: 'Radiohead',
+        trackNumber: 2,
+        trackTotal: 12,
+        discNumber: 1,
+        discTotal: 1,
         year: 1997,
         date: '1997-05-21',
-        originaldate: '1997-05-21',
-        genre: ['Alternative Rock', 'Art Rock'],
-        composer: ['Thom Yorke'],
-        label: ['Parlophone'],
-        catalognumber: ['7243 8 55229 2 8'],
-        isrc: ['GBAYE9700508'],
-        musicbrainz_recordingid: 'rec-1',
-        musicbrainz_albumid: 'rel-1',
-        musicbrainz_releasegroupid: 'rg-1',
-        musicbrainz_artistid: ['art-1'],
-        musicbrainz_albumartistid: ['art-1'],
-        releasetype: ['Album'],
-        replaygain_track_gain: { dB: -8.5, ratio: 0.3758 },
-        replaygain_track_peak: { dB: 0, ratio: 0.988 },
-        replaygain_album_gain: { dB: -9.1, ratio: 0.3508 },
-        replaygain_album_peak: { dB: 0, ratio: 1 },
+        originalDate: '1997-05-21',
+        genres: ['Alternative Rock', 'Art Rock'],
+        composers: ['Thom Yorke'],
+        labels: ['Parlophone'],
+        catalogNumber: ['7243 8 55229 2 8'],
+        isrcs: ['GBAYE9700508'],
+        mbRecordingId: 'rec-1',
+        mbReleaseId: 'rel-1',
+        mbReleaseGroupId: 'rg-1',
+        mbArtistId: ['art-1'],
+        mbAlbumArtistId: ['art-1'],
+        releaseType: ['Album'],
+        replayGainTrackGain: { dB: -8.5, ratio: 0.3758 },
+        replayGainTrackPeak: { dB: 0, ratio: 0.988 },
+        replayGainAlbumGain: { dB: -9.1, ratio: 0.3508 },
+        replayGainAlbumPeak: { dB: 0, ratio: 1 },
         picture: [{ format: 'image/jpeg', data: new Uint8Array([1, 2, 3]) }],
       }),
     ).toEqual({
@@ -96,11 +85,10 @@ describe('audioTagsOf', () => {
 
   it('reads an MP3 with ID3 tags alone: one artist, a bare year, no ids, no cover', () => {
     const tags = audioTagsOf({
-      ...BLANK,
       title: 'Song 2',
       artist: 'Blur',
       album: 'Blur',
-      track: { no: 2, of: null },
+      trackNumber: 2,
       year: 1997,
     })
     expect(tags).toMatchObject({
@@ -118,20 +106,19 @@ describe('audioTagsOf', () => {
   })
 
   it('takes the year off a date when no year tag is written, and nothing off nonsense', () => {
-    expect(audioTagsOf({ ...BLANK, date: '2003-04' }).year).toBe(2003)
-    expect(audioTagsOf({ ...BLANK, releasedate: '2003' }).year).toBe(2003)
-    expect(audioTagsOf({ ...BLANK, date: 'unknown' }).year).toBeNull()
-    expect(audioTagsOf({ ...BLANK, year: 0 }).year).toBeNull()
+    expect(audioTagsOf({ date: '2003-04' }).year).toBe(2003)
+    expect(audioTagsOf({ releaseDate: '2003' }).year).toBe(2003)
+    expect(audioTagsOf({ date: 'unknown' }).year).toBeNull()
+    expect(audioTagsOf({ year: 0 }).year).toBeNull()
   })
 
   it('folds blanks away: empty strings, whitespace names and empty lists', () => {
     const tags = audioTagsOf({
-      ...BLANK,
       title: '  ',
       artist: '',
       artists: [' ', ''],
       album: ' Live ',
-      genre: [],
+      genres: [],
     })
     expect(tags.title).toBeNull()
     expect(tags.artists).toEqual([])
@@ -141,11 +128,10 @@ describe('audioTagsOf', () => {
 
   it('prefers the artists list to the one artist, and keeps a compilation flag', () => {
     const tags = audioTagsOf({
-      ...BLANK,
       artist: 'A feat. B',
       artists: ['A', 'B'],
       compilation: true,
-      albumartists: ['Various Artists'],
+      albumArtists: ['Various Artists'],
     })
     expect(tags.artists).toEqual(['A', 'B'])
     expect(tags.albumArtists).toEqual(['Various Artists'])

@@ -2,6 +2,7 @@ appId: tv.maester.raven
 name: The TV player's Next plays the show's next episode in this one's place, and Back still leaves for the show's page
 tags:
   - dpad
+  - player
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/healHome.dpad.yaml

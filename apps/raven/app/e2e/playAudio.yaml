@@ -2,6 +2,7 @@ appId: tv.maester.raven
 name: In the player the audio picker changes to the film's other track and back
 tags:
   - touch
+  - player
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/slowControls.touch.yaml

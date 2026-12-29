@@ -16,9 +16,17 @@
       "projects": ["@raven/app"],
       "targets": ["e2e:android-tv"]
     },
+    "e2e-android-tv-player": {
+      "projects": ["@raven/app"],
+      "targets": ["e2e:android-tv:player"]
+    },
     "e2e-android-phone": {
       "projects": ["@raven/app"],
       "targets": ["e2e:android"]
+    },
+    "e2e-android-phone-player": {
+      "projects": ["@raven/app"],
+      "targets": ["e2e:android:player"]
     },
     "e2e-wren-iphone": {
       "projects": ["@wren/app"],

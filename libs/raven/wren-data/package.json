@@ -30,21 +30,21 @@
     "@raven/wren": "workspace:*"
   },
   "devDependencies": {
-    "@tanstack/react-query": "5.107.1",
-    "@types/bun": "1.4.4",
-    "@types/react": "19.3.0",
+    "@tanstack/react-query": "5.109.0",
+    "@types/bun": "1.5.0",
+    "@types/react": "19.3.4",
     "@typescript/native-preview": "7.0.0-dev.20260707.2",
-    "oxfmt": "0.77.0",
-    "oxlint": "1.92.0",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
     "react": "19.3.0",
-    "tsc-alias": "1.9.10",
-    "typescript": "6.0.3",
-    "zustand": "5.1.0"
+    "tsc-alias": "1.9.12",
+    "typescript": "7.1.2",
+    "zustand": "5.1.1"
   },
   "peerDependencies": {
-    "@tanstack/react-query": "5.107.1",
+    "@tanstack/react-query": "5.109.0",
     "react": "19.3.0",
-    "zustand": "5.1.0"
+    "zustand": "5.1.1"
   },
   "nx": {
     "projectType": "library",

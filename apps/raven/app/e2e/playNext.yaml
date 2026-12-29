@@ -2,6 +2,7 @@ appId: tv.maester.raven
 name: In the player an episode's Next goes on to the episode after it
 tags:
   - touch
+  - player
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/slowControls.touch.yaml

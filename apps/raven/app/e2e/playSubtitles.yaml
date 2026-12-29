@@ -2,6 +2,7 @@ appId: tv.maester.raven
 name: In the player the subtitle picker shows an episode's subtitles in the language picked, and turns them off
 tags:
   - touch
+  - player
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/slowControls.touch.yaml
