@@ -1,5 +1,15 @@
 appId: tv.maester.raven
 name: Leave the player by its Back, which goes with its controls
+# A slow simulator can take longer over the press than the controls stay up, and the press then
+# lands on the picture and leaves the player open. The picture always says what a press on it does,
+# so once none of its three names is there the player has closed; until then Back is pressed again.
 ---
-- runFlow: showControls.touch.yaml
-- runFlow: back.yaml
+- retry:
+    maxRetries: 2
+    commands:
+      - runFlow: showControls.touch.yaml
+      - runFlow: pressBack.yaml
+      - extendedWaitUntil:
+          notVisible: Show the controls|Pause the video|Play the video
+          timeout: 10000
+- runFlow: standUpright.yaml

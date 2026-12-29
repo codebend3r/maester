@@ -38,7 +38,8 @@ SUITES='1|mac|web|Raven web|web:e2e
 15|mac|android|Wren on Android TV|ci:wren:tv:android-tv
 16|windows|windows|Raven for Windows|desktop:e2e:windows
 17|mac|android|Raven player on Android TV|ci:raven:android-tv:player
-18|mac|android|Raven player on Android phones|ci:raven:android:player'
+18|mac|android|Raven player on Android phones|ci:raven:android:player
+19|mac|apple|Raven player on iPad|ci:raven:ipad:player'
 
 # The lanes --parallel runs. The web lane goes first and alone: its Playwright suites rebuild the
 # libraries past the cache, and a build starts by deleting its dist. The device lanes then run

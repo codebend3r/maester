@@ -20,11 +20,11 @@ The phone and tablet flows last ran on 2026-12-24, from the working tree of the 
 | App | Suite | Driven by | Runs in CI, on main once a pull request merges |
 | --- | --- | --- | --- |
 | Web | `apps/wren/wren-web/e2e`, every `*.e2e.ts` | Playwright in Google Chrome, wide and at phone width | 🎵 E2E Wren web, which a pull request runs too |
-| iPhone | `apps/wren/wren-app/e2e`, all eight flows | Maestro on an iPhone simulator | 🎵 E2E Wren iPhone |
-| iPad | The iPhone's eight flows (`e2e:ipad` runs `e2e`) | Maestro on an iPad simulator, by the tablet's sidebar and player bar | 🎵 E2E Wren iPad |
+| iPhone | `apps/wren/wren-app/e2e`, all eight flows | Maestro on an iPhone simulator | 🎵 E2E Wren iPhone, a step of 🍎 E2E iPhone, iPad and Apple TV |
+| iPad | The iPhone's eight flows (`e2e:ipad` runs `e2e`) | Maestro on an iPad simulator, by the tablet's sidebar and player bar | 🎵 E2E Wren iPad, a step of 🍎 E2E iPhone, iPad and Apple TV |
 | Android phone | The iPhone's eight flows | Maestro on an Android phone emulator, whose camera faces a TV's QR code on its virtual scene | 🎵 E2E Wren Android |
 | Mac | `apps/wren/wren-desktop/e2e` | Playwright driving Electron: the window, the menu, the loopback host's security and the window's state, and one walk from Home to a playing track | 🎵 E2E Wren Mac desktop |
-| Apple TV | `apps/wren/wren-tv/tvos-e2e`, one test | An XCUITest the Siri Remote drives, on an Apple TV simulator | 🎵 E2E Wren Apple TV |
+| Apple TV | `apps/wren/wren-tv/tvos-e2e`, one test | An XCUITest the Siri Remote drives, on an Apple TV simulator | 🎵 E2E Wren Apple TV, a step of 🍎 E2E iPhone, iPad and Apple TV |
 | Android TV | `apps/wren/wren-tv/e2e`, all four flows | Maestro on the Android TV emulator, by the remote's keys alone | 🎵 E2E Wren Android TV |
 
 ## Coverage

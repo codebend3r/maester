@@ -84,11 +84,13 @@ def builds() -> dict[str, Device]:
 
 
 def build_key(key: str) -> str:
-    """The job that builds a device, its own, and what the build is remembered under once it passes."""
+    """What a device's build is remembered under once it passes, and the id of the job that makes it,
+    unless Apple's one job does."""
     return f"build-{key}"
 
 
 def e2e_job(key: str) -> str:
+    """The same for a device's suite: its key, and its job's id or its step's in Apple's one job."""
     return f"e2e-{key}"
 
 
@@ -113,7 +115,7 @@ def is_apple(device: Device) -> bool:
 
 
 def build_env(device: Device) -> dict[str, str]:
-    """A build's `APP_*` variables in pull-request-checks.yml, its job's."""
+    """A build's `APP_*` variables in pull-request-checks.yml, its job's or its step's."""
     env = {
         "APP_SETUP": device["platform"],
         "APP_PROJECT": device["dir"],
@@ -134,7 +136,7 @@ def build_env(device: Device) -> dict[str, str]:
 
 
 def e2e_env(device: Device) -> dict[str, str]:
-    """An end to end job's `APP_*` variables in e2e-tests.yml, beside the plan's `BUILD_*`."""
+    """A suite's `APP_*` variables in e2e-tests.yml, its job's or its step's, beside the plan's `BUILD_*`."""
     env = {
         "APP_SETUP": device["platform"],
         "APP_PROJECT": device["dir"],

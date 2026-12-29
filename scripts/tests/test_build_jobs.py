@@ -1,4 +1,5 @@
-"""Every app on every platform is built by a job of its own, waits for no other build and is kept by Nx."""
+"""Every app is built by a job of its own but on Apple's devices, whose builds share one Mac; no build
+job waits for another, and Nx keeps every build."""
 
 import json
 import re
@@ -6,7 +7,9 @@ import re
 import pytest
 from ci_workflows import (
     ACTIONS,
+    APPLE_BUILD_JOB,
     JOB_ACTIONS,
+    JOB_PARTS,
     KEYS_JOB,
     NATIVE_JOBS,
     PROJECTS_JOB,
@@ -17,19 +20,42 @@ from ci_workflows import (
     load_workflow,
     needs_of,
     nx_commands,
+    part_job,
     standard_checks,
 )
 
 
-def test_every_app_on_every_platform_is_built_by_a_job_of_its_own():
+def test_every_app_is_built_by_a_job_of_its_own_but_apple_s_devices_share_one():
     jobs = load_workflow(PULL_REQUEST)["jobs"]
-    # The apps' builds, by the device or the computer each is for: one job each, never two in one.
-    for name in NATIVE_JOBS:
-        named = [app for app in ("raven", "wren") if app in jobs[name]["name"].lower()]
-        built = set(re.findall(r"nx run(?:-many -p)? @(raven|wren)/", nx_commands(jobs[name])))
+    # The apps' builds, by the device or the computer each is for: one job each, never two in one,
+    # but for Apple's devices, where each is one step of the one job.
+    builds = {name: jobs[name] for name in NATIVE_JOBS if name != APPLE_BUILD_JOB} | {
+        key: part_job(jobs[APPLE_BUILD_JOB], key) for key in JOB_PARTS[APPLE_BUILD_JOB]
+    }
+    for name, build in builds.items():
+        named = [app for app in ("raven", "wren") if app in build["name"].lower()]
+        built = set(re.findall(r"nx run(?:-many -p)? @(raven|wren)/", nx_commands(build)))
         assert built == set(named), name
         assert len(named) == 1, name
-    assert len({jobs[name]["name"] for name in NATIVE_JOBS}) == len(NATIVE_JOBS)
+    assert len({build["name"] for build in builds.values()}) == len(builds)
+
+
+def test_apple_s_builds_share_one_mac_and_each_runs_whatever_became_of_the_last():
+    job = load_workflow(PULL_REQUEST)["jobs"][APPLE_BUILD_JOB]
+    first, *rest = [step for step in job["steps"] if "pass" in step.get("with", {})]
+    assert "if" not in first
+    assert all(step["if"] == "${{ !cancelled() }}" for step in rest)
+    # Every build's own limit fits in the job's, and the job's in the six hours GitHub gives one.
+    limits = [int(step["timeout-minutes"]) for step in (first, *rest)]
+    assert sum(limits) <= int(job["timeout-minutes"]) <= 360
+    # The disk holds one app's pods and objects at a time.
+    steps = load_action("raven-app-build")["runs"]["steps"]
+    names = [step["name"] for step in steps]
+    clear = names.index("🧹 Clear the build")
+    assert steps[clear]["run"] == "rm -rf ios build"
+    assert (
+        max(i for i, step in enumerate(steps) if "upload-artifact" in step.get("uses", "")) < clear
+    )
 
 
 def test_no_build_waits_for_another_build():

@@ -9,6 +9,8 @@ import yaml
 from ci_devices import (
     build_key,
     builds,
+    devices,
+    is_apple,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,20 +20,28 @@ PULL_REQUEST = "pull-request-checks.yml"
 # The job that builds every project of the workspace, which no native build waits for.
 PROJECTS_JOB = "build-projects"
 # The job that finds which native jobs already did their work, and each job's own entry in its
-# answer, which the job hands its action. Raven's desktop jobs build one app in several parts, so
-# each of their steps names its part's entry (`step_pass`).
+# answer, which the job hands its action. A job that does its work in several parts has an entry for
+# each, which that part's step names (`step_pass`).
 KEYS_JOB = "keys"
 # The action main's jobs that need no device run their suite through, and the one the Mac's
 # Playwright suite shares with its pull request's player tests.
 SUITE_ACTION = "e2e-suite"
 # Each device that builds an app of its own, and its group.
 DEVICES = {device: facts["group"] for device, facts in builds().items()}
-# Raven for the Mac and for Windows, each one app in one job: its engine, the app packaged with it
-# and, on the Mac, the player's tests, each part by the entry it is remembered under and the action
-# that holds its steps, in order.
+# The devices whose builds share one job in the pull request and whose suites share one on main, each
+# a step of its own, one after another on one Mac.
+APPLE_DEVICES = [device for device, facts in devices().items() if is_apple(facts)]
+APPLE_BUILD_JOB = "build-apple"
+APPLE_E2E_JOB = "e2e-apple"
+# Each job that does its work in several parts: every Apple device's build, and Raven for the Mac and
+# for Windows, whose job makes its engine, the app packaged with it and, on the Mac, the player's
+# tests. Each part is named by the entry it is remembered under and the action that holds its steps.
 MAC_JOB = "build-mac"
 WINDOWS_JOB = "build-windows"
 JOB_PARTS = {
+    APPLE_BUILD_JOB: {
+        build_key(device): "raven-app-build" for device in APPLE_DEVICES if device in DEVICES
+    },
     MAC_JOB: {
         "desktop-native": "raven-mac-native",
         "desktop-app": "raven-mac-app",
@@ -42,11 +52,11 @@ JOB_PARTS = {
         "windows-app": "raven-windows-app",
     },
 }
-# Each pull request native job and the actions that hold its steps, in order: a job for each device
-# an app is built for, for each computer, and for Raven on Fire TV, which no flow on main runs, so
-# the device table leaves it out.
+# Each pull request native job and the actions that hold its steps, in order: the one for Apple's
+# devices, a job for each other device an app is built for, for each computer, and for Raven on Fire
+# TV, which no flow on main runs, so the device table leaves it out.
 JOB_ACTIONS = {
-    **{build_key(device): ["raven-app-build"] for device in DEVICES},
+    **{build_key(device): ["raven-app-build"] for device in DEVICES if device not in APPLE_DEVICES},
     "build-vega": ["raven-vega-app"],
     "build-wren-mac": ["wren-mac-app"],
     **{job: list(parts.values()) for job, parts in JOB_PARTS.items()},
@@ -71,6 +81,15 @@ def standard_checks() -> list[dict]:
 def needs_of(job: dict) -> list[str]:
     needs = job.get("needs", [])
     return needs if isinstance(needs, list) else [needs]
+
+
+def part_job(job: dict, key: str) -> dict:
+    """One part of a job that does its work in several, given as a job of that part's step alone: the
+    step handed the part's own entry, and the variables the step sets."""
+    step = next(
+        step for step in job["steps"] if f"['{key}']" in step.get("with", {}).get("pass", "")
+    )
+    return {"name": step["name"], "env": step.get("env", {}), "steps": [step]}
 
 
 def run_lines(steps: list[dict]) -> list[str]:
