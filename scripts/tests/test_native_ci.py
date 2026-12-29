@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -12,10 +13,12 @@ from ci_workflows import (
     APPLE_BUILD_JOB,
     APPLE_DEVICES,
     APPLE_E2E_JOB,
+    CODEMAGIC_JOB,
     DEVICES,
     JOB_ACTIONS,
     JOB_PARTS,
     KEYS_JOB,
+    MAC_BUILD_JOBS,
     MAC_JOB,
     NATIVE_JOBS,
     PROJECTS_JOB,
@@ -24,8 +27,10 @@ from ci_workflows import (
     SUITE_ACTION,
     WINDOWS_JOB,
     WORKFLOWS,
+    is_handed,
     load_action,
     load_workflow,
+    needs_of,
     nx_commands,
     part_job,
     standard_checks,
@@ -56,8 +61,8 @@ INSTALL_ACTION = "./.github/actions/bun-install"
 NX_CACHE_ACTION = "./.github/actions/nx-remote-cache"
 # Each workflow whose jobs run Nx, and its jobs that check the repo out but run no Nx.
 NO_NX_JOBS = {
-    PULL_REQUEST: {*INSTALL_JOBS, KEYS_JOB},
-    MAIN: {"select"},
+    PULL_REQUEST: {*INSTALL_JOBS, KEYS_JOB, CODEMAGIC_JOB},
+    MAIN: {"select", CODEMAGIC_JOB},
     "app-caches.yml": {"android-avd"},
     "desktop-release.yml": {"publish", "homebrew"},
     "device-release.yml": set(),
@@ -188,6 +193,7 @@ def test_pull_requests_list_the_native_jobs_and_wait_for_them():
         KEYS_JOB,
         "standard-checks",
         PROJECTS_JOB,
+        CODEMAGIC_JOB,
         *NATIVE_JOBS,
         "checks-complete",
         "supabase",
@@ -204,31 +210,44 @@ def test_pull_requests_list_the_native_jobs_and_wait_for_them():
         KEYS_JOB,
         "standard-checks",
         PROJECTS_JOB,
+        CODEMAGIC_JOB,
         *NATIVE_JOBS,
     }
     gate = complete["steps"][-1]
-    assert gate["env"] == {"ALL_RESULTS": "${{ join(needs.*.result, ' ') }}"}
+    assert gate["env"] == {"NEEDS": "${{ toJSON(needs) }}"}
 
 
-def gate_of(results: str) -> int:
+def gate_of(**results: str) -> int:
+    needs = {name.replace("_", "-"): {"result": result} for name, result in results.items()}
     gate = load_workflow(PULL_REQUEST)["jobs"]["checks-complete"]["steps"][-1]["run"]
     return subprocess.run(
         ["bash", "-e", "-c", gate],
-        env={"PATH": "/usr/bin:/bin", "ALL_RESULTS": results},
+        env={"PATH": os.environ["PATH"], "NEEDS": json.dumps(needs)},
         capture_output=True,
         check=False,
     ).returncode
 
 
 def test_the_gate_passes_only_when_every_job_passed():
-    # Every job runs on every pull request, so a skipped one means a job it waits for failed.
-    assert gate_of("success success success") == 0
-    assert gate_of("success skipped") != 0
-    assert gate_of("success failure") != 0
-    assert gate_of("success cancelled") != 0
+    assert gate_of(install="success", codemagic="success") == 0
+    # Every job but a Mac's runs on every pull request, so a skipped one means a job it waits for
+    # failed.
+    assert gate_of(install="success", build_vega="skipped") != 0
+    assert gate_of(install="success", codemagic="skipped") != 0
+    assert gate_of(install="success", build_vega="failure") != 0
+    assert gate_of(install="success", build_vega="cancelled") != 0
     # GitHub ends a job this way when it never found a runner for it.
-    assert gate_of("success abandoned") != 0
-    assert gate_of("") != 0
+    assert gate_of(install="success", build_vega="abandoned") != 0
+    assert gate_of() != 0
+
+
+@pytest.mark.parametrize("job_name", sorted(MAC_BUILD_JOBS))
+def test_the_gate_lets_a_mac_job_be_skipped_only_when_codemagic_did_its_work(job_name: str):
+    name = job_name.replace("-", "_")
+    assert gate_of(codemagic="success", **{name: "skipped"}) == 0
+    assert gate_of(codemagic="success", **{name: "failure"}) != 0
+    assert gate_of(codemagic="success", **{name: "abandoned"}) != 0
+    assert gate_of(codemagic="failure", **{name: "skipped"}) != 0
 
 
 def test_a_pull_request_selects_nothing_and_runs_every_check_on_every_project():
@@ -237,7 +256,13 @@ def test_a_pull_request_selects_nothing_and_runs_every_check_on_every_project():
     assert "--exclude=" not in text
     assert "raven-native-select" not in text
     jobs = load_workflow(PULL_REQUEST)["jobs"]
-    assert all("if" not in jobs[job_name] for job_name in NATIVE_JOBS)
+    # GitHub's Mac jobs alone have a condition: what Codemagic handed over.
+    conditions = {name: jobs[name]["if"] for name in NATIVE_JOBS if "if" in jobs[name]}
+    assert conditions == {
+        APPLE_BUILD_JOB: "needs.codemagic.outputs.apple == 'true'",
+        MAC_JOB: is_handed("raven-mac"),
+        "build-wren-mac": is_handed("wren-mac"),
+    }
 
 
 def earlier_download() -> dict:
@@ -409,6 +434,7 @@ def test_every_main_push_runs_the_end_to_end_jobs_without_cancellation():
     assert workflow["permissions"]["actions"] == "write"
     assert set(workflow["jobs"]) == {
         "select",
+        CODEMAGIC_JOB,
         APPLE_E2E_JOB,
         *E2E_JOBS,
         "web-e2e",
@@ -422,9 +448,10 @@ def test_every_main_push_runs_the_end_to_end_jobs_without_cancellation():
     assert workflow["env"]["NATIVE_BUILD_SHA"] == "${{ github.sha }}"
     assert workflow["env"]["NATIVE_SELECT_BASE"] == ""
     assert "needs" not in workflow["jobs"]["select"]
-    # Wren for Mac waits on the selection, so the graph draws it with the other apps' suites.
-    assert workflow["jobs"]["wren-desktop-e2e"]["needs"] == "select"
-    assert "if" not in workflow["jobs"]["wren-desktop-e2e"]
+    # Wren for Mac runs on every push, on Codemagic unless it was handed over.
+    wren = workflow["jobs"]["wren-desktop-e2e"]
+    assert wren["needs"] == ["select", CODEMAGIC_JOB]
+    assert wren["if"] == f"${{{{ !cancelled() && {is_handed('wren-mac')} }}}}"
     # The browser suites run here too, on every push, and Nx restores an unchanged pass. Each
     # job runs its own app's suite alone, through the one list of steps they share.
     browser_projects = {
@@ -600,8 +627,13 @@ def test_the_lookup_never_fails_the_run_and_reads_the_pull_request_s_checks(even
 @pytest.mark.parametrize(("job_name", "group"), sorted(E2E_JOBS.items()))
 def test_end_to_end_jobs_wait_only_for_the_selection(job_name: str, group: str):
     job = load_workflow(MAIN)["jobs"][job_name]
-    assert job["needs"] == "select"
-    assert job["if"] == f"needs.select.outputs.{group}_selected == 'true'"
+    if job_name == "desktop-e2e":
+        # The Mac's waits to hear what Codemagic could not take too, which held the selection.
+        assert job["needs"] == ["select", CODEMAGIC_JOB]
+        assert job["if"] == f"${{{{ !cancelled() && {is_handed('raven-mac')} }}}}"
+    else:
+        assert job["needs"] == "select"
+        assert job["if"] == f"needs.select.outputs.{group}_selected == 'true'"
     # Main builds nothing, so a group the plan says to build has no build to test.
     assert job["env"]["BUILD_MISSING"] == f"${{{{ needs.select.outputs.{group}_build }}}}"
     action = next(
@@ -622,11 +654,9 @@ def test_end_to_end_jobs_wait_only_for_the_selection(job_name: str, group: str):
 
 def test_apple_s_suites_share_one_mac_and_each_runs_whatever_became_of_the_last():
     job = load_workflow(MAIN)["jobs"][APPLE_E2E_JOB]
-    assert job["needs"] == "select"
-    groups = {DEVICE_TABLE[device]["group"] for device in APPLE_DEVICES}
-    assert job["if"] == " || ".join(
-        f"needs.select.outputs.{group}_selected == 'true'" for group in sorted(groups)
-    )
+    assert job["needs"] == ["select", CODEMAGIC_JOB]
+    # What Codemagic handed over, even when a suite it did run failed there.
+    assert job["if"] == "${{ !cancelled() && needs.codemagic.outputs.apple == 'true' }}"
     checkout, cache, *steps = job["steps"]
     assert checkout["with"] == {"ref": "${{ github.sha }}"}
     assert cache["uses"] == NX_CACHE_ACTION
@@ -634,10 +664,9 @@ def test_apple_s_suites_share_one_mac_and_each_runs_whatever_became_of_the_last(
     suites, logs = steps[::2], steps[1::2]
     assert [suite["id"] for suite in suites] == APPLE_SUITES
     for device, suite, log in zip(APPLE_DEVICES, suites, logs, strict=True):
-        group = DEVICE_TABLE[device]["group"]
-        assert suite["if"] == (
-            f"${{{{ !cancelled() && needs.select.outputs.{group}_selected == 'true' }}}}"
-        )
+        facts = DEVICE_TABLE[device]
+        part = f"{facts['product']}-{facts['label']}".lower().replace(" ", "-")
+        assert suite["if"] == f"${{{{ !cancelled() && {is_handed(part)} }}}}"
         outcome = f"steps.{suite['id']}.outcome"
         assert log["if"] == f"always() && ({outcome} == 'failure' || {outcome} == 'cancelled')"
         assert log["env"] == suite["env"]
@@ -954,21 +983,16 @@ def test_a_release_builds_the_native_pieces_as_the_checks_do():
 def test_every_remote_test_build_caches_what_its_pack_step_reads():
     # A build Nx restores from its cache leaves only its outputs on disk, so a folder the pack step
     # tars that the target does not save fails the job on every run with nothing to build.
-    step = next(
-        step
-        for step in load_action("raven-app-build")["runs"]["steps"]
-        if step.get("name") == "📦 Pack the remote test project"
-    )
+    script = (ROOT / "scripts/pack_apple_build.sh").read_text()
+    pack = next(line for line in script.splitlines() if line.strip().startswith("tar -czf"))
     envs = [device_build(device)["env"] for device in DEVICES]
     remote = [env for env in envs if env.get("APP_TEST_PROJECT")]
     assert remote
     for env in remote:
         xcode = env.get("APP_XCODE_PROJECT", "Raven")
         pods = env.get("APP_PODS_TARGET", "raven")
-        packed = (
-            step["run"]
-            .replace("${APP_PODS_TARGET:-raven}", pods)
-            .replace("${APP_XCODE_PROJECT:-Raven}", xcode)
+        packed = pack.replace("${APP_PODS_TARGET:-raven}", pods).replace(
+            "${APP_XCODE_PROJECT:-Raven}", xcode
         )
         # `tar -czf <archive> <path>...`: everything after the archive is packed.
         tarred = set(shlex.split(packed)[3:])
@@ -1216,10 +1240,12 @@ def assert_the_action_skips_what_passed(job: dict, name: str, action: str, passe
 def test_a_job_that_already_passed_runs_no_step():
     workflow = load_workflow(MAIN)
     assert_looks_passes_up(workflow["jobs"]["select"], MAIN)
-    jobs = {name: job for name, job in workflow["jobs"].items() if name != "select"}
+    # Codemagic's job looks each part's pass up itself (scripts/codemagic.py).
+    outside = {"select", CODEMAGIC_JOB}
+    jobs = {name: job for name, job in workflow["jobs"].items() if name not in outside}
     assert_keys_match_the_jobs(MAIN, remembered(jobs))
     for name, job in jobs.items():
-        assert job["needs"] == "select", name
+        assert "select" in needs_of(job), name
         if name == APPLE_E2E_JOB:
             passes = [e2e_pass(suite) for suite in APPLE_SUITES]
             assert_the_action_skips_what_passed(job, name, "raven-app-e2e", passes)

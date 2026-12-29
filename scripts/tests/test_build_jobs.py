@@ -8,14 +8,17 @@ import pytest
 from ci_workflows import (
     ACTIONS,
     APPLE_BUILD_JOB,
+    CODEMAGIC_JOB,
     JOB_ACTIONS,
     JOB_PARTS,
     KEYS_JOB,
+    MAC_BUILD_JOBS,
     NATIVE_JOBS,
     PROJECTS_JOB,
     PULL_REQUEST,
     ROOT,
     WORKFLOWS,
+    is_handed,
     load_action,
     load_workflow,
     needs_of,
@@ -42,11 +45,14 @@ def test_every_app_is_built_by_a_job_of_its_own_but_apple_s_devices_share_one():
 
 def test_apple_s_builds_share_one_mac_and_each_runs_whatever_became_of_the_last():
     job = load_workflow(PULL_REQUEST)["jobs"][APPLE_BUILD_JOB]
-    first, *rest = [step for step in job["steps"] if "pass" in step.get("with", {})]
-    assert "if" not in first
-    assert all(step["if"] == "${{ !cancelled() }}" for step in rest)
+    builds = [step for step in job["steps"] if "pass" in step.get("with", {})]
+    # Only what Codemagic handed over, so its Macs take every build first.
+    parts = ["raven-iphone", "raven-apple-tv", "wren-iphone", "wren-apple-tv"]
+    assert [step["if"] for step in builds] == [
+        f"${{{{ !cancelled() && {is_handed(part)} }}}}" for part in parts
+    ]
     # Every build's own limit fits in the job's, and the job's in the six hours GitHub gives one.
-    limits = [int(step["timeout-minutes"]) for step in (first, *rest)]
+    limits = [int(step["timeout-minutes"]) for step in builds]
     assert sum(limits) <= int(job["timeout-minutes"]) <= 360
     # The disk holds one app's pods and objects at a time.
     steps = load_action("raven-app-build")["runs"]["steps"]
@@ -61,11 +67,14 @@ def test_apple_s_builds_share_one_mac_and_each_runs_whatever_became_of_the_last(
 def test_no_build_waits_for_another_build():
     # The one rule for every build: each starts as soon as the checks pass, on a runner of its own,
     # so the only jobs before it are the installs, the lookup and the checks, none of them a build.
+    # A Mac's also waits to hear what Codemagic could not take, which is all it builds.
     jobs = load_workflow(PULL_REQUEST)["jobs"]
     before = {"standard-checks", KEYS_JOB}
     for name in NATIVE_JOBS:
         installs = {"install-windows"} if "windows" in jobs[name]["runs-on"] else set()
-        assert set(needs_of(jobs[name])) == before | installs, name
+        codemagic = {CODEMAGIC_JOB} if name in MAC_BUILD_JOBS else set()
+        assert set(needs_of(jobs[name])) == before | installs | codemagic, name
+    assert set(needs_of(jobs[CODEMAGIC_JOB])) == before
     assert needs_of(jobs[PROJECTS_JOB]) == ["install"]
     assert all(check["target"] != "build" for check in standard_checks())
 

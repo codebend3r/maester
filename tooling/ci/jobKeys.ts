@@ -116,10 +116,10 @@ type CiFilesHashProps = { workflow: string }
 
 /**
  * git's own hash of each CI file a job's result depends on beside its Nx inputs, one line
- * per file: the workflow and every action.
+ * per file: the workflow, every action and what Codemagic runs.
  */
 const ciFilesHash = ({ workflow }: CiFilesHashProps): string => {
-  const files = [`.github/workflows/${workflow}`, '.github/actions']
+  const files = [`.github/workflows/${workflow}`, '.github/actions', 'codemagic.yaml']
   const listed = Bun.spawnSync(['git', 'ls-files', '-s', '--', ...files])
   const lines = listed.stdout.toString().trim()
   if (listed.exitCode !== 0 || lines === '') throw new Error('git listed no CI files')

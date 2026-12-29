@@ -18,6 +18,12 @@ runs:
         xcodebuild -version
         if ! xcrun metal --version; then
           xcodebuild -downloadComponent MetalToolchain
+          # The download returns before macOS has mounted the toolchain, so xcrun can miss it.
+          for _ in {1..30}; do
+            xcodebuild -showComponent MetalToolchain
+            if xcrun metal --version; then break; fi
+            sleep 2
+          done
         fi
         xcrun metal --version
         brew install cmake ninja meson pkgconf

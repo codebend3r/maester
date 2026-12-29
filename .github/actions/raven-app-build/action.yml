@@ -89,13 +89,11 @@ runs:
       working-directory: ${{ env.APP_PROJECT }}/ios
       run: cmp Podfile.lock Pods/Manifest.lock
 
-    # The build zipped as Finder would, which keeps the execute bits an artifact drops,
-    # so the unzipped app still launches.
+    # The zipped app, and an Apple TV's remote test project beside it.
     - name: 📦 Pack the simulator app
       if: steps.earlier.outputs.reused != 'true' && env.APP_BUNDLE != ''
       shell: bash
-      working-directory: ${{ env.APP_PROJECT }}
-      run: ditto -c -k --keepParent "${{ env.APP_BUNDLE }}" "$RUNNER_TEMP/simulator-app.zip"
+      run: bash scripts/pack_apple_build.sh "$RUNNER_TEMP"
 
     # The build, for main's flows and for trying the PR's app by hand: the zipped
     # simulator app, or Gradle's Release APK, signed with the debug key Expo's template sets
@@ -108,14 +106,6 @@ runs:
         if-no-files-found: error
         # A re-run of a job whose later step failed replaces what its first attempt left.
         overwrite: true
-
-    # What the Siri Remote's flow reads beside the app, the build target's other Nx outputs: the
-    # Xcode project, the remote test target, the pods' support files and the two lockfiles.
-    - name: 📦 Pack the remote test project
-      if: steps.earlier.outputs.reused != 'true' && env.APP_TEST_PROJECT == 'true'
-      shell: bash
-      working-directory: ${{ env.APP_PROJECT }}
-      run: tar -czf "$RUNNER_TEMP/remote-test-project.tgz" ios/Podfile.lock ios/Pods/Manifest.lock "ios/Pods/Target Support Files/Pods-${APP_PODS_TARGET:-raven}" "ios/${APP_XCODE_PROJECT:-Raven}.xcodeproj" "ios/${APP_XCODE_PROJECT:-Raven}RemoteTests"
 
     - name: 📤 Remote test project
       if: env.APP_TEST_PROJECT == 'true'
