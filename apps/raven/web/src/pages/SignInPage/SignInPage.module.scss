@@ -11,7 +11,7 @@
   font-size: var(--font-size-sm);
 }
 
-// The form, and in Raven for Mac the code to scan beside it; one above the other on a narrow window.
+// The form and the code to scan beside it; one above the other on a narrow screen.
 .ways {
   display: grid;
   grid-auto-columns: minmax(0, 25rem);

@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { AuthApiError } from '@supabase/supabase-js'
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   AUTH_CONFIG_STATES,
   ApiError,
+  DESKTOP_PLATFORMS,
   DEVICE_CLAIM_STATUSES,
   DEVICE_SIGN_IN_FUNCTION_PATH,
   DEVICE_SIGN_IN_RPCS,
@@ -17,12 +18,13 @@ import { api, homeApi } from '@/lib/api'
 import { type AuthClient } from '@/lib/authClient'
 import { AUTH_ERRORS } from '@/lib/authErrors'
 import { AUTH_QUERY } from '@/lib/authRoutes'
-import { SIGN_IN_COPY } from '@/pages/SignInPage/copy'
+import { SCAN_COPY } from '@/pages/SignInPage/copy'
 import { SignInPage } from '@/pages/SignInPage/SignInPage'
-import { APP_HOST_OF, APP_HOSTS, useAppHostStore } from '@/stores/appHost'
+import { APP_HOSTS } from '@/stores/appHost'
 import { AUTH_SESSION_STATUSES } from '@raven/ui/auth'
 import { fakeAccount, fakeSession } from '@/test/authClient'
 import { type AuthPageOptions, renderAuthPage, where } from '@/test/authPage'
+import { asDesktop, fakeClient } from '@/test/desktop'
 import { held } from '@/test/held'
 
 type SignInResult = Awaited<ReturnType<AuthClient['signInWithPassword']>>
@@ -63,10 +65,17 @@ const returnTo = (path: string) =>
 describe('SignInPage', () => {
   const getMe = spyOn(api, 'getMe')
   const getAuthConfig = spyOn(homeApi, 'getAuthConfig')
+  const network = spyOn(globalThis, 'fetch')
+
+  // The page starts a code as it opens; no code comes until a test answers for one.
+  beforeEach(() => {
+    network.mockReturnValue(held<Response>().promise)
+  })
 
   afterEach(() => {
     getMe.mockReset()
     getAuthConfig.mockReset()
+    network.mockReset()
   })
 
   it('asks for an email and a password, with links to the other auth pages', () => {
@@ -372,14 +381,7 @@ describe('SignInPage', () => {
     expect(email()).toBeInTheDocument()
   })
 
-  describe('Raven for Mac', () => {
-    const network = spyOn(globalThis, 'fetch')
-
-    afterEach(() => {
-      network.mockReset()
-      useAppHostStore.setState({ host: APP_HOST_OF[APP_HOSTS.browser] })
-    })
-
+  describe('the code to scan', () => {
     const APPROVED = {
       accessToken: 'phone-access',
       refreshToken: 'phone-refresh',
@@ -409,7 +411,6 @@ describe('SignInPage', () => {
       )
 
     it('shows a code a phone scans beside the form, and goes on once a phone approves it', async () => {
-      useAppHostStore.setState({ host: APP_HOST_OF[APP_HOSTS.desktop] })
       const answers = { asked: 0 }
       answerProject({
         claim: () => {
@@ -426,7 +427,6 @@ describe('SignInPage', () => {
       renderSignIn({ route: returnTo('/movies'), calls: { setSession } })
 
       expect(await screen.findByRole('img', { name: DEVICE_SCAN_COPY.qrLabel })).toBeInTheDocument()
-      expect(screen.getByText(SIGN_IN_COPY.macScanNote)).toBeInTheDocument()
       expect(screen.getByText('BCDF-GHJK')).toBeInTheDocument()
       expect(email()).toBeInTheDocument()
 
@@ -437,12 +437,45 @@ describe('SignInPage', () => {
       })
     })
 
-    it('shows no code in a browser, and asks the project nothing', () => {
+    // The project with one code started and nobody approving it.
+    const answerPending = () =>
+      answerProject({ claim: () => Response.json({ status: DEVICE_CLAIM_STATUSES.pending }) })
+
+    // What each code started was told is asking.
+    const deviceNames = () =>
+      network.mock.calls
+        .filter(([input]) => String(input).includes(DEVICE_SIGN_IN_RPCS.start))
+        .map(([, init]) => String(init?.body))
+
+    const PLACES = [
+      { place: APP_HOSTS.browser, open: () => undefined },
+      ...Object.values(DESKTOP_PLATFORMS).map((platform) => ({
+        place: platform,
+        open: () => asDesktop({ ...fakeClient(), platform }),
+      })),
+    ]
+
+    it.each(PLACES)('shows one code and only one, in the words for $place', async (props) => {
+      props.open()
+      answerPending()
       renderSignIn()
 
+      await screen.findByRole('img', { name: DEVICE_SCAN_COPY.qrLabel })
+      expect(screen.getAllByRole('img', { name: DEVICE_SCAN_COPY.qrLabel })).toHaveLength(1)
+      expect(screen.getByText(SCAN_COPY[props.place].note)).toBeInTheDocument()
+      expect(deviceNames()).toEqual([expect.stringContaining(SCAN_COPY[props.place].deviceName)])
       expect(email()).toBeInTheDocument()
-      expect(screen.queryByRole('img', { name: DEVICE_SCAN_COPY.qrLabel })).toBeNull()
-      expect(network).not.toHaveBeenCalled()
+    })
+
+    it('leaves the form alone when no code can be started', async () => {
+      const start = held<Response>()
+      network.mockReturnValue(start.promise)
+      renderSignIn()
+
+      await waitFor(() => expect(network).toHaveBeenCalled())
+      await act(async () => start.answer(Response.json(null, { status: 503 })))
+      expect(screen.queryByRole('region', { name: DEVICE_SCAN_COPY.title })).toBeNull()
+      expect(email()).toBeInTheDocument()
     })
   })
 })

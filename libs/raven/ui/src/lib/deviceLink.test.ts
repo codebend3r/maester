@@ -72,11 +72,23 @@ describe('watchDeviceSignIn', () => {
     expect(asked).toEqual(['device-BCDFGHJK', 'device-BCDFGHJK', 'device-BCDFGHJK'])
   })
 
-  it('shows nothing where the server offers no code', async () => {
-    const { session, links, asked } = await watch({ codes: [null], answers: [] })
+  it('shows nothing where the server offers no code, and stops asking for one in time', async () => {
+    const { session, links, asked, opens } = await watch({ codes: [], answers: [] })
     expect(session).toBeNull()
-    expect(links).toEqual([null])
+    expect(new Set(links)).toEqual(new Set([null]))
     expect(asked).toEqual([])
+    expect(opens).toBe(181)
+  })
+
+  it('shows a code once one can be had, as on a TV whose network came up after its app', async () => {
+    const { session, links } = await watch({
+      codes: [null, null, 'BCDFGHJK'],
+      answers: [APPROVED],
+    })
+    expect(session).toEqual(SESSION)
+    expect(
+      links.map((link) => (link?.kind === DEVICE_LINK_STATES.ready ? link.code : link)),
+    ).toEqual([null, null, 'BCDF-GHJK'])
   })
 
   it('follows a spent code with a new one', async () => {

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-import type { AccountSessionStore } from '@/account/accountSession'
+import type { AccountSessionStore } from '@/account/accountSessionStore'
 
 // How long before the access token ends a new one is asked for.
 const REFRESH_LEAD_MS = 60_000

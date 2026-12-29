@@ -131,12 +131,13 @@ export default {
     },
     'libs/raven/native': {
       /**
-       * The package's five entries, the apps' test fixtures among them. Its exports name them in
+       * The package's six entries, the apps' test fixtures among them. Its exports name them in
        * dist, and knip's default finds only src/index.ts.
        */
       entry: [
         'src/index.ts',
         'src/headless.ts',
+        'src/account.ts',
         'src/polyfills.ts',
         'src/testing.ts',
         'src/testingVideo.ts',

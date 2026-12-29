@@ -8,11 +8,14 @@ import {
   warmLedgerFor,
 } from '@raven/core'
 
+import type { AccessOutcome } from '@/player/mediaAccess'
 import { sourceFor } from '@/player/sources'
 import type { Api } from '@/server/server'
 
 type WarmUpsProps = {
   api: Pick<Api, 'fileUrl' | 'hlsUrl'>
+  // What opens a video, as the player's own is asked for; one refused is not readied.
+  readAccess: (mediaId: number) => Promise<AccessOutcome>
   // Opens a master playlist; its playlist is not read.
   open: (uri: string) => Promise<void>
   now: () => number
@@ -39,14 +42,16 @@ const askOf = ({ media, mode, start }: ClaimProps): WarmAsk => ({
  * opens and hold it, and the player's first address for the same claims it, so Play starts on
  * a run already converting. A direct play has nothing to ready.
  */
-export const warmUpsFor = ({ api, open, now, newKey }: WarmUpsProps) => {
+export const warmUpsFor = ({ api, readAccess, open, now, newKey }: WarmUpsProps) => {
   const ledger = warmLedgerFor({ now, newKey })
 
   const warm = async ({ media, mode }: WarmProps): Promise<void> => {
     if (mode === PLAYBACK_MODES.direct) return
     const start = resumeAtFor({ at: 0, media })
+    const read = await readAccess(media.id)
+    if (!read.ok) return
     const prepare = ledger.prepare()
-    await open(sourceFor({ api, media, mode, start, warm: prepare }))
+    await open(sourceFor({ api, media, mode, start, access: read.access, warm: prepare }))
     ledger.hold({ ask: askOf({ media, mode, start }), warm: prepare })
   }
 

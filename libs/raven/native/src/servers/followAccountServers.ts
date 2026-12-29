@@ -1,5 +1,5 @@
 import { accountIdOf } from '@/account/accountChange'
-import type { AccountSessionStore } from '@/account/accountSession'
+import type { AccountSessionStore } from '@/account/accountSessionStore'
 import { IGNORED } from '@/lib/ignore'
 import { keepSynced } from '@/servers/keepSynced'
 import { deviceActivity } from '@/servers/serverClient'

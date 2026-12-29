@@ -1,7 +1,8 @@
 import { REQUESTS_COPY } from '@raven/core'
 import { type ReactNode, useState } from 'react'
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 
+import { ServerImage } from '@/components/ServerImage'
 import {
   CHECK,
   COLOURS,
@@ -65,11 +66,7 @@ export const PosterCard = ({
         <>
           <View style={[styles.frame, size, focused && styles.focused, focused && grown]}>
             {picture !== null && (
-              <Image
-                source={{ uri: picture }}
-                style={styles.poster}
-                onError={() => setHasFailed(true)}
-              />
+              <ServerImage uri={picture} style={styles.poster} onError={() => setHasFailed(true)} />
             )}
             {picture === null && (
               <View style={styles.blank}>

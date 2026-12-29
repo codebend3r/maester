@@ -10,6 +10,7 @@ import {
 import { type ComponentType, createElement } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
+import { useAccountSession } from '@/account/session'
 import { ActionButton } from '@/components/ActionButton'
 import { QueryBody } from '@/components/QueryBody'
 import { Message } from '@/components/StatusViews'
@@ -18,7 +19,7 @@ import { Shelf } from '@/components/Shelf'
 import { StreamingPill } from '@/components/StreamingPill'
 import { VEGA_COPY } from '@/copy'
 import { useNavigation } from '@/navigation/navigation'
-import { REQUESTS_SCREEN, SCREEN_KINDS, STREAMS_SCREEN } from '@/navigation/screens'
+import { ACCOUNT_SCREEN, REQUESTS_SCREEN, SCREEN_KINDS, STREAMS_SCREEN } from '@/navigation/screens'
 import { useHome, useIsOwner, useLibraries, usePeopleStreaming } from '@/queries/queries'
 import { posterOf, screenForMedia } from '@/screens/cards'
 import type { Api } from '@/server/server'
@@ -126,14 +127,15 @@ type HomeAnswer = Awaited<ReturnType<Api['getHome']>>
 type HomeShelvesProps = { home: HomeAnswer }
 
 /**
- * The ways to Requests and, for the owner, Streams above the shelves, as every other Raven's menu
- * has them: Vega has no menu yet. While people are streaming, Streams counts them and the pill
- * says so in the corner.
+ * The ways to Requests, for the owner Streams, and the signed-in account, above the shelves, as
+ * every other Raven's menu has them: Vega has no menu yet. While people are streaming, Streams
+ * counts them and the pill says so in the corner.
  */
 const PlacesRow = () => {
   const open = useNavigation((state) => state.open)
   const isOwner = useIsOwner()
   const people = usePeopleStreaming()
+  const isSignedIn = useAccountSession((state) => state.session !== null)
   return (
     <View style={styles.top}>
       <View style={styles.places}>
@@ -147,6 +149,9 @@ const PlacesRow = () => {
             count={people}
             onPress={() => open(STREAMS_SCREEN)}
           />
+        )}
+        {isSignedIn && (
+          <ActionButton label={VEGA_COPY.account.title} onPress={() => open(ACCOUNT_SCREEN)} />
         )}
       </View>
       {people > 0 && <StreamingPill people={people} />}

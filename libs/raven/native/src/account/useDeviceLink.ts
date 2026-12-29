@@ -1,15 +1,14 @@
 import type { DeviceSession } from '@raven/core'
-import { useDeviceLink as useSharedDeviceLink } from '@raven/ui/headless'
+import { type LinkSite, useDeviceLink as useSharedDeviceLink } from '@raven/ui/deviceSignIn'
 import { useCallback } from 'react'
 
 import { openDeviceSignIn } from '@/account/deviceLink'
-import type { LinkSite } from '@/account/supabaseAuth'
 import { openFetch } from '@/servers/serverFetch'
 
 type UseDeviceLinkProps = {
   // The raven server the account signs in to.
   origin: string
-  // What the TV calls itself to whoever approves its code; undefined asks for no code.
+  // What the device calls itself to whoever approves its code; undefined asks for no code.
   deviceName: string | undefined
   // Whose web app the code opens on the phone that scans it.
   site: LinkSite
@@ -18,7 +17,7 @@ type UseDeviceLinkProps = {
   onApproved: (session: DeviceSession) => void
 }
 
-// A TV's or a tablet's code to scan, against the server it signs in to.
+// A device's code to scan, against the server it signs in to.
 export const useDeviceLink = ({
   origin,
   deviceName,

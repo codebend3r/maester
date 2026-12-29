@@ -1,9 +1,10 @@
 import { STREAMING_COPY, type StreamCard, streamCardsOf, streamsLineOf } from '@raven/core'
 import { useState } from 'react'
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { ActionButton } from '@/components/ActionButton'
 import { QueryBody } from '@/components/QueryBody'
+import { ServerImage } from '@/components/ServerImage'
 import { Message } from '@/components/StatusViews'
 import { useLiveStreams, useStopStream } from '@/queries/queries'
 import { posterOf } from '@/screens/cards'
@@ -19,7 +20,7 @@ const StreamPicture = ({ card }: StreamPictureProps) => {
   return (
     <View style={styles.picture}>
       {picture !== null && !hasFailed && (
-        <Image source={{ uri: picture }} style={styles.image} onError={() => setHasFailed(true)} />
+        <ServerImage uri={picture} style={styles.image} onError={() => setHasFailed(true)} />
       )}
     </View>
   )

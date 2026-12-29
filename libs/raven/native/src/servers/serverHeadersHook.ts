@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 
-import type { AccountSessionStore } from '@/account/accountSession'
+import type { AccountSessionStore } from '@/account/accountSessionStore'
 import type { CookieJar } from '@/servers/cookieJar'
 import { cookieHeadersFor } from '@/servers/serverHeaders'
 import type { AppServer } from '@/servers/serverList'

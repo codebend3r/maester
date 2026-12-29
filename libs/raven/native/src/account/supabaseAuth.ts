@@ -79,8 +79,6 @@ export type AuthOutcome =
   | { kind: typeof AUTH_OUTCOMES.refused; message: string; code: string | null }
   | { kind: typeof AUTH_OUTCOMES.unreachable }
 
-export { LINK_SITES, type LinkSite } from '@raven/ui/headless'
-
 type SupabaseConfig = {
   supabaseUrl: string
   publishableKey: string

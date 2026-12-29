@@ -2,6 +2,7 @@ import type { MediaItem, PlaybackPolicy } from '@raven/core'
 import { useWarmUp } from '@raven/ui/warmUp'
 
 import { planFor } from '@/playback/plan'
+import { readMediaAccess } from '@/player/mediaAccess'
 import { warmUpsFor } from '@/player/warmUps'
 import { usePlaybackSettings } from '@/queries/queries'
 import { api } from '@/server/server'
@@ -9,6 +10,7 @@ import { api } from '@/server/server'
 // The app's one set of warm-ups, which the item page readies and the player claims.
 export const vegaWarmUps = warmUpsFor({
   api,
+  readAccess: readMediaAccess,
   open: async (uri) => {
     await fetch(uri)
   },

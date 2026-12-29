@@ -8,6 +8,7 @@ export const SCREEN_KINDS = {
   requestShelf: 'requestShelf',
   requestTitle: 'requestTitle',
   streams: 'streams',
+  account: 'account',
 } as const
 
 // What each screen is opened with.
@@ -22,6 +23,8 @@ type ScreenParams = {
   [SCREEN_KINDS.requestTitle]: { ask: TitleRequestAsk }
   // Who is streaming now, the owner's alone.
   [SCREEN_KINDS.streams]: Record<never, never>
+  // Who this TV is signed in as, and Sign out.
+  [SCREEN_KINDS.account]: Record<never, never>
 }
 
 export type ScreenKind = keyof ScreenParams
@@ -36,3 +39,5 @@ export const HOME_SCREEN = { kind: SCREEN_KINDS.home } as const satisfies Screen
 export const REQUESTS_SCREEN = { kind: SCREEN_KINDS.requests } as const satisfies Screen
 
 export const STREAMS_SCREEN = { kind: SCREEN_KINDS.streams } as const satisfies Screen
+
+export const ACCOUNT_SCREEN = { kind: SCREEN_KINDS.account } as const satisfies Screen

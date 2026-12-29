@@ -272,6 +272,7 @@ export {
   type OpenedDeviceSignIn,
   type ScanPanelProps,
   openDeviceSignInFor,
+  scanNoteFor,
   watchDeviceSignIn,
 } from '@/lib/deviceLink'
 export { useDeviceLink } from '@/lib/useDeviceLink'

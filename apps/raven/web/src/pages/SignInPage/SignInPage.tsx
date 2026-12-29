@@ -12,7 +12,6 @@ import { callAuth, resendConfirmation } from '@/lib/session'
 import { useAuthSession } from '@/stores/authSession'
 import { SIGN_IN_COPY } from '@/pages/SignInPage/copy'
 import { ScanSignIn } from '@/pages/SignInPage/ScanSignIn'
-import { useAppHost } from '@/stores/appHost'
 import styles from '@/pages/SignInPage/SignInPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 
@@ -100,18 +99,18 @@ const SignInForm = ({ returnPath }: SignInFormProps) => {
  * email or password, an email not yet confirmed (which can be sent again)
  * and any other failure each say so under the password, marked as the field
  * to fix. Once in, the viewer goes to the path they came from, `return_to`,
- * or home. In Raven for Mac a QR code beside the form signs it in from a phone already signed in.
+ * or home. A QR code beside the form, under it on a narrow screen, signs it in from a phone
+ * already signed in, in a browser and in Raven's own window alike.
  */
 export const SignInPage = () => {
   const [params] = useSearchParams()
   const returnPath = safeReturnPath(params.get(AUTH_QUERY.returnTo))
-  const { canSignInByCode } = useAppHost()
 
   return (
     <AuthScreen audience={AUDIENCES.signedOut} approvedTo={returnPath} isCentered>
       <div className={styles.ways}>
         <SignInForm returnPath={returnPath} />
-        {canSignInByCode && <ScanSignIn returnPath={returnPath} />}
+        <ScanSignIn returnPath={returnPath} />
       </div>
     </AuthScreen>
   )

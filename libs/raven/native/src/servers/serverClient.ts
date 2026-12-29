@@ -2,7 +2,7 @@ import { type ApiClient, createApiClient } from '@raven/core'
 import { AppState } from 'react-native'
 import EventSource from 'react-native-sse'
 
-import { type AccountSessionStore, accessTokenNow } from '@/account/accountSession'
+import { type AccountSessionStore, accessTokenNow } from '@/account/accountSessionStore'
 import { refreshingFetch } from '@/account/refreshingFetch'
 import { allowlistedFetch } from '@/servers/allowlist'
 import { type KnownCookies, createCookieJar } from '@/servers/cookieJar'

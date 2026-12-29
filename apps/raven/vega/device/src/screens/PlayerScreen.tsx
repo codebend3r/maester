@@ -1,5 +1,4 @@
 import {
-  type HandedSource,
   type MediaItem,
   type PlaybackPlan,
   SESSION_EVENTS,
@@ -20,6 +19,7 @@ import { Message } from '@/components/StatusViews'
 import { VEGA_COPY } from '@/copy'
 import { type Screen, SCREEN_KINDS } from '@/navigation/screens'
 import { planFor } from '@/playback/plan'
+import { type GrantedAccess, readMediaAccess } from '@/player/mediaAccess'
 import { PROGRESS_EVERY_MS } from '@/player/remote'
 import { lengthOf } from '@/player/remoteSeek'
 import { sourceFor } from '@/player/sources'
@@ -71,9 +71,9 @@ const PlayerSurface = ({ media, plan }: SurfaceProps) => {
   const surface = useRef<string | null>(null)
   // The way being tried, as a step down the plan's ladder, core's as every Raven walks it.
   const [session, dispatch] = useReducer(
-    sessionReducer<HandedSource>,
+    sessionReducer<GrantedAccess>,
     { modes: plan.modes, at: 0, audio: null, problems: [] },
-    initialSession<HandedSource>,
+    initialSession<GrantedAccess>,
   )
   const hasNoWay = session.phase === SESSION_PHASES.failed
   const attempt = hasNoWay ? null : session.attempt
@@ -100,6 +100,7 @@ const PlayerSurface = ({ media, plan }: SurfaceProps) => {
     })
     video.addEventListener(VIDEO_EVENTS.error, stepDown)
     let hasPlayed = false
+    let isClosed = false
     const save = () =>
       hasPlayed ? saveProgress({ media, position: video.currentTime }) : Promise.resolve()
     video.addEventListener(VIDEO_EVENTS.playing, () => {
@@ -112,18 +113,24 @@ const PlayerSurface = ({ media, plan }: SurfaceProps) => {
     video.addEventListener(VIDEO_EVENTS.pause, () => void save())
     video.addEventListener(VIDEO_EVENTS.ended, () => setHasEnded(true))
     player.current = video
-    const opened = video
-      .initialize()
-      .then(() => {
+    const opened = Promise.all([readMediaAccess(media.id), video.initialize()])
+      .then(([read]) => {
+        // Back may come before the ticket does, and a closed player never starts.
+        if (isClosed) return undefined
+        if (!read.ok) {
+          dispatch({ type: SESSION_EVENTS.sourced, attempt, outcome: read })
+          return undefined
+        }
         if (surface.current !== null) video.setSurfaceHandle(surface.current)
         video.src = sourceFor({
           api,
           media,
           mode,
           start,
+          access: read.access,
           warm: vegaWarmUps.claimOf({ media, mode, start }),
         })
-        dispatch({ type: SESSION_EVENTS.sourced, attempt, outcome: { ok: true } })
+        dispatch({ type: SESSION_EVENTS.sourced, attempt, outcome: read })
         return video.play()
       })
       .catch(stepDown)
@@ -132,6 +139,7 @@ const PlayerSurface = ({ media, plan }: SurfaceProps) => {
       void save()
     }, PROGRESS_EVERY_MS)
     return () => {
+      isClosed = true
       clearInterval(progress)
       player.current = null
       loaded.current = null
@@ -158,6 +166,7 @@ const PlayerSurface = ({ media, plan }: SurfaceProps) => {
         }}
       />
       {seekShown !== null && <SeekOverlay film={film} shown={seekShown} />}
+      {session.phase === SESSION_PHASES.refused && <Message message={session.refusal.message} />}
       {hasNoWay && (
         <Message
           message={plan.modes.length > 0 ? VEGA_COPY.playbackFailed : VEGA_COPY.noWayToPlay}

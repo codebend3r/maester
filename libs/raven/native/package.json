@@ -13,6 +13,10 @@
       "types": "./dist/headless.d.ts",
       "default": "./dist/headless.js"
     },
+    "./account": {
+      "types": "./dist/account.d.ts",
+      "default": "./dist/account.js"
+    },
     "./polyfills": {
       "types": "./dist/polyfills.d.ts",
       "default": "./dist/polyfills.js"

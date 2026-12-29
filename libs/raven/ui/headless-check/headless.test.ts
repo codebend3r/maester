@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path'
 const DIST = resolve(import.meta.dir, '../dist')
 const ENTRY = resolve(DIST, 'headless.js')
 const QUERIES_ENTRY = resolve(DIST, 'queries.js')
+const DEVICE_SIGN_IN_ENTRY = resolve(DIST, 'deviceSignIn.js')
 const ITEM_STATUS_ENTRY = resolve(DIST, 'itemStatus.js')
 const FORBIDDEN_PACKAGES = ['react-dom', 'react-router', 'react-router-dom']
 const DOM_GLOBALS = [
@@ -95,6 +96,21 @@ describe('the headless entry', () => {
     expect(entry.ravenQueriesFor).toBeFunction()
     expect(entry.createQueryClient().getQueryCache().getAll()).toEqual([])
     const graph = walk({ file: QUERIES_ENTRY })
+    const imports = [...graph.values()].flatMap(specifiersOf)
+    expect(
+      imports.filter((specifier) =>
+        [...FORBIDDEN_PACKAGES, 'zustand'].some((name) => isOfPackage({ specifier, name })),
+      ),
+    ).toEqual([])
+    expect(imports.some((specifier) => specifier.endsWith('.css'))).toBeFalse()
+    expect([...graph.values()].flatMap(domReadsOf)).toEqual([])
+  })
+
+  test('the device sign-in entry reaches no DOM package, store or stylesheet', async () => {
+    const entry = await import('@raven/ui/deviceSignIn')
+    expect(entry.useDeviceLink).toBeFunction()
+    expect(entry.qrRunsOf('raven').runs.length).toBeGreaterThan(0)
+    const graph = walk({ file: DEVICE_SIGN_IN_ENTRY })
     const imports = [...graph.values()].flatMap(specifiersOf)
     expect(
       imports.filter((specifier) =>

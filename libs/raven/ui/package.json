@@ -31,6 +31,10 @@
       "types": "./dist/lib/canPlay.d.ts",
       "default": "./dist/canPlay.js"
     },
+    "./deviceSignIn": {
+      "types": "./dist/deviceSignIn.d.ts",
+      "default": "./dist/deviceSignIn.js"
+    },
     "./designTokens": {
       "types": "./dist/styles/designTokens.d.ts",
       "default": "./dist/designTokens.js"

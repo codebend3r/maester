@@ -16,10 +16,11 @@ import {
   type FormKit,
   type FormProps,
 } from '@/layouts/formKit'
-import { FIELD_COPY, TOUCH_SCAN_COPY } from '@/layouts/copy'
+import { FIELD_COPY } from '@/layouts/copy'
 import { Text } from '@/layouts/Text'
 import { ShowSecretToggle } from '@/layouts/ShowSecretToggle'
 import { useToneStyles, useTouchFormStyles } from '@/layouts/formStyles'
+import { isSideways } from '@/layouts/screenSizes'
 import { FormMasthead } from '@/layouts/FormMasthead'
 import { scanPanelOf } from '@/layouts/ScanPanel'
 import { SIZES } from '@/theme/appTheme'
@@ -29,14 +30,14 @@ import { useTheme } from '@/theme/useTheme'
 const LOGO_WIDTH = SIZES.space6
 
 /**
- * One column for the form. An iPad's code to scan, its `aside`, stands to the form's right
- * while the screen lies sideways, as sign-in holds an iPad, and under the form in a window
- * taller than it is wide.
+ * One column for the form. The code to scan, its `aside`, stands to the form's right while the
+ * screen lies sideways, as sign-in holds an iPad, and under the form while it is taller than it
+ * is wide, as a phone is held.
  */
 const Form = ({ title, children, aside }: FormProps) => {
   const formStyles = useTouchFormStyles()
-  const { width, height } = useWindowDimensions()
-  const isBeside = !!aside && width > height
+  const size = useWindowDimensions()
+  const isBeside = !!aside && isSideways(size)
   return (
     <KeyboardAvoidingView behavior="padding" style={formStyles.ground}>
       <ScrollView
@@ -122,11 +123,10 @@ export const touchForm: FormKit = {
   Form,
   Field,
   FormButton,
-  // Only an iPad is handed a code to show; an iPhone signs in with its keyboard and password manager.
   ScanPanel: scanPanelOf({
     sizes: SIZES,
     qrSide: SIZES.space8 * 4,
-    note: TOUCH_SCAN_COPY.note,
+    phoneQrSide: SIZES.space8 * 1.5,
     FormButton,
   }),
   useFormStyles: useTouchFormStyles,
