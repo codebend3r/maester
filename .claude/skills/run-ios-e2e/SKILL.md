@@ -1,14 +1,14 @@
 ---
 name: run-ios-e2e
 description: >-
-  Use when running the iPhone and iPad end to end suites locally on a Mac, Raven's and Wren's: the `🎬 Build Raven iPhone`, `🎬 E2E Raven iPhone`, `🎬 E2E Raven iPad`, `🎬 E2E Raven iPad player`, `🎵 Build Wren iPhone`, `🎵 E2E Wren iPhone` and `🎵 E2E Wren iPad` steps of CI's `🪄 Mac builds on Codemagic` and `🪄 Mac E2E on Codemagic` jobs, or `@raven/app:e2e`: "run the iOS e2e", "run the iPhone and iPad e2e", "run the Wren iPhone e2e", "run the app e2e on the simulator", "reproduce the iPhone build and E2E jobs", "the iPad check failed, run it here", "run ci:raven:ios", "run ci:wren:ios". Covers the one command that runs all five suites, each suite's own command, what they install, their Nx caching, and what appears on screen. Not the Apple TV suites (`run-tvos-e2e`).
+  Use when running the iPhone and iPad end to end suites locally on a Mac, Raven's and Wren's: the `🎬 Build Raven iPhone`, `🎬 E2E Raven iPhone`, `🎬 E2E Raven iPad`, `🎬 E2E Raven iPad player`, `🎵 Build Wren iPhone`, `🎵 E2E Wren iPhone` and `🎵 E2E Wren iPad` CI jobs, or `@raven/app:e2e`: "run the iOS e2e", "run the iPhone and iPad e2e", "run the Wren iPhone e2e", "run the app e2e on the simulator", "reproduce the iPhone build and E2E jobs", "the iPad check failed, run it here", "run ci:raven:ios", "run ci:wren:ios". Covers the one command that runs all five suites, each suite's own command, what they install, their Nx caching, and what appears on screen. Not the Apple TV suites (`run-tvos-e2e`).
 ---
 
 # Run the iPhone and iPad end to end suites locally
 
-Five suites, on macOS with Apple silicon, each the local twin of a step of the `🪄 Mac E2E on Codemagic` job in `.github/workflows/e2e-tests.yml`:
+Five suites, on macOS with Apple silicon, each the local twin of a job in `.github/workflows/e2e-tests.yml`:
 
-| #   | Suite                | Root script            | CI step                    | Simulator          | Flows                                                        |
+| #   | Suite                | Root script            | CI job                     | Simulator          | Flows                                                        |
 | --- | -------------------- | ---------------------- | -------------------------- | ------------------ | ------------------------------------------------------------ |
 | 6   | Raven on iPhone      | `ci:raven:ios`         | `🎬 E2E Raven iPhone`      | `raven-phone`      | `apps/raven/app/e2e`, but the `dpad` ones                    |
 | 7   | Raven on iPad        | `ci:raven:ipad`        | `🎬 E2E Raven iPad`        | `raven-pad`        | the same flows, through the side menu, but the `player` ones |
@@ -19,10 +19,10 @@ Five suites, on macOS with Apple silicon, each the local twin of a step of the `
 The numbers are the suites' in `bun e2e` (`run-all-e2e`). One command runs all five, in number order, from the repo root:
 
 ```bash
-bun e2e --only 6,7,8,9,19
+bun e2e --only 4,5,6,15,16
 ```
 
-It is `scripts/run_all_e2e.sh`. Run it yourself in the background (up to an hour cold, since Raven and Wren each have a Release build) and report each suite as it finishes. It runs past Nx's cache, so every flow really runs; keeps going after a failure; tries a failed suite once more and calls a pass then **flaky**; writes each suite's output to a log of its own; and ends with a table of results, minutes and log paths. `--cached` lets Nx restore a suite that already passed with the same inputs, and `--no-retry` makes a failure final. Before starting, tell the user what will appear on screen (below).
+It is `scripts/run_all_e2e.sh`. Run it yourself in the background (up to an hour cold, since Raven and Wren each have a Release build) and report each suite as it finishes. A suite that already passed on exactly what is checked out replays from Nx's cache in seconds, with nothing booted, and that is a pass. It keeps going after a failure; tries a failed suite once more and calls a pass then **flaky**; writes each suite's output to a log of its own; and ends with a table of results, minutes and log paths. `--no-retry` makes a failure final. Before starting, tell the user what will appear on screen (below).
 
 Each iPad suite reuses its iPhone suite's build (one build runs on both), so run the iPhone one first, or alone, when a build is cold.
 
@@ -36,7 +36,6 @@ bun ci:raven:ipad                      # Raven on iPad
 bun ci:raven:ipad:player               # Raven player on iPad
 bun ci:wren:ios                          # Wren on iPhone
 bun ci:wren:ipad                     # Wren on iPad
-bun ci:wren:ios -- --skip-nx-cache       # the flows for real, even on a cached pass
 ```
 
 ## What Raven's suites do
@@ -68,7 +67,7 @@ The build stays at `apps/raven/app/build/ios/Build/Products/Release-iphonesimula
 
 Every suite sets `APP_VARIANT=development`, `EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN=http://127.0.0.1:8490` and `DEVELOPER_DIR` (`/Applications/Xcode.app/Contents/Developer` unless set). They are Nx inputs of the builds and the flows, so the cache keys stay the same run to run. Run again, a suite reuses its simulator and a fixture server already listening; the fixture server it started is stopped when it ends, pass or fail.
 
-With the app, its dependencies, the server's `src/`, the variables and the Xcode version unchanged, the build is restored and a passing run of the flows replays in seconds through a root script. The tools, the simulator boot and the fixture server still run, since they are not tasks Nx can cache. A failure is never cached. `bun e2e --only 6,7,8,9,19` skips the flows' cache by default; a root script needs `-- --skip-nx-cache` for that. Either way the builds stay cached.
+With the app, its dependencies, the server's `src/`, the variables and the Xcode version unchanged, the build is restored and a passing run of the flows replays in seconds through a root script. The job asks Nx for that pass first (`tooling/ci/hasPass.ts`), so nothing is built, booted or installed for it. A failure is never cached.
 
 ## On screen
 

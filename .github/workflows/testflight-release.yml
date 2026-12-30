@@ -99,7 +99,7 @@ jobs:
 
       # Its artifact is the build number, which the job below hands to the friends.
       - name: ✈️ Build and upload on Codemagic
-        uses: ./.github/actions/codemagic
+        uses: ./.github/actions/mac-part
         with:
           part: ${{ matrix.app.part }}
           workflow: testflight-release.yml
@@ -108,7 +108,7 @@ jobs:
 
       - name: 🛑 Stop the build
         if: always()
-        run: python3 scripts/codemagic.py stop
+        run: python3 scripts/macs.py stop
 
   friends:
     name: ${{ matrix.app.emoji }} Give friends ${{ matrix.app.name }}

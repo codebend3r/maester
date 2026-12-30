@@ -7,7 +7,7 @@ name: 🗃️ App build caches
 # jobs in pull-request-checks.yml only restore. The two set up through the same actions,
 # raven-app-setup and raven-android-avd, so the caches match. It runs when what the native projects or
 # those actions are made from changes, weekly so the compile caches follow the sources and are never
-# evicted for going unused, and by hand. Apple's builds run on Codemagic, which keeps their caches.
+# evicted for going unused, and by hand. Codemagic and mac-part.yml keep Apple's.
 on:
   push:
     branches: [main]
@@ -80,9 +80,12 @@ jobs:
           project: ${{ matrix.platform.project }}
           node-version: ${{ env.APP_NODE_VERSION }}
 
-      # Past Nx's cache, which would otherwise restore the build and compile nothing.
+      # The target's own script, not the Nx target: a build Nx restores compiles nothing, and what
+      # the compile leaves in ccache and Gradle is all this job is for.
       - name: 🔨 Build
-        run: bunx nx run ${{ matrix.platform.target }} --excludeTaskDependencies --skip-nx-cache
+        env:
+          TARGET: ${{ matrix.platform.target }}
+        run: bun run --cwd ${{ matrix.platform.project }} "${TARGET#*:}"
 
       - name: 📊 ccache
         run: ccache --show-stats

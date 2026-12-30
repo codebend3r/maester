@@ -1,15 +1,17 @@
-"""Every app is built by a job of its own, or by a part of Codemagic's job on a Mac; no build job waits
-for another, none runs on a Mac of GitHub's, and Nx keeps every build."""
+"""Every app is built by a job of its own; no build job waits for another, no suite builds an app, one
+workflow alone has a job on a GitHub Mac, and Nx keeps every build."""
 
 import json
 import re
+import subprocess
 
 import pytest
 from ci_workflows import (
     ACTIONS,
-    CODEMAGIC_JOB,
     JOB_ACTIONS,
     KEYS_JOB,
+    MAC_JOBS,
+    MAC_WORKFLOW,
     NATIVE_JOBS,
     PROJECTS_JOB,
     PULL_REQUEST,
@@ -32,12 +34,14 @@ def runners_of(job: dict) -> list[str]:
 
 
 @pytest.mark.parametrize("name", sorted(path.name for path in WORKFLOWS.glob("*.yml")))
-def test_no_job_runs_on_a_mac_of_github_s(name: str):
-    # Codemagic's Macs do all of the Macs' work. A job that names its runner in an expression could
-    # reach a Mac unseen, so none does.
+def test_only_a_mac_part_runs_on_a_mac_of_github_s(name: str):
+    # A job in GitHub's line for a Mac cannot be canceled apart from its run, so the one that can
+    # stand there is a run of its own. A job that names its runner in an expression could reach a
+    # Mac unseen, so none does.
     for job_name, job in load_workflow(name)["jobs"].items():
         for runner in runners_of(job):
-            assert not re.search(r"mac|xcode|\$\{\{", runner, re.IGNORECASE), (job_name, runner)
+            is_mac = bool(re.search(r"mac|xcode|\$\{\{", runner, re.IGNORECASE))
+            assert is_mac == (name == MAC_WORKFLOW), (job_name, runner)
 
 
 def test_every_app_is_built_by_a_job_of_its_own():
@@ -60,7 +64,8 @@ def test_no_build_waits_for_another_build():
     for name in NATIVE_JOBS:
         installs = {"install-windows"} if "windows" in jobs[name]["runs-on"] else set()
         assert set(needs_of(jobs[name])) == before | installs, name
-    assert set(needs_of(jobs[CODEMAGIC_JOB])) == before
+    for name in MAC_JOBS[PULL_REQUEST]:
+        assert set(needs_of(jobs[name])) == before, name
     assert needs_of(jobs[PROJECTS_JOB]) == ["install"]
     assert all(check["target"] != "build" for check in standard_checks())
 
@@ -136,6 +141,8 @@ UNCACHED_CI_TARGETS = {
     "@wren/desktop:check:seal",
     # The source receipt names the commit built, which no file input carries.
     "@raven/mpv:record:sources",
+    # Electron's download, into node_modules.
+    "@raven/desktop:install:electron",
     # A server the suites run against, and production's daily health check.
     "@raven/server:serve:fixture",
     "@raven/supabase:check:production",
@@ -149,7 +156,7 @@ UNCACHED_CI_TARGETS = {
 
 
 def ci_nx_targets() -> set[str]:
-    """Every `<project>:<target>` a workflow, an action or Codemagic runs, through a root script too."""
+    """Every `<project>:<target>` a workflow, an action or a Mac runs, through a root script too."""
     files = [*WORKFLOWS.glob("*.yml"), *ACTIONS.glob("*/action.yml"), ROOT / "codemagic.yaml"]
     text = "\n".join(path.read_text() for path in files)
     scripts = json.loads((ROOT / "package.json").read_text())["scripts"]
@@ -189,6 +196,17 @@ def test_every_nx_target_ci_runs_caches_but_the_ones_with_side_effects():
         if not is_cached(packages[project], target)
     }
     assert uncached == UNCACHED_CI_TARGETS
+
+
+def test_nothing_skips_the_nx_cache():
+    # The flag ignores what Nx holds and saves nothing, so the next run is as slow. The documents
+    # that forbid it name it; nothing that runs may.
+    flag = r"skip-nx-cache|NX_SKIP_NX_CACHE|NX_DISABLE_NX_CACHE"
+    runs = ("*.sh", "*.py", "*.ts", "*.json", "*.yml", "*.yaml", ":!scripts/tests")
+    found = subprocess.run(
+        ["git", "grep", "-nE", flag, "--", *runs], cwd=ROOT, capture_output=True, text=True
+    )
+    assert found.stdout == ""
 
 
 def test_every_build_command_is_cached():

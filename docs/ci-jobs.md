@@ -2,11 +2,11 @@
 
 How long each GitHub Actions job runs, slowest first, and whether Nx can restore its work from the remote cache (on Balerion, `scripts/nx-cache/README.md`) instead of running it.
 
-Rows 8 and 10, Apple's cache jobs, are gone: Codemagic keeps its own caches. The times are a snapshot: the 150 most recent completed workflow runs, 15 to 21 November 2026, counting successful jobs only, from the job's start to its end (time spent waiting for a runner is left out). Measure again before leaning on a number; the release and cache jobs have only 2 to 8 runs each, and Wren's two jobs one each.
+Rows 8 and 10, Apple's cache jobs, are gone: Codemagic keeps its own caches, and a GitHub Mac saves its compile's for the branch. The times are a snapshot: the 150 most recent completed workflow runs, 15 to 21 November 2026, counting successful jobs only, from the job's start to its end (time spent waiting for a runner is left out). Measure again before leaning on a number; the release and cache jobs have only 2 to 8 runs each, and Wren's two jobs one each.
 
 The "Nx cached" column describes the configuration as it stands in the repo, not what those 150 runs did: several rows were made cacheable after the measurement, so their times predate the cache.
 
-Rows 1, 2, 3 and 6 were measured with each job building the app and running its flows in one. The flows run in an end to end job of their own (see below), so each of those times spans two jobs: the build job (🏗️ Build and the device) and its end to end job (🎬 E2E and the device). Every row carries its job's or its step's current name; rows 1, 2, 5, 6, 20 and 22 now run on Codemagic, as steps of 🪄 Mac builds on Codemagic (5, 20 and 22 are the one step 🎬 Build Raven Mac), rows 4 and 17 run there too, and rows 15 and 18 are the two steps of 🎬 Build Raven Windows. All of the Macs' times are GitHub's Macs', from before the move. A step's time leaves out what its job does once for them all, so it is a little under the row's. The end to end jobs have no measured run, so they have no row; the last table below lists them.
+Rows 1, 2, 3 and 6 were measured with each job building the app and running its flows in one. The flows run in an end to end job of their own (see below), so each of those times spans two jobs: the build job (🏗️ Build and the device) and its end to end job (🎬 E2E and the device). Every row carries its job's or its step's current name; rows 5, 20 and 22 are the one job 🎬 Build Raven Mac, and rows 15 and 18 are the two steps of 🎬 Build Raven Windows. All of the Macs' times are GitHub's Macs'. A step's time leaves out what its job does once for them all, so it is a little under the row's. The end to end jobs have no measured run, so they have no row; the last table below lists them.
 
 | # | Job | Workflow | Avg | Fastest | Slowest | Runs | Nx cached | What Nx restores |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -39,20 +39,20 @@ Every other job averages under a minute. Of those, the lint, format, type-check,
 
 ## Where the end to end tests run
 
-A pull request runs the two browser suites, 🌐 E2E Raven web and 🎵 E2E Wren web, as standard checks that ✅ Checks waits for, so a change that breaks one cannot merge; Nx restores each pass while its web app and the server are unchanged. No device suite runs on a pull request. A pull request's checks build each native app and upload the build as an artifact named for its head commit, so it hears back sooner; the push to main that merges it runs the suites (`e2e-tests.yml`, the only workflow that holds a device end to end job, which runs the browser suites again on the merged commit). There, 🔎 Select affected E2E tests (the `raven-native-select` action; a pull request selects nothing and builds every group) looks up the merged pull request's checks run whose ✅ Checks job passed (`scripts/find_pr_builds.sh`), however the rest of that run ended and plans each group once (`scripts/plan_native_builds.sh`): whether the push selected it, whether to build it, and which run holds its builds. The end to end jobs on GitHub download the pull request's builds; main lists no build job. Codemagic's suites download nothing: each builds its app through Nx, which restores the pull request's build from the remote cache. A selected group with no build to find (a push with no pull request, an expired artifact, a group the pull request never built) fails its end to end job with a 🚫 No pull request build step that says so. An end to end failure therefore shows after the merge, on main, where it emails the pusher.
+A pull request runs the two browser suites, 🌐 E2E Raven web and 🎵 E2E Wren web, as standard checks that ✅ Checks waits for, so a change that breaks one cannot merge; Nx restores each pass while its web app and the server are unchanged. No device suite runs on a pull request. A pull request's checks build each native app and upload the build as an artifact named for its head commit, so it hears back sooner; the push to main that merges it runs the suites (`e2e-tests.yml`, the only workflow that holds a device end to end job, which runs the browser suites again on the merged commit). There, 🔎 Select affected E2E tests (the `raven-native-select` action; a pull request selects nothing and builds every group) looks up the merged pull request's checks run whose ✅ Checks job passed (`scripts/find_pr_builds.sh`), however the rest of that run ended and plans each group once (`scripts/plan_native_builds.sh`): whether the push selected it, whether to build it, and which run holds its builds. Every end to end job runs on the pull request's builds, a Mac's among them (see The Macs below); main lists no build job. A selected group with no build to find (a push with no pull request, an expired artifact, a group the pull request never built) fails its end to end job with a 🚫 No pull request build step that says so. An end to end failure therefore shows after the merge, on main, where it emails the pusher.
 
-Every suite runs in a job of its own but the Macs', which are steps of 🪄 Mac E2E on Codemagic (below). An Android device's runs after the job that builds the app, on another runner: the build job uploads the APK, and the end to end job downloads it, boots the emulator, starts the fixture server and runs the flows. It sets up through the same `raven-app-setup` action with `compiles: false`, which leaves out the Gradle and ccache caches and the NDK. A failed build skips its end to end job.
+Every suite runs in a job of its own, a Mac's on the first free Mac (below). An Android device's runs after the job that builds the app, on another runner: the build job uploads the APK, and the end to end job downloads it, boots the emulator, starts the fixture server and runs the flows. It sets up through the same `raven-app-setup` action with `compiles: false`, which leaves out the Gradle and ccache caches and the NDK. A failed build skips its end to end job.
 
 The step times are from the same 150 runs, which ran the device app's and Wren's suites as a step of the build job, and the share is of that joined job. Wren's is from its one run.
 
 | Suite                    | Job it runs in                               | Driven by                             | Nx target                   | Avg step | Share of the joined job |
 | ------------------------ | -------------------------------------------- | ------------------------------------- | --------------------------- | -------- | ---------------- |
 | Device app on Android TV | 🎬 E2E Raven Android TV, after 🎬 Build Raven Android TV | Maestro on an Android TV emulator     | `@raven/app:e2e:android-tv` | 11m 51s  | 59%              |
-| Device app on iPhone     | 🎬 E2E Raven iPhone, a step of 🪄 Mac E2E on Codemagic | Maestro on an iPhone simulator   | `@raven/app:e2e`            | 11m 41s  | 45%              |
-| Raven on the desktop     | 🎬 E2E Raven Mac desktop, a step of 🪄 Mac E2E on Codemagic| Playwright driving Electron           | `@raven/desktop:e2e`        | 2m 21s   | 78%              |
-| Device app on Apple TV   | 🎬 E2E Raven Apple TV, a step of 🪄 Mac E2E on Codemagic | XCUITest on an Apple TV simulator  | `@raven/app:e2e:tvos`       | 1m 58s   | 16%              |
+| Device app on iPhone     | 🎬 E2E Raven iPhone (its own job) | Maestro on an iPhone simulator   | `@raven/app:e2e`            | 11m 41s  | 45%              |
+| Raven on the desktop     | 🎬 E2E Raven Mac desktop (its own job) | Playwright driving Electron           | `@raven/desktop:e2e`        | 2m 21s   | 78%              |
+| Device app on Apple TV   | 🎬 E2E Raven Apple TV (its own job) | XCUITest on an Apple TV simulator  | `@raven/app:e2e:tvos`       | 1m 58s   | 16%              |
 | Raven on the web         | 🌐 E2E Raven web (its own job)              | Playwright in Google Chrome           | `@raven/web:e2e:browser`    | 0m 47s   | 53%              |
-| Wren on iPhone           | 🎵 E2E Wren iPhone, a step of 🪄 Mac E2E on Codemagic | Maestro on an iPhone simulator        | `@wren/app:e2e`          | 4m 45s   | 15%              |
+| Wren on iPhone           | 🎵 E2E Wren iPhone (its own job) | Maestro on an iPhone simulator        | `@wren/app:e2e`          | 4m 45s   | 15%              |
 | Wren on the web          | 🎵 E2E Wren web (its own job)               | Playwright in Google Chrome           | `@wren/web:e2e:browser` | Not yet measured | Not yet measured |
 
 - The Android TV step's time includes booting the emulator, since one action boots it and runs the flows.
@@ -64,18 +64,18 @@ The PR checks run one matrix, `standard-checks`: each check and the two web apps
 
 The native jobs have no matrix: each app has a build job of its own in `pull-request-checks.yml` for each Android device, named for it (`build-android-phone`, `build-wren-android-tv`), and each Android device has an end to end job in `e2e-tests.yml` (`e2e-android-tv`) that waits only for 🔎 Select affected E2E tests and downloads that build, so one slow device never holds another's flows. What a device needs is its job's `APP_*` variables; the builds share one action, and so do the suites.
 
-**No job runs on a GitHub Mac.** Codemagic's Macs do every Mac build, suite and release (see Codemagic below), and `test_build_jobs.py` fails on a workflow that names one.
+**A Mac's job runs on Linux and waits for the first free Mac.** Codemagic's or GitHub's (see The Macs below). Only `mac-part.yml` has a job on a GitHub Mac, and `test_build_jobs.py` fails on any other.
 
-**Every other app is built by a job of its own, and no build job waits for another.** No job on GitHub builds two apps, no build job needs another build job, and no build matrix holds its legs back with `max-parallel`, in the PR checks, the releases and the cache jobs alike. A new app or a new platform is a new job, or a new part of Codemagic's; `test_build_jobs.py` fails on anything else. Each build job of a pull request needs only the standard checks, its platform's install and the 🔑 lookup:
+**Every app is built by a job of its own, and no build job waits for another.** No job on GitHub builds two apps, no build job needs another build job, and no build matrix holds its legs back with `max-parallel`, in the PR checks, the releases and the cache jobs alike. A new app or a new platform is a new job; `test_build_jobs.py` fails on anything else. Each build job of a pull request needs only the standard checks, its platform's install and the 🔑 lookup:
 
 | Platform | Raven | Wren |
 | --- | --- | --- |
-| iPhone and iPad | 🎬 Build Raven iPhone, a step of 🪄 Mac builds on Codemagic | 🎵 Build Wren iPhone, a step of the same job |
-| Apple TV | 🎬 Build Raven Apple TV, a step of the same job | 🎵 Build Wren Apple TV, a step of the same job |
+| iPhone and iPad | 🎬 Build Raven iPhone (its own job) | 🎵 Build Wren iPhone |
+| Apple TV | 🎬 Build Raven Apple TV | 🎵 Build Wren Apple TV |
 | Android TV | 🎬 Build Raven Android TV | 🎵 Build Wren Android TV |
 | Android phones | 🎬 Build Raven Android phone | 🎵 Build Wren Android |
 | Fire TV | 🎬 Build Raven Fire TV | |
-| Mac | 🎬 Build Raven Mac, a step of the same job | 🎵 Build Wren Mac, a step of the same job |
+| Mac | 🎬 Build Raven Mac | 🎵 Build Wren Mac |
 | Windows | 🎬 Build Raven Windows | |
 
 Raven's two desktop builds make the one app in parts, in order: its engine (libmpv and the addon), the app packaged with it and, on the Mac, the player's tests. Each part keeps a 🔑 key of its own, so one that already passed on the same inputs hands over the earlier run's work while the others do theirs.
@@ -89,54 +89,67 @@ These suites, each on one pull request build, have no measured run yet:
 | 🎬 E2E Raven Apple TV | 🎬 Build Raven Apple TV | Yes | The remote flow's pass, while the app and the server are unchanged |
 | 🎵 E2E Wren iPhone | 🎵 Build Wren iPhone | Yes | The flows' pass, while the app and the server are unchanged |
 
-Two builds of a pull request are read by no job on main, and have no measured run yet. 🎵 Build Wren Mac packages Wren as the release does (main's 🎵 E2E Wren Mac desktop runs the app unpackaged and builds it itself). 🎬 Build Raven Fire TV installs Amazon's Vega SDK on Linux, about 1 GB to download, and makes the release packages; its flows need Amazon's virtual device, so they run only on a Mac. The SDK is installed afresh by each run that builds, since a copy of it would push the Android builds' caches out of the 10 GB GitHub keeps for the repository; a run that finds the build already made installs nothing.
+Two builds of a pull request are read by no job on main, and have no measured run yet. 🎵 Build Wren Mac packages Wren as the release does (main's 🎵 E2E Wren Mac desktop runs the app unpackaged, on the page Nx bundles). 🎬 Build Raven Fire TV installs Amazon's Vega SDK on Linux, about 1 GB to download, and makes the release packages; its flows need Amazon's virtual device, so they run only on a Mac. The SDK is installed afresh by each run that builds, since a copy of it would push the Android builds' caches out of the 10 GB GitHub keeps for the repository; a run that finds the build already made installs nothing.
 
-## Codemagic
+## The Macs
 
-[Codemagic](https://codemagic.io)'s Macs do all of the Macs' work, and nothing else does any of it. `codemagic.yaml` has a workflow for each part: one for each Apple device (seven), one for each desktop app (`raven-mac`, `wren-mac`), one for each desktop app's release (`raven-mac-release`, `wren-mac-release`) and one for each app sent to TestFlight (`raven-iphone-testflight` and three more).
+Every Mac build and suite runs on whichever Mac is free first, [Codemagic](https://codemagic.io)'s or GitHub's, and Codemagic is asked first. `codemagic.yaml` has a workflow for each part, titled for what it does: `build-*` builds an app (🎬 Build Raven iPhone), `e2e-*` runs a suite (🎬 E2E Raven iPhone), and the releases have one for each app they sign or send to TestFlight.
 
 ```mermaid
-flowchart LR
-  A[A job on GitHub, on Linux] -->|starts a part and waits its turn| B{Codemagic}
-  B -->|passes| C[Artifacts uploaded to the run, part remembered]
-  B -->|fails, or cannot take it| D[The job fails and says why]
+flowchart TD
+  A[A part's job on GitHub, on Linux] --> B[Asks Codemagic]
+  B -->|a Mac within 40 seconds| C[Runs on Codemagic]
+  B -->|in line, or takes no build| D[Asks GitHub for a Mac too]
+  D --> E{Which hands out a Mac first?}
+  E -->|Codemagic, or both at once| F[GitHub's run is canceled]
+  E -->|GitHub| G[Codemagic's build is canceled]
+  F --> C
+  G --> H[Runs on GitHub's Mac]
 ```
 
-| Workflow | Job | Parts |
+| Workflow | Jobs | Macs |
 | --- | --- | --- |
-| `pull-request-checks.yml` | 🪄 Mac builds on Codemagic | The six builds, one after another |
-| `e2e-tests.yml` | 🪄 Mac E2E on Codemagic | The nine suites, those a push selects, one after another |
-| `desktop-release.yml` | 🖥️ Build Raven for macOS arm64, 🎵 Build Wren for macOS arm64 | One each |
-| `testflight-release.yml` | One for each app | One each |
+| `pull-request-checks.yml` | The six builds, at once | Either |
+| `e2e-tests.yml` | The nine suites, those a push selects, at once | Either |
+| `desktop-release.yml` | 🖥️ Build Raven for macOS arm64, 🎵 Build Wren for macOS arm64 | Codemagic's, which have the keys |
+| `testflight-release.yml` | One for each app | Codemagic's, which have the keys |
 
-- **Who starts a part.** The job does, through the `codemagic` action and `scripts/codemagic.py`. No workflow in `codemagic.yaml` has a trigger, which would spend the minutes twice. A release starts its part at the tag.
-- **Waiting.** A part waits in Codemagic's line for as long as its job lasts, 350 minutes. A job that runs out of time cancels its build and fails; run it again, and what already passed is not done again. The free plan and pay as you go run one build at a time; each more is bought on Codemagic.
-- **Out of minutes.** Codemagic answers 402 to a start, and the job fails and says so. The free 250 minutes come back on the 1st; turning billing on in Codemagic goes on at once. Then run the job again.
-- **When a part fails.** The error names the step that failed on Codemagic, and the notice above it links to the build. The next part still runs. An iPhone's or iPad's flows run once more when Maestro itself died under them (`scripts/codemagic_flows.sh`).
-- **What comes back.** A pull request's build and a release pack a tar for each artifact (`scripts/codemagic_pack.sh`), which the job uploads to its own run.
-- **120 minutes at most.** Codemagic stops a build there.
-- **Forks.** A fork's pull request has no secret to start a build with, so it skips the job and ✅ Checks lets it. Its Mac apps are first built on main.
+- **Who starts a part.** Its job does, through the `mac-part` action and `scripts/macs.py`. No workflow in `codemagic.yaml` has a trigger, which would spend the minutes twice. A release starts its part at the tag.
+- **How many run at once.** GitHub gives the account five Macs at a time. Codemagic's free plan and pay as you go give one; each more is bought there, and nothing here changes when one is.
+- **On a GitHub Mac.** The part is a run of `mac-part.yml`, which runs the scripts `codemagic.yaml` holds (`scripts/github_mac.sh`), so a part is written once. It is a run of its own because GitHub cancels no job apart from its run, and one no Mac came for would hold the pull request's checks open.
+- **Never on both.** The part starts on the Mac that comes first and leaves the other line. GitHub's line is looked at once a minute, so the two can overlap for that long.
+- **A canceled check on the pull request.** Codemagic's GitHub app reports every build as a check of its own, which nothing in `codemagic.yaml` or its API turns off. When GitHub's Mac comes first, the build that left Codemagic's line stays there as canceled, beside the job of the same name that passed. ✅ Checks reads the jobs alone, so it blocks no merge.
+- **Waiting.** A part stands in both lines for as long as its job lasts, 350 minutes. A job that runs out of time leaves both and fails; run it again, and what already passed is not done again. GitHub now and then drops a job no Mac came for, which is asked for again.
+- **Out of minutes.** Codemagic answers 402 to a start, and GitHub's Macs run every build and suite until the free 250 minutes come back on the 1st or billing is on. A release has nowhere else to go and fails.
+- **When a part fails.** The error names what failed and links to it. A part that failed never runs again on the other Mac. An iPhone's or iPad's flows run once more when Maestro itself died under them (`scripts/mac_flows.sh`).
+- **What comes back.** A build packs a tar for each artifact (`scripts/mac_pack.sh`), which the job uploads to its own run.
+- **120 minutes at most.** Codemagic stops a build there, and `mac-part.yml` does the same.
+- **Forks.** A fork's pull request has no secret and may start no workflow, so it skips the Mac builds and ✅ Checks lets it. Main's Mac suites then have no build and fail.
+
+**No suite builds an app.** It installs the build the merged pull request uploaded (`scripts/take_build.sh`) and runs the flows on it, as Android's do. When there is none, it fails before it takes a Mac. A GitHub Mac downloads the build from the pull request's run. Codemagic's has no token of GitHub's, so the job leaves it a copy in the Nx remote cache; while that cache is down, GitHub's Macs alone run the suites. The two desktop suites drive the app unpackaged: Raven's takes the engine the pull request built, and Nx bundles only the page and the main process.
+
+The build is the pull request's own commit. When another pull request merged after the branch was cut, main holds changes that build does not, so a flow that tests one of them can fail. Rebase a pull request on main before merging it.
 
 It needs these set up, once:
 
-1. The API token from Codemagic's account settings, as the repository secret `CODEMAGIC_API_TOKEN` (`gh secret set CODEMAGIC_API_TOKEN`). Without it every Mac job fails.
+1. The API token from Codemagic's account settings, as the repository secret `CODEMAGIC_API_TOKEN` (`gh secret set CODEMAGIC_API_TOKEN`). Without it GitHub's Macs run every build and suite, and the releases fail.
 2. Three variable groups in the app's environment variables on Codemagic, every value secret. The script asks for each by name:
 
 | Group | Holds | Asked for by | Without it |
 | --- | --- | --- | --- |
-| `nx-cache` | `NX_CACHE_URL`, `NX_CACHE_TOKEN` | Every part | Each build compiles everything, main's suites included, and the job warns |
+| `nx-cache` | `NX_CACHE_URL`, `NX_CACHE_TOKEN` | Every part | Each build compiles everything, the suites run on GitHub's Macs alone, and the job warns |
 | `mac-signing` | `RAVEN_DEVELOPER_ID_P12` (the `.p12`, base64), `RAVEN_DEVELOPER_ID_P12_PASSWORD`, `RAVEN_NOTARY_KEY` (the `.p8`'s text), `RAVEN_NOTARY_KEY_ID`, `RAVEN_NOTARY_ISSUER_ID` | The desktop releases | The release fails before it starts |
 | `app-store-connect` | `ASC_KEY` (the `.p8`'s text), `ASC_KEY_ID`, `ASC_KEY_ISSUER_ID` | The TestFlight uploads | The upload fails before it starts |
 
-A build can also be started by hand in Codemagic, under Start new build: a device's or a desktop app's workflow builds the app and runs its suite on the branch, without the `nx-cache` group unless the variables are given there.
+A `build-*` workflow can also be started by hand in Codemagic, under Start new build. An `e2e-*` one cannot, since its job names the build it tests: run 🎬 E2E Tests on the branch instead.
 
-**One source for each setting.** A device's workflow runs its `ci:*` script, `scripts/codemagic_setup.sh` reads the pinned tools out of GitHub's actions, and `codemagic.yaml` alone names the Xcode. `scripts/tests/test_codemagic.py` fails when a device has no workflow, a workflow is on another Xcode or on another Node than GitHub's, a part is started by no job, or anything but a release reads a key.
+**One source for each setting.** A device's workflow runs its `ci:*` script, `scripts/mac_setup.sh` reads the pinned tools out of GitHub's actions, and `codemagic.yaml` alone names the Xcode. `scripts/tests/test_codemagic.py` fails when a device has no workflow, a suite builds an app, a workflow is on another Xcode or on another Node than GitHub's, a part has no job, or anything but a release reads a key.
 
-**What Nx saves there.** Every part reads and fills the same remote cache as GitHub's jobs and a developer's Mac on the same Xcode: main's suites restore the app the pull request built, and a release restores libmpv, the addon and the libraries. A part whose 🔑 key already passed starts no build at all. The Macs' keys count only what a Mac's part runs (`codemagic.yaml`, the shell scripts and three actions, in `tooling/ci/jobKeys.ts`), so a change to an Android job or to a workflow spends none of their minutes.
+**What Nx saves there.** Every part reads and fills the same remote cache as GitHub's jobs and a developer's Mac on the same Xcode: a build whose inputs are unchanged is restored, and a release restores libmpv, the addon and the libraries. A part whose 🔑 key already passed starts no build at all. The Macs' keys count only what a Mac's part runs (`codemagic.yaml`, `mac-part.yml`, the shell scripts and three actions, in `tooling/ci/jobKeys.ts`), so a change to an Android job or to a workflow spends none of their minutes.
 
 ## What is not cached, and why
 
-- **The app build caches (row 11, and the other Android legs, which have no times yet).** These jobs exist to compile on main and save ccache's and Gradle's caches for every pull request to restore, one leg for each app and Android platform a pull request builds, each saved under its app's own keys. A build restored from Nx would compile nothing and save empty caches, so they pass `--skip-nx-cache`. ccache reads paths under the checkout as relative, so an app with no cache of its own yet falls back to the other app's for the sources the two share.
+- **The app build caches (row 11, and the other Android legs, which have no times yet).** These jobs exist to compile on main and save ccache's and Gradle's caches for every pull request to restore, one leg for each app and Android platform a pull request builds, each saved under its app's own keys. A build restored from Nx would compile nothing and leave them nothing to save, so they run the app's build script itself, not its Nx target. ccache reads paths under the checkout as relative, so an app with no cache of its own yet falls back to the other app's for the sources the two share.
 - **The packaged app's checks (rows 4, 13, 15 and 20).** `make` is cached, keeping `out/make` alone: the dmg, the setup exe and the zips. The unpacked app beside them is hundreds of MB more, and storing it once ran past the Windows job's time. So `unpack:made` puts the app back in `out/` from the made zip, and `audit:bundle`, `smoke:packaged` and Wren's `check:seal` read that one; all four run every time, in seconds. An entry is 250 to 600 MB, so a restore from Balerion takes a few minutes where making the app takes one or two; most runs need neither, since the job's 🔑 pass hands over the earlier build first.
 - **Everything a release ships.** A pull request's run can write the remote cache, so a release makes its apps with `--skipRemoteCache`, and audits and tests its engine with it too.
 - **The sources' receipt (row 5).** `record:sources` names the commit in the source bundle and its receipt (`git rev-parse HEAD` and a `git archive` of the repository), so it runs after every `build:native`, restored or not. The addon's audit, `audit:native`, is cached on the files the build leaves.

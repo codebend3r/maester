@@ -51,12 +51,26 @@ step_install() {
   xcrun simctl install "$SIM_DEVICE" "$APP"
 }
 
+run_flows() { bunx nx run "$E2E_TARGET" "$@"; }
+# shellcheck disable=SC2119  # these flows take no arguments
+flows_passed() { has_pass; }
+
 step_e2e() {
   step 'Apple TV end to end'
   find_device
-  bunx nx run "$E2E_TARGET" "$@"
+  run_flows "$@"
   xcrun simctl io "$SIM_DEVICE" screenshot "$WORK/$SIMULATOR.png" > /dev/null
   echo "The simulator's screen now: $WORK/$SIMULATOR.png"
+}
+
+# The flows on the build already in place, once the tools, the install and the libraries are: what a
+# CI Mac runs, which builds nothing.
+step_flows() {
+  start_fixture
+  bun ci:app fixture_wait
+  job_step simulator
+  job_step install
+  job_step e2e "$@"
 }
 
 # The whole job, each step through the root script.
@@ -64,7 +78,7 @@ run_job() {
   start_job
   job_step build
   job_step pods
-  bun run ci:app fixture_wait
+  bun ci:app fixture_wait
   job_step simulator
   job_step install
   job_step e2e "$@"

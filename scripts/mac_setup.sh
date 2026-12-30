@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Sets a Codemagic Mac up for one of codemagic.yaml's workflows: Bun, Nx's remote cache when its
+# Sets a CI Mac up for one of codemagic.yaml's workflows: Bun, Nx's remote cache when its
 # variables are set, and what each GitHub action it is given installs.
 #
-#   bash scripts/codemagic_setup.sh [raven-maestro | raven-native-toolchain]...
+#   bash scripts/mac_setup.sh [raven-maestro | raven-native-toolchain]...
 #
 # An action's one script step runs here as it is, so what it pins is named there alone. A later
 # step is a new shell, so a command is linked into Homebrew's folder, which is on every step's
@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-: "${CM_ENV:?Runs on a Codemagic Mac alone}"
+: "${CM_ENV:?Runs on a CI Mac alone}"
 BIN="$(brew --prefix)/bin"
 
 # What an action reads and writes on a GitHub runner. CM_ENV takes the lines GITHUB_ENV does.

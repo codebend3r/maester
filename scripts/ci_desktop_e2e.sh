@@ -6,8 +6,7 @@
 # this checkout's native sources have outdated. `xcodebuild -version` is in the target's Nx cache
 # key, which is why DEVELOPER_DIR is set even though the tests never call Xcode.
 #
-#   bun run ci:desktop:e2e                         every step
-#   bun run ci:desktop:e2e -- --skip-nx-cache      the tests for real, even on a cached pass
+#   bun run ci:desktop:e2e      every step; tests that already passed replay from Nx's cache
 set -euo pipefail
 # shellcheck source=scripts/local_ci.sh
 source "$(dirname "$0")/local_ci.sh"

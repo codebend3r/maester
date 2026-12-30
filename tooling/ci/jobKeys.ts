@@ -12,7 +12,7 @@ import { createTaskGraph } from 'nx/src/tasks-runner/create-task-graph'
 
 /**
  * The key each job of a workflow is remembered under once it passes, so a job that already
- * passed on exactly what this commit holds does not do its work again. Codemagic's parts have
+ * passed on exactly what this commit holds does not do its work again. The Macs' parts have
  * a key for each device's build or suite, and Raven's Mac and Windows builds one for each of
  * their own parts, the engine, the app and the player's tests, so one can be skipped while the
  * others run. The workflow's own lookup job runs it with the workflow's file name (the
@@ -30,9 +30,9 @@ import { createTaskGraph } from 'nx/src/tasks-runner/create-task-graph'
 /**
  * What a job runs: the Nx targets its steps run, and the projects it runs them on. A job
  * that names no project runs them on every project that has them, as `nx run-many -t` does. One
- * with `onCodemagic` is a part Codemagic's Macs run.
+ * with `onMac` is a part a Mac runs, Codemagic's or GitHub's.
  */
-type Suite = { projects?: string[]; targets: string[]; onCodemagic?: true }
+type Suite = { projects?: string[]; targets: string[]; onMac?: true }
 
 // Each workflow's file name, and each of its job ids, or the parts of a job that has several, with what it runs.
 type Workflows = Record<string, Record<string, Suite>>
@@ -53,7 +53,7 @@ const isSuite = (value: unknown): value is Suite =>
   'targets' in value &&
   isNames(value.targets) &&
   (!('projects' in value) || isNames(value.projects)) &&
-  (!('onCodemagic' in value) || value.onCodemagic === true)
+  (!('onMac' in value) || value.onMac === true)
 
 const isWorkflows = (value: unknown): value is Workflows =>
   isObject(value) &&
@@ -115,10 +115,10 @@ const taskHashes = async ({ suite, projectGraph, nxJson }: TaskHashesProps): Pro
 }
 
 /**
- * What sets a part up on Codemagic. No workflow and no other action is among them, so a change to an
+ * What sets a part up on a Mac. No other workflow and no other action is among them, so a change to an
  * Android job spends none of the Macs' minutes.
  */
-const CODEMAGIC_FILES = [
+const MAC_FILES = [
   'codemagic.yaml',
   'scripts/*.sh',
   'scripts/ci_devices.py',
@@ -126,6 +126,7 @@ const CODEMAGIC_FILES = [
   '.github/actions/nx-remote-cache',
   '.github/actions/raven-maestro',
   '.github/actions/raven-native-toolchain',
+  '.github/workflows/mac-part.yml',
 ] as const
 
 type CiFilesHashProps = { files: readonly string[] }
@@ -148,7 +149,7 @@ const keyOf = async ({
   nxJson,
 }: KeyOfProps): Promise<string> => {
   const githubFiles = [`.github/workflows/${workflow}`, '.github/actions']
-  const ci = ciFilesHash({ files: suite.onCodemagic ? CODEMAGIC_FILES : githubFiles })
+  const ci = ciFilesHash({ files: suite.onMac ? MAC_FILES : githubFiles })
   const hashes = await taskHashes({ suite, projectGraph, nxJson })
   const digest = createHash('sha256')
     .update([job, ci, ...hashes].join('\n'))

@@ -7,20 +7,19 @@ from pathlib import Path
 import yaml
 
 from ci_devices import (
+    MAIN,
     build_key,
     builds,
     devices,
     is_apple,
 )
+from mac_parts import parts
 
 ROOT = Path(__file__).resolve().parents[2]
 JOB_SUITES = ROOT / "tooling/ci/jobSuites.json"
 WORKFLOWS = ROOT / ".github/workflows"
 ACTIONS = ROOT / ".github/actions"
 PULL_REQUEST = "pull-request-checks.yml"
-# The job that runs the Macs' work on Codemagic, in the pull request's workflow and in main's. No
-# other job of either holds any of it.
-CODEMAGIC_JOB = "codemagic"
 # The job that builds every project of the workspace, which no native build waits for.
 PROJECTS_JOB = "build-projects"
 # The job that finds which native jobs already did their work, and each job's own entry in its
@@ -29,7 +28,18 @@ PROJECTS_JOB = "build-projects"
 KEYS_JOB = "keys"
 # The action main's jobs that need no device run their suite through.
 SUITE_ACTION = "e2e-suite"
-# The devices whose builds and suites run on Codemagic's Macs.
+# The one workflow with a job on a GitHub Mac, which scripts/macs.py starts.
+MAC_WORKFLOW = "mac-part.yml"
+# Each workflow's jobs that run a part of the Macs' work, by the part. Each is named for the key its
+# part is remembered under. Raven for the Mac has three keys, so its build has a name of its own.
+MAC_JOBS = {
+    name: {
+        next(iter(keys)) if len(keys) == 1 else "build-mac": part
+        for part, keys in parts(name).items()
+    }
+    for name in (PULL_REQUEST, MAIN)
+}
+# The devices whose builds and suites run on a Mac.
 APPLE_DEVICES = [device for device, facts in devices().items() if is_apple(facts)]
 # Each Android device that builds an app of its own, and its group.
 DEVICES = {

@@ -63,7 +63,7 @@ xcrun simctl install booted apps/raven/app/build/ios/Build/Products/Release-ipho
 JAVA_HOME=/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home MAESTRO_DRIVER_STARTUP_TIMEOUT=300000 bunx nx run @raven/app:e2e
 ```
 
-`JAVA_HOME` is only needed inline in a shell that has not read `~/.zshrc`. `bunx nx run @raven/app:e2e:ipad` runs the flows on an iPad. Maestro cannot drive tvOS, so the Apple TV runs XCUITest instead (`bunx nx run @raven/app:e2e:tvos`, the `run-tvos-e2e` skill). Add `--skip-nx-cache` to force a real run, since a pass is cached.
+`JAVA_HOME` is only needed inline in a shell that has not read `~/.zshrc`. `bunx nx run @raven/app:e2e:ipad` runs the flows on an iPad. Maestro cannot drive tvOS, so the Apple TV runs XCUITest instead (`bunx nx run @raven/app:e2e:tvos`, the `run-tvos-e2e` skill). A pass is cached, so a repeat with nothing changed takes seconds.
 
 ## Other checks
 

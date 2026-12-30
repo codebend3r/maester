@@ -72,7 +72,6 @@ GROUPS: tuple[Group, ...] = (
                 "verify",
                 "Every check at once: spelling, one command per script, dead code and CSS, lint, format, typecheck, unit and screen tests, every build, Lighthouse and axe-core.",
             ),
-            Command("verify:uncached", "verify, ignoring Nx's cache, after a toolchain change."),
             Command(
                 "verify:push",
                 "What the pre-push hook runs: verify without dead code, dead CSS, Lighthouse and axe-core, in one Nx run.",
@@ -350,7 +349,7 @@ GROUPS: tuple[Group, ...] = (
             ),
             Command(
                 "e2e",
-                "Every end to end suite this system can run, past Nx's cache, through all failures, with a table at the end (the run-all-e2e skill).",
+                "Every end to end suite this system can run, through all failures, with a table at the end (the run-all-e2e skill).",
                 "macOS + Xcode + Android SDK",
             ),
         ),

@@ -37,7 +37,7 @@ key finds the entry (`.github/actions/job-passes`) and does none of the job's wo
 
 - `e2e-tests.yml`, in its 🔎 Select job: an end to end job that already passed skips every
   step and ends green in seconds.
-- `pull-request-checks.yml`, in its 🔑 Find the builds already made job (`keys`): a native job, or a part on Codemagic, that already built downloads the
+- `pull-request-checks.yml`, in its 🔑 Find the builds already made job (`keys`): a native job, or a part on a Mac, that already built downloads the
   earlier run's artifacts and uploads them under the new commit's name, so main's flows find
   them as they find any build, and builds nothing. A run started again finds its own entry,
   which the downloads skip, and builds in full: starting every job again drops the artifacts

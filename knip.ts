@@ -20,6 +20,11 @@ export default {
         '.claude/skills/build-all-apps/dashboard/run.ts',
         '.claude/skills/build-all-apps/dashboard/server.ts',
         '.claude/skills/build-all-apps/dashboard/page.ts',
+        // The maester-verify page, made the same way.
+        '.claude/skills/maester-verify/dashboard/run.ts',
+        '.claude/skills/maester-verify/dashboard/page.ts',
+        // A device's local job asks it for a saved pass (scripts/local_ci_app.sh).
+        'tooling/ci/hasPass.ts',
       ],
     },
     'apps/raven/app': {

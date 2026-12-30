@@ -7,7 +7,7 @@ description: >-
 # Shared by every Android device's end to end job in e2e-tests.yml: one list of steps, and what a
 # device needs is its `APP_*` variables, which tooling/ci/devices.json holds and `test_native_ci.py`
 # holds the jobs to. A job that already passed on exactly what the commit holds runs none of it: the
-# `pass` the selection found says so, as the build jobs' does. Apple's suites run on Codemagic.
+# `pass` the selection found says so, as the build jobs' does. Apple's suites run through the mac-part action.
 inputs:
   node-version:
     description: The Node the app's tooling runs on, at least 22.18 (babel.config.ts)

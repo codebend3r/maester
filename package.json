@@ -77,7 +77,6 @@
     "typecheck": "nx run-many -t typecheck",
     "verify": "nx run-many -t spellcheck one-command-per-script dead-code dead-css lint:py lint:ts lint:css format:check typecheck test test:screens build lighthouse axe",
     "verify:push": "nx run-many -t spellcheck one-command-per-script lint:py lint:ts lint:css format:check typecheck test test:screens build",
-    "verify:uncached": "bun run verify --skip-nx-cache",
     "web:e2e": "nx run @raven/web:e2e:browser",
     "wren:desktop:deploy": "nx run @wren/desktop:deploy:mac",
     "wren:desktop:dev": "nx run @wren/desktop:dev",

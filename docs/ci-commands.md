@@ -15,18 +15,18 @@ Each device's command runs its build job and its end to end job, which CI runs o
 
 | Command | Steps | Needs | What it runs |
 | --- | --- | --- | --- |
-| `bun ci:raven:ios` | `tools` `simulator` `build` `pods` `install` `e2e` | macOS and Xcode | The 🎬 Build Raven iPhone and 🎬 E2E Raven iPhone steps: the iPhone simulator, the Release build, the pods check and the Maestro flows. |
-| `bun ci:raven:ipad` | `tools` `simulator` `build` `pods` `install` `e2e` | macOS and Xcode | The 🎬 E2E Raven iPad step: the iPhone's build on an iPad simulator, `raven-pad`, with the same touch flows under a target of their own, but those that play video. |
-| `bun ci:raven:ipad:player` | `tools` `simulator` `build` `pods` `install` `e2e` | macOS and Xcode | The 🎬 E2E Raven iPad player step: the touch Maestro flows that play video, on the build of `ci:raven:ios` and an iPad simulator of their own, `raven-pad-player`. |
-| `bun ci:raven:tvos` | `tools` `build` `pods` `simulator` `install` `e2e` | macOS and Xcode | The 🎬 Build Raven Apple TV and 🎬 E2E Raven Apple TV steps: the Release build for the Apple TV simulator, the pods check and the XCUITest driven by the Siri Remote. |
+| `bun ci:raven:ios` | `tools` `simulator` `build` `pods` `install` `e2e` `flows` | macOS and Xcode | The 🎬 Build Raven iPhone and 🎬 E2E Raven iPhone jobs: the iPhone simulator, the Release build, the pods check and the Maestro flows. |
+| `bun ci:raven:ipad` | `tools` `simulator` `build` `pods` `install` `e2e` `flows` | macOS and Xcode | The 🎬 E2E Raven iPad job: the iPhone's build on an iPad simulator, `raven-pad`, with the same touch flows under a target of their own, but those that play video. |
+| `bun ci:raven:ipad:player` | `tools` `simulator` `build` `pods` `install` `e2e` `flows` | macOS and Xcode | The 🎬 E2E Raven iPad player job: the touch Maestro flows that play video, on the build of `ci:raven:ios` and an iPad simulator of their own, `raven-pad-player`. |
+| `bun ci:raven:tvos` | `tools` `build` `pods` `simulator` `install` `e2e` `flows` | macOS and Xcode | The 🎬 Build Raven Apple TV and 🎬 E2E Raven Apple TV jobs: the Release build for the Apple TV simulator, the pods check and the XCUITest driven by the Siri Remote. |
 | `bun ci:raven:android-tv` | `tools` `emulator` `build` `emulator_wait` `install` `e2e` | The Android SDK and its emulator | The 🎬 Build Raven Android TV job and its end to end job: the Android TV emulator `raven_tv` (arm64), the Release APK and the Maestro flows the remote drives, but those that play video. It leaves the emulator running so the next run skips the boot. |
 | `bun ci:raven:android-tv:player` | `tools` `emulator` `build` `emulator_wait` `install` `e2e` | The Android SDK and its emulator | The 🎬 E2E Raven Android TV player job: the Maestro flows the remote drives that play video, on the build and the emulator of `ci:raven:android-tv`. |
 | `bun ci:raven:android` | `tools` `emulator` `build` `emulator_wait` `install` `e2e` | The Android SDK and its emulator | The 🎬 Build Raven Android phone job and its end to end job: the Android phone emulator `raven_phone` (arm64), the Release APK and the touch Maestro flows, but those that play video. It always drives that emulator, never an attached phone, and leaves it running. |
 | `bun ci:raven:android:player` | `tools` `emulator` `build` `emulator_wait` `install` `e2e` | The Android SDK and its emulator | The 🎬 E2E Raven Android phone player job: the touch Maestro flows that play video, on the build and the emulator of `ci:raven:android`. |
-| `bun ci:wren:ios` | `tools` `simulator` `build` `pods` `install` `e2e` | macOS and Xcode | The 🎵 Build Wren iPhone and 🎵 E2E Wren iPhone steps: the iPhone simulator `wren-phone`, Wren's Release build, the pods check and the Maestro flows. |
-| `bun ci:wren:ipad` | `tools` `simulator` `build` `pods` `install` `e2e` | macOS and Xcode | The 🎵 E2E Wren iPad step: the iPhone's build and flows on an iPad simulator, `wren-pad`. |
+| `bun ci:wren:ios` | `tools` `simulator` `build` `pods` `install` `e2e` `flows` | macOS and Xcode | The 🎵 Build Wren iPhone and 🎵 E2E Wren iPhone jobs: the iPhone simulator `wren-phone`, Wren's Release build, the pods check and the Maestro flows. |
+| `bun ci:wren:ipad` | `tools` `simulator` `build` `pods` `install` `e2e` `flows` | macOS and Xcode | The 🎵 E2E Wren iPad job: the iPhone's build and flows on an iPad simulator, `wren-pad`. |
 | `bun ci:wren:android` | `tools` `emulator` `build` `emulator_wait` `install` `e2e` | The Android SDK and its emulator | The 🎵 Build Wren Android job and its end to end job: the Android phone emulator `wren_phone` (arm64), Wren's Release APK and its Maestro flows. It leaves the emulator running. |
-| `bun ci:wren:tv:tvos` | `tools` `build` `pods` `simulator` `install` `e2e` | macOS and Xcode | The 🎵 Build Wren Apple TV and 🎵 E2E Wren Apple TV steps: Wren on TV's Release build for the Apple TV simulator, the pods check and the XCUITest driven by the Siri Remote. |
+| `bun ci:wren:tv:tvos` | `tools` `build` `pods` `simulator` `install` `e2e` `flows` | macOS and Xcode | The 🎵 Build Wren Apple TV and 🎵 E2E Wren Apple TV jobs: Wren on TV's Release build for the Apple TV simulator, the pods check and the XCUITest driven by the Siri Remote. |
 | `bun ci:wren:tv:android-tv` | `tools` `emulator` `build` `emulator_wait` `install` `e2e` | The Android SDK and its emulator | The 🎵 Build Wren Android TV job and its end to end job: the same `raven_tv` emulator (arm64), Wren on TV's Release APK and the Maestro flows the remote drives. It leaves the emulator running. |
 
 <!-- /devices -->
@@ -47,7 +47,7 @@ The ✅ Checks job lives in `.github/workflows/pull-request-checks.yml`. The nat
 ## Options
 
 - A device's command with no step runs every step in order, each through the command again; it reuses a simulator, an emulator or a fixture server already running. Name a step to run that one alone, with the job's environment: `bun ci:raven:ios build`. The steps shared by every device are `bun ci:app install`, `bun ci:app libraries`, `bun ci:app fixture` (the fixture server, in the foreground) and `bun ci:app fixture_wait`.
-- A device's command takes `-- --skip-nx-cache`, which runs the flows for real even when Nx has a cached pass, and so does its `e2e` step: `bun ci:raven:ios e2e --skip-nx-cache`.
+- A device's command asks Nx for a pass of its flows on exactly what is checked out before anything else (`tooling/ci/hasPass.ts`). When there is one it replays in seconds, with nothing built, booted or installed.
 - `ci:docker` runs `format:check`, `typecheck`, `spellcheck`, `lint`, `test`, `dead-code`, `dead-css`, `test:screens` and `build` in that order, stopping at the first failure. Name steps to run only those: `bun ci:docker -- test lint`.
 - `ci:docker` runs on arm64 by default. `PLATFORM=linux/amd64 bun ci:docker` matches CI's x86_64, slowly, under emulation.
 
@@ -57,6 +57,6 @@ The ✅ Checks job lives in `.github/workflows/pull-request-checks.yml`. The nat
 
 `bun splash:e2e` runs the 🏠 E2E maester.tv job: Playwright drives the built site, which needs Chrome and no server. `bun wren:desktop:e2e` runs the 🎵 E2E Wren Mac desktop job, Playwright driving Wren for Mac against a fixture server of its own; it needs macOS and ffmpeg, and no other Wren running, since the app's port is fixed. The 🎬 E2E Raven Windows desktop job (`bun desktop:e2e:windows`) runs on Windows alone.
 
-`bun e2e` (`scripts/run_all_e2e.sh`, the `run-all-e2e` skill) runs every end to end suite this system can, one after another, past Nx's cache: every suite but the Windows desktop's on a Mac, that one on Windows. It keeps going past a failure, tries a failed suite once more, keeps each suite's output in a log of its own and ends with a table. It needs everything each of them needs.
+`bun e2e` (`scripts/run_all_e2e.sh`, the `run-all-e2e` skill) runs every end to end suite this system can, one after another: every suite but the Windows desktop's on a Mac, that one on Windows. A suite that already passed with nothing changed since replays from Nx's cache in seconds. It keeps going past a failure, tries a failed suite once more, keeps each suite's output in a log of its own and ends with a table. It needs everything each of them needs.
 
 [All commands](commands.md) lists every root script.

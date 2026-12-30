@@ -6,8 +6,8 @@ name: 🧪 Pull request checks
 # their own, and every other job on that OS restores that install (the bun-install action; a Windows
 # job restores Bun's downloads and installs from them, since its links do not cache). Once the
 # standard checks pass, every native build starts at once, and ✅ Checks waits for them.
-# Every app is built in a job of its own on every platform but Apple's, whose builds are the steps of
-# one job, 🪄 Mac builds on Codemagic: Codemagic's Macs do every one, and no job here runs on a Mac.
+# Every app is built in a job of its own on every platform. A Mac build's job runs on Linux and waits
+# for the first free Mac, Codemagic's or GitHub's (scripts/macs.py).
 # No build job needs another build. `test_build_jobs.py` holds the workflow to both. Beside them the
 # production images are built and health checked, each only when what it is built from changed since it last
 # passed. The two browser suites run here, as standard checks, so a pull request that breaks one
@@ -326,14 +326,12 @@ jobs:
   # another build. Each build is uploaded for main's run to test. A failing build cancels the run,
   # as a check does.
 
-  # Every Mac build, on Codemagic's Macs: this Linux job starts each one there, waits its turn and
-  # uploads what it made, for main's suites, this Mac's own scripts and trying the pull request's app
-  # by hand. One after another; one that fails still lets the rest build and be remembered. Nothing
-  # else builds them, so a build Codemagic cannot take, out of minutes or for any other reason, fails
-  # the job (scripts/codemagic.py). A fork's pull request has no secret to start one with, so it
-  # skips the job: main's suites build its merge.
-  codemagic:
-    name: 🪄 Mac builds on Codemagic
+  # Every Mac build, each a Linux job that waits for the first free Mac, Codemagic's before GitHub's,
+  # and uploads what it made (scripts/macs.py). They start together, so the builds run as many
+  # at a time as there are Macs. A build no Mac can take fails its job. A fork's pull request has no
+  # secret and may start no workflow, so it skips them, and main's suites then find no build.
+  build-iphone:
+    name: 🎬 Build Raven iPhone
     needs: [standard-checks, keys]
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
@@ -341,74 +339,90 @@ jobs:
     permissions: *native-permissions
     env:
       CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
-    steps:
-      # The commit named, so the artifact names match the commit that was built.
-      - &exact-checkout
+      MAC_PART: raven-iphone
+    steps: &mac-steps
+      - &exact-checkout # The commit named, so the artifact names match the commit that was built.
         name: 📥 Checkout exact commit
         uses: actions/checkout@v7
         with:
           ref: ${{ env.NATIVE_BUILD_SHA }}
 
-      - name: 🎬 Build Raven iPhone
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/codemagic
+      - name: 🍎 Build on the first free Mac
+        uses: ./.github/actions/mac-part
         with:
-          part: raven-iphone
+          part: ${{ env.MAC_PART }}
           workflow: pull-request-checks.yml
           sha: ${{ env.NATIVE_BUILD_SHA }}
           passes: ${{ needs.keys.outputs.passes || '{}' }}
 
-      - name: 🎬 Build Raven Apple TV
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/codemagic
-        with:
-          part: raven-apple-tv
-          workflow: pull-request-checks.yml
-          sha: ${{ env.NATIVE_BUILD_SHA }}
-          passes: ${{ needs.keys.outputs.passes || '{}' }}
-
-      - name: 🎵 Build Wren iPhone
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/codemagic
-        with:
-          part: wren-iphone
-          workflow: pull-request-checks.yml
-          sha: ${{ env.NATIVE_BUILD_SHA }}
-          passes: ${{ needs.keys.outputs.passes || '{}' }}
-
-      - name: 🎵 Build Wren Apple TV
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/codemagic
-        with:
-          part: wren-apple-tv
-          workflow: pull-request-checks.yml
-          sha: ${{ env.NATIVE_BUILD_SHA }}
-          passes: ${{ needs.keys.outputs.passes || '{}' }}
-
-      - name: 🎬 Build Raven Mac
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/codemagic
-        with:
-          part: raven-mac
-          workflow: pull-request-checks.yml
-          sha: ${{ env.NATIVE_BUILD_SHA }}
-          passes: ${{ needs.keys.outputs.passes || '{}' }}
-
-      - name: 🎵 Build Wren Mac
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/codemagic
-        with:
-          part: wren-mac
-          workflow: pull-request-checks.yml
-          sha: ${{ env.NATIVE_BUILD_SHA }}
-          passes: ${{ needs.keys.outputs.passes || '{}' }}
-
-      # A canceled run, or one that failed, leaves no build spending minutes.
+      # A canceled run, or one that failed, leaves no Mac busy and nothing in line.
       - name: 🛑 Stop the build
         if: always()
-        run: python3 scripts/codemagic.py stop
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/macs.py stop
 
       - *native-cancel
+
+  build-apple-tv:
+    name: 🎬 Build Raven Apple TV
+    needs: [standard-checks, keys]
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions: *native-permissions
+    env:
+      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+      MAC_PART: raven-apple-tv
+    steps: *mac-steps
+
+  build-wren-iphone:
+    name: 🎵 Build Wren iPhone
+    needs: [standard-checks, keys]
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions: *native-permissions
+    env:
+      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+      MAC_PART: wren-iphone
+    steps: *mac-steps
+
+  build-wren-apple-tv:
+    name: 🎵 Build Wren Apple TV
+    needs: [standard-checks, keys]
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions: *native-permissions
+    env:
+      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+      MAC_PART: wren-apple-tv
+    steps: *mac-steps
+
+  build-mac:
+    name: 🎬 Build Raven Mac
+    needs: [standard-checks, keys]
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions: *native-permissions
+    env:
+      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+      MAC_PART: raven-mac
+    steps: *mac-steps
+
+  build-wren-mac:
+    name: 🎵 Build Wren Mac
+    needs: [standard-checks, keys]
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions: *native-permissions
+    env:
+      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+      MAC_PART: wren-mac
+    steps: *mac-steps
 
   # The Android builds, each in a job of its own: Linux runners are not short. What a device needs is
   # its job's `APP_*` variables; the jobs share their steps, which the first holds.
@@ -541,7 +555,12 @@ jobs:
       - keys
       - standard-checks
       - build-projects
-      - codemagic
+      - build-iphone
+      - build-apple-tv
+      - build-wren-iphone
+      - build-wren-apple-tv
+      - build-mac
+      - build-wren-mac
       - build-android-tv
       - build-android-phone
       - build-wren-android
@@ -560,7 +579,8 @@ jobs:
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
           jq -e --arg fork "$IS_FORK" 'length > 0 and all(to_entries[];
             .value.result == "success"
-            or (.value.result == "skipped" and .key == "codemagic" and $fork == "true"))' <<< "$NEEDS"
+            or (.value.result == "skipped" and $fork == "true" and (.key | IN($ARGS.positional[]))))' \
+            --args build-iphone build-apple-tv build-wren-iphone build-wren-apple-tv build-mac build-wren-mac <<< "$NEEDS"
 
   supabase:
     name: 🗄️ Supabase

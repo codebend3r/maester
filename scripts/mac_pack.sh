@@ -1,17 +1,11 @@
 #!/usr/bin/env bash
-# Packs what a Codemagic build made for GitHub, a tar for each artifact, named for it, which
-# scripts/codemagic.py downloads and the codemagic action uploads to the run that asked.
+# Packs what a Mac's build made for GitHub, a tar for each artifact, named for it, which
+# scripts/macs.py downloads and the mac-part action uploads to the run that asked.
 #
-#   bash scripts/codemagic_pack.sh device | raven-mac | wren-mac             a pull request's build
-#   bash scripts/codemagic_pack.sh raven-mac-release | wren-mac-release | testflight     a release's
+#   bash scripts/mac_pack.sh device | raven-mac | wren-mac             a pull request's build
+#   bash scripts/mac_pack.sh raven-mac-release | wren-mac-release | testflight     a release's
 set -euo pipefail
 cd "$(dirname "$0")/.."
-
-# A suite hands nothing on, and neither does a build started by hand.
-case "${CI_STAGE:-}" in
-  build | release) ;;
-  *) exit 0 ;;
-esac
 
 HANDOFF=/tmp/handoff
 WORK="$(mktemp -d)"
@@ -55,7 +49,7 @@ case "$1" in
     pack "$TESTFLIGHT_PART" "$TESTFLIGHT_FOLDER/build/testflight-$TESTFLIGHT_PLATFORM" build-number.txt
     ;;
   *)
-    echo "Usage: codemagic_pack.sh device | raven-mac | wren-mac | raven-mac-release | wren-mac-release | testflight" >&2
+    echo "Usage: mac_pack.sh device | raven-mac | wren-mac | raven-mac-release | wren-mac-release | testflight" >&2
     exit 2
     ;;
 esac

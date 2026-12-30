@@ -53,7 +53,7 @@ jobs:
           fi
 
       - name: 🍎 Build on Codemagic
-        uses: ./.github/actions/codemagic
+        uses: ./.github/actions/mac-part
         with:
           part: ${{ env.MAC_PART }}
           workflow: desktop-release.yml
@@ -62,7 +62,7 @@ jobs:
 
       - name: 🛑 Stop the build
         if: always()
-        run: python3 scripts/codemagic.py stop
+        run: python3 scripts/macs.py stop
 
   build-wren:
     name: 🎵 Build Wren for macOS arm64

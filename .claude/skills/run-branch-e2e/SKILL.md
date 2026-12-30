@@ -119,7 +119,7 @@ while true; do
 done
 ```
 
-Tell the user about every event as it arrives, with a table of passed, running, queued and failed jobs every few events. The longest job is `🪄 Mac E2E on Codemagic`: every Mac suite, nine of them, one after another on Codemagic's Macs, up to a few hours. Its steps show which suite it is on (`gh run view <run id> --json jobs --jq '.jobs[] | select(.name | startswith("🪄")) | .steps[] | [.name, .status, .conclusion] | @tsv'`).
+Tell the user about every event as it arrives, with a table of passed, running, queued and failed jobs every few events. Each Mac suite is a job of its own that waits for the first free Mac, Codemagic's or GitHub's, so up to six run at a time; its notice links to where it runs.
 
 A `Monitor` expires after 30 minutes: arm it again while the run is unfinished. After a rerun, `gh run view` answers with the old attempt for a few seconds, so a watch armed at once reports the old results and exits. Make the watch wait for the new attempt, `[ "$(jq -r .attempt <<<"$s")" -ge <n> ] || { sleep 30; continue; }` with `attempt` added to `--json`, and trust a job's result only when its `startedAt` is later than the rerun.
 
@@ -146,7 +146,7 @@ Maestro's artifacts hold a screenshot and the view hierarchy of each failed step
 
 A job that never ran has no log (`BlobNotFound`); `gh api repos/codebend3r/maester/actions/jobs/<job id> --jq '{runner_name,steps:(.steps|length)}'` shows the empty runner and zero steps. Rerun it once the run has ended, and when it is cancelled the same way again, wait 20 minutes with a `ScheduleWakeup` and rerun, for as long as it takes: nothing has been tested yet, so there is nothing to fix.
 
-`🪄 Mac E2E on Codemagic` fails with the suite and the reason in its annotations. "No build minutes left" is not a test: nothing runs until billing is on in Codemagic or the 1st comes, so tell the user. "Ran out of time" means rerun it. Rerunning it runs every suite in it that has yet to pass on this commit; see the selection's `passes` for the ones it skips.
+A Mac suite's job fails with the reason in its annotation. "Ran out of time" is not a test: no Mac came, so rerun it. "Left no ... to test" means the pull request's checks have not built the app at this commit, and no suite builds one: wait for them, then run it again.
 
 `gh run rerun <run id> --failed` reruns the cancelled jobs too, works only once the whole run has completed, and sometimes answers `HTTP 502`: check that `gh run view <run id> --json attempt` went up, and send it again when it did not.
 

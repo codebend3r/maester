@@ -1,11 +1,11 @@
 ---
 name: rerun-main-failures
-description: Use when asked to re-run the failed or cancelled GitHub Actions jobs on main, "rerun the cancelled jobs", "rerun the failed jobs on main", "retry main's CI", "kick main's e2e tests again", or after a main run went red because Codemagic had no build minutes left or no runner came. Main only; never for a pull request branch or a feature branch.
+description: Use when asked to re-run the failed or cancelled GitHub Actions jobs on main, "rerun the cancelled jobs", "rerun the failed jobs on main", "retry main's CI", "kick main's e2e tests again", or after a main run went red because no Mac or no runner came. Main only; never for a pull request branch or a feature branch.
 ---
 
 # Re-run main's failed jobs
 
-Main's workflows run on every merge: `🚀 Main smoke test and release` (`main-smoke-test.yml`), `🎬 E2E Tests` (`e2e-tests.yml`) and `🗃️ App build caches` (`app-caches.yml`). E2E Tests has been the usual red one, and often not because of a test: every Mac suite is a step of `🪄 Mac E2E on Codemagic`, a Linux job that waits for Codemagic's Macs (`docs/ci-jobs.md`, "Codemagic") and fails when they have no minutes left or its own time runs out in their line. Those suites never ran, so re-running the job is the fix, once there are minutes.
+Main's workflows run on every merge: `🚀 Main smoke test and release` (`main-smoke-test.yml`), `🎬 E2E Tests` (`e2e-tests.yml`) and `🗃️ App build caches` (`app-caches.yml`). E2E Tests has been the usual red one, and often not because of a test: every Mac suite is a Linux job that waits for the first free Mac, Codemagic's or GitHub's (`docs/ci-jobs.md`, "The Macs"), and fails when its own time runs out in both lines. That suite never ran, so re-running its job is the fix.
 
 This skill touches main's runs only. For a PR's checks, use `fix-ci-until-green`.
 
@@ -29,7 +29,7 @@ gh run view <id> | sed -n '/ANNOTATIONS/,$p' | head -30
 
 Stop if `headBranch` is not `main`. Then sort the jobs:
 
-- **`🪄 Mac E2E on Codemagic` failed:** its annotations name each suite and why. "No build minutes left" means re-run only once billing is on or the 1st has come; tell the user. "Ran out of time" means re-run now: the suites that passed are skipped. A step's name means a check failed; the notice links to its log on Codemagic.
+- **A Mac suite failed** (`🎬 E2E Raven iPhone` and the like): its annotation says why. "Ran out of time" means re-run now. "Left no ... to test" means the merged pull request has no build, or it expired; re-running cannot help, since no suite builds an app, so tell the user. Anything else is the suite's own failure; the annotation links to its log on Codemagic or GitHub.
 - **Cancelled, with the "not acquired by Runner" annotation:** the runner never came. Re-run.
 - **Cancelled, with no such annotation:** collateral from another job's failure (a failing native job cancels the rest). Find the job that actually failed.
 - **Failed:** read `gh run view <id> --log-failed | grep -iE "error|fail" | tail -40` before re-running. A flaky flow (emulator focus, an adb daemon that did not start) is worth one re-run; a real assertion or build error is a bug to report, and re-running it only burns minutes.
@@ -44,4 +44,4 @@ gh run rerun <id> --failed
 
 ## 4. Report
 
-Say which run IDs and jobs were re-run and why (no runner, flaky, or deliberately left alone). Then follow the re-run with `gh run watch <id> --exit-status` in the background, or tell the user to check `gh run view <id>` later. A second "not acquired" cancel is GitHub, not the code, and a second "out of time" is Codemagic's line; say so rather than re-running in a loop. Re-run at most once more without asking.
+Say which run IDs and jobs were re-run and why (no runner, flaky, or deliberately left alone). Then follow the re-run with `gh run watch <id> --exit-status` in the background, or tell the user to check `gh run view <id>` later. A second "not acquired" cancel is GitHub, not the code, and a second "out of time" is the Macs' lines; say so rather than re-running in a loop. Re-run at most once more without asking.
