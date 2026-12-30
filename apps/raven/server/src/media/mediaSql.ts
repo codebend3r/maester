@@ -5,9 +5,6 @@ import { RATING_SOURCES } from '@raven/core'
 // `%`, `_` and `\` escaped, for a LIKE with `ESCAPE '\'`.
 export const escapeLike = (text: string): string => text.replace(/[\\%_]/g, (char) => `\\${char}`)
 
-// A LIKE pattern for text containing `search`; a search for "50%" matches the text "50%".
-export const likePattern = (search: string): string => `%${escapeLike(search)}%`
-
 // The best of a movie's files first: the most pixels, then the biggest file.
 export const BEST_FIRST = 'COALESCE(m.width * m.height, 0) DESC, m.size DESC, m.id'
 

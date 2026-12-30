@@ -18,9 +18,10 @@ request is the browser's.
   whether it is locked)
 - `GET /api/libraries/{id}/media?sort=year-new` and `/shows?sort=year-new`: a
   movie or show library's titles, the latest released first
-- `GET /api/people?q=`: the people whose name holds `q`, each with how many
-  of raven's titles they are credited on (an exact name first, then the most
-  credited); people on no title the viewer sees stay out
+- `GET /api/people?q=`: the people whose name holds every word of `q`, each
+  with how many of Raven's titles they are credited on (an exact name first,
+  then the most credited) and, unread here, the newest titles they act in,
+  direct or produce (`work`); people on no title the viewer sees stay out
 - `GET /api/people/{id}`: a person, what TMDB says of them, the titles in
   raven they are credited on (`credits`), and their whole TMDB filmography
   (`filmography`, once `ready`), each entry with raven's item when it holds it
@@ -162,7 +163,7 @@ class RavenTitle:
 
 @record(frozen=True, config=RECORD)
 class PersonMatch:
-    """A person whose name a search matched, and how many of raven's titles they are on."""
+    """A person whose name a search matched, and how many of Raven's titles they are on."""
 
     id: int
     name: str

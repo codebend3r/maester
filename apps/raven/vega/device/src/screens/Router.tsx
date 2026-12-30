@@ -6,10 +6,12 @@ import { type Screen, type ScreenKind, SCREEN_KINDS } from '@/navigation/screens
 import { AccountScreen } from '@/screens/AccountScreen'
 import { HomeScreen } from '@/screens/HomeScreen'
 import { ItemScreen } from '@/screens/ItemScreen'
+import { PersonScreen } from '@/screens/PersonScreen'
 import { PlayerScreen } from '@/screens/PlayerScreen'
 import { RequestShelfScreen } from '@/screens/RequestShelfScreen'
 import { RequestTitleScreen } from '@/screens/RequestTitleScreen'
 import { RequestsScreen } from '@/screens/RequestsScreen'
+import { SearchScreen } from '@/screens/SearchScreen'
 import { StreamsScreen } from '@/screens/StreamsScreen'
 
 type ScreenViewProps<K extends ScreenKind> = { screen: Screen<K> }
@@ -25,6 +27,8 @@ const SCREEN_VIEWS = {
   [SCREEN_KINDS.requestTitle]: RequestTitleScreen,
   [SCREEN_KINDS.streams]: StreamsScreen,
   [SCREEN_KINDS.account]: AccountScreen,
+  [SCREEN_KINDS.search]: SearchScreen,
+  [SCREEN_KINDS.person]: PersonScreen,
 } as const satisfies ScreenViews
 
 type ScreenViewOfProps<K extends ScreenKind> = { kind: K; screen: Screen<K> }

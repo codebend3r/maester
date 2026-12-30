@@ -18,6 +18,7 @@ import { IMAGE_WIDTHS, ImageCache } from '@/metadata/imageCache'
 import { MetadataRepository } from '@/metadata/metadataRepository'
 import { Filmographies } from '@/people/filmographies'
 import { type LocalCredit, PeopleRepository, type StoredPerson } from '@/people/peopleRepository'
+import { titleIdsOf, workOf } from '@/people/personWork'
 import { ROUTE_PARAMS } from '@/requestParts'
 import { QUERY_PARAMS, queryText } from '@/queryValues'
 
@@ -26,6 +27,9 @@ const SEARCH_CANDIDATES = 40
 
 // How many people a name search answers with.
 const SEARCH_RESULTS = 10
+
+// How many titles each kind of a person's work names, the newest; their page lists them all.
+const WORK_TITLES = 20
 
 // A person with each credit's movie or show as a card shows it; a credit whose item has gone is left out.
 type PersonOnDisk = Omit<StoredPerson, 'credits'> & { credits: LocalCredit[] }
@@ -70,31 +74,45 @@ export class PeopleController {
   }
 
   /**
-   * The people whose name holds `?q=`, each with how many movies and shows
-   * in Raven they are credited on that this caller sees: one named exactly
-   * that first, then the most credited. People on no such title stay out,
-   * and a blank search finds no one.
+   * The people whose name holds every word of `?q=`, each with how many
+   * movies and shows in Raven they are credited on that this caller sees,
+   * and the newest of those they act in, direct or produce: one named
+   * exactly that first, then the most credited. People on no such title stay
+   * out, and a blank search finds no one.
    */
   @Get()
   search(@Query(QUERY_PARAMS.search) q: unknown, @Req() request: FastifyRequest): PersonMatch[] {
     const search = isString(q) ? q.trim() : ''
     if (!search) return []
     const viewer = this.lock.viewer({ request })
-    const wanted = search.toLowerCase()
     const named = this.people.named({ search, limit: SEARCH_CANDIDATES })
-    const seen = viewer.seenItems(named.flatMap(({ titleIds }) => titleIds))
-    return named
-      .map(({ titleIds, ...person }) => ({
-        ...person,
-        titles: titleIds.filter((id) => seen.has(id)).length,
-      }))
+    const seen = viewer.seenItems(named.flatMap(({ credits }) => titleIdsOf(credits)))
+    const found = named
+      .map(({ credits, ...person }) => {
+        const shown = credits.filter(({ itemId }) => seen.has(itemId))
+        return {
+          ...person,
+          titles: titleIdsOf(shown).length,
+          work: workOf({ credits: shown, most: WORK_TITLES }),
+        }
+      })
       .filter((person) => person.titles > 0)
-      .toSorted(
-        (a, b) =>
-          Number(b.name.toLowerCase() === wanted) - Number(a.name.toLowerCase() === wanted) ||
-          b.titles - a.titles,
-      )
+      .toSorted((a, b) => Number(b.isExact) - Number(a.isExact) || b.titles - a.titles)
       .slice(0, SEARCH_RESULTS)
+    const summaries = this.metadata.summaries({
+      ids: found.flatMap(({ work }) => work.flatMap(({ firstIds }) => firstIds)),
+      libraryId: null,
+    })
+    return found.map(({ id, name, photoVersion, titles, work }) => ({
+      id,
+      name,
+      photoVersion,
+      titles,
+      work: work.map(({ firstIds, ...kind }) => ({
+        ...kind,
+        items: firstIds.flatMap((itemId) => summaries.get(itemId) ?? []),
+      })),
+    }))
   }
 
   /**

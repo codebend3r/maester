@@ -120,6 +120,7 @@ export const APP_CLIENT_CALLS = {
   cachedImage: ROUTES.cachedImage,
 
   getItem: ROUTES.getItem,
+  searchPeople: ROUTES.searchPeople,
   getPerson: ROUTES.getPerson,
   nextEpisode: ROUTES.nextEpisode,
   shuffleEpisodes: ROUTES.shuffleEpisodes,

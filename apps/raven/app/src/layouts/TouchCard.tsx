@@ -9,7 +9,7 @@ import { ResumeCard } from '@/layouts/ResumeCard'
 import { touchCaptionScaleOf } from '@/layouts/captionScales'
 import { UpcomingCaption, upcomingRowHeightOf } from '@/layouts/UpcomingCaption'
 import { type GridCell, isReadCell } from '@/queries/libraryGrid'
-import { LINE_RATIO, linesHeightOf } from '@/layouts/textHeights'
+import { LINE_RATIO, cardWordsOf, linesHeightOf } from '@/layouts/textHeights'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { themedStyles } from '@/theme/useTheme'
 
@@ -72,6 +72,7 @@ const PlainCard = ({ card, width, isOverPicture, onPress }: TouchCardProps) => {
   const logo = card.logo ?? null
   const upcoming = card.upcoming ?? null
   const hasLogo = logo !== null && logo.uri !== failedLogo
+  const words = cardWordsOf(card)
   return (
     <Pressable
       accessibilityLabel={cardLabelOf({ card })}
@@ -92,12 +93,16 @@ const PlainCard = ({ card, width, isOverPicture, onPress }: TouchCardProps) => {
       {upcoming === null && (
         <View>
           {!hasLogo && (
-            <Text variant={TEXT_VARIANTS.display} numberOfLines={1} style={styles.title}>
+            <Text
+              variant={TEXT_VARIANTS.display}
+              numberOfLines={words.lines}
+              style={[styles.title, { textAlign: words.align }]}
+            >
               {card.title}
             </Text>
           )}
           {card.line !== null && (
-            <Text numberOfLines={1} style={styles.line}>
+            <Text numberOfLines={words.lines} style={[styles.line, { textAlign: words.align }]}>
               {card.line}
             </Text>
           )}

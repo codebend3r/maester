@@ -1,9 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import {
   episodeNumberTag,
+  FILMOGRAPHY_DEPARTMENTS,
   ITEM_TYPES,
   type ItemDetails,
   type MediaItem,
+  PEOPLE_SEARCH_COPY,
+  PERSON_COPY,
   primaryVersion,
   progressOf,
   RATING_KINDS,
@@ -26,7 +29,14 @@ import { progressIn, timeLeftIn } from '@/item/underWay'
 import { PROGRESS_EVERY_MS } from '@/player/remote'
 import { startAppium } from '@e2e/appium'
 import { clearSpot, episodeMedia, fixture, movieMedia, savedSpot } from '@e2e/fixture'
-import { byFocusedLabel, byLabel, byText, openSession, type Session } from '@e2e/session'
+import {
+  byFocusedField,
+  byFocusedLabel,
+  byLabel,
+  byText,
+  openSession,
+  type Session,
+} from '@e2e/session'
 import { installApp, pressKey, REMOTE_KEYS, stopApp } from '@e2e/vegaCli'
 import { sleep, until } from '@e2e/wait'
 
@@ -444,9 +454,35 @@ describe('Raven on Vega OS against the fixture', () => {
     expect(await (await waitForFocusOn(FIXTURE_SERVER.movie.title)).isExisting()).toBe(true)
   })
 
+  it("finds the film by its director's name, opens their page, and comes back to the search", async () => {
+    const { director } = FIXTURE_SERVER.people
+    const directed = PEOPLE_SEARCH_COPY.shelves[FILMOGRAPHY_DEPARTMENTS.directing](director)
+    await pressKey({ key: REMOTE_KEYS.up })
+    await waitForFocusOn(VEGA_COPY.search.title)
+    await pressKey({ key: REMOTE_KEYS.select })
+    const box = await waitForSelector(byFocusedField(VEGA_COPY.search.label))
+    await box.setValue(director)
+    expect(await (await waitFor(PEOPLE_SEARCH_COPY.title)).isExisting()).toBe(true)
+    // Down past the people is the shelf, whose name opens their page, where the film stands under Directing with the remote on it.
+    const seeAll = `${PEOPLE_SEARCH_COPY.seeAll}: ${directed}`
+    await acrossTo({ label: seeAll, key: REMOTE_KEYS.down })
+    await waitForFocusOn(seeAll)
+    expect(await isShowing(directed)).toBe(true)
+    await pressKey({ key: REMOTE_KEYS.select })
+    await waitFor(PERSON_COPY.groups.directing)
+    await waitForFocusOn(FIXTURE_SERVER.movie.title)
+    await pressKey({ key: REMOTE_KEYS.back })
+    expect(await (await waitForFocusOn(FIXTURE_SERVER.movie.title)).isExisting()).toBe(true)
+    expect(await isShowing(directed)).toBe(true)
+    await pressKey({ key: REMOTE_KEYS.back })
+    await waitForFocusOn(FIXTURE_SERVER.movie.title)
+  })
+
   it('keeps who is streaming to the owner: a TV with no one signed in names no Streams', async () => {
     // Up from the first shelf is the row of places, where the owner's Streams would stand.
     await pressKey({ key: REMOTE_KEYS.up })
+    await waitForFocusOn(VEGA_COPY.search.title)
+    await pressKey({ key: REMOTE_KEYS.right })
     expect(await (await waitForFocusOn(REQUESTS_COPY.title)).isExisting()).toBe(true)
     expect(await isLabelled(STREAMING_COPY.title)).toBe(false)
   })

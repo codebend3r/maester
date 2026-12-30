@@ -8,6 +8,9 @@ export const HOME_COPY = {
   emptyShelf: 'Nothing here yet.',
   searchResultsFor: (query: string) => `Search results for ${query}`,
   searching: SITE_SEARCH_COPY.searching,
+  // The buttons that scroll the people a search found.
+  earlierPeople: 'Earlier people',
+  laterPeople: 'Later people',
   noMatches: (query: string) => `Nothing in any library matches "${query}".`,
   // Under a search's results: the movies and shows no library holds.
   notAvailable: SITE_SEARCH_COPY.notAvailable,

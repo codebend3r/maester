@@ -1,5 +1,5 @@
 import { describe, expect, it, spyOn } from 'bun:test'
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CastRow } from '@/components/CastRow/CastRow'
 import { itemDetails } from '@/test/fixtures'
@@ -13,6 +13,14 @@ describe('CastRow', () => {
     expect(container.querySelector('img')).toHaveAttribute('src', '/api/pictures/people/1/k1')
     expect(screen.getByRole('link', { name: /Mark Kimball/ })).toHaveAttribute('href', '/people/1')
     expect(screen.getByText('AO')).toBeInTheDocument()
+  })
+
+  it('shows initials in place of a photo that does not load', () => {
+    const { container } = renderWithProviders({ ui: <CastRow credits={itemDetails().credits} /> })
+    const photo = container.querySelector('img')
+    if (photo === null) throw new Error('No photo to fail')
+    fireEvent.error(photo)
+    expect(screen.getByText('MK')).toBeInTheDocument()
   })
 
   it('scrolls a page at a time from its buttons, and takes focus to scroll by keyboard', async () => {

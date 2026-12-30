@@ -2,6 +2,8 @@ import {
   HOME_SHELF_TYPES,
   type HomeShelf,
   type Library,
+  PEOPLE_SEARCH_COPY,
+  type PersonMatch,
   REQUESTS_COPY,
   type MediaItem,
   type Rating,
@@ -13,8 +15,12 @@ import {
   cardTitle,
   formatAirDate,
   inSourceOrder,
+  jobLineOf,
+  personPath,
   pickScore,
   requestKeyOf,
+  searchedMemberOf,
+  searchedPeopleOf,
   showEntryPath,
   withLibraries,
 } from '@raven/core'
@@ -22,32 +28,45 @@ import { Icon, PictureChips } from '@raven/ui'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { matchPath } from 'react-router-dom'
+import { PersonPhoto } from '@/components/PeopleRow/PersonPhoto'
 import { ItemPoster, PosterImage, TmdbPoster } from '@/components/PosterImage/PosterImage'
 import { RatingBadge } from '@/components/RatingPanel/RatingPanel'
 import { SITE_SEARCH_COPY } from '@/components/SiteSearch/copy'
 import styles from '@/components/SiteSearch/SiteSearch.module.scss'
 import { APP_PATHS, comingSoonTitlePath } from '@/lib/appPaths'
 import { POSTER_SIZES } from '@/lib/posters'
-import { homeSearchQuery, librariesQuery, upcomingSearchQuery } from '@/lib/queries'
+import {
+  homeSearchQuery,
+  librariesQuery,
+  peopleSearchQuery,
+  upcomingSearchQuery,
+} from '@/lib/queries'
 
 // How many titles a list of one section offers.
 const MAX_SUGGESTIONS = 8
 
 /**
- * How many titles each section of a list of two offers: what the libraries
- * hold gets the most room, and what they do not stays short under it.
+ * How many rows each of home's sections offers: what the libraries hold gets
+ * the most room, and the people and what no library holds stay short under it.
  */
 const MAX_AVAILABLE = 5
+const MAX_PEOPLE = 3
 const MAX_UNAVAILABLE = 4
 
-// One title the list offers: where it opens, its name, its line of facts, its poster and what its row ends with.
+// How a row's picture is framed: a title's poster upright, a person's photo round.
+export const PICTURE_FRAMES = { poster: 'poster', photo: 'photo' } as const
+
+export type PictureFrame = (typeof PICTURE_FRAMES)[keyof typeof PICTURE_FRAMES]
+
+// One title or person the list offers: where it opens, its name, its line of facts, its picture and what its row ends with.
 export type Suggestion = {
   key: string
   to: string
   state?: unknown
   title: string
   facts: ReactNode[]
-  poster: ReactNode
+  frame: PictureFrame
+  picture: ReactNode
   aside: ReactNode
 }
 
@@ -87,7 +106,8 @@ const mediaSuggestion = ({ media, library }: MediaSuggestionProps): Suggestion =
     state: link.state,
     title,
     facts: [date, library.name],
-    poster: <PosterImage media={media} sizes={POSTER_SIZES.list} />,
+    frame: PICTURE_FRAMES.poster,
+    picture: <PosterImage media={media} sizes={POSTER_SIZES.list} />,
     aside: (
       <SuggestionAside
         media={media}
@@ -105,7 +125,8 @@ const showSuggestion = ({ entry, library }: ShowSuggestionProps): Suggestion => 
   to: showEntryPath(entry),
   title: entry.show.title,
   facts: [entry.show.year == null ? null : String(entry.show.year), library.name],
-  poster: <ItemPoster item={entry.show} sizes={POSTER_SIZES.list} />,
+  frame: PICTURE_FRAMES.poster,
+  picture: <ItemPoster item={entry.show} sizes={POSTER_SIZES.list} />,
   aside: (
     <SuggestionAside
       media={null}
@@ -139,6 +160,17 @@ const suggestionsOf = ({ shelves, libraries }: SuggestionsOfProps): Suggestion[]
     .flatMap((found) => shelfSuggestions(found))
     .slice(0, MAX_AVAILABLE)
 
+// A person as a suggestion: what they do, how many of the libraries' titles they are on, and their page.
+const personSuggestion = (person: PersonMatch): Suggestion => ({
+  key: `person:${person.id}`,
+  to: personPath(person.id),
+  title: person.name,
+  facts: [jobLineOf(person)],
+  frame: PICTURE_FRAMES.photo,
+  picture: <PersonPhoto person={searchedMemberOf(person)} />,
+  aside: <span className={styles.count}>{PEOPLE_SEARCH_COPY.titles(person.titles)}</span>,
+})
+
 // What ends the row of a title no library holds: where it opens, it can be requested.
 const RequestAside = () => (
   <span className={styles.request}>
@@ -155,7 +187,8 @@ const upcomingSuggestion = ({ title, aside }: UpcomingSuggestionProps): Suggesti
   to: comingSoonTitlePath(title),
   title: title.title,
   facts: [formatAirDate(title.released), REQUESTS_COPY.kinds[title.type]],
-  poster: (
+  frame: PICTURE_FRAMES.poster,
+  picture: (
     <TmdbPoster poster={title.poster} sizes={POSTER_SIZES.list} className={styles.upcomingPoster} />
   ),
   aside,
@@ -178,8 +211,12 @@ const SEARCH_SCOPES = { libraries: 'libraries', upcoming: 'upcoming' } as const
 
 type SearchScope = (typeof SEARCH_SCOPES)[keyof typeof SEARCH_SCOPES]
 
-// The list's sections: what a library holds, and what none does.
-const SECTION_KEYS = { available: 'available', unavailable: 'unavailable' } as const
+// The list's sections: what a library holds, who acts in, directs or produces it, and what no library holds.
+const SECTION_KEYS = {
+  available: 'available',
+  people: 'people',
+  unavailable: 'unavailable',
+} as const
 
 type ScopePlan = {
   placeholder: string
@@ -202,7 +239,7 @@ export const SCOPE_PLANS = {
   },
 } as const satisfies Record<SearchScope, ScopePlan>
 
-// A row of the list: a title it found, or the row that opens every result.
+// A row of the list: a title or person it found, or the row that opens every result.
 export const ROW_KINDS = { title: 'title', all: 'all' } as const
 
 export type Row =
@@ -264,13 +301,24 @@ const sectionOf = ({
   }
 }
 
+type PeopleSectionsOfProps = { found: PersonMatch[] | undefined; isBusy: boolean }
+
+// The people's section, there only once someone is found, since most searches name a title.
+const peopleSectionsOf = ({ found, isBusy }: PeopleSectionsOfProps): Section[] => {
+  const people = searchedPeopleOf(found).slice(0, MAX_PEOPLE)
+  if (people.length === 0) return []
+  const rows = people.map((person) => titleRow(personSuggestion(person)))
+  return [{ key: SECTION_KEYS.people, heading: PEOPLE_SEARCH_COPY.title, rows, note: null, isBusy }]
+}
+
 type UseScopeSectionsProps = { scope: SearchScope; asked: string }
 
 /**
- * The list's sections for `asked`. Home's scope asks two searches at once,
- * what the libraries hold and what they do not, and each fills its own
- * section as it answers, so a slow one never holds the other up. The second
- * goes unshown if it fails: with no TMDB to ask there is nothing to request.
+ * The list's sections for `asked`. Home's scope asks three searches at once,
+ * what the libraries hold, whose names match and what no library holds, and
+ * each fills its own section as it answers, so a slow one never holds the
+ * others up. What no library holds goes unshown if its search fails: with
+ * no TMDB to ask there is nothing to request.
  * Coming soon's scope asks the one search. Every query runs on every page,
  * the others asked for nothing, so the hooks keep their order as the scope
  * changes.
@@ -279,6 +327,7 @@ export const useScopeSections = ({ scope, asked }: UseScopeSectionsProps): Secti
   const askedOfLibraries = scope === SEARCH_SCOPES.libraries ? asked : ''
   const results = useQuery(homeSearchQuery(askedOfLibraries))
   const libraries = useQuery({ ...librariesQuery, enabled: askedOfLibraries !== '' }).data ?? []
+  const people = useQuery(peopleSearchQuery(askedOfLibraries))
   const upcoming = useQuery(upcomingSearchQuery(asked))
   const byScope = {
     [SEARCH_SCOPES.libraries]: [
@@ -291,6 +340,7 @@ export const useScopeSections = ({ scope, asked }: UseScopeSectionsProps): Secti
         searching: SITE_SEARCH_COPY.searching,
         nothing: SITE_SEARCH_COPY.nothingAvailable,
       }),
+      ...peopleSectionsOf({ found: people.data, isBusy: people.isFetching }),
       ...(upcoming.isError
         ? []
         : [

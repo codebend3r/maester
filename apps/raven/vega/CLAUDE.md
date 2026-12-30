@@ -35,6 +35,11 @@
 
 - **Home tells the owner who is streaming.** Its top row has Streams beside Requests for the owner, with a round count while anyone streams, and the "3 streaming" pill at its far end; both open `StreamsScreen`, core's `streamCardsOf` as cards with Stop. The line under that page's title counts people (core's `streamsLineOf`), so it goes while only downloads run. `usePeopleStreaming` and `useLiveStreams` (`src/queries/queries.ts`) ask only for the owner, only while their screen is on top (the router mounts no other, so never under the player) and only while Raven is the app on the TV (`useIsAppActive`).
 
+## Search
+
+- **Home's Search looks through every library by title and by name.** `SearchScreen` asks `homeSearchQuery` and `peopleSearchQuery` as the other Ravens do and lays both out through `foundShelvesOf` (`src/search/searchShelves.ts`): a shelf for each library, then the people in circles, then the best matches' titles by what they do, whose heading opens the person's page (`PersonScreen`, their titles in the libraries, without the filmography the other Ravens add). Music is left out, as on Home.
+- **Back opens on the search and the card it was left from.** Both are kept on the stack (`query` and `leftFrom`), since the router mounts only the screen on top; a new search never moves the remote.
+
 ## Requests
 
 - **A shelf's heading on Discover opens the shelf's own page.** `Shelf`'s `link` makes its name a button (the press as wide as the shelf, so Up from any card meets it), and `RequestShelfScreen` shows every title of it, seven to a row, over `useUpcomingShelf`. The next page is read as the remote comes within two rows of the end (`isEndNear`, `src/requests/shelfRows.ts`), and again while hiding the requested titles leaves the end in reach; one that fails is asked for again by the remote's next move, so no button comes and goes under it.

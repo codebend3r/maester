@@ -10,6 +10,7 @@ import {
 import { WEB_HOST_ERRORS } from '@/desktop/webHost'
 import {
   BACKDROP_OWN_WIDTH,
+  FILMOGRAPHY_DEPARTMENTS,
   ITEM_IMAGE_KINDS,
   ITEM_IMAGE_LARGE_WIDTHS,
   BUG_REPORT_STATUSES,
@@ -31,6 +32,7 @@ import {
   type ItemMetadataState,
   type MetadataHealth,
   type PersonDetails,
+  type PersonMatch,
   type ServerHealth,
 } from '@/contract'
 import { type Call, clientReturning, respond } from '@/test/apiClientFakes'
@@ -622,6 +624,27 @@ describe('the metadata calls', () => {
       'http://nas:8484/api/reviews/3/avatar?v=a1',
     )
     expect(client.reviewAvatarUrl({ reviewId: 3, avatarVersion: null })).toBeNull()
+  })
+
+  it('searches people by name, with the titles they worked on', async () => {
+    const matches: PersonMatch[] = [
+      {
+        id: 5,
+        name: 'Keanu Reeves',
+        photoVersion: null,
+        titles: 1,
+        work: [{ department: FILMOGRAPHY_DEPARTMENTS.acting, titles: 1, items: [itemSummary()] }],
+      },
+    ]
+    const { client, calls } = clientReturning(respond({ body: matches }))
+    await expect(client.searchPeople('keanu reeves')).resolves.toEqual(matches)
+    expect(calls[0]?.url).toBe('http://nas:8484/api/people?q=keanu%20reeves')
+  })
+
+  it('reads no work for a person from an older server, which names none', async () => {
+    const older = { id: 5, name: 'Keanu Reeves', photoVersion: null, titles: 1 }
+    const { client } = clientReturning(respond({ body: [older] }))
+    await expect(client.searchPeople('keanu')).resolves.toEqual([{ ...older, work: [] }])
   })
 
   it('asks for the next episode of a show, which may be none', async () => {

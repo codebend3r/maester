@@ -92,6 +92,8 @@ export type ShelfCard = {
   line: string | null
   shape: CardShape
   picture: Picture | null
+  // A person's photo, drawn round, their initials standing in for it; left out on any other card.
+  isRound?: boolean
   // How far in playback stopped, from 0 to 1.
   progress: number
   // The show's or film's title art, drawn over the picture where a card wears it.
@@ -137,12 +139,15 @@ const CHECK_WORDS = {
 export const watchedCheckOf = (isWatched: boolean): CardCheck | null =>
   isWatched ? CARD_CHECKS.watched : null
 
-type CardLabelOfProps = { card: Pick<ShelfCard, 'title' | 'episode' | 'check' | 'upcoming'> }
+type CardLabelOfProps = {
+  card: Pick<ShelfCard, 'title' | 'line' | 'isRound' | 'episode' | 'check' | 'upcoming'>
+}
 
-// What a screen reader says of a card: its title, for an episode its place and name, the check it wears, and all a poster on Requests says under its name.
+// What a screen reader says of a card: its title, for a person what they do, for an episode its place and name, the check it wears, and all a poster on Requests says under its name.
 export const cardLabelOf = ({ card }: CardLabelOfProps): string =>
   [
     card.title,
+    card.isRound ? card.line : null,
     card.episode?.mark ?? null,
     card.episode?.name ?? null,
     card.check === null ? null : CHECK_WORDS[card.check],

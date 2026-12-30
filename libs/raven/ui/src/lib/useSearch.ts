@@ -44,3 +44,18 @@ export const useSearch = ({ initial = '' }: UseSearchProps = {}) => {
 }
 
 export type Search = ReturnType<typeof useSearch>
+
+// What a search's query says of its answer, as TanStack Query reads it.
+type SearchAnswer = { isPending: boolean; isError: boolean; isPlaceholderData: boolean }
+
+type IsSearchReadProps = { titles: SearchAnswer; people: SearchAnswer }
+
+/**
+ * Whether a search of every library has its own answer, by title and by name,
+ * so a page may say nothing matches. The last search's answer stands in while
+ * this one is read, and says nothing of this one. A search by title that failed
+ * has none; one for people that failed leaves the titles to speak alone.
+ */
+export const isSearchRead = ({ titles, people }: IsSearchReadProps): boolean =>
+  !titles.isError &&
+  [titles, people].every(({ isPending, isPlaceholderData }) => !isPending && !isPlaceholderData)

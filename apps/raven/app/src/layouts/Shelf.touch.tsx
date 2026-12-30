@@ -17,7 +17,6 @@ import {
   type BingeRowsProps,
   type BingeShelfProps,
   NOTHING_HERE,
-  SEE_ALL,
   SHELF_STATES,
   type ShelfKit,
   type ShelfProps,
@@ -26,6 +25,7 @@ import {
   bingeRowsOf,
   seeAllLabelOf,
   seeAllOf,
+  seeAllWordsOf,
   shelfOrderToggleOf,
   shelfStateOf,
   type ShelfPageProps,
@@ -123,7 +123,7 @@ const ShelfHeading = ({ title, children }: ShelfHeadingProps) => {
 
 type ShelfTitleProps = Pick<
   ShelfProps,
-  'shelf' | 'onOpenLibrary' | 'onOpenContinue' | 'onTurnOrder'
+  'shelf' | 'onOpen' | 'onOpenLibrary' | 'onOpenContinue' | 'onTurnOrder'
 >
 
 /**
@@ -131,8 +131,14 @@ type ShelfTitleProps = Pick<
  * the web's shelf heading links to it; beside Continue watching, the way to every video in
  * progress once it holds more than Home shows.
  */
-const ShelfTitle = ({ shelf, onOpenLibrary, onOpenContinue, onTurnOrder }: ShelfTitleProps) => {
-  const seeAll = seeAllOf({ shelf, onOpenLibrary, onOpenContinue })
+const ShelfTitle = ({
+  shelf,
+  onOpen,
+  onOpenLibrary,
+  onOpenContinue,
+  onTurnOrder,
+}: ShelfTitleProps) => {
+  const seeAll = seeAllOf({ shelf, onOpen, onOpenLibrary, onOpenContinue })
   const toggle = shelfOrderToggleOf({ shelf, onTurnOrder })
   const styles = useStyles()
   return (
@@ -142,13 +148,13 @@ const ShelfTitle = ({ shelf, onOpenLibrary, onOpenContinue, onTurnOrder }: Shelf
       )}
       {seeAll !== null && (
         <Pressable
-          accessibilityLabel={seeAllLabelOf(shelf.title)}
+          accessibilityLabel={seeAllLabelOf(shelf)}
           accessibilityRole="link"
           hitSlop={SIZES.space2}
           onPress={seeAll}
           style={({ pressed }) => pressed && styles.pressed}
         >
-          <Text style={styles.seeAll}>{SEE_ALL}</Text>
+          <Text style={styles.seeAll}>{seeAllWordsOf(shelf)}</Text>
         </Pressable>
       )}
     </ShelfHeading>
@@ -269,6 +275,7 @@ const Shelf = (props: ShelfProps) => {
   return (
     <View style={styles.shelf}>
       <ShelfTitle
+        onOpen={props.onOpen}
         onOpenContinue={props.onOpenContinue}
         onOpenLibrary={props.onOpenLibrary}
         onTurnOrder={props.onTurnOrder}

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import {
+  FILMOGRAPHY_DEPARTMENTS,
   type Library,
   MATCH_STATES,
   type MediaItem,
@@ -618,8 +619,18 @@ describe('movie metadata', () => {
       ['Lilly Wachowski', 5],
       ['Lana Wachowski', 5],
     ])
-    expect(await found('KEANU reeves')).toEqual([
-      expect.objectContaining({ name: 'Keanu Reeves', titles: 5 }),
+    const [keanu] = await found('KEANU reeves')
+    expect(keanu).toMatchObject({ name: 'Keanu Reeves', titles: 5 })
+    expect(keanu?.work ?? []).toMatchObject([
+      { department: FILMOGRAPHY_DEPARTMENTS.acting, titles: 5 },
+    ])
+    // Newest first, whatever order the files were found in.
+    const years = keanu?.work[0]?.items.map(({ year }) => year ?? 0) ?? []
+    expect(years).toHaveLength(5)
+    expect(years).toEqual(years.toSorted((a, b) => b - a))
+    // Her writing is counted in her titles, and named by no kind of work a search shows.
+    expect(((await found('lilly'))[0]?.work ?? []).map(({ department }) => department)).toEqual([
+      FILMOGRAPHY_DEPARTMENTS.directing,
     ])
     expect(await found('  ')).toEqual([])
     expect(await found('%')).toEqual([])

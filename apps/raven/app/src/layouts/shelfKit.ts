@@ -56,9 +56,13 @@ export type ShelvesProps = {
   children: ReactNode
 }
 
+// What a press on a shelf opens: a card, or the page its title names.
+export type ShelfOpened = Pick<ShelfCard, 'target'>
+
 export type ShelfProps = {
   shelf: ShelfView
-  onOpen: (card: ShelfCard) => void
+  // Goes where a card leads, or the title of a shelf that names a page of its own.
+  onOpen: (opened: ShelfOpened) => void
   // Opens the library a library shelf's title names.
   onOpenLibrary: (libraryId: number) => void
   // Opens every video in progress, from a grid that holds more than it shows.
@@ -124,17 +128,19 @@ export const shelfOrderToggleOf = ({
   }
 }
 
-type SeeAllOfProps = Pick<ShelfProps, 'shelf' | 'onOpenLibrary' | 'onOpenContinue'>
+type SeeAllOfProps = Pick<ShelfProps, 'shelf' | 'onOpen' | 'onOpenLibrary' | 'onOpenContinue'>
 
 type SeeAll = () => void
 
-// Where a shelf's title leads: its library, every video in progress, or nowhere.
+// Where a shelf's title leads: a page of its own, its library, every video in progress, or nowhere.
 export const seeAllOf = ({
   shelf,
+  onOpen,
   onOpenLibrary,
   onOpenContinue,
 }: SeeAllOfProps): SeeAll | null => {
-  const { libraryId } = shelf
+  const { libraryId, page } = shelf
+  if (page !== undefined) return () => onOpen(page)
   if (libraryId !== null) return () => onOpenLibrary(libraryId)
   return shelf.hasMore ? onOpenContinue : null
 }
@@ -161,10 +167,17 @@ export const shelfStateOf = (shelf: ShelfView): ShelfState => {
   return shelf.cards.length === 0 ? SHELF_STATES.empty : SHELF_STATES.filled
 }
 
-// The way into a library from its shelf, and what it is called aloud: "See all in Films".
+// The way on from a shelf, and what it is called aloud: "See all in Films", or "See all: Starring Keanu Reeves".
 export const SEE_ALL = 'See all'
 
-export const seeAllLabelOf = (title: string): string => `${SEE_ALL} in ${title}`
+type SeeAllWordsOfProps = Pick<ShelfView, 'page'>
+
+export const seeAllWordsOf = ({ page }: SeeAllWordsOfProps): string => page?.seeAll ?? SEE_ALL
+
+type SeeAllLabelOfProps = Pick<ShelfView, 'title' | 'page'>
+
+export const seeAllLabelOf = ({ title, page }: SeeAllLabelOfProps): string =>
+  page === undefined ? `${SEE_ALL} in ${title}` : `${page.seeAll}: ${title}`
 
 // The way into the search through every library, and what it is called aloud.
 export const SEARCH_EVERY_LIBRARY = { text: 'Search', label: 'Search every library' } as const

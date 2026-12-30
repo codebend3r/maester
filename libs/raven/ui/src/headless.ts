@@ -81,7 +81,7 @@ export {
   VIDEO_QUALITY_NAMES,
   PLAYBACK_MODE_NAMES,
 } from '@/playback/copy'
-export { useSearch } from '@/lib/useSearch'
+export { isSearchRead, useSearch } from '@/lib/useSearch'
 export { LIBRARY_LOCK_STATES, lockState } from '@/lib/libraryLock'
 export type { LibraryLock } from '@/lib/libraryLock'
 export type { Search } from '@/lib/useSearch'

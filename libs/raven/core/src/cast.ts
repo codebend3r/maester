@@ -8,7 +8,8 @@ export type CastMember = {
   photoVersion: string | null
 }
 
-const JOB_NAMES = {
+// What each job is called, on a credits row and beside a person a search found.
+export const JOB_NAMES = {
   [CREDIT_JOBS.cast]: 'Actor',
   [CREDIT_JOBS.guest]: 'Guest star',
   [CREDIT_JOBS.director]: 'Director',

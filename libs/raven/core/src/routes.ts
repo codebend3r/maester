@@ -117,6 +117,7 @@ import {
   isNotification,
   isNotificationList,
   isPersonDetails,
+  isPersonMatches,
   isPlayHistoryPage,
   isPlaybackSettingsState,
   isPlaylistDetails,
@@ -740,6 +741,13 @@ export const CALL_ROUTES = {
     body: isLibraryImageChoice,
     query: null,
     params: { kind: keyOf(isItemImageOptions.shape) },
+  },
+  searchPeople: {
+    method: get,
+    path: '/api/people',
+    reply: isPersonMatches,
+    body: null,
+    query: ROUTE_QUERIES.homeSearch,
   },
   getPerson: {
     method: get,

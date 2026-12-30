@@ -1,3 +1,4 @@
+import { initialsOf } from '@raven/core'
 import { Icon } from '@raven/native'
 import { type ComponentType, useState } from 'react'
 import { Image, StyleSheet, View } from 'react-native'
@@ -87,7 +88,8 @@ export const pictureStateOf = (picture: Picture | null): PictureState =>
   picture === null ? PICTURE_STATES.missing : PICTURE_STATES.shown
 
 type CardFaceProps = {
-  title: string
+  // What stands in for the picture: the title's first letter, or a person's initials.
+  initial: string
   picture: Picture | null
   height: number
   onError: () => void
@@ -95,22 +97,22 @@ type CardFaceProps = {
 
 type CardInitialProps = CardFaceProps
 
-const CardInitial = ({ title, height }: CardInitialProps) => {
+const CardInitial = ({ initial, height }: CardInitialProps) => {
   const styles = useStyles()
   return (
     <Text variant={TEXT_VARIANTS.display} style={[styles.initial, { fontSize: height / 3 }]}>
-      {title.slice(0, 1)}
+      {initial}
     </Text>
   )
 }
 
 type CardImageProps = CardFaceProps
 
-// The picture over its title's first letter, which shows while it loads and when it fails.
-const CardImage = ({ picture, onError, title, height }: CardImageProps) =>
+// The picture over its initial, which shows while it loads and when it fails.
+const CardImage = ({ picture, onError, initial, height }: CardImageProps) =>
   picture !== null && (
     <>
-      <CardInitial title={title} height={height} picture={picture} onError={onError} />
+      <CardInitial initial={initial} height={height} picture={picture} onError={onError} />
       <Image
         onError={onError}
         // Android decodes the picture at the size it is drawn, not the size it was sent at.
@@ -122,7 +124,7 @@ const CardImage = ({ picture, onError, title, height }: CardImageProps) =>
     </>
   )
 
-// A card's face: its picture, else its title's first letter.
+// A card's face: its picture, else its initial.
 const CARD_FACES = {
   [PICTURE_STATES.shown]: CardImage,
   [PICTURE_STATES.missing]: CardInitial,
@@ -140,7 +142,7 @@ const CHECK_EDGES = {
 } as const satisfies Record<CheckPlace, 'bottom' | 'top'>
 
 type CardPictureProps = {
-  card: Pick<ShelfCard, 'title' | 'shape' | 'picture' | 'progress' | 'logo' | 'check'>
+  card: Pick<ShelfCard, 'title' | 'shape' | 'picture' | 'isRound' | 'progress' | 'logo' | 'check'>
   width: number
   // The picture's height over its width where a layout frames it otherwise than its shape.
   ratio?: number
@@ -162,7 +164,7 @@ type CardPictureProps = {
  * theme's primary tone once all of it is watched, green on a requested Requests title. `ring`
  * draws the focus ring just outside it, as the web's `:focus-visible`
  * outline does, in the theme's focus colour. `radius` rounds its corners: the web's
- * `--radius-md`, which a TV sizes to its screen.
+ * `--radius-md`, which a TV sizes to its screen. A person's photo is round whatever it says.
  */
 export const CardPicture = ({
   card,
@@ -192,16 +194,17 @@ export const CardPicture = ({
   const pictureKey = card.picture === null ? null : JSON.stringify(card.picture)
   const picture = pictureKey === failed ? null : card.picture
   const outset = -2 * ring
+  const corner = card.isRound ? width / 2 : radius
   const Face = CARD_FACES[pictureStateOf(picture)]
   return (
     <View style={{ width, height }}>
-      <View style={[styles.frame, { borderRadius: radius }]}>
+      <View style={[styles.frame, { borderRadius: corner }]}>
         <Face
           key={pictureKey}
           height={height}
           onError={() => setFailed(pictureKey)}
           picture={picture}
-          title={card.title}
+          initial={card.isRound ? initialsOf(card.title) : card.title.slice(0, 1)}
         />
         {logo !== null && (
           <View pointerEvents="none" style={styles.logoSlot}>
@@ -248,7 +251,7 @@ export const CardPicture = ({
             styles.ring,
             {
               borderWidth: ring,
-              borderRadius: radius - outset,
+              borderRadius: corner - outset,
               top: outset,
               right: outset,
               bottom: outset,

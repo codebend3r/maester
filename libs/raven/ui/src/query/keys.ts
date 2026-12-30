@@ -150,6 +150,8 @@ export const KEY_PREFIXES = {
   notifications: [R.notifications],
   // Every search from home.
   homeSearches: [R.home, R.search],
+  // Every search for people from home, under home's key since what the libraries hold decides whom it finds.
+  peopleSearches: [R.home, R.people],
   // Every library's row on home, whichever order each is in.
   homeRows: [R.home, R.rows],
   upcoming: [R.upcoming],

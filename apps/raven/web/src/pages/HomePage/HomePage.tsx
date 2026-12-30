@@ -13,14 +13,15 @@ import {
   SHELF_TOGGLE_COPY,
   matchTypeFor,
   homeLibrariesOf,
+  searchedPeopleOf,
   shelfOrderOf,
   withLibraries,
   libraryPath,
 } from '@raven/core'
 import { type ComponentType, type ReactNode, useId } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { BUTTON_TONES, Button, Icon, SHELF_ORDER_ICONS } from '@raven/ui'
-import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
+import { useSearchParams } from 'react-router-dom'
+import { BUTTON_TONES, Button, SHELF_ORDER_ICONS } from '@raven/ui'
+import { KeyedView, type ViewOf, type ViewsOf, isSearchRead } from '@raven/ui/headless'
 import { AlbumCard } from '@/components/AlbumGrid/AlbumGrid'
 import { BackButton } from '@/components/BackButton/BackButton'
 import { MediaCard } from '@/components/MediaCard/MediaCard'
@@ -30,13 +31,13 @@ import { ShowCard } from '@/components/ShowCard/ShowCard'
 import { useDateFormat } from '@/lib/accountPreferences'
 import { usePinnedHere } from '@/lib/pins'
 import { useCanManage } from '@/lib/management'
-import { useDrawnFirst } from '@/lib/useDrawnFirst'
 import { POSTER_SIZES } from '@/lib/posters'
 import {
   heroQuery,
   homeInProgressQuery,
   homeSearchQuery,
   homeRowQuery,
+  peopleSearchQuery,
   librariesQuery,
 } from '@/lib/queries'
 import { NEAR_SCREEN, useSeenOnScreen } from '@/lib/useOnScreen'
@@ -54,6 +55,8 @@ import { featuredOf } from '@/pages/HomePage/featured'
 import styles from '@/pages/HomePage/HomePage.module.scss'
 import frames from '@/pages/HomePage/HomeFrames.module.scss'
 import { NotAvailableResults } from '@/pages/HomePage/NotAvailableResults'
+import { PeopleResults } from '@/pages/HomePage/PeopleResults'
+import { Shelf, ShelfHeadingLink } from '@/pages/HomePage/Shelf'
 import { PageTitle } from '@/components/PageTitle/PageTitle'
 import { COMMON_COPY } from '@/lib/copy'
 import { HomeBinge } from '@/pages/BingePage/BingePage'
@@ -63,52 +66,6 @@ import { Alert } from '@/components/Alert/Alert'
 
 // Every Home shelf scores alike, whatever each library shows on its own page; `pickScore` falls back to TMDB.
 const HOME_RATINGS_SOURCE = RATING_SOURCES.metacritic
-
-const SHELF_STATES = { empty: 'empty', filled: 'filled' } as const
-type ShelfState = (typeof SHELF_STATES)[keyof typeof SHELF_STATES]
-
-type ShelfBodyProps = { children: ReactNode }
-
-const EmptyShelf = () => <p className={styles.message}>{HOME_COPY.emptyShelf}</p>
-
-type FilledShelfProps = ShelfBodyProps
-
-const FilledShelf = ({ children }: FilledShelfProps) => <ul className={frames.row}>{children}</ul>
-
-// How many of a shelf's cards draw before Home shows: as many as the widest screen shows at once (`--shelf-columns`).
-const SHELF_FIRST_CARDS = 12
-
-const SHELF_BODIES = {
-  [SHELF_STATES.empty]: EmptyShelf,
-  [SHELF_STATES.filled]: FilledShelf,
-} as const satisfies Record<ShelfState, ComponentType<ShelfBodyProps>>
-
-type ShelfProps<Item> = {
-  title: ReactNode
-  // What sits at the heading's right: a library shelf's order toggle on Home.
-  aside?: ReactNode
-  items: readonly Item[]
-  // One item's card, its own `li`.
-  renderCard: (item: Item) => ReactNode
-}
-
-/**
- * A row of cards under its ruled heading, or a line saying it has none yet.
- * Its first cards draw with the page and the rest of its fifty after.
- */
-const Shelf = <Item,>({ title, aside, items, renderCard }: ShelfProps<Item>) => {
-  const id = useId()
-  const drawn = useDrawnFirst({ items, first: SHELF_FIRST_CARDS })
-  const Body = SHELF_BODIES[items.length === 0 ? SHELF_STATES.empty : SHELF_STATES.filled]
-  return (
-    <section className={frames.section} aria-labelledby={id}>
-      <SectionHeading id={id} aside={aside}>
-        {title}
-      </SectionHeading>
-      <Body>{drawn.map(renderCard)}</Body>
-    </section>
-  )
-}
 
 type ShelfCardProps = {
   media: MediaItem
@@ -232,25 +189,6 @@ const libraryShelfViewOf = ({
     }
   }
 }
-
-type ShelfHeadingLinkProps = { to: string; children: ReactNode }
-
-/**
- * A shelf's heading as the way into its library: the whole line, the name at
- * the left and an arrow at the right, which a phone words as See all, as the
- * phone app does.
- */
-const ShelfHeadingLink = ({ to, children }: ShelfHeadingLinkProps) => (
-  <Link to={to} className={styles.headingLink}>
-    <span className={styles.headingName}>{children}</span>
-    <span className={styles.headingArrow}>
-      <Icon name="next" size={24} />
-    </span>
-    <span className={styles.headingSeeAll} aria-hidden="true">
-      {HOME_COPY.seeAllShelf}
-    </span>
-  </Link>
-)
 
 type LibraryShelfProps = {
   shelf: HomeRow
@@ -393,25 +331,32 @@ type HomeBodyProps = {
 
 type SearchResultsProps = HomeBodyProps
 
-// What a search from home found: a row for each library holding a match, in the side menu's order.
+/**
+ * What a search from home found: a row for each library holding a match, in
+ * the side menu's order, then the people whose names match and their titles.
+ * It says nothing matches only once both searches found nothing; a search for
+ * people that fails leaves the libraries' to speak alone.
+ */
 const SearchResults = ({ query, libraries }: SearchResultsProps) => {
   const results = useQuery(homeSearchQuery(query))
+  const people = useQuery(peopleSearchQuery(query))
   const shelves = withLibraries({ shelves: results.data ?? [], libraries })
+  const found = searchedPeopleOf(people.data)
+  const isBare =
+    isSearchRead({ titles: results, people }) && shelves.length === 0 && found.length === 0
   return (
     <section
       className={frames.sections}
       aria-label={HOME_COPY.searchResultsFor(query)}
-      aria-busy={results.isFetching}
+      aria-busy={results.isFetching || people.isFetching}
     >
       {results.isError && <Alert className={styles.message}>{results.error.message}</Alert>}
       {results.isPending && <SearchSkeleton />}
-      {/* The last search's answer stands in while this one is read: it says nothing of this one. */}
-      {results.isSuccess && !results.isPlaceholderData && shelves.length === 0 && (
-        <p className={styles.message}>{HOME_COPY.noMatches(query)}</p>
-      )}
+      {isBare && <p className={styles.message}>{HOME_COPY.noMatches(query)}</p>}
       {shelves.map(({ shelf, library }) => (
         <LibraryShelf key={library.id} shelf={shelf} library={library} query={query} />
       ))}
+      <PeopleResults people={found} />
       <NotAvailableResults query={query} />
     </section>
   )

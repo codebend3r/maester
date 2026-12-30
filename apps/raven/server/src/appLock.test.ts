@@ -630,6 +630,21 @@ describe("a person's filmography beside a locked library", () => {
     await rm(state.root, { recursive: true, force: true, maxRetries: 5 })
   })
 
+  it('finds them by name only for a browser the PIN opened the library for', async () => {
+    const found = async (...cookie: string[]) =>
+      (await apiFor({ app: app(), cookie: cookies(...cookie) }).searchPeople('keanu')).map(
+        ({ name, work }) => ({
+          name,
+          titles: work.flatMap(({ items }) => items.map(({ title }) => title)),
+        }),
+      )
+    expect(await found(state.admin)).toEqual([])
+    expect(await found(state.admin, state.pin)).toEqual([
+      { name: 'Keanu Reeves', titles: ['The Matrix'] },
+    ])
+    expect(await found(state.pin)).toEqual([])
+  })
+
   it('asks TMDB only for a browser that finds them in raven, and names the item only for one the PIN opened the library for', async () => {
     const pageFor = async (...cookie: string[]) => {
       const person = await apiFor({ app: app(), cookie: cookies(...cookie) }).getPerson(state.keanu)

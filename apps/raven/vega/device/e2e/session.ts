@@ -39,3 +39,7 @@ export const byLabel = (label: string): string => `//*[@description=${JSON.strin
 // The control labelled `label`, only while the remote is on it.
 export const byFocusedLabel = (label: string): string =>
   `//*[@description=${JSON.stringify(label)} and @focused="true"]`
+
+// The text field inside the box labelled `label`, only while the remote is in it: Vega names the box and focuses its field.
+export const byFocusedField = (label: string): string =>
+  `${byLabel(label)}//*[@role="edit" and @focused="true"]`

@@ -10,7 +10,7 @@ import { TV_CAPTION_SCALE } from '@/layouts/captionScales'
 import { FocusFactChips } from '@/layouts/FactChips'
 import { UpcomingCaption, upcomingRowHeightOf } from '@/layouts/UpcomingCaption'
 import type { GridCell } from '@/queries/libraryGrid'
-import { LINE_RATIO, linesHeightOf } from '@/layouts/textHeights'
+import { LINE_RATIO, cardWordsOf, linesHeightOf } from '@/layouts/textHeights'
 import { type JumpFocus, useJumpFocus } from '@/layouts/useJumpFocus'
 import { useReduceMotion } from '@/stores/reduceMotion'
 import { TV_SIZES, tvSize } from '@/theme/tvSizes'
@@ -79,9 +79,13 @@ const captionTitleOf = (card: ShelfCard): CaptionTitle => {
 type CaptionTitleProps = { card: ShelfCard; isFocused: boolean; isOverPicture: boolean }
 
 const CaptionWords = ({ card, isFocused, isOverPicture }: CaptionTitleProps) => {
+  const words = cardWordsOf(card)
   const styles = useStyles({ isOverPicture })
   return (
-    <Text numberOfLines={1} style={[styles.title, isFocused && styles.focusedTitle]}>
+    <Text
+      numberOfLines={words.lines}
+      style={[styles.title, { textAlign: words.align }, isFocused && styles.focusedTitle]}
+    >
       {card.title}
     </Text>
   )
@@ -157,6 +161,7 @@ const FocusCardBody = ({
   const styles = useStyles({ isOverPicture })
   const CaptionTitle = CAPTION_TITLE_VIEWS[captionTitleOf(card)]
   const line = card.episode?.mark ?? card.line
+  const words = cardWordsOf(card)
   const chips = card.chips ?? []
   const upcoming = card.upcoming ?? null
 
@@ -205,7 +210,7 @@ const FocusCardBody = ({
           <View>
             <CaptionTitle card={card} isFocused={isFocused} isOverPicture={isOverPicture} />
             {line !== null && (
-              <Text numberOfLines={1} style={styles.line}>
+              <Text numberOfLines={words.lines} style={[styles.line, { textAlign: words.align }]}>
                 {line}
               </Text>
             )}
