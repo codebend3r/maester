@@ -1,0 +1,34 @@
+appId: tv.maester.wren
+name: A sheet stays up however the device is held, and as it turns
+---
+- runFlow: steps/signIn.yaml
+- setOrientation: LANDSCAPE_LEFT
+- runFlow:
+    when:
+      visible: Library.*
+    commands:
+      - tapOn: Library.*
+- tapOn: Albums.*
+- extendedWaitUntil:
+    visible: Search albums
+    timeout: 30000
+- tapOn: Sort by.*
+- extendedWaitUntil:
+    visible: Album Artist
+    timeout: 30000
+# A sheet that forced the device upright was gone again a moment after it opened.
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: Album Artist
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: Album Artist
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: Album Artist
+- extendedWaitUntil:
+    visible: Sort by.*Album Artist
+    timeout: 30000
+- setOrientation: PORTRAIT

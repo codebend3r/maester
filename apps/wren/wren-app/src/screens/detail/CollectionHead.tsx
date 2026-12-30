@@ -12,6 +12,7 @@ import {
   type WrenTheme,
   themedStyles,
   useFormFactor,
+  usePhoneHold,
   useWrenTheme,
   WrenIcon,
 } from '@/theme/wrenTheme'
@@ -22,22 +23,24 @@ import {
   TYPE,
   FORM_FACTORS,
   type FormFactor,
+  PHONE_HOLDS,
+  type PhoneHold,
 } from '@/theme/wrenTokens'
 import { AlbumArt } from '@/ui/AlbumArt'
 import { BackLink } from '@/ui/BackLink'
 import { IconButton } from '@/ui/IconButton'
 
-// The cover on a phone's page, and in a tablet's left column.
-const COVER_SIZES = {
-  [FORM_FACTORS.phone]: DETAIL_SIZES.cover,
-  [FORM_FACTORS.tablet]: DETAIL_SIZES.tabletCover,
-} as const satisfies Record<FormFactor, number>
-
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   phone: { gap: SPACE.s2, paddingBottom: SPACE.s3 },
-  tablet: { gap: SPACE.s2, width: COVER_SIZES[FORM_FACTORS.tablet] },
+  tablet: { gap: SPACE.s2, width: DETAIL_SIZES.tabletCover },
   nav: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   centred: { alignItems: 'center' },
+  words: { alignItems: 'center', width: '100%' },
+  // Sideways: the cover, and beside it what an upright phone sets under it.
+  beside: { alignItems: 'center', flexDirection: 'row', gap: SPACE.s8 },
+  besideWords: { alignItems: 'flex-start', flex: 1, gap: SPACE.s1 },
+  besideTitle: { ...TYPE.albumTitle, color: colors.text },
+  besideActions: { flexDirection: 'row', gap: SPACE.s6, marginTop: SPACE.s2 },
   stacked: { gap: SPACE.s2 },
   phoneTitle: {
     ...TYPE.albumTitle,
@@ -60,31 +63,55 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 
 type HeadStyles = ReturnType<typeof useStyles>
 
-// Where a form factor sets each part of the head.
+// Where a screen sets each part of the head, and how large its cover is.
 type HeadLook = {
+  coverSize: number
   frame: StyleProp<ViewStyle>
   body: StyleProp<ViewStyle>
+  words: StyleProp<ViewStyle>
   title: StyleProp<TextStyle>
   meta: StyleProp<TextStyle>
   actions: StyleProp<ViewStyle>
 }
 
-const HEAD_LOOKS = {
-  [FORM_FACTORS.phone]: (styles: HeadStyles): HeadLook => ({
+const PHONE_LOOKS = {
+  [PHONE_HOLDS.upright]: (styles: HeadStyles): HeadLook => ({
+    coverSize: DETAIL_SIZES.cover,
     frame: styles.phone,
     body: styles.centred,
+    words: styles.words,
     title: styles.phoneTitle,
     meta: [styles.meta, styles.phoneMeta],
     actions: styles.phoneActions,
   }),
-  [FORM_FACTORS.tablet]: (styles: HeadStyles): HeadLook => ({
-    frame: styles.tablet,
-    body: styles.stacked,
-    title: styles.tabletTitle,
+  [PHONE_HOLDS.sideways]: (styles: HeadStyles): HeadLook => ({
+    coverSize: DETAIL_SIZES.sidewaysCover,
+    frame: styles.phone,
+    body: styles.beside,
+    words: styles.besideWords,
+    title: styles.besideTitle,
     meta: styles.meta,
-    actions: styles.tabletActions,
+    actions: styles.besideActions,
   }),
-} as const satisfies Record<FormFactor, (styles: HeadStyles) => HeadLook>
+} as const satisfies Record<PhoneHold, (styles: HeadStyles) => HeadLook>
+
+const tabletLook = (styles: HeadStyles): HeadLook => ({
+  coverSize: DETAIL_SIZES.tabletCover,
+  frame: styles.tablet,
+  body: styles.stacked,
+  words: styles.stacked,
+  title: styles.tabletTitle,
+  meta: styles.meta,
+  actions: styles.tabletActions,
+})
+
+const useHeadLook = (): HeadLook => {
+  const styles = useStyles()
+  const formFactor = useFormFactor()
+  const hold = usePhoneHold()
+  const lookOf = formFactor === FORM_FACTORS.tablet ? tabletLook : PHONE_LOOKS[hold]
+  return lookOf(styles)
+}
 
 type MoreActionProps = { onMore: () => void }
 
@@ -157,8 +184,8 @@ type CollectionHeadProps = {
 /**
  * An album's or a playlist's head: its cover with a soft shadow, its title in Young Serif, its
  * artists and facts, Play and Shuffle at equal width, and its actions under them. A phone
- * centres it under its nav bar; a tablet sets it in a column under "< Back", More beside the
- * actions.
+ * centres it under its nav bar, or, held sideways, sets the rest beside the cover; a tablet sets
+ * it in a column under "< Back", More beside the actions.
  */
 export function CollectionHead({
   cover,
@@ -175,7 +202,7 @@ export function CollectionHead({
   const styles = useStyles()
   const formFactor = useFormFactor()
   const MoreAction = MORE_ACTIONS[formFactor]
-  const look = HEAD_LOOKS[formFactor](styles)
+  const look = useHeadLook()
   const Top = HEAD_TOPS[formFactor]
   return (
     <View style={look.frame}>
@@ -186,21 +213,23 @@ export function CollectionHead({
           fallback={coverFallback}
           isRaised
           radius={RADIUS.md}
-          size={COVER_SIZES[formFactor]}
+          size={look.coverSize}
         />
-        <Text accessibilityRole="header" style={look.title}>
-          {title}
-        </Text>
-        {byline}
-        {meta !== '' && <Text style={look.meta}>{meta}</Text>}
-        {canPlay && (
-          <View style={styles.play}>
-            <PlayButtons onPlay={onPlay} onShuffle={onShuffle} />
+        <View style={look.words}>
+          <Text accessibilityRole="header" style={look.title}>
+            {title}
+          </Text>
+          {byline}
+          {meta !== '' && <Text style={look.meta}>{meta}</Text>}
+          {canPlay && (
+            <View style={styles.play}>
+              <PlayButtons onPlay={onPlay} onShuffle={onShuffle} />
+            </View>
+          )}
+          <View style={look.actions}>
+            {actions}
+            <MoreAction onMore={onMore} />
           </View>
-        )}
-        <View style={look.actions}>
-          {actions}
-          <MoreAction onMore={onMore} />
         </View>
       </View>
     </View>

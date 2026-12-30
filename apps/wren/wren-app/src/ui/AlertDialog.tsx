@@ -1,9 +1,10 @@
-import { Modal, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 
 import { KIT_COPY, type WrenIconName } from '@raven/wren'
 import { type WrenTheme, themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 import { RADIUS, SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { BUTTON_VARIANTS, Button } from '@/ui/Button'
+import { ScreenModal } from '@/ui/ScreenModal'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   scrim: {
@@ -60,7 +61,7 @@ export function AlertDialog({
   const styles = useStyles()
   const { colors } = useWrenTheme()
   return (
-    <Modal onRequestClose={onCancel} statusBarTranslucent transparent visible={isOpen}>
+    <ScreenModal onRequestClose={onCancel} visible={isOpen}>
       <View style={styles.scrim}>
         <View accessibilityRole="alert" accessibilityViewIsModal style={styles.card}>
           <View style={styles.tile}>
@@ -83,6 +84,6 @@ export function AlertDialog({
           </View>
         </View>
       </View>
-    </Modal>
+    </ScreenModal>
   )
 }

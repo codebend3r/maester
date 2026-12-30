@@ -7,6 +7,8 @@ import {
   FONTS,
   FORM_FACTORS,
   type FormFactor,
+  PHONE_HOLDS,
+  type PhoneHold,
   RADIUS,
   SIZE,
   SPACE,
@@ -58,8 +60,26 @@ const useIsTablet = (): boolean => {
 export const useFormFactor = (): FormFactor =>
   useIsTablet() ? FORM_FACTORS.tablet : FORM_FACTORS.phone
 
-// Whether a tablet is held upright, when its sidebar folds to a rail of icons.
+// Whether the window is taller than it is wide, on a phone and a tablet alike.
 export const useIsPortrait = (): boolean => {
   const { width, height } = useWindowDimensions()
   return height > width
 }
+
+// How a phone is held; a tablet is laid out as an upright one wherever it borrows a phone's layout.
+export const usePhoneHold = (): PhoneHold => {
+  const isTablet = useIsTablet()
+  const isPortrait = useIsPortrait()
+  return isTablet || isPortrait ? PHONE_HOLDS.upright : PHONE_HOLDS.sideways
+}
+
+type HeldStyles<Part extends string> = Record<Part, ViewStyle>
+
+/**
+ * Styles that differ by how the phone is held, as a hook that hands out the ones for now. Each hold
+ * names the same parts, so one tree wears them all and nothing under it starts over as it turns.
+ */
+export const heldStyles =
+  <Part extends string>(styles: Record<PhoneHold, HeldStyles<Part>>) =>
+  (): HeldStyles<Part> =>
+    styles[usePhoneHold()]

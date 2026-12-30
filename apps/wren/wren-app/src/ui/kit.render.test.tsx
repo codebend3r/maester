@@ -139,9 +139,34 @@ describe("Wren's kit", () => {
       </SafeAreaProvider>,
     )
     expect(screen.getByRole('header', { name: 'Airbag' })).toBeTruthy()
-    const [, close] = screen.getAllByRole('button', { name: 'Close' })
-    await fireEvent.press(close)
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
+  })
+
+  it('turns with the device under a sheet and a dialog, which iOS would hold upright', async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={SAFE_AREA}>
+        <BottomSheet head={{ title: 'Sort by' }} isOpen onClose={() => undefined}>
+          <Button label="Title" onPress={() => undefined} />
+        </BottomSheet>
+        <AlertDialog
+          body="8.4 MB of music will be deleted from this device."
+          confirmLabel="Remove"
+          icon={WREN_ICONS.trash}
+          isOpen
+          onCancel={() => undefined}
+          onConfirm={() => undefined}
+          title="Remove all downloads?"
+        />
+      </SafeAreaProvider>,
+    )
+    const modals = screen.container.queryAll(({ props }) => 'supportedOrientations' in props)
+    expect(modals).toHaveLength(2)
+    modals.forEach(({ props }) =>
+      expect(props.supportedOrientations).toEqual(
+        expect.arrayContaining(['portrait', 'portrait-upside-down', 'landscape']),
+      ),
+    )
   })
 
   it('asks before removing, with Cancel beside the action', async () => {

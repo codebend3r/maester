@@ -28,7 +28,7 @@ import {
 } from '@raven/wren'
 import { useAudioQueue } from '@raven/ui/headless'
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
-import { FlatList } from 'react-native'
+import { Dimensions, FlatList } from 'react-native'
 import {
   createGestureController,
   getByGestureTestId,
@@ -57,6 +57,7 @@ import {
 } from '@raven/wren-native/testing'
 import { DOWNLOADED_BYTES, downloadsFor } from '@/test/downloads'
 import { pagePathOf } from '@/test/routes'
+import { PHONE_WINDOW, SIDEWAYS_WINDOW } from '@/test/jestSetup'
 import { WREN_TREE } from '@/test/wrenTree'
 
 const ROAD_TRIP: PlaylistDetails = {
@@ -311,6 +312,18 @@ describe('Library', () => {
     expect(
       screen.getByRole('radio', { name: MUSIC_SORT_LABELS[MUSIC_SORTS.title], checked: true }),
     ).toBeTruthy()
+  })
+
+  it('keeps the sorts open as the device turns, though the grid holds more to a row', async () => {
+    await renderRouter(WREN_TREE, { initialUrl: collectionPathOf(LIBRARY_SEGMENTS.albums) })
+    await fireEvent.press(await screen.findByRole('button', { name: SORT_BUTTON }))
+    const title = { name: MUSIC_SORT_LABELS[MUSIC_SORTS.title], checked: true } as const
+    expect(await screen.findByRole('radio', title)).toBeTruthy()
+
+    await act(() => Dimensions.set({ window: SIDEWAYS_WINDOW, screen: SIDEWAYS_WINDOW }))
+    expect(screen.getByRole('radio', title)).toBeTruthy()
+    await act(() => Dimensions.set({ window: PHONE_WINDOW, screen: PHONE_WINDOW }))
+    expect(screen.getByRole('radio', title)).toBeTruthy()
   })
 
   it('puts the albums in the order picked', async () => {

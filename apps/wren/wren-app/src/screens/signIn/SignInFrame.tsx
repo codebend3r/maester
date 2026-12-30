@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { SIGN_IN_COPY, BRAND } from '@raven/wren'
 import { WrenLockup, WrenMark } from '@/components/WrenLockup'
 import { ScanPanel } from '@/screens/signIn/ScanPanel'
+import { sidesClearOf } from '@/shell/pageInsets'
 import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
 import { SIGN_IN_SIZES, SPACE, TYPE, FORM_FACTORS, type FormFactor } from '@/theme/wrenTokens'
 import { StatusChip } from '@/ui/StatusChip'
@@ -38,8 +39,7 @@ function PhoneFrame({ server, children }: SignInFrameProps) {
   const edges = {
     paddingTop: safe.top + SIGN_IN_SIZES.inset,
     paddingBottom: safe.bottom + SPACE.s10,
-    paddingLeft: Math.max(safe.left, SPACE.s6),
-    paddingRight: Math.max(safe.right, SPACE.s6),
+    ...sidesClearOf({ safe, least: SPACE.s6 }),
   }
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.ground}>

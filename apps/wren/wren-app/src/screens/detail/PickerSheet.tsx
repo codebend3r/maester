@@ -2,8 +2,10 @@ import type { ReactNode } from 'react'
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native'
 
 import { LoadingMark } from '@/components/LoadingMark'
-import { type WrenTheme, themedStyles, useFormFactor } from '@/theme/wrenTheme'
-import { FORM_FACTORS, RADIUS, SPACE, TYPE, type FormFactor } from '@/theme/wrenTokens'
+import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
+import { FORM_FACTORS, RADIUS, SPACE, TYPE } from '@/theme/wrenTokens'
+import { useSheetWidth } from '@/ui/BottomSheet'
+import { type GridColumns, useColumnCount } from '@/ui/TileGrid'
 import { tileWidthOf } from '@/ui/tileWidth'
 
 /**
@@ -16,10 +18,7 @@ import { tileWidthOf } from '@/ui/tileWidth'
 const PICKER_COLUMNS = {
   [FORM_FACTORS.phone]: 2,
   [FORM_FACTORS.tablet]: 4,
-} as const satisfies Record<FormFactor, number>
-
-// The room each side of the grid: the sheet's padding and the body's.
-const SHEET_SIDES = SPACE.s2 + SPACE.s3
+} as const satisfies GridColumns
 
 // The share of the window's height the grid may take before it scrolls.
 const GRID_HEIGHT_SHARE = 0.55
@@ -44,9 +43,9 @@ export const usePickerStyles = themedStyles(({ colors }: WrenTheme) => ({
 
 // Each option's width, as many to a row as the form factor holds across the sheet.
 export const usePickerTileWidth = (): number => {
-  const { width } = useWindowDimensions()
-  const columns = PICKER_COLUMNS[useFormFactor()]
-  return tileWidthOf({ width: width - 2 * SHEET_SIDES, columns, gap: SPACE.s3 })
+  const width = useSheetWidth() - 2 * SPACE.s3
+  const columns = useColumnCount(PICKER_COLUMNS)
+  return tileWidthOf({ width, columns, gap: SPACE.s3 })
 }
 
 type PickerBodyProps = {
@@ -60,7 +59,7 @@ export function PickerBody({ note, children }: PickerBodyProps) {
   const styles = usePickerStyles()
   const { height } = useWindowDimensions()
   return (
-    <ScrollView style={{ maxHeight: height * GRID_HEIGHT_SHARE }}>
+    <ScrollView nestedScrollEnabled style={{ maxHeight: height * GRID_HEIGHT_SHARE }}>
       <View style={styles.body}>
         <Text style={styles.note}>{note}</Text>
         {children}

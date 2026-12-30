@@ -1,13 +1,13 @@
 import { albumCardDetail } from '@raven/core'
 import { COVER_SIZES, type CoverSize, LIBRARY_PAGE_COPY } from '@raven/wren'
 import { useLocalSearchParams } from 'expo-router'
-import { FlatList } from 'react-native'
 
 import { useAlbumsPage, useCovers, useDateFormat } from '@raven/wren-native'
 import { AlbumTileOf } from '@/ui/AlbumTile'
 import { CollectionHeader } from '@/screens/library/CollectionHeader'
 import type { CollectionPageProps } from '@/screens/library/CollectionPage'
-import { GRID_GAP, GRID_WINDOW, useGrid } from '@/ui/TileGrid'
+import { GridList } from '@/ui/GridList'
+import { useGrid } from '@/ui/TileGrid'
 import { LIST_SHAPES } from '@/components/ListSkeleton'
 import { ListNotice } from '@/screens/library/ListNotice'
 import { CoverSizeButton } from '@/screens/library/CoverSizeButton'
@@ -20,7 +20,6 @@ import { SIZE, SPACE } from '@/theme/wrenTokens'
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   ground: { backgroundColor: colors.bg, flex: 1 },
   content: { gap: SPACE.s5 },
-  columns: { gap: GRID_GAP },
 }))
 
 // Each cover size's tile width: Albums fits as many columns of it as the width holds.
@@ -47,9 +46,9 @@ export function AlbumsCollection({ session, onBack }: CollectionPageProps) {
   })
   const coverSize = useWrenPrefs((state) => state.coverSize)
   const format = useDateFormat()
-  const { columns, tileWidth, onLayout } = useGrid({ tile: COVER_WIDTHS[coverSize] })
+  const grid = useGrid({ tile: COVER_WIDTHS[coverSize] })
   return (
-    <FlatList
+    <GridList
       ListEmptyComponent={
         <ListNotice empty={search.empty} listing={listing} shape={LIST_SHAPES.tiles} />
       }
@@ -68,25 +67,20 @@ export function AlbumsCollection({ session, onBack }: CollectionPageProps) {
           }
         />
       }
-      // React Native refuses a row's style on a list of one column.
-      columnWrapperStyle={columns > 1 && styles.columns}
       contentContainerStyle={[insets, styles.content]}
-      data={albums}
-      key={columns}
-      keyExtractor={(album) => String(album.id)}
+      grid={grid}
+      items={albums}
+      keyOf={(album) => album.id}
       keyboardDismissMode="on-drag"
-      numColumns={columns}
-      onLayout={onLayout}
-      renderItem={({ item }) => (
+      renderTile={({ item, width }) => (
         <AlbumTileOf
           album={item}
           coverOf={coverOf}
           detail={albumCardDetail({ album: item, sort, format })}
-          width={tileWidth}
+          width={width}
         />
       )}
       style={styles.ground}
-      windowSize={GRID_WINDOW}
     />
   )
 }

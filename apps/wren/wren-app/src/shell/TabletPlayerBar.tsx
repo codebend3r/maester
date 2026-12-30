@@ -11,7 +11,7 @@ import { SCRUBBERS, Scrubber } from '@/player/Scrubber'
 import { Transport } from '@/player/Transport'
 import { useNowPlaying, type WrenSession, useWren } from '@raven/wren-native'
 import { WREN_ROUTES } from '@raven/wren-native/headless'
-import { type WrenTheme, themedStyles, QualityChips } from '@/theme/wrenTheme'
+import { type WrenTheme, themedStyles, QualityChips, useIsPortrait } from '@/theme/wrenTheme'
 import { RADIUS, SHELL_SIZES, SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { IconButton } from '@/ui/IconButton'
 import { TrackCoverMenu } from '@/ui/CoverMenu'
@@ -36,7 +36,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   title: { ...TYPE.rowStrong, color: colors.text },
   line: { ...TYPE.meta, color: colors.text2 },
   error: { ...TYPE.meta, color: colors.accentText },
-  centre: { alignItems: 'center', width: SHELL_SIZES.scrubber },
+  centre: { alignItems: 'center' },
 }))
 
 type PlayingBarProps = { session: WrenSession; track: Track }
@@ -47,6 +47,7 @@ function PlayingBar({ session, track }: PlayingBarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const openMenu = () => setIsMenuOpen(true)
   const { bottom } = useSafeAreaInsets()
+  const centreWidth = useIsPortrait() ? SHELL_SIZES.uprightScrubber : SHELL_SIZES.scrubber
   const { cover, artists, length, error } = useNowPlaying({ session, track })
   const quality = usePlayedQuality({ track })
   const clear = useAudioQueue((store) => store.clear)
@@ -79,7 +80,7 @@ function PlayingBar({ session, track }: PlayingBarProps) {
           </View>
         </Pressable>
       </View>
-      <View style={styles.centre}>
+      <View style={[styles.centre, { width: centreWidth }]}>
         <Transport kind={TRANSPORTS.bar} />
         <Scrubber kind={SCRUBBERS.bar} length={length} />
       </View>

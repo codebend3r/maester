@@ -8,6 +8,7 @@ import {
   Text,
   View,
   type ViewStyle,
+  useWindowDimensions,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
@@ -28,11 +29,14 @@ import { DETAIL_SIZES, SIZE, SPACE, TYPE, FORM_FACTORS, type FormFactor } from '
 import { ArtistAvatar } from '@/ui/ArtistAvatar'
 import { IconButton } from '@/ui/IconButton'
 
-// The hero's height on each form factor.
+// The hero's height on each form factor, where the window has the room.
 const HERO_HEIGHTS = {
   [FORM_FACTORS.phone]: DETAIL_SIZES.hero,
   [FORM_FACTORS.tablet]: DETAIL_SIZES.tabletHero,
 } as const satisfies Record<FormFactor, number>
+
+// The most of the window's height the hero takes, so a phone held sideways still shows what follows.
+const HERO_HEIGHT_SHARE = 0.55
 
 // The fade to the ground covers this share of the hero, from its foot.
 const FADE_SHARE = 0.47
@@ -71,9 +75,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   bar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    left: SPACE.s2,
     position: 'absolute',
-    right: SPACE.s3,
   },
   foot: {
     alignItems: 'flex-end',
@@ -247,8 +249,12 @@ export function HeroActions({ children }: HeroActionsProps) {
  */
 export function ArtistHero({ name, meta, photo, onMore, actions, sides, about }: ArtistHeroProps) {
   const styles = useStyles()
-  const { top } = useSafeAreaInsets()
-  const height = HERO_HEIGHTS[useFormFactor()]
+  const { top, left, right } = useSafeAreaInsets()
+  const window = useWindowDimensions()
+  const tallest = HERO_HEIGHTS[useFormFactor()]
+  const height = Math.min(tallest, window.height * HERO_HEIGHT_SHARE)
+  // A hero the window cut short has no room for the about under its bar.
+  const isFullHeight = height === tallest
   const fade = height * FADE_SHARE
   const [heroWidth, setHeroWidth] = useState(0)
   const [aspect, setAspect] = useState(PHOTO_RATIO)
@@ -256,9 +262,18 @@ export function ArtistHero({ name, meta, photo, onMore, actions, sides, about }:
   const isWide = heroWidth > photoWidth
   const aboutWidth = heroWidth - photoWidth - sides - SPACE.s4
   const shouldTell =
-    photo !== null && about !== null && hasAbout(about) && aboutWidth >= DETAIL_SIZES.heroAboutRoom
+    isFullHeight &&
+    photo !== null &&
+    about !== null &&
+    hasAbout(about) &&
+    aboutWidth >= DETAIL_SIZES.heroAboutRoom
   // The bar sits this far down; the about starts the same gap under it.
   const barTop = top + SPACE.s2
+  const barEdges = {
+    left: Math.max(left, SPACE.s2),
+    right: Math.max(right, SPACE.s3),
+    top: barTop,
+  }
   const onLayout = ({ nativeEvent }: LayoutChangeEvent) => setHeroWidth(nativeEvent.layout.width)
   const onLoad = ({ nativeEvent }: ImageLoadEvent) =>
     setAspect(nativeEvent.source.width / nativeEvent.source.height)
@@ -287,7 +302,7 @@ export function ArtistHero({ name, meta, photo, onMore, actions, sides, about }:
         to={1}
         width="100%"
       />
-      <View style={[styles.bar, { top: barTop }]}>
+      <View style={[styles.bar, barEdges]}>
         <BackButton onPicture={ON_PICTURE} />
         <IconButton
           color={ON_PICTURE.ink}

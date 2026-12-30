@@ -3,8 +3,8 @@ import { type CollectionSearch } from '@raven/wren-native'
 import { Text, View } from 'react-native'
 
 import { LIBRARY_PAGE_COPY } from '@raven/wren'
-import { type WrenTheme, themedStyles, useFormFactor } from '@/theme/wrenTheme'
-import { SIZE, SPACE, TYPE, FORM_FACTORS, type FormFactor } from '@/theme/wrenTokens'
+import { type WrenTheme, heldStyles, themedStyles, useFormFactor } from '@/theme/wrenTheme'
+import { SIZE, SPACE, TYPE, FORM_FACTORS, type FormFactor, PHONE_HOLDS } from '@/theme/wrenTokens'
 import { PageHeader } from '@/ui/PageHeader'
 import { SearchField } from '@/ui/SearchField'
 
@@ -17,11 +17,26 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
     justifyContent: 'space-between',
     minHeight: SIZE.touchTarget,
   },
-  count: { ...TYPE.meta, color: colors.text2, flex: 1 },
+  count: { ...TYPE.meta, color: colors.text2, flexGrow: 1, flexShrink: 1 },
   tools: { alignItems: 'center', flexDirection: 'row', gap: SPACE.s3 },
   // The tablet's field keeps to a short measure beside the title.
   tabletSearch: { width: SIZE.emptyMeasure },
 }))
+
+// Where a phone sets each part, stacked upright and in one row sideways, so the list starts higher up.
+const useHeldStyles = heldStyles({
+  [PHONE_HOLDS.upright]: { header: {}, title: {}, search: {} },
+  [PHONE_HOLDS.sideways]: {
+    header: {
+      alignItems: 'flex-end',
+      columnGap: SPACE.s4,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+    },
+    title: { flexGrow: 1 },
+    search: { width: SIZE.sidewaysSearch },
+  },
+})
 
 type CollectionHeaderProps = {
   title: string
@@ -53,7 +68,10 @@ function Search({ search }: SearchProps) {
   )
 }
 
-// A phone's header: back, the title, what sits under it, the search, then the count and tools.
+/**
+ * A phone's header: back, the title, what sits under it, the search, then the count and tools. It
+ * is one tree however the phone is held, so a sheet its tools have open stays up as it turns.
+ */
 function PhoneHeader({
   title,
   onBack,
@@ -65,11 +83,18 @@ function PhoneHeader({
   children,
 }: CollectionHeaderProps) {
   const styles = useStyles()
+  const held = useHeldStyles()
   return (
-    <View style={styles.header}>
-      <PageHeader actions={actions} back={{ label: backTo, onPress: onBack }} title={title} />
+    <View style={[styles.header, held.header]}>
+      <View style={held.title}>
+        <PageHeader actions={actions} back={{ label: backTo, onPress: onBack }} title={title} />
+      </View>
       {children}
-      {search !== undefined && <Search search={search} />}
+      {search !== undefined && (
+        <View style={held.search}>
+          <Search search={search} />
+        </View>
+      )}
       {(count !== null || tools !== undefined) && (
         <View style={styles.countRow}>
           <Text style={styles.count}>{count ?? ''}</Text>

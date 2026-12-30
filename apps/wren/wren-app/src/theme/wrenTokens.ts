@@ -102,6 +102,8 @@ export const SIZE = {
   field: 52,
   searchField: 46,
   searchFieldCompact: 42,
+  // A list's search beside its title, on a phone held sideways.
+  sidewaysSearch: 240,
   row: 60,
   navRow: 56,
   artistRow: 64,
@@ -186,6 +188,8 @@ export const SHELL_SIZES = {
   barArt: 52,
   // The player bar's middle: its transport over its scrubber.
   scrubber: 420,
+  // The same on an upright tablet, which leaves the song and the buttons their room.
+  uprightScrubber: 232,
   tabletPadTop: 36,
   tabletPadSide: 40,
 } as const
@@ -220,6 +224,8 @@ export const DETAIL_SIZES = {
   // The left column of a tablet's album or playlist: its cover, title and actions.
   tabletColumn: 300,
   cover: 236,
+  // The cover on a phone held sideways, which fits under the page's nav.
+  sidewaysCover: 200,
   tabletCover: 300,
   hero: 360,
   tabletHero: 400,
@@ -275,6 +281,14 @@ export const SIGN_IN_SIZES = {
 export const FORM_FACTORS = { phone: 'phone', tablet: 'tablet' } as const
 
 export type FormFactor = (typeof FORM_FACTORS)[keyof typeof FORM_FACTORS]
+
+/**
+ * How a phone is held. Sideways it is about twice as wide as upright and half as tall, so what an
+ * upright phone stacks goes side by side.
+ */
+export const PHONE_HOLDS = { upright: 'upright', sideways: 'sideways' } as const
+
+export type PhoneHold = (typeof PHONE_HOLDS)[keyof typeof PHONE_HOLDS]
 
 // The tablet layout starts where the screen's shortest side reaches this width.
 export const BREAKPOINTS = { tablet: 744 } as const

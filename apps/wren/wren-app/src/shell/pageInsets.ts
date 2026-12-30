@@ -1,5 +1,13 @@
 import { CHROMES, type Chrome } from '@/shell/chrome'
-import { FORM_FACTORS, type FormFactor, SHELL_SIZES, SIZE, SPACE } from '@/theme/wrenTokens'
+import {
+  FORM_FACTORS,
+  type FormFactor,
+  PHONE_HOLDS,
+  type PhoneHold,
+  SHELL_SIZES,
+  SIZE,
+  SPACE,
+} from '@/theme/wrenTokens'
 
 // A page's padding, spread into a list's or a scroller's content style.
 export type PageInsets = {
@@ -20,6 +28,17 @@ type PageInsetsOfProps = {
   hasPlayer: boolean
 }
 
+type SidesClearOfProps = { safe: Pick<SafeEdges, 'left' | 'right'>; least: number }
+
+// Side padding of `least` points, or more where a notch beside the content needs it.
+export const sidesClearOf = ({
+  safe,
+  least,
+}: SidesClearOfProps): Pick<PageInsets, 'paddingLeft' | 'paddingRight'> => ({
+  paddingLeft: Math.max(safe.left, least),
+  paddingRight: Math.max(safe.right, least),
+})
+
 type InsetsProps = { safe: SafeEdges; below: number }
 
 // A phone's gutter, or a tablet's wider padding beside its sidebar.
@@ -27,8 +46,7 @@ const INSETS = {
   [FORM_FACTORS.phone]: ({ safe, below }: InsetsProps): PageInsets => ({
     paddingTop: safe.top + SPACE.s2,
     paddingBottom: below + SPACE.s6,
-    paddingLeft: Math.max(safe.left, SIZE.gutter),
-    paddingRight: Math.max(safe.right, SIZE.gutter),
+    ...sidesClearOf({ safe, least: SIZE.gutter }),
   }),
   [FORM_FACTORS.tablet]: ({ safe, below }: InsetsProps): PageInsets => ({
     paddingTop: safe.top + SHELL_SIZES.tabletPadTop,
@@ -54,12 +72,33 @@ export const pageInsetsOf = ({
   return INSETS[formFactor]({ safe, below: isClearedBelow ? 0 : safe.bottom })
 }
 
-type ToastOffsetProps = { chrome: Chrome; safeBottom: number; hasBar: boolean }
+type TabBarEdgesProps = { hold: PhoneHold; safeBottom: number }
+
+type TabBarEdges = { minHeight: number; paddingBottom: number }
+
+// Upright, the tabs stand over the home indicator; sideways, with little height to take, they reach into its room.
+const TAB_BAR_EDGES = {
+  [PHONE_HOLDS.upright]: (safeBottom: number) => ({
+    minHeight: SIZE.tabBar,
+    paddingBottom: safeBottom,
+  }),
+  [PHONE_HOLDS.sideways]: (safeBottom: number) => ({
+    minHeight: SIZE.touchTarget + Math.max(0, safeBottom - SPACE.s2),
+    paddingBottom: 0,
+  }),
+} as const satisfies Record<PhoneHold, (safeBottom: number) => TabBarEdges>
+
+// A phone's tab bar: its height, the home indicator under its tabs counted, and the padding at its foot.
+export const tabBarEdgesOf = ({ hold, safeBottom }: TabBarEdgesProps): TabBarEdges =>
+  TAB_BAR_EDGES[hold](safeBottom)
+
+type ToastOffsetProps = TabBarEdgesProps & { chrome: Chrome; hasBar: boolean }
 
 // Clear of a phone's tab bar and mini player, or of a tablet's player bar.
 const TOAST_OFFSETS = {
-  [FORM_FACTORS.phone]: ({ chrome, safeBottom, hasBar }: ToastOffsetProps): number => {
-    const tabs = chrome === CHROMES.tabs ? SIZE.tabBar : safeBottom
+  [FORM_FACTORS.phone]: ({ chrome, hold, safeBottom, hasBar }: ToastOffsetProps): number => {
+    const tabs =
+      chrome === CHROMES.tabs ? tabBarEdgesOf({ hold, safeBottom }).minHeight : safeBottom
     const player = hasBar ? SIZE.miniPlayer + SPACE.s2 : 0
     return tabs + player + SPACE.s4
   },
@@ -67,7 +106,7 @@ const TOAST_OFFSETS = {
     (hasBar ? SHELL_SIZES.tabletPlayerBar : 0) + safeBottom + SPACE.s4,
 } as const satisfies Record<FormFactor, (props: ToastOffsetProps) => number>
 
-type ToastOffsetOfProps = Omit<PageInsetsOfProps, 'safe'> & { safeBottom: number }
+type ToastOffsetOfProps = Omit<PageInsetsOfProps, 'safe'> & TabBarEdgesProps
 
 /**
  * How far above the screen's foot a toast floats: clear of the tab bar where it shows, of the mini
@@ -76,8 +115,14 @@ type ToastOffsetOfProps = Omit<PageInsetsOfProps, 'safe'> & { safeBottom: number
  */
 export const toastOffsetOf = ({
   formFactor,
+  hold,
   chrome,
   hasPlayer,
   safeBottom,
 }: ToastOffsetOfProps): number =>
-  TOAST_OFFSETS[formFactor]({ chrome, safeBottom, hasBar: hasPlayer && chrome !== CHROMES.bare })
+  TOAST_OFFSETS[formFactor]({
+    chrome,
+    hold,
+    safeBottom,
+    hasBar: hasPlayer && chrome !== CHROMES.bare,
+  })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
-import { columnsFitting, tileWidthOf } from '@/ui/tileWidth'
+import { columnsFitting, rowsOf, tileWidthOf } from '@/ui/tileWidth'
 
 describe('tileWidthOf', () => {
   it('fits the columns and their gaps into the width, in whole points', () => {
@@ -23,5 +23,15 @@ describe('columnsFitting', () => {
 
   it('keeps one column on a width narrower than a tile', () => {
     expect(columnsFitting({ width: 200, tile: 288, gap: 14 })).toBe(1)
+  })
+})
+
+describe('rowsOf', () => {
+  it('fills each row and leaves the rest to the last', () => {
+    expect(rowsOf({ items: [1, 2, 3, 4, 5], columns: 2 })).toEqual([[1, 2], [3, 4], [5]])
+  })
+
+  it('has no row for no items', () => {
+    expect(rowsOf({ items: [], columns: 3 })).toEqual([])
   })
 })

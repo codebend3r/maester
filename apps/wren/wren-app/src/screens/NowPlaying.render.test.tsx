@@ -14,13 +14,19 @@ import { useAudioQueue, usePlayerPrefs } from '@raven/ui/headless'
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
 import { Dimensions } from 'react-native'
 
-import { KIT_COPY, NOW_PLAYING_COPY, PLAYER_COPY, TRACK_MENU_COPY } from '@raven/wren'
+import {
+  COVER_MENU_COPY,
+  KIT_COPY,
+  NOW_PLAYING_COPY,
+  PLAYER_COPY,
+  TRACK_MENU_COPY,
+} from '@raven/wren'
 import { queryClient } from '@/queryClient'
 import { useWrenAccount } from '@raven/wren-native'
 import { WREN_ROUTES } from '@raven/wren-native/headless'
 import { ROW_ACTIONS } from '@/screens/nowPlaying/QueueRow'
 import { usePlayedStreams } from '@raven/native/headless'
-import { PHONE_WINDOW } from '@/test/jestSetup'
+import { PHONE_WINDOW, SIDEWAYS_WINDOW } from '@/test/jestSetup'
 import {
   AIRBAG,
   AUDIOBOOKS,
@@ -60,7 +66,7 @@ const EXIT_MUSIC = trackFor({ id: 104, title: 'Exit Music', number: 4 })
 // An 11 inch iPad's window, held sideways.
 const TABLET_WINDOW = { width: 1194, height: 834, scale: 2, fontScale: 1 } as const
 
-type HeldWindow = typeof PHONE_WINDOW | typeof TABLET_WINDOW
+type HeldWindow = Record<keyof typeof PHONE_WINDOW, number>
 
 const holdAs = (window: HeldWindow) => act(() => Dimensions.set({ window, screen: window }))
 
@@ -231,6 +237,21 @@ describe('Now Playing', () => {
     expect(remove).toHaveBeenCalledWith(1)
   })
 
+  it('keeps every pane and the pane shown as a phone turns sideways and back', async () => {
+    await openNowPlaying()
+    await fireEvent.press(await screen.findByRole('button', { name: PLAYER_COPY.lyrics }))
+    await holdAs(SIDEWAYS_WINDOW)
+    expect(screen.getByRole('button', { name: PLAYER_COPY.lyrics, selected: true })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'In a jackknifed juggernaut' })).toBeTruthy()
+    expect(screen.getByRole('adjustable', { name: PLAYER_COPY.position })).toBeTruthy()
+
+    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.lyrics }))
+    expect(await screen.findByRole('header', { name: 'Airbag' })).toBeTruthy()
+    expect(screen.getByRole('adjustable', { name: PLAYER_COPY.volume })).toBeTruthy()
+    await holdAs(PHONE_WINDOW)
+    expect(screen.getByRole('button', { name: PLAYER_COPY.next })).toBeTruthy()
+  })
+
   it('lays the player beside a pane that opens on Up next, on a tablet', async () => {
     await holdAs(TABLET_WINDOW)
     await openNowPlaying()
@@ -243,6 +264,26 @@ describe('Now Playing', () => {
     expect(screen.getByRole('button', { name: PLAYER_COPY.repeat[REPEAT_MODES.off] })).toBeTruthy()
     await fireEvent.press(screen.getByRole('button', { name: NOW_PLAYING_COPY.clearLabel }))
     expect(remove.mock.calls).toEqual([[2], [1]])
+  })
+
+  it('keeps the lyrics and the cover menu up as a tablet turns', async () => {
+    await holdAs(TABLET_WINDOW)
+    await openNowPlaying()
+    await fireEvent.press(await screen.findByRole('radio', { name: PLAYER_COPY.lyrics }))
+    const cover = screen.getByRole('image', { name: COVER_MENU_COPY.cover(AIRBAG.title) })
+    await fireEvent(cover, 'longPress')
+    const toAlbum = { name: TRACK_MENU_COPY.goToAlbum } as const
+    expect(await screen.findByRole('button', toAlbum)).toBeTruthy()
+
+    await holdAs({ ...TABLET_WINDOW, width: TABLET_WINDOW.height, height: TABLET_WINDOW.width })
+    expect(screen.getByRole('button', toAlbum)).toBeTruthy()
+    expect(
+      screen.getByRole('button', {
+        name: PLAYER_COPY.lyrics,
+        selected: true,
+        includeHiddenElements: true,
+      }),
+    ).toBeTruthy()
   })
 
   it("swaps the tablet's pane for the lyrics from its tabs", async () => {

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { type Chrome, chromeOf } from '@/shell/chrome'
 import { type PageInsets, pageInsetsOf, toastOffsetOf } from '@/shell/pageInsets'
-import { useFormFactor } from '@/theme/wrenTheme'
+import { useFormFactor, usePhoneHold } from '@/theme/wrenTheme'
 
 // The chrome around the screen showing now.
 export const useChrome = (): Chrome => {
@@ -32,7 +32,8 @@ export const usePageInsets = (): PageInsets => {
 export const useToastOffset = (): number => {
   const { bottom } = useSafeAreaInsets()
   const formFactor = useFormFactor()
+  const hold = usePhoneHold()
   const chrome = useChrome()
   const hasPlayer = useHasPlayer()
-  return toastOffsetOf({ formFactor, chrome, hasPlayer, safeBottom: bottom })
+  return toastOffsetOf({ formFactor, hold, chrome, hasPlayer, safeBottom: bottom })
 }

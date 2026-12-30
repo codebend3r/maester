@@ -8,11 +8,11 @@ import { FoundArtist, FoundSong } from '@/screens/search/ResultRows'
 import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
 import { SPACE } from '@/theme/wrenTokens'
 import { AlbumTileOf } from '@/ui/AlbumTile'
-import { GRID_GAP, useGrid } from '@/ui/TileGrid'
+import { GridList } from '@/ui/GridList'
+import { useGrid } from '@/ui/TileGrid'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   scroller: { backgroundColor: colors.bg, flex: 1 },
-  gridRow: { gap: GRID_GAP },
   gridGap: { height: SPACE.s5 },
 }))
 
@@ -52,25 +52,22 @@ function GridGap() {
 function AlbumResults(props: ResultsProps) {
   const { results, covers, actions, contentStyle } = props
   const styles = useStyles()
-  const { columns, tileWidth, onLayout } = useGrid({ columns: ALBUM_COLUMNS })
+  const grid = useGrid({ columns: ALBUM_COLUMNS })
   return (
-    <FlatList
+    <GridList
       ListEmptyComponent={<NoMatches {...props} contentStyle={null} />}
       ItemSeparatorComponent={GridGap}
-      columnWrapperStyle={styles.gridRow}
       contentContainerStyle={contentStyle}
-      data={results.albums}
-      key={columns}
-      keyExtractor={(album) => String(album.id)}
+      grid={grid}
+      items={results.albums}
+      keyOf={(album) => album.id}
       keyboardShouldPersistTaps="handled"
-      numColumns={columns}
-      onLayout={onLayout}
-      renderItem={({ item }) => (
+      renderTile={({ item, width }) => (
         <AlbumTileOf
           album={item}
           coverOf={covers.coverOf}
           onPress={actions.openAlbum}
-          width={tileWidth}
+          width={width}
         />
       )}
       style={styles.scroller}

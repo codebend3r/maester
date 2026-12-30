@@ -2,7 +2,7 @@ import { CAMERA_SCAN_STATES, type CameraScanState, cameraScanStateOf } from '@ra
 import { LINK_COPY } from '@raven/wren'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import { useEffect, useState } from 'react'
-import { Text, View } from 'react-native'
+import { Text, View, useWindowDimensions } from 'react-native'
 
 import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
 import { RADIUS, SPACE, TYPE } from '@/theme/wrenTokens'
@@ -10,8 +10,17 @@ import { RADIUS, SPACE, TYPE } from '@/theme/wrenTokens'
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   scanner: { gap: SPACE.s4 },
   note: { ...TYPE.body, color: colors.text2 },
-  camera: { aspectRatio: 1, borderRadius: RADIUS.lg, overflow: 'hidden', width: '100%' },
+  camera: {
+    alignSelf: 'center',
+    aspectRatio: 1,
+    borderRadius: RADIUS.lg,
+    overflow: 'hidden',
+    width: '100%',
+  },
 }))
+
+// The share of the window's height the camera may take, so what is under it stays on the screen.
+const CAMERA_HEIGHT_SHARE = 0.5
 
 // What the line over the camera says as it starts, looks, or cannot look.
 const CAMERA_NOTES = {
@@ -31,6 +40,7 @@ type CodeCameraProps = {
  */
 export function CodeCamera({ onScanned }: CodeCameraProps) {
   const styles = useStyles()
+  const { height } = useWindowDimensions()
   const [permission, requestPermission] = useCameraPermissions()
   const [hasAsked, setAsked] = useState(false)
   const [hasFailed, setFailed] = useState(false)
@@ -51,7 +61,7 @@ export function CodeCamera({ onScanned }: CodeCameraProps) {
           facing="back"
           onBarcodeScanned={({ data }) => onScanned(data)}
           onMountError={() => setFailed(true)}
-          style={styles.camera}
+          style={[styles.camera, { maxWidth: height * CAMERA_HEIGHT_SHARE }]}
         />
       )}
     </View>
