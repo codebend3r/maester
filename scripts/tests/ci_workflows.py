@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = ROOT / ".github/workflows"
 ACTIONS = ROOT / ".github/actions"
 PULL_REQUEST = "pull-request-checks.yml"
+# The job that runs the Macs' work on Codemagic, in the pull request's workflow and in main's.
+CODEMAGIC_JOB = "codemagic"
 # The job that builds every project of the workspace, which no native build waits for.
 PROJECTS_JOB = "build-projects"
 # The job that finds which native jobs already did their work, and each job's own entry in its
@@ -63,10 +65,17 @@ JOB_ACTIONS = {
 }
 # The native jobs a pull request lists. It selects nothing; main lists the selection alone.
 NATIVE_JOBS = sorted(JOB_ACTIONS)
+# GitHub's Mac jobs in the pull request, which run only what Codemagic handed over.
+MAC_BUILD_JOBS = {APPLE_BUILD_JOB, MAC_JOB, "build-wren-mac"}
 
 
 def load_workflow(name: str) -> dict:
     return yaml.load((WORKFLOWS / name).read_text(), Loader=yaml.BaseLoader)
+
+
+def is_handed(part: str) -> str:
+    """The condition a Mac job or its step runs on: Codemagic handed the part over."""
+    return f"contains(fromJSON(needs.{CODEMAGIC_JOB}.outputs.handed || '[]'), '{part}')"
 
 
 def load_action(name: str) -> dict:

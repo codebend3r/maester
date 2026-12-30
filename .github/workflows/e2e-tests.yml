@@ -23,6 +23,8 @@ name: 🎬 E2E Tests
 # selects nothing and builds every group; the selection here picks the flows a push runs. What a
 # device needs is its `APP_*` variables: the Apple devices' suites are steps of one job, on one Mac,
 # and each Android device's is a job of its own, all sharing one list of steps.
+# Codemagic's Macs take every Mac suite first (🪄 Mac E2E on Codemagic); GitHub's Mac jobs run only
+# what Codemagic could not, and are skipped when it did it all.
 on:
   push:
     branches: [main]
@@ -109,6 +111,122 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }}
 
+  # Every Mac suite, on Codemagic's Macs: this Linux job starts each one there and waits. One after
+  # another, since Codemagic's free plan runs one at a time. Each builds its app too, which Nx
+  # restores from the pull request's build, so it needs none of the pull request's artifacts. A
+  # suite Codemagic has no minutes left for, or cannot take, is `handed` to the Mac jobs below
+  # (scripts/codemagic.py), which wait for this one and run nothing else. One that fails still lets
+  # the rest run.
+  codemagic:
+    name: 🪄 Mac E2E on Codemagic
+    needs: select
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+    outputs:
+      handed: ${{ steps.handed.outputs.handed }}
+      apple: ${{ steps.handed.outputs.apple }}
+    steps:
+      # The commit under test, whose flows run on the build. Checked out even when a suite has
+      # already passed, as a build job is, so the action can read the pass it is handed.
+      - &e2e-checkout
+        name: 📥 Checkout exact commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+
+      - name: 🎬 E2E Raven iPhone
+        if: ${{ !cancelled() && needs.select.outputs.app_selected == 'true' }}
+        uses: ./.github/actions/codemagic
+        with:
+          part: raven-iphone
+          workflow: e2e-tests.yml
+          sha: ${{ github.sha }}
+          passes: ${{ needs.select.outputs.passes || '{}' }}
+
+      - name: 🎬 E2E Raven iPad
+        if: ${{ !cancelled() && needs.select.outputs.app_selected == 'true' }}
+        uses: ./.github/actions/codemagic
+        with:
+          part: raven-ipad
+          workflow: e2e-tests.yml
+          sha: ${{ github.sha }}
+          passes: ${{ needs.select.outputs.passes || '{}' }}
+
+      - name: 🎬 E2E Raven iPad player
+        if: ${{ !cancelled() && needs.select.outputs.app_selected == 'true' }}
+        uses: ./.github/actions/codemagic
+        with:
+          part: raven-ipad-player
+          workflow: e2e-tests.yml
+          sha: ${{ github.sha }}
+          passes: ${{ needs.select.outputs.passes || '{}' }}
+
+      - name: 🎬 E2E Raven Apple TV
+        if: ${{ !cancelled() && needs.select.outputs.app_selected == 'true' }}
+        uses: ./.github/actions/codemagic
+        with:
+          part: raven-apple-tv
+          workflow: e2e-tests.yml
+          sha: ${{ github.sha }}
+          passes: ${{ needs.select.outputs.passes || '{}' }}
+
+      - name: 🎵 E2E Wren iPhone
+        if: ${{ !cancelled() && needs.select.outputs.music_selected == 'true' }}
+        uses: ./.github/actions/codemagic
+        with:
+          part: wren-iphone
+          workflow: e2e-tests.yml
+          sha: ${{ github.sha }}
+          passes: ${{ needs.select.outputs.passes || '{}' }}
+
+      - name: 🎵 E2E Wren iPad
+        if: ${{ !cancelled() && needs.select.outputs.music_selected == 'true' }}
+        uses: ./.github/actions/codemagic
+        with:
+          part: wren-ipad
+          workflow: e2e-tests.yml
+          sha: ${{ github.sha }}
+          passes: ${{ needs.select.outputs.passes || '{}' }}
+
+      - name: 🎵 E2E Wren Apple TV
+        if: ${{ !cancelled() && needs.select.outputs.music_selected == 'true' }}
+        uses: ./.github/actions/codemagic
+        with:
+          part: wren-apple-tv
+          workflow: e2e-tests.yml
+          sha: ${{ github.sha }}
+          passes: ${{ needs.select.outputs.passes || '{}' }}
+
+      - name: 🎬 E2E Raven Mac desktop
+        if: ${{ !cancelled() && needs.select.outputs.desktop_selected == 'true' }}
+        uses: ./.github/actions/codemagic
+        with:
+          part: raven-mac
+          workflow: e2e-tests.yml
+          sha: ${{ github.sha }}
+          passes: ${{ needs.select.outputs.passes || '{}' }}
+
+      - name: 🎵 E2E Wren Mac desktop
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/codemagic
+        with:
+          part: wren-mac
+          workflow: e2e-tests.yml
+          sha: ${{ github.sha }}
+          passes: ${{ needs.select.outputs.passes || '{}' }}
+
+      # A canceled run, or one that failed, leaves no build spending minutes.
+      - name: 🛑 Stop the build
+        if: always()
+        run: python3 scripts/codemagic.py stop
+
+      - name: 🗺️ List what GitHub's Macs run
+        id: handed
+        if: always()
+        run: python3 scripts/codemagic.py handed
+
   # The flows of every device that has them, against a real raven server: Maestro on the iPhone and
   # iPad simulators and on the Android emulators, driven by the remote's keys on a TV, and an
   # XCUITest that drives the Apple TV with the Siri Remote. Each on its own device's build, the one
@@ -121,22 +239,17 @@ jobs:
   # Raven's and Wren's suites on iPhone, iPad and Apple TV, one after another on one Mac: GitHub
   # hands out only a few at a time, so a job for each held up every other Mac job in line. Each suite
   # clears what the one before it left (the action), keeps a key of its own, so one that already
-  # passed runs nothing, and runs whether or not the one before it passed.
+  # passed runs nothing, and runs whether or not the one before it passed. Only the suites Codemagic
+  # handed over run, whether or not one it ran failed there.
   e2e-apple:
     name: 🍎 E2E iPhone, iPad and Apple TV
-    needs: select
-    if: needs.select.outputs.app_selected == 'true' || needs.select.outputs.music_selected == 'true'
+    needs: [select, codemagic]
+    if: ${{ !cancelled() && needs.codemagic.outputs.apple == 'true' }}
     runs-on: xcode-27
     # Every suite's own limit, and room for the checkout and the logs.
     timeout-minutes: 360
     steps:
-      # The commit under test, whose flows run on the build. Checked out even when a suite has
-      # already passed, as a build job is, so the action can read the pass it is handed.
-      - &e2e-checkout
-        name: 📥 Checkout exact commit
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.sha }}
+      - *e2e-checkout
 
       - &e2e-nx-cache
         name: 🗄️ Nx remote cache
@@ -146,7 +259,7 @@ jobs:
       # fixture's Home.
       - name: 🎬 E2E Raven iPhone
         id: e2e-iphone
-        if: ${{ !cancelled() && needs.select.outputs.app_selected == 'true' }}
+        if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'raven-iphone') }}
         timeout-minutes: 75
         uses: ./.github/actions/raven-app-e2e
         env: &e2e-iphone # The run that holds the build and the commit it is named for.
@@ -190,7 +303,7 @@ jobs:
       # The flows that play video are the next step's: all of an iPad's together outlast one limit.
       - name: 🎬 E2E Raven iPad
         id: e2e-ipad
-        if: ${{ !cancelled() && needs.select.outputs.app_selected == 'true' }}
+        if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'raven-ipad') }}
         timeout-minutes: 75
         uses: ./.github/actions/raven-app-e2e
         env: &e2e-ipad
@@ -222,7 +335,7 @@ jobs:
       # The flows tagged `player`, on the same build and an iPad simulator of their own.
       - name: 🎬 E2E Raven iPad player
         id: e2e-ipad-player
-        if: ${{ !cancelled() && needs.select.outputs.app_selected == 'true' }}
+        if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'raven-ipad-player') }}
         timeout-minutes: 60
         uses: ./.github/actions/raven-app-e2e
         env: &e2e-ipad-player
@@ -255,7 +368,7 @@ jobs:
       # Menu and find it under Continue watching, all with the Siri Remote.
       - name: 🎬 E2E Raven Apple TV
         id: e2e-apple-tv
-        if: ${{ !cancelled() && needs.select.outputs.app_selected == 'true' }}
+        if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'raven-apple-tv') }}
         timeout-minutes: 30
         uses: ./.github/actions/raven-app-e2e
         env: &e2e-apple-tv
@@ -288,7 +401,7 @@ jobs:
       # it, on a simulator of Wren's own, as `ci:wren:ios` makes one.
       - name: 🎵 E2E Wren iPhone
         id: e2e-wren-iphone
-        if: ${{ !cancelled() && needs.select.outputs.music_selected == 'true' }}
+        if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'wren-iphone') }}
         timeout-minutes: 45
         uses: ./.github/actions/raven-app-e2e
         env: &e2e-wren-iphone
@@ -321,7 +434,7 @@ jobs:
       # (`e2e:ipad`).
       - name: 🎵 E2E Wren iPad
         id: e2e-wren-ipad
-        if: ${{ !cancelled() && needs.select.outputs.music_selected == 'true' }}
+        if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'wren-ipad') }}
         timeout-minutes: 45
         uses: ./.github/actions/raven-app-e2e
         env: &e2e-wren-ipad
@@ -354,7 +467,7 @@ jobs:
       # fixture's album, and find it in Library, on a simulator of its own.
       - name: 🎵 E2E Wren Apple TV
         id: e2e-wren-apple-tv
-        if: ${{ !cancelled() && needs.select.outputs.music_selected == 'true' }}
+        if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'wren-apple-tv') }}
         timeout-minutes: 20
         uses: ./.github/actions/raven-app-e2e
         env: &e2e-wren-apple-tv
@@ -553,8 +666,8 @@ jobs:
   # target's `install:electron` step fetches the binary.
   desktop-e2e:
     name: 🎬 E2E Raven Mac desktop
-    needs: select
-    if: needs.select.outputs.desktop_selected == 'true'
+    needs: [select, codemagic]
+    if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'raven-mac') }}
     runs-on: xcode-27
     timeout-minutes: 30
     env:
@@ -687,7 +800,8 @@ jobs:
   # and the main process here.
   wren-desktop-e2e:
     name: 🎵 E2E Wren Mac desktop
-    needs: select
+    needs: [select, codemagic]
+    if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'wren-mac') }}
     runs-on: xcode-27
     timeout-minutes: 30
     steps:

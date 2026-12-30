@@ -1,0 +1,83 @@
+name: 🪄 A Mac job's part on Codemagic
+description: >-
+  Runs one part of the Macs' work on Codemagic from a Linux runner, a build or an end to end suite,
+  and uploads what it made to this run as GitHub's Mac job would have. A part Codemagic cannot take
+  is listed for GitHub's Macs instead. The caller checks out the commit first.
+
+# Each step of the `codemagic` job in pull-request-checks.yml and e2e-tests.yml. The script
+# (scripts/codemagic.py) says when a part is handed over. A part an earlier run already did on the
+# same inputs is not done again: its artifacts are uploaded again under this commit's name. The
+# job's env carries CODEMAGIC_API_TOKEN, since a composite action reads no secrets.
+inputs:
+  part:
+    description: The workflow of codemagic.yaml to run.
+    required: true
+  workflow:
+    description: The GitHub workflow's file name, which says whether the part builds or tests.
+    required: true
+  sha:
+    description: The commit to run, which the artifacts are named for.
+    required: true
+  passes:
+    description: JSON, the lookup's whole `passes` (job-passes).
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: 🪄 Run on Codemagic
+      id: run
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PART: ${{ inputs.part }}
+        WORKFLOW: ${{ inputs.workflow }}
+        SHA: ${{ inputs.sha }}
+        PASSES: ${{ inputs.passes }}
+        BRANCH: ${{ github.head_ref || github.ref_name }}
+      run: python3 scripts/codemagic.py run "$PART"
+
+    # No step can upload a list, and no part makes more than four.
+    - name: 📤 First artifact
+      if: fromJSON(steps.run.outputs.uploads || '[]')[0]
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ fromJSON(steps.run.outputs.uploads)[0] }}-${{ inputs.sha }}
+        path: ${{ runner.temp }}/handoff/${{ fromJSON(steps.run.outputs.uploads)[0] }}
+        if-no-files-found: error
+        overwrite: true
+
+    - name: 📤 Second artifact
+      if: fromJSON(steps.run.outputs.uploads || '[]')[1]
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ fromJSON(steps.run.outputs.uploads)[1] }}-${{ inputs.sha }}
+        path: ${{ runner.temp }}/handoff/${{ fromJSON(steps.run.outputs.uploads)[1] }}
+        if-no-files-found: error
+        overwrite: true
+
+    - name: 📤 Third artifact
+      if: fromJSON(steps.run.outputs.uploads || '[]')[2]
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ fromJSON(steps.run.outputs.uploads)[2] }}-${{ inputs.sha }}
+        path: ${{ runner.temp }}/handoff/${{ fromJSON(steps.run.outputs.uploads)[2] }}
+        if-no-files-found: error
+        overwrite: true
+
+    - name: 📤 Fourth artifact
+      if: fromJSON(steps.run.outputs.uploads || '[]')[3]
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ fromJSON(steps.run.outputs.uploads)[3] }}-${{ inputs.sha }}
+        path: ${{ runner.temp }}/handoff/${{ fromJSON(steps.run.outputs.uploads)[3] }}
+        if-no-files-found: error
+        overwrite: true
+
+    # The last step, so only a part whose artifacts all went up is remembered.
+    - name: ⚡ Remember the part
+      if: steps.run.outputs.keys
+      uses: ./.github/actions/remember-pass
+      with:
+        key: ${{ steps.run.outputs.keys }}
+        sha: ${{ inputs.sha }}

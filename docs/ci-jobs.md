@@ -74,7 +74,7 @@ The native jobs have no matrix: each app has a build job of its own in `pull-req
 - Each suite first clears what the one before it left (`scripts/clear_apple_suite.sh`): the fixture server, whose state the flows change, the booted simulator and Maestro's logs. Its own logs are uploaded before the next suite starts.
 - The two jobs trade their own length for the line's: one Mac does in a row what several did at once. Each stays under the six hours GitHub gives a job.
 
-**Every other app on every platform is built by a job of its own, and no build job waits for another.** No other job holds two apps, no build job needs another build job, and no build matrix holds its legs back with `max-parallel`, in the PR checks, the releases and the cache jobs alike. A new app or a new platform is a new job, or a new step of Apple's; `test_build_jobs.py` fails on anything else. Each build job of a pull request needs only the standard checks, its platform's install and the 🔑 lookup:
+**Every other app on every platform is built by a job of its own, and no build job waits for another.** No other job holds two apps, no build job needs another build job, and no build matrix holds its legs back with `max-parallel`, in the PR checks, the releases and the cache jobs alike. A new app or a new platform is a new job, or a new step of Apple's; `test_build_jobs.py` fails on anything else. Each build job of a pull request needs only the standard checks, its platform's install and the 🔑 lookup, and a Mac's also the 🪄 `codemagic` job, which says what is left for it:
 
 | Platform | Raven | Wren |
 | --- | --- | --- |
@@ -88,7 +88,7 @@ The native jobs have no matrix: each app has a build job of its own in `pull-req
 
 Raven's two desktop jobs build the one app in parts, in order: its engine (libmpv and the addon), the app packaged with it and, on the Mac, the player's tests. Each part keeps a 🔑 key of its own, so one that already passed on the same inputs hands over the earlier run's work while the others do theirs.
 
-A pull request asks for three Macs at once: 🍎 Build iPhone, iPad and Apple TV, 🎬 Build Raven Mac and 🎵 Build Wren Mac. A push to main asks for three too: 🍎 E2E iPhone, iPad and Apple TV, 🎬 E2E Raven Mac desktop and 🎵 E2E Wren Mac desktop. With several runs at once a job can still wait for a runner; that is GitHub's queue.
+Codemagic's Macs do all of this first (see Codemagic below), and GitHub's only what was handed over. With everything handed over, a pull request asks for three Macs at once: 🍎 Build iPhone, iPad and Apple TV, 🎬 Build Raven Mac and 🎵 Build Wren Mac. A push to main asks for three too: 🍎 E2E iPhone, iPad and Apple TV, 🎬 E2E Raven Mac desktop and 🎵 E2E Wren Mac desktop. With several runs at once a job can still wait for a runner; that is GitHub's queue.
 
 These suites, each on one pull request build, have no measured run yet:
 
@@ -100,6 +100,34 @@ These suites, each on one pull request build, have no measured run yet:
 | 🎵 E2E Wren iPhone | 🎵 Build Wren iPhone | Yes | The flows' pass, while the app and the server are unchanged |
 
 Two builds of a pull request are read by no job on main, and have no measured run yet. 🎵 Build Wren Mac packages Wren as the release does (main's 🎵 E2E Wren Mac desktop runs the app unpackaged and builds it itself). 🎬 Build Raven Fire TV installs Amazon's Vega SDK on Linux, about 1 GB to download, and makes the release packages; its flows need Amazon's virtual device, so they run only on a Mac. The SDK is installed afresh by each run that builds, since a copy of it would push the Android builds' caches out of the 10 GB GitHub keeps for the repository; a run that finds the build already made installs nothing.
+
+## Codemagic
+
+[Codemagic](https://codemagic.io)'s Macs take every Mac build and every Mac suite first, and GitHub's Macs take only what Codemagic cannot. `codemagic.yaml` has one workflow for each Apple device (seven) and one for each desktop app (`raven-mac`, `wren-mac`).
+
+```mermaid
+flowchart LR
+  A[🪄 codemagic job, on Linux] -->|starts a part| B{Codemagic}
+  B -->|passes| C[Artifacts uploaded to this run, part remembered]
+  B -->|a check fails| D[The job fails]
+  B -->|no minutes left, or cannot take it| E[handed to GitHub's Mac job]
+```
+
+- **Who starts it.** A Linux job in each workflow: 🪄 Mac builds on Codemagic in `pull-request-checks.yml` (the six builds) and 🪄 Mac E2E on Codemagic in `e2e-tests.yml` (the nine suites a push selects). It runs its parts one after another through `scripts/codemagic.py`, since Codemagic's free plan runs one build at a time. No workflow in `codemagic.yaml` has a trigger, which would spend the minutes twice.
+- **When GitHub takes a part.** Codemagic answers 402 to a start once the month's free minutes are gone, and the part goes to GitHub's Mac job, which is otherwise skipped. So does a part whose build Codemagic refuses, keeps in line for over an hour, cancels, stops at its time limit, or fails before the part's own work. Each part is asked for on its own, so the minutes are spent to the last and nothing has to be switched back when they return on the 1st. The run lists each handed part and why as a notice.
+- **When the job fails.** Only when a check of the commit failed on Codemagic (`CHECKS` in the script). The notice above it links to the build.
+- **What comes back.** A pull request's build packs a tar for each artifact (`scripts/codemagic_pack.sh`), which the job uploads under the name GitHub's Mac job uses. So main's suites, on GitHub or on Codemagic, never know which Mac built the app.
+- **What it leaves out.** The releases (`desktop-release.yml`, `testflight-release.yml`), whose signing keys are GitHub secrets, and `app-caches.yml`, which fills GitHub's own caches.
+- **120 minutes at most.** Codemagic stops a build there, and GitHub then runs that part afresh.
+
+It needs two things set up, once:
+
+1. The API token from Codemagic's account settings, as the repository secret `CODEMAGIC_API_TOKEN` (`gh secret set CODEMAGIC_API_TOKEN`). Without it every part goes to GitHub's Macs, so deleting the secret turns Codemagic off. A fork's pull request has no secret, so its builds go there too.
+2. A variable group named `nx-cache` in the app's environment variables on Codemagic, holding `NX_CACHE_URL` and `NX_CACHE_TOKEN`, both secret. Without it each build compiles everything, main's suites included, and spends the free 250 minutes a month several times faster; the job warns.
+
+A build can also be started by hand in Codemagic, under Start new build: it builds the app and runs its suite on the branch, without the `nx-cache` group unless the variables are given there.
+
+**One source for each setting.** A device's workflow runs its `ci:*` script, and `scripts/codemagic_setup.sh` reads the pinned tools out of GitHub's actions. `scripts/tests/test_codemagic.py` fails when a device, the Xcode, the Node or a desktop command differs from GitHub's, or when a Mac job has a part the `codemagic` job does not ask for.
 
 ## What is not cached, and why
 

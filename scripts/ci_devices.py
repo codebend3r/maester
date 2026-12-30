@@ -1,6 +1,8 @@
 """The device jobs' one table, `tooling/ci/devices.json`, and everything made from it.
 
     python3 scripts/ci_devices.py env <device>   the shell variables ci_device.sh runs a job with
+    python3 scripts/ci_devices.py build-env <script>  the `APP_*` variables its build has on GitHub,
+                                                 by its root script, for codemagic_pack.sh
     python3 scripts/ci_devices.py write          rewrites what the table makes: each device's
                                                  suites in tooling/ci/jobSuites.json, its `ci:*`
                                                  root script and docs/ci-commands.md's device table
@@ -196,6 +198,13 @@ def shell_env(key: str) -> str:
     return "".join(f"{name}={shlex.quote(value)}\n" for name, value in names.items())
 
 
+def exported_build_env(script: str) -> str:
+    device = next(device for device in devices().values() if device["script"] == script)
+    return "".join(
+        f"export {name}={shlex.quote(value)}\n" for name, value in build_env(device).items()
+    )
+
+
 def job_suites(current: dict[str, dict]) -> dict[str, dict]:
     """jobSuites.json with each device's suites first, as the table orders them, then the rest."""
     table = devices()
@@ -281,6 +290,8 @@ def main() -> None:
     match sys.argv[1:]:
         case ["env", key]:
             sys.stdout.write(shell_env(key))
+        case ["build-env", script]:
+            sys.stdout.write(exported_build_env(script))
         case ["write"]:
             write()
         case _:
