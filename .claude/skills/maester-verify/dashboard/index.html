@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Maester verify</title>
+    <link rel="icon" href="../../../../apps/raven/splash/public/favicon.svg" />
+    <link rel="stylesheet" href="./page.css" />
+  </head>
+  <body>
+    <svg class="shared" aria-hidden="true">
+      <linearGradient id="beam">
+        <stop class="beam-edge" offset="0" />
+        <stop class="beam-middle" offset="0.5" />
+        <stop class="beam-edge" offset="1" />
+      </linearGradient>
+    </svg>
+    <main class="page">
+      <section class="top">
+        <p class="fresh" id="fresh" role="status"></p>
+        <fieldset class="theme" id="theme"></fieldset>
+      </section>
+      <header class="hero" id="hero">
+        <section class="words">
+          <h1 class="headline" id="headline"></h1>
+          <p class="step" id="step"></p>
+          <ol class="track" id="track" aria-hidden="true"></ol>
+          <ul class="tally" id="tally"></ul>
+        </section>
+        <figure class="art" id="art" aria-hidden="true"></figure>
+      </header>
+      <dl class="facts" id="facts"></dl>
+      <section class="shelves" id="shelves"></section>
+      <section class="trouble" id="trouble"></section>
+      <section class="slowest" id="slowest"></section>
+      <section class="projects" id="projects"></section>
+    </main>
+    <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+      <header class="sheet-top">
+        <h2 id="sheet-title"></h2>
+        <button class="close" id="close" type="button"></button>
+      </header>
+      <section class="sum" id="sheet-sum"></section>
+      <section class="packs" id="sheet-list"></section>
+    </dialog>
+    <script type="module" src="./page.ts"></script>
+  </body>
+</html>

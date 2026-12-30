@@ -12,41 +12,40 @@ Every job in `.github/workflows/e2e-tests.yml` has a local twin. One command run
 bun e2e
 ```
 
-It is `scripts/run_all_e2e.sh`. Run it yourself in the background (two to three hours, longer when a build is cold) and report each suite as it finishes. It runs past Nx's cache, so every suite really runs; keeps going after a failure; tries a failed suite once more and calls a pass then **flaky**; writes each suite's whole output to a log of its own; and ends with a table of results, minutes and log paths. It exits 1 when any suite failed.
+It is `scripts/run_all_e2e.sh`. Run it yourself in the background (two to three hours when every suite has to run, longer when a build is cold; seconds a suite when nothing changed) and report each suite as it finishes. A suite that already passed on exactly what is checked out replays from Nx's cache, its device never booted, and that is a pass. It keeps going after a failure; tries a failed suite once more and calls a pass then **flaky**; writes each suite's whole output to a log of its own; and ends with a table of results, minutes and log paths. It exits 1 when any suite failed.
 
 ## The suites, in the order run
 
 | #   | Suite                          | Root script                  | Driven by                                   | Its own skill        |
 | --- | ------------------------------ | ---------------------------- | ------------------------------------------- | -------------------- |
-| 1   | Raven web                      | `web:e2e`                    | Playwright, Chrome                          |                      |
-| 2   | Wren web                       | `wren:web:e2e`               | Playwright, Chrome                          |                      |
-| 3   | maester.tv                     | `splash:e2e`                 | Playwright, Chrome                          |                      |
-| 4   | Raven for Mac                  | `ci:desktop:e2e`             | Playwright, Electron                        | `run-desktop-e2e`    |
-| 5   | Wren for Mac                   | `wren:desktop:e2e`           | Playwright, Electron                        | `run-desktop-e2e`    |
-| 6   | Raven on iPhone                | `ci:raven:ios`               | Maestro, iPhone simulator                   | `run-ios-e2e`        |
-| 7   | Raven on iPad                  | `ci:raven:ipad`              | Maestro, iPad simulator, 6's build          | `run-ios-e2e`        |
-| 8   | Wren on iPhone                 | `ci:wren:ios`                | Maestro, iPhone simulator                   | `run-ios-e2e`        |
-| 9   | Wren on iPad                   | `ci:wren:ipad`               | Maestro, iPad simulator, 8's build          | `run-ios-e2e`        |
-| 10  | Raven on Apple TV              | `ci:raven:tvos`              | XCUITest, Apple TV simulator                | `run-tvos-e2e`       |
-| 11  | Raven on Android TV            | `ci:raven:android-tv`        | Maestro, `raven_tv` emulator                | `run-android-tv-e2e` |
-| 12  | Raven on Android phones        | `ci:raven:android`           | Maestro, `raven_phone` emulator             | `run-android-e2e`    |
-| 13  | Wren on Android phones         | `ci:wren:android`            | Maestro, `wren_phone` emulator              |                      |
-| 14  | Wren on Apple TV               | `ci:wren:tv:tvos`            | XCUITest, Apple TV simulator                | `run-tvos-e2e`       |
-| 15  | Wren on Android TV             | `ci:wren:tv:android-tv`      | Maestro, `raven_tv` emulator                |                      |
-| 16  | Raven for Windows              | `desktop:e2e:windows`        | Playwright, Electron                        | Windows only, below  |
-| 17  | Raven player on Android TV     | `ci:raven:android-tv:player` | Maestro, `raven_tv` emulator, 11's build    | `run-android-tv-e2e` |
-| 18  | Raven player on Android phones | `ci:raven:android:player`    | Maestro, `raven_phone` emulator, 12's build | `run-android-e2e`    |
-| 19  | Raven player on iPad           | `ci:raven:ipad:player`       | Maestro, iPad simulator, 6's build          | `run-ios-e2e`        |
+| 1   | maester.tv                     | `splash:e2e`                 | Playwright, Chrome                          |                      |
+| 2   | Raven web                      | `web:e2e`                    | Playwright, Chrome                          |                      |
+| 3   | Raven for Mac                  | `ci:desktop:e2e`             | Playwright, Electron                        | `run-desktop-e2e`    |
+| 4   | Raven on iPhone                | `ci:raven:ios`               | Maestro, iPhone simulator                   | `run-ios-e2e`        |
+| 5   | Raven on iPad                  | `ci:raven:ipad`              | Maestro, iPad simulator, 4's build          | `run-ios-e2e`        |
+| 6   | Raven player on iPad           | `ci:raven:ipad:player`       | Maestro, iPad simulator, 4's build          | `run-ios-e2e`        |
+| 7   | Raven on Apple TV              | `ci:raven:tvos`              | XCUITest, Apple TV simulator                | `run-tvos-e2e`       |
+| 8   | Raven on Android TV            | `ci:raven:android-tv`        | Maestro, `raven_tv` emulator                | `run-android-tv-e2e` |
+| 9   | Raven player on Android TV     | `ci:raven:android-tv:player` | Maestro, `raven_tv` emulator, 8's build     | `run-android-tv-e2e` |
+| 10  | Raven on Android phones        | `ci:raven:android`           | Maestro, `raven_phone` emulator             | `run-android-e2e`    |
+| 11  | Raven player on Android phones | `ci:raven:android:player`    | Maestro, `raven_phone` emulator, 10's build | `run-android-e2e`    |
+| 12  | Raven for Windows              | `desktop:e2e:windows`        | Playwright, Electron                        | Windows only, below  |
+| 13  | Wren web                       | `wren:web:e2e`               | Playwright, Chrome                          |                      |
+| 14  | Wren for Mac                   | `wren:desktop:e2e`           | Playwright, Electron                        | `run-desktop-e2e`    |
+| 15  | Wren on iPhone                 | `ci:wren:ios`                | Maestro, iPhone simulator                   | `run-ios-e2e`        |
+| 16  | Wren on iPad                   | `ci:wren:ipad`               | Maestro, iPad simulator, 15's build         | `run-ios-e2e`        |
+| 17  | Wren on Apple TV               | `ci:wren:tv:tvos`            | XCUITest, Apple TV simulator                | `run-tvos-e2e`       |
+| 18  | Wren on Android phones         | `ci:wren:android`            | Maestro, `wren_phone` emulator              |                      |
+| 19  | Wren on Android TV             | `ci:wren:tv:android-tv`      | Maestro, `raven_tv` emulator                |                      |
 
-A Mac runs every suite but 16, which runs only on Windows. 17, 18 and 19 are the flows that play video, which 11, 12 and 7 leave out. `bun e2e --list` prints this order and what this system will run.
+maester.tv is always first, then every Raven suite, then every Wren suite. A Mac runs every suite but 12, which runs only on Windows. 6, 9 and 11 are the flows that play video, which 5, 8 and 10 leave out. `bun e2e --list` prints this order and what this system will run.
 
-| Flag         | Does                                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------------- |
-| `--parallel` | Runs in lanes: web and Mac (1 to 5) first, then Apple (6 to 10, 14, 19) beside Android (11 to 13, 15, 17, 18) |
-| `--only 6,7` | Those suites alone, by number                                                                                 |
-| `--from 10`  | From that suite on, after a run that stopped                                                                  |
-| `--cached`   | Lets Nx restore a suite that already passed with the same inputs: a quick check, not a verification           |
-| `--no-retry` | A failure is a failure, with no second try                                                                    |
+| Flag         | Does                                                                                                              |
+| ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `--parallel` | Runs in lanes: web and Mac (1 to 3, 13, 14) first, then Apple (4 to 7, 15 to 17) beside Android (8 to 11, 18, 19) |
+| `--only 4,5` | Those suites alone, by number                                                                                     |
+| `--from 10`  | From that suite on, after a run that stopped                                                                      |
+| `--no-retry` | A failure is a failure, with no second try                                                                        |
 
 ## Cleaning up
 
@@ -56,15 +55,15 @@ Every suite closes what it opened before the next one starts, whether it passed 
 
 `bun e2e --parallel` runs the same suites, with the same retry, logs and table, in less time:
 
-1. The web and Mac lane (1 to 5) runs first and alone, since its Playwright suites rebuild the libraries past the cache and a build starts by deleting its `dist`.
+1. The web and Mac lane (1 to 3, 13, 14) runs first and alone, since its Playwright suites build the libraries a change outdated and a build starts by deleting its `dist`.
 2. The runner then installs, builds the device libraries once and starts the fixture server on 8490, which both device lanes share.
-3. The Apple lane (6 to 10, 14, 19) and the Android lane (11 to 13, 15, 17, 18) run side by side, each in its own order. `RAVEN_E2E_PREPARED=1` tells the device jobs to skip their own install and library build. Their output goes to their logs only; the screen shows each suite's start and result.
+3. The Apple lane (4 to 7, 15 to 17) and the Android lane (8 to 11, 18, 19) run side by side, each with Raven's suites before Wren's. `RAVEN_E2E_PREPARED=1` tells the device jobs to skip their own install and library build. Their output goes to their logs only; the screen shows each suite's start and result.
 
 Expect it to take about as long as the web lane plus the longer device lane. Both device lanes at once load the Mac heavily (Xcode, Gradle, simulators and emulators): when a flow fails on a timeout here and passes alone, it is load, not the change; rerun it with `--only N`.
 
 ## Before starting
 
-- **Quit Raven.app and Wren.app.** Suites 4 and 5 launch the apps on the web host ports the installed apps hold (47484, 47485). The script refuses to start while either is taken.
+- **Quit Raven.app and Wren.app.** Suites 3 and 14 launch the apps on the web host ports the installed apps hold (47484, 47485). The script refuses to start while either is taken.
 - **Nothing else builds in this checkout meanwhile**: no other agent, dev server rebuild or second run. A library build starts by deleting its `dist`, which fails whatever is reading it at that moment with `Cannot find module`.
 - **Tools install themselves.** Each suite's tools step installs what is missing (Maestro, the simulator runtimes, the Android system images). Gradle runs on Android Studio's JDK whatever the shell's `JAVA_HOME` says, so nothing needs exporting.
 - **The real TVs and phones are safe.** Every Android suite drives only its own emulator (`ANDROID_SERIAL`, set from the AVD's name), never the Google TV Streamer or a phone on adb, and the Apple suites drive simulators only.
@@ -77,27 +76,27 @@ Expect it to take about as long as the web lane plus the longer device lane. Bot
 
 Rerunning one suite costs much less than the first run: its build is cached by Nx, so only the flows run again.
 
-## Raven for Windows (suite 16)
+## Raven for Windows (suite 12)
 
 On a Windows x64 machine, in Git Bash (the runner is a bash script), with Bun installed:
 
 1. ffmpeg with libx264 on the `PATH`: `choco install ffmpeg`.
 2. libmpv and the addon in `libs/raven/mpv/resources/win32-x64`: build them with `bunx nx run @raven/mpv:build:native:windows` (needs Visual Studio's C++ build tools), or download CI's from a pull request run: `gh run download <run id> -n raven-native-win32-x64-<sha> -D libs/raven/mpv/resources/win32-x64`.
-3. `bun e2e` then runs suite 16 alone.
+3. `bun e2e` then runs suite 12 alone.
 
 The suite leaves out the specs only macOS can run and adds `windowsChrome.e2e.ts` (`apps/raven/desktop/e2e/platformSpecs.ts`). CI's `🎬 E2E Raven Windows desktop` job is its reference run.
 
 ## Not covered
 
 - The device apps' screen tests are jest, not end to end: `bunx nx run-many -t test:screens`.
-- A pull request runs suites 1 to 3 only; the rest run on main after the merge, on the builds the pull request uploaded. A local run says the suites pass; it does not give CI a cached pass, since the local builds differ from CI's (arm64 against x86_64 on Android).
+- A pull request runs suites 1, 2 and 13 only; the rest run on main after the merge, on the builds the pull request uploaded. A local run says the suites pass; it does not give CI a cached pass, since the local builds differ from CI's (arm64 against x86_64 on Android).
 
 ## Common mistakes
 
 | Mistake                                            | Instead                                                                         |
 | -------------------------------------------------- | ------------------------------------------------------------------------------- |
 | A `bun run --sequential` chain of the root scripts | It stops at the first failure and hides the rest; `bun e2e` runs them all       |
-| Calling a cached pass a verification               | `bun e2e` skips the cache; `--cached` is only a quick check                     |
+| Passing `--skip-nx-cache` to run a suite again     | Never: it ignores the passes Nx holds and saves none. Change an input instead   |
 | Running two suites at once                         | Builds and prebuilds collide on shared `dist` and native folders; one at a time |
 | Debugging a failure from the summary alone         | Read the suite's log, then rerun it alone with `--only N`                       |
 | Treating a flaky result as a pass                  | Read why its first try failed                                                   |

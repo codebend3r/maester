@@ -5,44 +5,47 @@
 # suite is the root script its CI job's local twin is, so a failure here is debugged with that
 # script and its skill. Every suite closes what it opened, pass or fail: the simulators it booted,
 # the emulators it started, and Simulator, DeviceHub, Xcode or Android Studio if it launched them.
-# A Mac runs every suite but 16, which Windows runs alone.
+# A Mac runs every suite but 12, which Windows runs alone.
 #
-#   bun run e2e                     every suite this system can run, one after another, past Nx's cache
+#   bun run e2e                     every suite this system can run, one after another
 #   bun run e2e --parallel          the same in lanes: web and Mac first, then Apple beside Android
 #   bun run e2e --list              the suites in order, with their lanes, and nothing run
-#   bun run e2e --only 6,7          those suites alone, by number
+#   bun run e2e --only 4,5          those suites alone, by number
 #   bun run e2e --from 10           from that suite on
-#   bun run e2e --cached            let Nx restore a suite that passed with the same inputs
 #   bun run e2e --no-retry          a failure is a failure, with no second try
+#
+# Every suite is an Nx task, so one that already passed on exactly what is checked out replays in
+# seconds, its simulator or emulator never booted. A failure is never cached.
 set -uo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 
 # Number, the system it runs on, its lane, its name, and the root script that runs it, in the
-# order run: the quick browser and desktop suites first, then each app's build and flows, the
-# iPhone's build before the iPad's, which reuses it. A lane's suites always run in this order.
-SUITES='1|mac|web|Raven web|web:e2e
-2|mac|web|Wren web|wren:web:e2e
-3|mac|web|maester.tv|splash:e2e
-4|mac|web|Raven for Mac|ci:desktop:e2e
-5|mac|web|Wren for Mac|wren:desktop:e2e
-6|mac|apple|Raven on iPhone|ci:raven:ios
-7|mac|apple|Raven on iPad|ci:raven:ipad
-8|mac|apple|Wren on iPhone|ci:wren:ios
-9|mac|apple|Wren on iPad|ci:wren:ipad
-10|mac|apple|Raven on Apple TV|ci:raven:tvos
-11|mac|android|Raven on Android TV|ci:raven:android-tv
-12|mac|android|Raven on Android phones|ci:raven:android
-13|mac|android|Wren on Android phones|ci:wren:android
-14|mac|apple|Wren on Apple TV|ci:wren:tv:tvos
-15|mac|android|Wren on Android TV|ci:wren:tv:android-tv
-16|windows|windows|Raven for Windows|desktop:e2e:windows
-17|mac|android|Raven player on Android TV|ci:raven:android-tv:player
-18|mac|android|Raven player on Android phones|ci:raven:android:player
-19|mac|apple|Raven player on iPad|ci:raven:ipad:player'
+# order run: maester.tv always first, then every Raven suite, then every Wren suite. A build comes
+# before the suites that reuse it, the iPhone's before the iPad's and each device's flows before
+# its player's. A lane's suites always run in this order.
+SUITES='1|mac|web|maester.tv|splash:e2e
+2|mac|web|Raven web|web:e2e
+3|mac|web|Raven for Mac|ci:desktop:e2e
+4|mac|apple|Raven on iPhone|ci:raven:ios
+5|mac|apple|Raven on iPad|ci:raven:ipad
+6|mac|apple|Raven player on iPad|ci:raven:ipad:player
+7|mac|apple|Raven on Apple TV|ci:raven:tvos
+8|mac|android|Raven on Android TV|ci:raven:android-tv
+9|mac|android|Raven player on Android TV|ci:raven:android-tv:player
+10|mac|android|Raven on Android phones|ci:raven:android
+11|mac|android|Raven player on Android phones|ci:raven:android:player
+12|windows|windows|Raven for Windows|desktop:e2e:windows
+13|mac|web|Wren web|wren:web:e2e
+14|mac|web|Wren for Mac|wren:desktop:e2e
+15|mac|apple|Wren on iPhone|ci:wren:ios
+16|mac|apple|Wren on iPad|ci:wren:ipad
+17|mac|apple|Wren on Apple TV|ci:wren:tv:tvos
+18|mac|android|Wren on Android phones|ci:wren:android
+19|mac|android|Wren on Android TV|ci:wren:tv:android-tv'
 
-# The lanes --parallel runs. The web lane goes first and alone: its Playwright suites rebuild the
-# libraries past the cache, and a build starts by deleting its dist. The device lanes then run
+# The lanes --parallel runs. The web lane goes first and alone: its Playwright suites build the
+# libraries a change outdated, and a build starts by deleting its dist. The device lanes then run
 # side by side on those libraries, which `prepare_lanes` installs and builds once and tells the
 # device jobs not to touch (RAVEN_E2E_PREPARED), beside one fixture server both lanes share.
 SERIAL_LANES='web windows'
@@ -56,7 +59,7 @@ WREN_HOST_PORT=47485
 FIXTURE_PORT=8490
 
 usage() {
-  echo 'Usage: bun run e2e [--parallel] [--list] [--only N,N] [--from N] [--cached] [--no-retry]' >&2
+  echo 'Usage: bun run e2e [--parallel] [--list] [--only N,N] [--from N] [--no-retry]' >&2
   exit 2
 }
 
@@ -70,8 +73,6 @@ IS_LIST=false
 IS_PARALLEL=false
 ONLY=''
 FROM=1
-# Empty with --cached. Not an array: Bash 3.2, which macOS ships, calls an empty one unbound.
-CACHE_FLAG='--skip-nx-cache'
 TRIES=2
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -79,7 +80,6 @@ while [ $# -gt 0 ]; do
     --parallel) IS_PARALLEL=true ;;
     --only) ONLY=",${2:-},"; shift ;;
     --from) FROM="${2:-}"; shift ;;
-    --cached) CACHE_FLAG='' ;;
     --no-retry) TRIES=1 ;;
     *) usage ;;
   esac
@@ -116,13 +116,13 @@ while IFS='|' read -r number system _ _ _; do
   is_picked "$number" "$system" && picked_count=$((picked_count + 1))
 done <<< "$SUITES"
 if [ "$picked_count" -eq 0 ]; then
-  echo "No suite to run here: suite 16 needs Windows and the others macOS." >&2
+  echo "No suite to run here: suite 12 needs Windows and the others macOS." >&2
   exit 2
 fi
 
 # Raven.app and Wren.app hold the web host ports their suites launch on.
 if [ "$SYSTEM" = mac ]; then
-  for pair in "4:$RAVEN_HOST_PORT:Raven" "5:$WREN_HOST_PORT:Wren"; do
+  for pair in "3:$RAVEN_HOST_PORT:Raven" "14:$WREN_HOST_PORT:Wren"; do
     IFS=':' read -r number port app <<< "$pair"
     if is_picked "$number" mac && is_listening "$port"; then
       echo "Something listens on $port, most likely $app.app: quit it first, since suite $number launches $app there." >&2
@@ -212,10 +212,10 @@ run_suite() {
     # stdin from /dev/null, so no suite reads the rest of a loop's list.
     local status
     if [ "$output" = echo ]; then
-      bun run "$script" ${CACHE_FLAG:+"$CACHE_FLAG"} < /dev/null 2>&1 | tee -a "$log"
+      bun run "$script" < /dev/null 2>&1 | tee -a "$log"
       status=${PIPESTATUS[0]}
     else
-      bun run "$script" ${CACHE_FLAG:+"$CACHE_FLAG"} < /dev/null >> "$log" 2>&1
+      bun run "$script" < /dev/null >> "$log" 2>&1
       status=$?
     fi
     if [ "$status" -eq 0 ]; then
@@ -266,13 +266,13 @@ prepare_lanes() {
   echo
   echo '=== Preparing the device lanes: install, libraries, fixture server ==='
   bun install --frozen-lockfile < /dev/null || return 1
-  bun run ci:app libraries < /dev/null || return 1
+  bun ci:app libraries < /dev/null || return 1
   if ! is_listening "$FIXTURE_PORT"; then
-    bun run ci:app fixture < /dev/null > "$LOGS/fixture.log" 2>&1 &
+    bun ci:app fixture < /dev/null > "$LOGS/fixture.log" 2>&1 &
     fixture_pid=$!
     echo "The fixture server runs in the background, logging to $LOGS/fixture.log"
   fi
-  bun run ci:app fixture_wait < /dev/null
+  bun ci:app fixture_wait < /dev/null
 }
 
 if [ "$IS_PARALLEL" = true ]; then

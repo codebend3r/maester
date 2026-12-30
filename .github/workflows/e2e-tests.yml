@@ -2,13 +2,12 @@ name: 🎬 E2E Tests
 
 # The end to end suites: raven's web app and Wren on the web in Chrome, which a pull request runs
 # too, and the affected desktop, device app and Wren flows, which run here and nowhere else. Every
-# push to main runs it, against the last green ancestor. No job here builds an app: a
-# pull request builds the native ones (pull-request-checks.yml) and uploads them, and this run
-# downloads the merged pull request's builds and runs the flows on them. The Macs' suites alone build
-# their own on Codemagic, through Nx, which restores the pull request's. A selected group with no build to find (a push with no pull
-# request, an expired artifact, a group the pull request never built) fails its end to end job,
-# saying so. An end to end failure shows here, after the merge, and emails the pusher, as any failed
-# run on main does.
+# push to main runs it, against the last green ancestor. No job here builds an app: a pull request
+# builds the native ones (pull-request-checks.yml) and uploads them, and this run downloads the
+# merged pull request's builds and runs the flows on them, the Macs' among them. A selected group
+# with no build to find (a push with no pull request, an expired artifact, a group the pull request
+# never built) fails its end to end job, saying so. An end to end failure shows here, after the
+# merge, and emails the pusher, as any failed run on main does.
 # The device apps' screen tests (`test:screens`) run here too, and on no pull request.
 # A job that already passed on exactly what the commit holds runs nothing again: the selection
 # makes every job a key from the Nx hash of the tasks its suite runs and from the CI files
@@ -22,8 +21,7 @@ name: 🎬 E2E Tests
 # Every job is listed here: no workflow is called and no job is a matrix row. A pull request
 # selects nothing and builds every group; the selection here picks the flows a push runs. What a
 # device needs is its `APP_*` variables, and the Android devices' jobs share one list of steps.
-# Codemagic's Macs run every Mac suite, each a step of 🪄 Mac E2E on Codemagic; no job here runs on
-# a Mac.
+# A Mac suite's job runs on Linux and waits for the first free Mac, Codemagic's or GitHub's.
 on:
   push:
     branches: [main]
@@ -110,19 +108,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }}
 
-  # Every Mac suite, on Codemagic's Macs: this Linux job starts each one there and waits its turn, one
-  # after another. Each builds its app too, which Nx restores from the pull request's build, so it
-  # needs none of the pull request's artifacts. One that fails still lets the rest run, and one that
-  # already passed runs nothing. Nothing else runs them, so a suite Codemagic cannot take, out of
-  # minutes or for any other reason, fails the job (scripts/codemagic.py).
-  codemagic:
-    name: 🪄 Mac E2E on Codemagic
+  # Every Mac suite, each a Linux job that waits for the first free Mac, Codemagic's before GitHub's
+  # (scripts/macs.py). They start together. None builds an app: each runs on the one the merged
+  # pull request built, and fails when there is none. One that already passed runs nothing.
+  e2e-iphone:
+    name: 🎬 E2E Raven iPhone
     needs: select
+    if: needs.select.outputs.app_selected == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
       CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
-    steps:
+      MAC_PART: raven-iphone
+      BUILD_RUN_ID: ${{ needs.select.outputs.app_run }}
+      BUILD_SHA: ${{ needs.select.outputs.app_sha }}
+    steps: &mac-steps
       # The commit under test, whose flows run on the build. Checked out even when a suite has
       # already passed, as a build job is, so the action can read the pass it is handed.
       - &e2e-checkout
@@ -131,91 +131,123 @@ jobs:
         with:
           ref: ${{ github.sha }}
 
-      - name: 🎬 E2E Raven iPhone
-        if: ${{ !cancelled() && needs.select.outputs.app_selected == 'true' }}
-        uses: ./.github/actions/codemagic
+      - name: 🍎 Test on the first free Mac
+        uses: ./.github/actions/mac-part
         with:
-          part: raven-iphone
+          part: ${{ env.MAC_PART }}
           workflow: e2e-tests.yml
           sha: ${{ github.sha }}
           passes: ${{ needs.select.outputs.passes || '{}' }}
+          build-run: ${{ env.BUILD_RUN_ID }}
+          build-sha: ${{ env.BUILD_SHA }}
 
-      - name: 🎬 E2E Raven iPad
-        if: ${{ !cancelled() && needs.select.outputs.app_selected == 'true' }}
-        uses: ./.github/actions/codemagic
-        with:
-          part: raven-ipad
-          workflow: e2e-tests.yml
-          sha: ${{ github.sha }}
-          passes: ${{ needs.select.outputs.passes || '{}' }}
-
-      - name: 🎬 E2E Raven iPad player
-        if: ${{ !cancelled() && needs.select.outputs.app_selected == 'true' }}
-        uses: ./.github/actions/codemagic
-        with:
-          part: raven-ipad-player
-          workflow: e2e-tests.yml
-          sha: ${{ github.sha }}
-          passes: ${{ needs.select.outputs.passes || '{}' }}
-
-      - name: 🎬 E2E Raven Apple TV
-        if: ${{ !cancelled() && needs.select.outputs.app_selected == 'true' }}
-        uses: ./.github/actions/codemagic
-        with:
-          part: raven-apple-tv
-          workflow: e2e-tests.yml
-          sha: ${{ github.sha }}
-          passes: ${{ needs.select.outputs.passes || '{}' }}
-
-      - name: 🎵 E2E Wren iPhone
-        if: ${{ !cancelled() && needs.select.outputs.music_selected == 'true' }}
-        uses: ./.github/actions/codemagic
-        with:
-          part: wren-iphone
-          workflow: e2e-tests.yml
-          sha: ${{ github.sha }}
-          passes: ${{ needs.select.outputs.passes || '{}' }}
-
-      - name: 🎵 E2E Wren iPad
-        if: ${{ !cancelled() && needs.select.outputs.music_selected == 'true' }}
-        uses: ./.github/actions/codemagic
-        with:
-          part: wren-ipad
-          workflow: e2e-tests.yml
-          sha: ${{ github.sha }}
-          passes: ${{ needs.select.outputs.passes || '{}' }}
-
-      - name: 🎵 E2E Wren Apple TV
-        if: ${{ !cancelled() && needs.select.outputs.music_selected == 'true' }}
-        uses: ./.github/actions/codemagic
-        with:
-          part: wren-apple-tv
-          workflow: e2e-tests.yml
-          sha: ${{ github.sha }}
-          passes: ${{ needs.select.outputs.passes || '{}' }}
-
-      - name: 🎬 E2E Raven Mac desktop
-        if: ${{ !cancelled() && needs.select.outputs.desktop_selected == 'true' }}
-        uses: ./.github/actions/codemagic
-        with:
-          part: raven-mac
-          workflow: e2e-tests.yml
-          sha: ${{ github.sha }}
-          passes: ${{ needs.select.outputs.passes || '{}' }}
-
-      - name: 🎵 E2E Wren Mac desktop
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/codemagic
-        with:
-          part: wren-mac
-          workflow: e2e-tests.yml
-          sha: ${{ github.sha }}
-          passes: ${{ needs.select.outputs.passes || '{}' }}
-
-      # A canceled run, or one that failed, leaves no build spending minutes.
-      - name: 🛑 Stop the build
+      # A canceled run, or one that failed, leaves no Mac busy and nothing in line.
+      - name: 🛑 Stop the suite
         if: always()
-        run: python3 scripts/codemagic.py stop
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/macs.py stop
+
+  e2e-ipad:
+    name: 🎬 E2E Raven iPad
+    needs: select
+    if: needs.select.outputs.app_selected == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+      MAC_PART: raven-ipad
+      BUILD_RUN_ID: ${{ needs.select.outputs.app_run }}
+      BUILD_SHA: ${{ needs.select.outputs.app_sha }}
+    steps: *mac-steps
+
+  e2e-ipad-player:
+    name: 🎬 E2E Raven iPad player
+    needs: select
+    if: needs.select.outputs.app_selected == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+      MAC_PART: raven-ipad-player
+      BUILD_RUN_ID: ${{ needs.select.outputs.app_run }}
+      BUILD_SHA: ${{ needs.select.outputs.app_sha }}
+    steps: *mac-steps
+
+  e2e-apple-tv:
+    name: 🎬 E2E Raven Apple TV
+    needs: select
+    if: needs.select.outputs.app_selected == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+      MAC_PART: raven-apple-tv
+      BUILD_RUN_ID: ${{ needs.select.outputs.app_run }}
+      BUILD_SHA: ${{ needs.select.outputs.app_sha }}
+    steps: *mac-steps
+
+  e2e-wren-iphone:
+    name: 🎵 E2E Wren iPhone
+    needs: select
+    if: needs.select.outputs.music_selected == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+      MAC_PART: wren-iphone
+      BUILD_RUN_ID: ${{ needs.select.outputs.music_run }}
+      BUILD_SHA: ${{ needs.select.outputs.music_sha }}
+    steps: *mac-steps
+
+  e2e-wren-ipad:
+    name: 🎵 E2E Wren iPad
+    needs: select
+    if: needs.select.outputs.music_selected == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+      MAC_PART: wren-ipad
+      BUILD_RUN_ID: ${{ needs.select.outputs.music_run }}
+      BUILD_SHA: ${{ needs.select.outputs.music_sha }}
+    steps: *mac-steps
+
+  e2e-wren-apple-tv:
+    name: 🎵 E2E Wren Apple TV
+    needs: select
+    if: needs.select.outputs.music_selected == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+      MAC_PART: wren-apple-tv
+      BUILD_RUN_ID: ${{ needs.select.outputs.music_run }}
+      BUILD_SHA: ${{ needs.select.outputs.music_sha }}
+    steps: *mac-steps
+
+  desktop-e2e:
+    name: 🎬 E2E Raven Mac desktop
+    needs: select
+    if: needs.select.outputs.desktop_selected == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+      MAC_PART: raven-mac
+      BUILD_RUN_ID: ${{ needs.select.outputs.desktop_run }}
+      BUILD_SHA: ${{ needs.select.outputs.desktop_sha }}
+    steps: *mac-steps
+
+  wren-desktop-e2e:
+    name: 🎵 E2E Wren Mac desktop
+    needs: select
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+      MAC_PART: wren-mac
+    steps: *mac-steps
 
   # Each Android device's flows, against a real Raven server: Maestro on an emulator, on the device's
   # own build, the one the merged pull request uploaded. Each timeout covers the emulator's boot and

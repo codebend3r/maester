@@ -98,8 +98,10 @@ step_emulator() {
     echo "$AVD is already running as $ANDROID_SERIAL; using it."
     return
   fi
-  # Detached, so it outlives this step and a rerun skips the boot.
-  nohup emulator -avd "$AVD" -no-audio -no-boot-anim -no-snapshot-save -camera-back "$CAMERA" > "$EMULATOR_LOG" 2>&1 &
+  # Detached, so it outlives this step and a rerun skips the boot. After a crash the emulator asks
+  # on screen whether to send a report, and boots only once someone answers.
+  nohup emulator -avd "$AVD" -no-audio -no-boot-anim -no-snapshot-save -crash-report-mode never \
+    -camera-back "$CAMERA" > "$EMULATOR_LOG" 2>&1 &
   disown
   echo "Booting $AVD, logging to $EMULATOR_LOG"
 }
@@ -143,10 +145,14 @@ step_install() {
   fi
 }
 
+run_flows() { bunx nx run "$E2E_TARGET" "$@"; }
+# shellcheck disable=SC2119  # these flows take no arguments
+flows_passed() { has_pass; }
+
 step_e2e() {
   step 'App end to end'
   require_emulator
-  bunx nx run "$E2E_TARGET" "$@"
+  run_flows "$@"
 }
 
 # The whole job, each step through the root script.
@@ -156,6 +162,6 @@ run_job() {
   job_step build
   job_step emulator_wait
   job_step install
-  bun run ci:app fixture_wait
+  bun ci:app fixture_wait
   job_step e2e "$@"
 }

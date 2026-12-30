@@ -59,7 +59,7 @@ jobs:
 
       # The nightly run restores the last pass while the target's inputs (sparrow's sources,
       # the evals, the lockfile and SPARROW_MODEL) are unchanged, and spends nothing; a failed
-      # run is never cached, so it runs again the next night. A run from the Actions tab
-      # always runs for real.
+      # run is never cached, so it runs again the next night. A run from the Actions tab does
+      # the same.
       - name: 🧠 Run the evals
-        run: bunx nx run @sparrow/api:eval ${{ github.event_name == 'workflow_dispatch' && '--skip-nx-cache' || '' }}
+        run: bunx nx run @sparrow/api:eval

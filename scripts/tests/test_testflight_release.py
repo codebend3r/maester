@@ -47,7 +47,7 @@ def test_each_testflight_upload_is_handed_to_the_friends():
     assert upload["outputs"] == {"sha": sent["sha"]}
     download, hand_over = friends["steps"][1:]
     assert download["with"]["name"] == "${{ matrix.app.part }}-${{ needs.testflight.outputs.sha }}"
-    pack = (ROOT / "scripts/codemagic_pack.sh").read_text()
+    pack = (ROOT / "scripts/mac_pack.sh").read_text()
     left = '"$TESTFLIGHT_FOLDER/build/testflight-$TESTFLIGHT_PLATFORM" build-number.txt'
     assert f'pack "$TESTFLIGHT_PART" {left}' in pack
     script = (ROOT / "apps/raven/app/scripts/testflight.sh").read_text()

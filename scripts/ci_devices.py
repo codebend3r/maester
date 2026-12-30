@@ -2,7 +2,7 @@
 
     python3 scripts/ci_devices.py env <device>   the shell variables ci_device.sh runs a job with
     python3 scripts/ci_devices.py build-env <script>  its build's `APP_*` variables, by its root
-                                                 script, for codemagic_pack.sh
+                                                 script, for mac_pack.sh
     python3 scripts/ci_devices.py write          rewrites what the table makes: each device's
                                                  suites in tooling/ci/jobSuites.json, its `ci:*`
                                                  root script and docs/ci-commands.md's device table
@@ -60,12 +60,12 @@ class Device(TypedDict, total=False):
 
 # Each group's emoji: Raven's jobs wear the clapperboard, Wren's its musical note.
 EMOJI = {"app": "🎬", "music": "🎵"}
-# The platforms whose builds and suites run on Codemagic's Macs.
+# The platforms whose builds and suites run on a Mac.
 APPLE = {"ios", "tvos"}
 # The steps each platform's driver runs, in order, and what it needs beyond the core tools.
 STEPS = {
-    "ios": ("tools", "simulator", "build", "pods", "install", "e2e"),
-    "tvos": ("tools", "build", "pods", "simulator", "install", "e2e"),
+    "ios": ("tools", "simulator", "build", "pods", "install", "e2e", "flows"),
+    "tvos": ("tools", "build", "pods", "simulator", "install", "e2e", "flows"),
     "android-tv": ("tools", "emulator", "build", "emulator_wait", "install", "e2e"),
 }
 NEEDS = {
@@ -189,9 +189,9 @@ def exported_build_env(script: str) -> str:
 
 
 def suite(device: Device, target: str) -> dict[str, Any]:
-    """What a device's build or suite runs, and whether Codemagic's Macs run it."""
+    """What a device's build or suite runs, and whether a Mac runs it."""
     made = {"projects": [device["project"]], "targets": [target]}
-    return {**made, "onCodemagic": True} if is_apple(device) else made
+    return {**made, "onMac": True} if is_apple(device) else made
 
 
 def job_suites(current: dict[str, dict]) -> dict[str, dict]:

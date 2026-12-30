@@ -6,9 +6,11 @@
 # local_ci_android.sh, and the whole job runs each step through the root script again:
 #
 #   bun ci:raven:ios                      every step
-#   bun ci:raven:ios -- --skip-nx-cache   the flows for real, even on a cached pass
 #   bun ci:raven:ios build                one step; docs/ci-commands.md lists each device's
-#   bun ci:raven:ios e2e --skip-nx-cache  a step with Nx's arguments
+#   bun ci:raven:ios e2e --verbose        a step with Nx's arguments
+#
+# Flows that already passed on exactly what is checked out replay from Nx's cache in seconds, before
+# any simulator or emulator boots.
 set -euo pipefail
 
 DEVICE_KEY="${1:?Usage: ci_device.sh <device in tooling/ci/devices.json> [step] [nx arguments]}"

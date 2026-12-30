@@ -84,7 +84,7 @@ start_fixture() {
     echo "Something already listens on $FIXTURE_PORT; using it as the fixture server."
     return
   fi
-  bun run ci:app fixture > "$FIXTURE_LOG" 2>&1 &
+  bun ci:app fixture > "$FIXTURE_LOG" 2>&1 &
   fixture_pid=$!
   echo "The fixture server runs in the background, logging to $FIXTURE_LOG"
 }
@@ -151,16 +151,26 @@ job_step() { bun run "$JOB" "$@"; }
 # libraries and the fixture server in the background.
 start_job() {
   job_step tools
-  bun run ci:app install
-  bun run ci:app libraries
+  bun ci:app install
+  bun ci:app libraries
   start_fixture
 }
 
+# has_pass [arguments]: whether Nx holds a pass of the flows, with those arguments, on exactly
+# what is checked out.
+has_pass() { [ -d node_modules/nx ] && bun tooling/ci/hasPass.ts "$E2E_TARGET" "$@" > /dev/null 2>&1; }
+
 # run_steps "$@": a job script's entry. A step's name runs its `step_<name>` with the
 # arguments after it; nothing, or only arguments for nx, runs the whole job (`run_job`)
-# in a script that has one.
+# in a script that has one. When the flows already passed (`flows_passed`), the job is only Nx
+# replaying them (`run_flows`): nothing is built, booted or installed for a result it holds.
 run_steps() {
   if { [ -z "${1:-}" ] || [ "${1#-}" != "$1" ]; } && declare -F run_job > /dev/null; then
+    if flows_passed; then
+      step 'App end to end, already passed'
+      run_flows "$@"
+      return
+    fi
     run_job "$@"
     return
   fi

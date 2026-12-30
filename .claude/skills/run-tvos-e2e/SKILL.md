@@ -1,14 +1,14 @@
 ---
 name: run-tvos-e2e
 description: >-
-  Use when running the Apple TV end to end suites locally on a Mac, Raven's and Wren's: the `🎬 Build Raven Apple TV`, `🎬 E2E Raven Apple TV`, `🎵 Build Wren Apple TV` and `🎵 E2E Wren Apple TV` steps of CI's `🪄 Mac builds on Codemagic` and `🪄 Mac E2E on Codemagic` jobs, or `@raven/app:e2e:tvos` and `@wren/tv:e2e:tvos`: "run the Apple TV CI locally", "run the tvOS e2e", "run the Wren Apple TV e2e", "run the Siri Remote test", "reproduce the Apple TV build and E2E jobs", "the Apple TV check failed, run it here", "run ci:raven:tvos", "run ci:wren:tv:tvos". Covers the one command that runs both suites, each suite's own command, what they install, their Nx caching, and what appears on screen. Not the iPhone and iPad suites (`run-ios-e2e`).
+  Use when running the Apple TV end to end suites locally on a Mac, Raven's and Wren's: the `🎬 Build Raven Apple TV`, `🎬 E2E Raven Apple TV`, `🎵 Build Wren Apple TV` and `🎵 E2E Wren Apple TV` CI jobs, or `@raven/app:e2e:tvos` and `@wren/tv:e2e:tvos`: "run the Apple TV CI locally", "run the tvOS e2e", "run the Wren Apple TV e2e", "run the Siri Remote test", "reproduce the Apple TV build and E2E jobs", "the Apple TV check failed, run it here", "run ci:raven:tvos", "run ci:wren:tv:tvos". Covers the one command that runs both suites, each suite's own command, what they install, their Nx caching, and what appears on screen. Not the iPhone and iPad suites (`run-ios-e2e`).
 ---
 
 # Run the Apple TV end to end suites locally
 
-Two suites, on macOS with Apple silicon, each the local twin of a step of the `🪄 Mac builds on Codemagic` job in `.github/workflows/pull-request-checks.yml` and one of the `🪄 Mac E2E on Codemagic` job in `.github/workflows/e2e-tests.yml`:
+Two suites, on macOS with Apple silicon, each the local twin of a job in `.github/workflows/pull-request-checks.yml` and one in `.github/workflows/e2e-tests.yml`:
 
-| #   | Suite             | Root script       | CI step                 | Simulator  | Tests                        | Scheme             |
+| #   | Suite             | Root script       | CI job                  | Simulator  | Tests                        | Scheme             |
 | --- | ----------------- | ----------------- | ----------------------- | ---------- | ---------------------------- | ------------------ |
 | 10  | Raven on Apple TV | `ci:raven:tvos`   | `🎬 E2E Raven Apple TV` | `raven-tv` | `apps/raven/app/tvos-e2e`    | `RavenRemoteTests` |
 | 14  | Wren on Apple TV  | `ci:wren:tv:tvos` | `🎵 E2E Wren Apple TV`  | `wren-tv`  | `apps/wren/wren-tv/tvos-e2e` | `WrenRemoteTests`  |
@@ -16,10 +16,10 @@ Two suites, on macOS with Apple silicon, each the local twin of a step of the `�
 The numbers are the suites' in `bun e2e` (`run-all-e2e`). One command runs both, in that order, from the repo root:
 
 ```bash
-bun e2e --only 10,14
+bun e2e --only 7,17
 ```
 
-It is `scripts/run_all_e2e.sh`. Asked for the Apple TV suites without an app named, run both; asked for Raven's or Wren's alone, run that one. Run it yourself in the background (up to an hour cold, since each app has a Release build of its own) and report each suite as it finishes. It runs past Nx's cache, so every test really runs; keeps going after a failure; tries a failed suite once more and calls a pass then **flaky**; writes each suite's output to a log of its own; and ends with a table of results, minutes and log paths. `--cached` lets Nx restore a suite that already passed with the same inputs, and `--no-retry` makes a failure final. Before starting, tell the user what will appear on screen (below).
+It is `scripts/run_all_e2e.sh`. Asked for the Apple TV suites without an app named, run both; asked for Raven's or Wren's alone, run that one. Run it yourself in the background (up to an hour cold, since each app has a Release build of its own) and report each suite as it finishes. A suite that already passed on exactly what is checked out replays from Nx's cache in seconds, with nothing booted, and that is a pass. It keeps going after a failure; tries a failed suite once more and calls a pass then **flaky**; writes each suite's output to a log of its own; and ends with a table of results, minutes and log paths. `--no-retry` makes a failure final. Before starting, tell the user what will appear on screen (below).
 
 The tests are not Maestro (it cannot drive tvOS) but XCUITests in Swift, which each app's tvOS prebuild adds to its Xcode project as the scheme above.
 
@@ -30,7 +30,6 @@ Each root script runs its whole job, and takes Nx's arguments for the tests:
 ```bash
 bun ci:raven:tvos                        # Raven on Apple TV
 bun ci:wren:tv:tvos                      # Wren on Apple TV
-bun ci:wren:tv:tvos -- --skip-nx-cache   # the tests for real, even on a cached pass
 bun ci:wren:tv:tvos build                # one step: tools, build, pods, simulator, install or e2e
 ```
 
@@ -59,7 +58,7 @@ Raven's `ios/` is shared with its iPhone build: a cached `build:tvos` restores t
 
 Both suites set `APP_VARIANT=development`, `EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN=http://127.0.0.1:8490`, `DEVELOPER_DIR` (`/Applications/Xcode.app/Contents/Developer` unless set) and `TVOS_SIMULATOR` (`raven-tv` or `wren-tv`). They are Nx inputs, so the cache keys stay the same run to run. The fixture server a suite started stops when it ends, pass or fail.
 
-With the app (its Swift tests included), its dependencies, the server's `src/`, the variables and the Xcode version unchanged, the build is restored and a passing test replays in seconds through a root script. The tools, the simulator and the fixture server still run, since they are not tasks Nx can cache. A failure is never cached. `bun e2e --only 10,14` skips the tests' cache by default; a root script needs `-- --skip-nx-cache` for that. The arguments go to the test's `nx run`, so the builds stay cached either way.
+With the app (its Swift tests included), its dependencies, the server's `src/`, the variables and the Xcode version unchanged, the build is restored and a passing test replays in seconds through a root script. The job asks Nx for that pass first (`tooling/ci/hasPass.ts`), so nothing is built, booted or installed for it. A failure is never cached.
 
 ## On screen
 
@@ -78,6 +77,6 @@ On a failure, report the failing suite, test and assertion, and point at the app
 ## Common mistakes
 
 - Running `ci:raven:ios` and `ci:raven:tvos` at once: both write `apps/raven/app/ios/`.
-- Running both Apple TV suites at once in two terminals: each builds the libraries, and a library build deletes its `dist` first, which fails whatever reads it with `Cannot find module`. `bun e2e --only 10,14` runs them one after the other.
+- Running both Apple TV suites at once in two terminals: each builds the libraries, and a library build deletes its `dist` first, which fails whatever reads it with `Cannot find module`. `bun e2e --only 7,17` runs them one after the other.
 - Running the steps by hand with `bun run` inside `apps/raven/app` or `apps/wren/wren-tv`: that skips the Nx cache and the job's environment. Go through the root scripts, or `bunx nx run` for one target.
 - Leaving a fixture server running between runs: a Raven run stopped part way leaves the film under Continue watching, which a fresh fixture server clears, so let the script start its own.

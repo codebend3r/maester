@@ -58,10 +58,30 @@ step_install() {
 }
 
 # Named by its id, so the flows run on this simulator even with another one booted.
+run_flows() { bunx nx run "$E2E_TARGET" "$@" -- --device "$SIM_DEVICE"; }
+
+# The simulator's id is part of what Nx remembers the pass by, so it is looked up first, in a
+# subshell too: a Mac without the tools or the runtime yet has no pass, rather than a failed job.
+flows_passed() {
+  (find_device) > /dev/null 2>&1 || return 1
+  find_device
+  has_pass --device "$SIM_DEVICE"
+}
+
 step_e2e() {
   step 'App end to end'
   find_device
-  bunx nx run "$E2E_TARGET" "$@" -- --device "$SIM_DEVICE"
+  run_flows "$@"
+}
+
+# The flows on the build already in place, once the tools, the install and the libraries are: what a
+# CI Mac runs, which builds nothing.
+step_flows() {
+  start_fixture
+  job_step simulator
+  job_step install
+  bun ci:app fixture_wait
+  job_step e2e "$@"
 }
 
 # The whole job, each step through the root script. Run again, it reuses the simulator and a
@@ -72,6 +92,6 @@ run_job() {
   job_step build
   job_step pods
   job_step install
-  bun run ci:app fixture_wait
+  bun ci:app fixture_wait
   job_step e2e "$@"
 }

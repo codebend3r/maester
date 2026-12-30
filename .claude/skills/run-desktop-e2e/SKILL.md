@@ -16,10 +16,10 @@ Two suites, on macOS with Apple silicon, each the local twin of a job in `.githu
 The numbers are the suites' in `bun e2e` (`run-all-e2e`). One command runs both, in that order, from the repo root:
 
 ```bash
-bun e2e --only 4,5
+bun e2e --only 3,14
 ```
 
-It is `scripts/run_all_e2e.sh`. Asked for the desktop suites without an app named, run both; asked for Raven's or Wren's alone, run that one. Run it yourself in the background and report each suite as it finishes. It runs past Nx's cache, so every test really runs; keeps going after a failure; tries a failed suite once more and calls a pass then **flaky**; writes each suite's output to a log of its own; and ends with a table of results, minutes and log paths. `--cached` lets Nx restore a suite that already passed with the same inputs, and `--no-retry` makes a failure final. Before starting, tell the user what will appear on screen (below).
+It is `scripts/run_all_e2e.sh`. Asked for the desktop suites without an app named, run both; asked for Raven's or Wren's alone, run that one. Run it yourself in the background and report each suite as it finishes. A suite that already passed on exactly what is checked out replays from Nx's cache in seconds, with nothing booted, and that is a pass. It keeps going after a failure; tries a failed suite once more and calls a pass then **flaky**; writes each suite's output to a log of its own; and ends with a table of results, minutes and log paths. `--no-retry` makes a failure final. Before starting, tell the user what will appear on screen (below).
 
 **Quit Raven.app and Wren.app first** (ask the user to): each app serves its page from one fixed port, so a suite cannot run beside its installed app, and `bun e2e` refuses to start while either port is taken.
 
@@ -29,9 +29,7 @@ The tests are Playwright driving `electron .` (the unpackaged app, never the pac
 
 ```bash
 bun ci:desktop:e2e                        # Raven for Mac
-bun ci:desktop:e2e -- --skip-nx-cache     # for real, even on a cached pass
 bun wren:desktop:e2e                      # Wren for Mac
-bun wren:desktop:e2e --skip-nx-cache      # for real, even on a cached pass
 ```
 
 ## What Raven's suite does
@@ -64,7 +62,7 @@ Nx builds what it needs, cached: `@wren/web`, `@wren/desktop`'s main process and
 
 ## Caching
 
-With an app, its dependencies' production files and the architecture unchanged (and, for Raven, the Xcode version), a pass replays in seconds through a root script and no window opens. A failure is never cached. `bun e2e --only 4,5` skips the cache by default; a root script needs `--skip-nx-cache`, as above.
+With an app, its dependencies' production files and the architecture unchanged (and, for Raven, the Xcode version), a pass replays in seconds through a root script and no window opens. A failure is never cached.
 
 ## On screen
 
@@ -89,4 +87,4 @@ That opens Playwright's **Trace Viewer** as its own window, with the test's step
 
 - Running `playwright test` in `apps/raven/desktop` or `apps/wren/wren-desktop`: it bypasses the Nx cache and the target's dependencies (`build`, `install:electron` and, for Raven, `@raven/mpv:build:native`), so it can test a stale build or a stale libmpv. Go through the root scripts.
 - `Port 47485 is in use. Quit Wren, then run the suite again.`: the installed Wren is open, often with its window hidden, since closing the window does not quit it.
-- Running both suites at once in two terminals: their builds share libraries, and a library build deletes its `dist` first. `bun e2e --only 4,5` runs them one after the other.
+- Running both suites at once in two terminals: their builds share libraries, and a library build deletes its `dist` first. `bun e2e --only 3,14` runs them one after the other.

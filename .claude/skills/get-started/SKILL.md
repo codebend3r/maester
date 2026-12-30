@@ -75,7 +75,7 @@ bun install --frozen-lockfile   # deps, Nx, and the lefthook git hooks
 bun verify
 ```
 
-A first run takes a minute or two. Nx caches results, so `bun verify:uncached` reruns everything after an environment change.
+A first run takes a minute or two. Nx caches results, so a second run with nothing changed takes seconds.
 
 A few UI and media tests wait on timers (`waitFor` at 5000 ms, a frame-likeness threshold), so they fail when the Mac is busy: other worktrees' test runs, a long-running `dev:raven:prod`, Docker starting up or a large install. Nx then names them as flaky (`@raven/web:test`, `@raven/server:test`, `@wren/app:test:screens`). Check `uptime`, rerun just the failed task, and run `verify` again once the machine is quiet; a test that fails alone with the same message every time is a real failure. Don't start dev servers or `ci:docker` alongside `verify`.
 
@@ -98,7 +98,7 @@ Everything goes through Nx from the repo root; `bun run <script>` is a wrapper.
 
 Use an iPhone that the runtime supports (`xcrun simctl list -j runtimes` shows each runtime's device types; iOS 27.0 has iPhone 17 and 18 Pro, not 16). `xcodebuild -downloadPlatform iOS` can also install a device-specific runtime such as `iOS-27-2-iPhone19-4` that supports no simulator device type, so pick the runtime by its supported devices, as the e2e steps below do, never just the last available one. A `maestro` run from a non-interactive shell needs `JAVA_HOME` exported inline.
 
-The device app's build, prebuild and e2e targets are cached by Nx (their inputs include `APP_VARIANT` and the Xcode version). Add `--skip-nx-cache` to force a real run.
+The device app's build, prebuild and e2e targets are cached by Nx (their inputs include `APP_VARIANT` and the Xcode version).
 
 ### The 🎬 Build Raven Mac native step, locally
 
@@ -132,7 +132,7 @@ The CI-built runtime resources alone are sufficient for ordinary desktop setup, 
 
 ### Device app e2e, step by step
 
-The root `ci:raven:ios`, `ci:raven:tvos`, `ci:raven:android-tv`, `ci:wren:ios` and `ci:desktop:e2e` scripts run each PR job end to end on this Mac the way CI does: they set the build environment, start and stop the fixture server, make the simulator or emulator, build, check the pods, install and run the flows. Prefer them for a pass/fail answer, and add `-- --skip-nx-cache` to run the flows for real on a cached pass. `ci:raven:android-tv` leaves its emulator running. The manual steps below are for iterating on one flow.
+The root `ci:raven:ios`, `ci:raven:tvos`, `ci:raven:android-tv`, `ci:wren:ios` and `ci:desktop:e2e` scripts run each PR job end to end on this Mac the way CI does: they set the build environment, start and stop the fixture server, make the simulator or emulator, build, check the pods, install and run the flows. Prefer them for a pass/fail answer; flows that already passed on the same inputs replay in seconds. `ci:raven:android-tv` leaves its emulator running. The manual steps below are for iterating on one flow.
 
 `bunx nx run @raven/app:e2e` runs Maestro's flows in `apps/raven/app/e2e`. It needs three things in place first, the way the PR checks set them up:
 
@@ -185,7 +185,7 @@ For `dev:raven`, `dev:sparrow` and `sandbox:sparrow`, use product-local env exam
 
 ## 4. Read the failure
 
-Nx ends with a `Failed tasks:` list. Rerun just one to see its output: `bunx nx run <project>:<target> --skip-nx-cache` (for example `bunx nx run @sparrow/api:lint:py --skip-nx-cache`).
+Nx ends with a `Failed tasks:` list. Rerun just one to see its output: `bunx nx run <project>:<target>` (for example `bunx nx run @sparrow/api:lint:py`). A failure is never cached, so it runs again.
 
 | Symptom                                                                                                      | Cause                                                                                 | Fix                                                                                                                                                                     |
 | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -215,6 +215,6 @@ Nx ends with a `Failed tasks:` list. Rerun just one to see its output: `bunx nx 
 
 ## Done
 
-For full onboarding, reconcile every current root script with the setup inventory. Run the uncached baseline and representative checks for every installed tier, including the native build/audit/tests, desktop packaging checks and device flows when their services and runtimes are ready. Do not run destructive or personal-data commands merely to check installation. Dev servers and Metro are long-running: check startup, then stop only the processes you started. Do not run every root script blindly or concurrently: iOS and tvOS prebuilds overwrite the same generated directory, and any build whose dependencies include `@raven/ui` (`@raven/desktop:build`, `@raven/web:build`, `build`) starts by deleting `libs/raven/ui/dist`. Run one of those beside an app prebuild and the prebuild fails reading `app.config.ts` with `ERR_MODULE_NOT_FOUND ... @raven/ui/dist/headless.js`; rerun the prebuild alone once the other build is done.
+For full onboarding, reconcile every current root script with the setup inventory. Run the baseline and representative checks for every installed tier, including the native build/audit/tests, desktop packaging checks and device flows when their services and runtimes are ready. Do not run destructive or personal-data commands merely to check installation. Dev servers and Metro are long-running: check startup, then stop only the processes you started. Do not run every root script blindly or concurrently: iOS and tvOS prebuilds overwrite the same generated directory, and any build whose dependencies include `@raven/ui` (`@raven/desktop:build`, `@raven/web:build`, `build`) starts by deleting `libs/raven/ui/dist`. Run one of those beside an app prebuild and the prebuild fails reading `app.config.ts` with `ERR_MODULE_NOT_FOUND ... @raven/ui/dist/headless.js`; rerun the prebuild alone once the other build is done.
 
 Report tools installed, session environment overrides, each command actually tested and its exit code, and anything untested or blocked by credentials, permissions, downloads or external services. `verify` success alone is baseline-ready, not all-command-ready. `bun verify` ends with `Successfully ran targets ... for <N> projects` and exits 0. Report the fixes made and preserve unrelated working-tree changes.

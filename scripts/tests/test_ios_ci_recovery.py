@@ -47,7 +47,7 @@ def test_the_flows_run_again_only_when_maestro_itself_died(
         command.write_text("#!/bin/sh\n" + body)
         command.chmod(0o755)
     result = subprocess.run(
-        ["bash", str(ROOT / "scripts/codemagic_flows.sh")],
+        ["bash", str(ROOT / "scripts/mac_flows.sh")],
         env={
             **os.environ,
             "HOME": str(tmp_path),

@@ -4,7 +4,7 @@
 # profile, and sets RAVEN_SIGN_IDENTITY and RAVEN_NOTARIZE_PROFILE for the later steps, which the
 # desktop apps' forge.config.ts read.
 #
-# It reads the variable group mac-signing, which scripts/codemagic.py asks for on a release alone.
+# It reads the variable group mac-signing, which scripts/macs.py asks for on a release alone.
 # Without it a release would go out signed ad hoc, which Gatekeeper refuses, so it fails instead.
 set -euo pipefail
 

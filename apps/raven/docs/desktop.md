@@ -90,7 +90,7 @@ bunx nx run @raven/desktop:smoke:packaged # launches the packaged app, waits for
 bunx nx run @raven/desktop:e2e            # Playwright against electron .
 ```
 
-`smoke:packaged` runs the packaged app as a person would, with your own `~/Library/Application Support/raven` and `~/Library/Logs/raven`, and refuses to start while another Raven runs. In the PR checks, `🎬 Build Raven Mac`, on Codemagic, runs `make`, `audit:bundle` and `smoke:packaged` and uploads the app as `raven-player-darwin-arm64-<sha>`. `🎬 E2E Raven Mac desktop` runs `e2e` there on main, once the PR merges, on the native pieces Nx restores from the PR's build.
+`smoke:packaged` runs the packaged app as a person would, with your own `~/Library/Application Support/raven` and `~/Library/Logs/raven`, and refuses to start while another Raven runs. In the PR checks, `🎬 Build Raven Mac` runs `make`, `audit:bundle` and `smoke:packaged` and uploads the app as `raven-player-darwin-arm64-<sha>`. `🎬 E2E Raven Mac desktop` runs `e2e` there on main, once the PR merges, on the native pieces the PR's build uploaded.
 
 ## Release it
 

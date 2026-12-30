@@ -136,7 +136,7 @@ Never put a key, a password or a `.p8` in the repo, a log line or a commit.
 
 1. If `libs/raven/mpv/resources/darwin-arm64/raven_mpv.node` exists, use it.
 2. Otherwise `bun ci:desktop:e2e` downloads CI's native handoff from a recent `e2e-tests.yml` or `pull-request-checks.yml` run whose addon sources match this checkout and unpacks it in place (it needs `gh auth login`), then runs the desktop e2e.
-3. If no run has a matching handoff, build them from source as `raven-mac` in `codemagic.yaml` does: `brew install cmake ninja meson pkgconf`, `xcodebuild -downloadComponent MetalToolchain` when `xcrun metal --version` fails, then `bunx nx run @raven/mpv:fetch:libmpv` and `bunx nx run @raven/mpv:build:native`. The `get-started` skill covers this toolchain.
+3. If no run has a matching handoff, build them from source as `build-raven-mac` in `codemagic.yaml` does: `brew install cmake ninja meson pkgconf`, `xcodebuild -downloadComponent MetalToolchain` when `xcrun metal --version` fails, then `bunx nx run @raven/mpv:fetch:libmpv` and `bunx nx run @raven/mpv:build:native`. The `get-started` skill covers this toolchain.
 
 Then `bun mpv:native` audits them and runs the headless libmpv tests, as CI does.
 

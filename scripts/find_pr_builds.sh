@@ -6,10 +6,10 @@
 #
 # Prints, as lines for GITHUB_OUTPUT: `run_id` and `sha` (the run and the head commit), and
 # `app`, `music` or `desktop` as `true` for each group whose every build the end to end jobs read
-# is in that run and has not expired: Android's and Windows's, since Codemagic's Macs make Apple's
-# again out of Nx's cache. It prints nothing for a push with no pull request, a manual
-# run, or a lookup that fails, so the caller builds what it tests; it never fails the run. What it
-# found, and why it found nothing, go to stderr as notices.
+# is in that run and has not expired: Android's and Windows's. A Mac's suite asks for its own build
+# and fails without it (scripts/macs.py). It prints nothing for a push with no pull request, a
+# manual run, or a lookup that fails; it never fails the run. What it found, and why it found
+# nothing, go to stderr as notices.
 #
 # Reads GH_TOKEN, REPO (owner/name), SHA (the pushed commit) and EVENT (the workflow's event).
 set -uo pipefail

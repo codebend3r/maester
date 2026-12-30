@@ -10,11 +10,11 @@ import yaml
 from ci_workflows import (
     ACTIONS,
     APPLE_DEVICES,
-    CODEMAGIC_JOB,
     DEVICES,
     JOB_ACTIONS,
     JOB_PARTS,
     KEYS_JOB,
+    MAC_JOBS,
     NATIVE_JOBS,
     PROJECTS_JOB,
     PULL_REQUEST,
@@ -56,8 +56,8 @@ INSTALL_ACTION = "./.github/actions/bun-install"
 NX_CACHE_ACTION = "./.github/actions/nx-remote-cache"
 # Each workflow whose jobs run Nx, and its jobs that check the repo out but run no Nx.
 NO_NX_JOBS = {
-    PULL_REQUEST: {*INSTALL_JOBS, KEYS_JOB, CODEMAGIC_JOB},
-    MAIN: {"select", CODEMAGIC_JOB},
+    PULL_REQUEST: {*INSTALL_JOBS, KEYS_JOB, *MAC_JOBS[PULL_REQUEST]},
+    MAIN: {"select", *MAC_JOBS[MAIN]},
     "app-caches.yml": {"android-avd"},
     "desktop-release.yml": {"build", "build-wren", "publish", "homebrew"},
     "device-release.yml": set(),
@@ -131,10 +131,6 @@ def action_step(job: dict, action: str) -> dict:
     return next(step for step in job["steps"] if step.get("uses") == f"./.github/actions/{action}")
 
 
-def codemagic_step(job: dict, part: str) -> dict:
-    return next(step for step in job["steps"] if step.get("with", {}).get("part") == part)
-
-
 def step_pass(key: str) -> str:
     """The keys job's answer for one part of a job that builds its app in several."""
     return f"${{{{ toJSON(fromJSON(needs.keys.outputs.passes || '{{}}')['{key}']) }}}}"
@@ -160,7 +156,7 @@ def test_pull_requests_list_the_native_jobs_and_wait_for_them():
         KEYS_JOB,
         "standard-checks",
         PROJECTS_JOB,
-        CODEMAGIC_JOB,
+        *MAC_JOBS[PULL_REQUEST],
         *NATIVE_JOBS,
         "checks-complete",
         "supabase",
@@ -177,17 +173,20 @@ def test_pull_requests_list_the_native_jobs_and_wait_for_them():
         KEYS_JOB,
         "standard-checks",
         PROJECTS_JOB,
-        CODEMAGIC_JOB,
+        *MAC_JOBS[PULL_REQUEST],
         *NATIVE_JOBS,
     }
     gate = complete["steps"][-1]
-    # Codemagic's job alone may be skipped, on a fork's pull request, which has no secret for it.
+    # The Mac builds alone may be skipped, on a fork's pull request, which has no secret for it.
     fork = "github.event.pull_request.head.repo.full_name {} github.repository"
     assert gate["env"] == {
         "NEEDS": "${{ toJSON(needs) }}",
         "IS_FORK": f"${{{{ {fork.format('!=')} }}}}",
     }
-    assert jobs[CODEMAGIC_JOB]["if"] == fork.format("==")
+    macs = MAC_JOBS[PULL_REQUEST]
+    assert all(jobs[name]["if"] == fork.format("==") for name in macs)
+    # The gate names each of them, and nothing else, as one a fork goes without.
+    assert gate["run"].split("--args ")[1].split(" <<<")[0].split() == list(macs)
 
 
 def gate_of(*, is_fork: bool = False, **results: str) -> int:
@@ -206,10 +205,10 @@ def gate_of(*, is_fork: bool = False, **results: str) -> int:
 
 
 def test_the_gate_passes_only_when_every_job_passed():
-    assert gate_of(install="success", codemagic="success") == 0
+    assert gate_of(install="success", build_iphone="success") == 0
     # Every job runs on every pull request, so a skipped one means a job it waits for failed.
     assert gate_of(install="success", build_vega="skipped") != 0
-    assert gate_of(install="success", codemagic="skipped") != 0
+    assert gate_of(install="success", build_iphone="skipped") != 0
     assert gate_of(install="success", build_vega="failure") != 0
     assert gate_of(install="success", build_vega="cancelled") != 0
     # GitHub ends a job this way when it never found a runner for it.
@@ -218,9 +217,11 @@ def test_the_gate_passes_only_when_every_job_passed():
 
 
 def test_the_gate_lets_a_fork_alone_go_without_its_mac_builds():
-    assert gate_of(is_fork=True, install="success", codemagic="skipped") == 0
-    assert gate_of(is_fork=True, install="success", codemagic="failure") != 0
-    assert gate_of(is_fork=True, install="success", build_vega="skipped", codemagic="success") != 0
+    assert gate_of(is_fork=True, install="success", build_iphone="skipped") == 0
+    assert gate_of(is_fork=True, install="success", build_iphone="failure") != 0
+    assert (
+        gate_of(is_fork=True, install="success", build_vega="skipped", build_iphone="success") != 0
+    )
 
 
 def test_a_pull_request_selects_nothing_and_runs_every_check_on_every_project():
@@ -400,7 +401,7 @@ def test_every_main_push_runs_the_end_to_end_jobs_without_cancellation():
     assert workflow["permissions"]["actions"] == "write"
     assert set(workflow["jobs"]) == {
         "select",
-        CODEMAGIC_JOB,
+        *MAC_JOBS[MAIN],
         *E2E_JOBS,
         "web-e2e",
         "wren-web-e2e",
@@ -412,9 +413,10 @@ def test_every_main_push_runs_the_end_to_end_jobs_without_cancellation():
     assert workflow["env"]["NATIVE_BUILD_SHA"] == "${{ github.sha }}"
     assert workflow["env"]["NATIVE_SELECT_BASE"] == ""
     assert "needs" not in workflow["jobs"]["select"]
-    # Wren for Mac's suite runs on every push, on Codemagic.
-    wren = codemagic_step(workflow["jobs"][CODEMAGIC_JOB], "wren-mac")
-    assert wren["if"] == "${{ !cancelled() }}"
+    # Wren for Mac's suite runs on every push; every other Mac suite only when its app is affected.
+    assert [name for name in MAC_JOBS[MAIN] if "if" not in workflow["jobs"][name]] == [
+        "wren-desktop-e2e"
+    ]
     # The browser suites run here too, on every push, and Nx restores an unchanged pass. Each
     # job runs its own app's suite alone, through the one list of steps they share.
     browser_projects = {
@@ -718,7 +720,7 @@ def test_main_warms_the_compile_caches_of_every_app_a_pull_request_builds():
     caches = load_workflow("app-caches.yml")["jobs"]
     legs = caches["build-android"]["strategy"]["matrix"]["platform"]
     assert {leg["project"] for leg in legs} == {env["APP_PROJECT"] for env in envs}
-    # Each leg builds its own app, past Nx's cache, so the compile fills the caches it saves.
+    # Each leg builds its own app, through its script, so the compile fills the caches it saves.
     assert all(leg["target"].startswith(PROJECTS[leg["project"]] + ":build:") for leg in legs)
 
 
@@ -750,6 +752,7 @@ def test_every_workflow_installs_the_same_node():
         MAIN,
         "app-caches.yml",
         "device-release.yml",
+        "mac-part.yml",
     }
     assert len(set(named.values())) == 1, named
 
@@ -829,7 +832,9 @@ def test_main_finds_a_group_only_with_every_build_its_flows_read():
     expected: dict[str, set[str]] = {group: set() for group in GROUPS}
     for device in ANDROID_DEVICES:
         expected[DEVICE_TABLE[device]["group"]].add(device_flows(device)["env"]["APP_ARTIFACT"])
-    # The Windows suite reads the libmpv and the addon. Codemagic's suites read no artifact.
+    # The Windows suite reads the libmpv and the addon. A Mac suite asks for its own build and fails
+    # without it (scripts/macs.py), so a fork's pull request, which builds none, still has its
+    # Android flows run.
     expected["desktop"].add("raven-native-win32-x64")
     windows = action_step(load_workflow(PULL_REQUEST)["jobs"][WINDOWS_JOB], "raven-windows-native")
     assert windows["with"] == {"sha": NATIVE_SHA, "pass": step_pass("windows-native")}
@@ -923,8 +928,8 @@ def runs_target(commands: str, projects: list[str], target: str) -> bool:
 
 def assert_keys_match_the_jobs(workflow: str, jobs: dict[str, dict]):
     listed = job_suites(workflow)
-    # Codemagic's parts are its own test's (test_codemagic.py).
-    suites = {name: suite for name, suite in listed.items() if "onCodemagic" not in suite}
+    # The Macs' parts are their own test's (test_codemagic.py).
+    suites = {name: suite for name, suite in listed.items() if "onMac" not in suite}
     # The script names every job that is remembered, each by its id, and hashes the targets
     # the job's own steps run.
     assert set(suites) == set(jobs)
@@ -989,8 +994,8 @@ def assert_the_action_skips_what_passed(job: dict, name: str, action: str, passe
 def test_a_job_that_already_passed_runs_no_step():
     workflow = load_workflow(MAIN)
     assert_looks_passes_up(workflow["jobs"]["select"], MAIN)
-    # Codemagic's job looks each part's pass up itself (scripts/codemagic.py).
-    outside = {"select", CODEMAGIC_JOB}
+    # A Mac's job looks its part's pass up itself (scripts/macs.py).
+    outside = {"select", *MAC_JOBS[MAIN]}
     jobs = {name: job for name, job in workflow["jobs"].items() if name not in outside}
     assert_keys_match_the_jobs(MAIN, remembered(jobs))
     for name, job in jobs.items():

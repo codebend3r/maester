@@ -45,13 +45,7 @@ Differences from CI, forced by the Mac: the image is `arm64-v8a`, not `x86_64` o
 
 ## Caching
 
-With the app, its dependencies, the server's `src/` and the variables unchanged, the APK is restored and a passing run of the flows replays in seconds. The tools, the emulator and the fixture server still run, since they are not tasks Nx can cache. A failure is never cached. For a real run of a passing state, only when the user asks:
-
-```bash
-bun ci:raven:android-tv -- --skip-nx-cache
-```
-
-The arguments go to the flows' `nx run`, so the build stays cached.
+With the app, its dependencies, the server's `src/` and the variables unchanged, the APK is restored and a passing run of the flows replays in seconds. The job asks Nx for that pass first (`tooling/ci/hasPass.ts`), so nothing is built, booted or installed for it. A failure is never cached.
 
 ## On screen
 

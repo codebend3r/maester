@@ -1,20 +1,21 @@
-# Every Mac build, end to end suite and release: no GitHub workflow has a Mac (docs/ci-jobs.md,
-# "Codemagic"). One workflow for each Apple device and each desktop app, and one for each app a
-# release signs or sends to TestFlight.
+# Every Mac build, end to end suite and release. One workflow builds each app (`build-*`), one runs
+# each suite (`e2e-*`), and one signs each release or sends it to TestFlight, so a build's page on
+# Codemagic says which of them it is (docs/ci-jobs.md, "The Macs").
 #
-# A workflow has no `triggering`: a Linux job on GitHub starts it through scripts/codemagic.py,
-# which says what to do in CI_STAGE and which commit to do it on in CI_SHA. `build` makes the app
-# and packs it for the pull request's run; `e2e` runs the suite on the app, which Nx restores from
-# that build; `release` is the release workflows'. Started by hand, from Codemagic's Start new build,
-# neither is set and a device's or a desktop app's workflow does its build and its suite on the
-# branch. A release started so has no keys and fails.
+# A workflow has no `triggering`: a Linux job on GitHub starts it through scripts/macs.py, on
+# whichever Mac is free first, Codemagic's before GitHub's. A GitHub Mac runs the scripts written
+# here too (scripts/github_mac.sh), all but a release's, whose keys only Codemagic has. The job says
+# which commit to run in CI_SHA.
+#
+# No suite builds an app. It takes the one the pull request built, which CI_BUILD_RUN and
+# CI_BUILD_SHA name (scripts/take_build.sh), and fails when there is none.
 #
 # A device's workflow runs its `ci:*` root script, the one a Mac at a desk runs, so what differs
 # between devices stays in tooling/ci/devices.json. `scripts/tests/test_codemagic.py` holds this
 # file to that table, to GitHub's Node and to the jobs that start it.
 #
 # Nx reads and fills GitHub's remote cache when Codemagic has a variable group named nx-cache that
-# holds NX_CACHE_URL and NX_CACHE_TOKEN; scripts/codemagic.py asks for the group when it is there. A
+# holds NX_CACHE_URL and NX_CACHE_TOKEN; scripts/macs.py asks for the group when it is there. A
 # release restores its engine and its libraries from it but makes and checks its apps past it
 # (`--skipRemoteCache`), since a pull request's run can write the cache.
 definitions:
@@ -54,7 +55,15 @@ definitions:
         git checkout --force --detach "$CI_SHA"
       fi
 
-  device: &device
+  prepare: &prepare
+    name: 📦 Install and build the libraries
+    script: |
+      set -e
+      bun "$CI_SCRIPT" tools
+      bun ci:app install
+      bun ci:app libraries
+
+  device-build: &device-build
     <<: *mac
     cache:
       cache_paths:
@@ -62,39 +71,40 @@ definitions:
         - $HOME/Library/Caches/CocoaPods
     artifacts:
       - /tmp/handoff/*.tar
-      - apps/*/*/build/*/Build/Products/Release-*/*.app
-      - apps/*/*/build/tvos-e2e/Logs/Test/*.xcresult
-      - /Users/builder/.maestro/tests/**/*
-      - /tmp/raven-fixture.log
     scripts:
       - *checkout
       - name: 🧰 Set up the Mac
-        script: bash scripts/codemagic_setup.sh raven-maestro
-      - name: 📦 Install and build the libraries
-        script: |
-          set -e
-          bun "$CI_SCRIPT" tools
-          bun ci:app install
-          bun ci:app libraries
-      # Before the build, so a new simulator's first-boot work is over when the flows start.
-      - name: 📱 Boot the simulator
-        script: |
-          [ "${CI_STAGE:-}" = build ] || bun "$CI_SCRIPT" simulator
+        script: bash scripts/mac_setup.sh raven-maestro
+      - *prepare
       - name: 🏗️ Build
         script: |
           set -e
           bun "$CI_SCRIPT" build
           bun "$CI_SCRIPT" pods
       - name: 📤 Pack the build for GitHub
-        script: bash scripts/codemagic_pack.sh device
-      # A build the cache restored leaves the simulator no time to settle.
-      - name: 📱 Wait for the simulator to settle
+        script: bash scripts/mac_pack.sh device
+
+  # The build comes first, so a suite with none spends no minutes.
+  device-e2e: &device-e2e
+    <<: *mac
+    artifacts:
+      - apps/*/*/build/tvos-e2e/Logs/Test/*.xcresult
+      - /Users/builder/.maestro/tests/**/*
+      - /tmp/raven-fixture.log
+    scripts:
+      - *checkout
+      - name: 📥 Take the pull request's build
+        script: bash scripts/take_build.sh device
+      - name: 🧰 Set up the Mac
+        script: bash scripts/mac_setup.sh raven-maestro
+      - *prepare
+      - name: 📱 Boot the simulator
         script: |
-          [ "${CI_STAGE:-}" = build ] || bash scripts/settle_simulator.sh "$(xcrun simctl list -j devices booted | jq -r '[.devices[][].udid][0]')"
-      # The whole job, which finds the build above in Nx's cache and starts the fixture server.
+          set -e
+          bun "$CI_SCRIPT" simulator
+          bash scripts/settle_simulator.sh "$(xcrun simctl list -j devices booted | jq -r '[.devices[][].udid][0]')"
       - name: 🎬 Flows
-        script: |
-          [ "${CI_STAGE:-}" = build ] || bash scripts/codemagic_flows.sh
+        script: bash scripts/mac_flows.sh
 
   # An app sent to TestFlight. No certificate is imported: the export signs with the one Apple holds
   # for the team, through the App Store Connect key of the variable group app-store-connect.
@@ -111,7 +121,7 @@ definitions:
       - name: 🧰 Set up the Mac
         script: |
           set -e
-          bash scripts/codemagic_setup.sh
+          bash scripts/mac_setup.sh
           brew install ccache
           # CocoaPods fetches Hermes with plain curl, which waits out a stalled mirror for good.
           printf 'speed-limit = 102400\nspeed-time = 30\nretry = 5\n' > ~/.curlrc
@@ -132,70 +142,43 @@ definitions:
           openssl pkey -in "$ASC_KEY_PATH" -noout
           bunx nx run "$TESTFLIGHT_PROJECT:testflight:$TESTFLIGHT_PLATFORM" --excludeTaskDependencies
       - name: 📤 Pack the build number for GitHub
-        script: bash scripts/codemagic_pack.sh testflight
+        script: bash scripts/mac_pack.sh testflight
   testflight-vars: &testflight-vars
     <<: *device-vars
     USE_CCACHE: '1'
     APPLE_TEAM_ID: VF8PR3CHKX
 
 workflows:
-  raven-iphone:
-    <<: *device
-    name: 🎬 Raven iPhone
+  build-raven-iphone:
+    <<: *device-build
+    name: 🎬 Build Raven iPhone
     environment:
       <<: *environment
       vars:
         <<: *device-vars
         CI_SCRIPT: ci:raven:ios
 
-  raven-ipad:
-    <<: *device
-    name: 🎬 Raven iPad
-    environment:
-      <<: *environment
-      vars:
-        <<: *device-vars
-        CI_SCRIPT: ci:raven:ipad
-
-  raven-ipad-player:
-    <<: *device
-    name: 🎬 Raven iPad player
-    environment:
-      <<: *environment
-      vars:
-        <<: *device-vars
-        CI_SCRIPT: ci:raven:ipad:player
-
-  raven-apple-tv:
-    <<: *device
-    name: 🎬 Raven Apple TV
+  build-raven-apple-tv:
+    <<: *device-build
+    name: 🎬 Build Raven Apple TV
     environment:
       <<: *environment
       vars:
         <<: *device-vars
         CI_SCRIPT: ci:raven:tvos
 
-  wren-iphone:
-    <<: *device
-    name: 🎵 Wren iPhone
+  build-wren-iphone:
+    <<: *device-build
+    name: 🎵 Build Wren iPhone
     environment:
       <<: *environment
       vars:
         <<: *device-vars
         CI_SCRIPT: ci:wren:ios
 
-  wren-ipad:
-    <<: *device
-    name: 🎵 Wren iPad
-    environment:
-      <<: *environment
-      vars:
-        <<: *device-vars
-        CI_SCRIPT: ci:wren:ipad
-
-  wren-apple-tv:
-    <<: *device
-    name: 🎵 Wren Apple TV
+  build-wren-apple-tv:
+    <<: *device-build
+    name: 🎵 Build Wren Apple TV
     environment:
       <<: *environment
       vars:
@@ -203,21 +186,20 @@ workflows:
         CI_SCRIPT: ci:wren:tv:tvos
 
   # Raven for the Mac: its engine (libmpv built from source and the addon), the app Forge packages
-  # with it, the player against headless libmpv, and the Playwright suite. The suite runs
-  # `electron .`, never the packaged app, whose fuses turn off the inspector Playwright needs.
-  raven-mac:
+  # with it and the player against headless libmpv.
+  build-raven-mac:
     <<: *mac
-    name: 🎬 Raven Mac
+    name: 🎬 Build Raven Mac
     environment:
       <<: *environment
-      vars:
+      vars: &raven-mac-vars
         <<: *vars
         # The ffmpeg the engine's build makes, which encodes the test clips.
         RAVEN_E2E_FFMPEG: /Users/builder/clone/libs/raven/mpv/native-build/prefix/bin/ffmpeg
     scripts:
       - *checkout
       - name: 🧰 Set up the Mac
-        script: bash scripts/codemagic_setup.sh raven-native-toolchain
+        script: bash scripts/mac_setup.sh raven-native-toolchain
       - &install
         name: 📦 Install
         script: bun install --frozen-lockfile
@@ -233,32 +215,127 @@ workflows:
       - name: 🍎 Build Raven's app
         script: |
           set -e
-          [ "${CI_STAGE:-}" != e2e ] || exit 0
           bunx nx run @raven/desktop:build
           bunx nx run @raven/desktop:make
           bunx nx run-many -p @raven/desktop -t audit:bundle smoke:packaged --parallel=1
       - name: 🧪 Test Raven's player
-        script: |
-          set -e
-          [ "${CI_STAGE:-}" != e2e ] || exit 0
-          bunx nx run @raven/desktop:test:native
+        script: bunx nx run @raven/desktop:test:native
       - name: 📤 Pack the build for GitHub
-        script: bash scripts/codemagic_pack.sh raven-mac
-      - name: 🎬 E2E Raven Mac desktop
-        script: |
-          set -e
-          [ "${CI_STAGE:-}" != build ] || exit 0
-          bunx nx run @raven/desktop:e2e
+        script: bash scripts/mac_pack.sh raven-mac
     artifacts:
       - /tmp/handoff/*.tar
-      - apps/raven/desktop/out/make/**/*.dmg
-      - apps/raven/desktop/out/make/**/*.zip
-      - apps/raven/desktop/test-results/**/*
 
   # Wren for the Mac, which holds no native code of its own and so needs nothing of Raven's.
-  wren-mac:
+  build-wren-mac:
     <<: *mac
-    name: 🎵 Wren Mac
+    name: 🎵 Build Wren Mac
+    environment:
+      <<: *environment
+      vars: *vars
+    scripts:
+      - *checkout
+      - name: 🧰 Set up the Mac
+        script: bash scripts/mac_setup.sh
+      - *install
+      - name: 🍎 Build Wren's app
+        script: |
+          set -e
+          bunx nx run @wren/desktop:make
+          bunx nx run @wren/desktop:check:seal
+      - name: 📤 Pack the build for GitHub
+        script: bash scripts/mac_pack.sh wren-mac
+    artifacts:
+      - /tmp/handoff/*.tar
+
+  e2e-raven-iphone:
+    <<: *device-e2e
+    name: 🎬 E2E Raven iPhone
+    environment:
+      <<: *environment
+      vars:
+        <<: *device-vars
+        CI_SCRIPT: ci:raven:ios
+
+  e2e-raven-ipad:
+    <<: *device-e2e
+    name: 🎬 E2E Raven iPad
+    environment:
+      <<: *environment
+      vars:
+        <<: *device-vars
+        CI_SCRIPT: ci:raven:ipad
+
+  e2e-raven-ipad-player:
+    <<: *device-e2e
+    name: 🎬 E2E Raven iPad player
+    environment:
+      <<: *environment
+      vars:
+        <<: *device-vars
+        CI_SCRIPT: ci:raven:ipad:player
+
+  e2e-raven-apple-tv:
+    <<: *device-e2e
+    name: 🎬 E2E Raven Apple TV
+    environment:
+      <<: *environment
+      vars:
+        <<: *device-vars
+        CI_SCRIPT: ci:raven:tvos
+
+  e2e-wren-iphone:
+    <<: *device-e2e
+    name: 🎵 E2E Wren iPhone
+    environment:
+      <<: *environment
+      vars:
+        <<: *device-vars
+        CI_SCRIPT: ci:wren:ios
+
+  e2e-wren-ipad:
+    <<: *device-e2e
+    name: 🎵 E2E Wren iPad
+    environment:
+      <<: *environment
+      vars:
+        <<: *device-vars
+        CI_SCRIPT: ci:wren:ipad
+
+  e2e-wren-apple-tv:
+    <<: *device-e2e
+    name: 🎵 E2E Wren Apple TV
+    environment:
+      <<: *environment
+      vars:
+        <<: *device-vars
+        CI_SCRIPT: ci:wren:tv:tvos
+
+  # The Playwright suites run `electron .`, never the packaged app, whose fuses turn off the
+  # inspector Playwright needs. Raven's runs on the engine the pull request built, so nothing native
+  # is compiled: Nx bundles the page and the main process alone, or restores them.
+  e2e-raven-mac:
+    <<: *mac
+    name: 🎬 E2E Raven Mac desktop
+    environment:
+      <<: *environment
+      vars: *raven-mac-vars
+    scripts:
+      - *checkout
+      - name: 📥 Take the pull request's build
+        script: bash scripts/take_build.sh raven-mac
+      - name: 🧰 Set up the Mac
+        script: bash scripts/mac_setup.sh
+      - *install
+      - name: 📦 Bundle the page
+        script: bunx nx run-many -p @raven/desktop -t build install:electron
+      - name: 🎬 E2E Raven Mac desktop
+        script: bunx nx run @raven/desktop:e2e --excludeTaskDependencies
+    artifacts:
+      - apps/raven/desktop/test-results/**/*
+
+  e2e-wren-mac:
+    <<: *mac
+    name: 🎵 E2E Wren Mac desktop
     environment:
       <<: *environment
       vars: *vars
@@ -267,26 +344,12 @@ workflows:
       - name: 🧰 Set up the Mac
         script: |
           set -e
-          bash scripts/codemagic_setup.sh
+          bash scripts/mac_setup.sh
           brew install ffmpeg
       - *install
-      - name: 🍎 Build Wren's app
-        script: |
-          set -e
-          [ "${CI_STAGE:-}" != e2e ] || exit 0
-          bunx nx run @wren/desktop:make
-          bunx nx run @wren/desktop:check:seal
-      - name: 📤 Pack the build for GitHub
-        script: bash scripts/codemagic_pack.sh wren-mac
       - name: 🎵 E2E Wren Mac desktop
-        script: |
-          set -e
-          [ "${CI_STAGE:-}" != build ] || exit 0
-          bun run wren:desktop:e2e --outputStyle=static
+        script: bun run wren:desktop:e2e --outputStyle=static
     artifacts:
-      - /tmp/handoff/*.tar
-      - apps/wren/wren-desktop/out/make/**/*.dmg
-      - apps/wren/wren-desktop/out/make/**/*.zip
       - apps/wren/wren-desktop/test-results/**/*
 
   # A release's Raven for the Mac, signed with the Developer ID and notarized.
@@ -299,7 +362,7 @@ workflows:
     scripts:
       - *checkout
       - name: 🧰 Set up the Mac
-        script: bash scripts/codemagic_setup.sh raven-native-toolchain
+        script: bash scripts/mac_setup.sh raven-native-toolchain
       - *install
       - *engine
       - name: 🔎 Audit and test Raven's engine
@@ -314,7 +377,7 @@ workflows:
       - name: 🗂️ Gather the release assets
         script: bunx nx run @raven/desktop:release:assets
       - name: 📤 Pack the assets for GitHub
-        script: bash scripts/codemagic_pack.sh raven-mac-release
+        script: bash scripts/mac_pack.sh raven-mac-release
     artifacts:
       - /tmp/handoff/*.tar
 
@@ -328,13 +391,13 @@ workflows:
     scripts:
       - *checkout
       - name: 🧰 Set up the Mac
-        script: bash scripts/codemagic_setup.sh
+        script: bash scripts/mac_setup.sh
       - *install
       - *signing
       - name: 📦 Make the app
         script: bunx nx run @wren/desktop:make --skipRemoteCache
       - name: 📤 Pack the assets for GitHub
-        script: bash scripts/codemagic_pack.sh wren-mac-release
+        script: bash scripts/mac_pack.sh wren-mac-release
     artifacts:
       - /tmp/handoff/*.tar
 

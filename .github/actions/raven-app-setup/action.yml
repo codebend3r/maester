@@ -13,7 +13,7 @@ description: >-
 # own ref, so a PR saving its own copy would fill the repo's cache with duplicates; main's are
 # readable by every PR. The ccache and Gradle keys are per run, so main's newest wins.
 # Every compile cache is keyed by the app too: the two apps compile from their own folders, so each
-# restores what was saved for it. Apple's builds run on Codemagic (codemagic.yaml).
+# restores what was saved for it. Apple's builds are in codemagic.yaml.
 inputs:
   project:
     description: The app's folder, apps/raven/app or apps/wren/wren-app
