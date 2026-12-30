@@ -5,7 +5,7 @@ import { FlatList, Pressable, StyleSheet, View, useWindowDimensions } from 'reac
 import { Icon } from '@raven/native'
 import { useTvCard } from '@/cardMenu/useTvCard'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
-import { type CardShape, type ShelfCard, cardLabelOf } from '@/queries/cards'
+import { type ShelfCard, cardLabelOf } from '@/queries/cards'
 import {
   type GridCellProps as ScaffoldCellProps,
   type GridRowPartProps as ScaffoldRowProps,
@@ -14,23 +14,19 @@ import {
 import { CardPicture } from '@/layouts/Card'
 import { FocusCard, TV_WATCHED_BADGE } from '@/layouts/FocusCard'
 import { useCardsReached, useRowSpan } from '@/layouts/cardsReached'
-import { FocusBand } from '@/layouts/FocusBand'
-import { PanelFace, type PanelScale } from '@/layouts/PanelCard'
 import { studioTileLabelOf, StudioTile } from '@/layouts/StudioTile'
 import { RowRatings } from '@/layouts/RatingPanel'
-import { HomePlateAlone } from '@/layouts/HomePlate.focus'
 import { FocusLoadingLayer } from '@/layouts/Loading.focus'
 import { loadingLabelOf, noticeWordsOf } from '@/layouts/loadingKit'
-import { GRID_SIZE_COPY } from '@/layouts/copy'
 import { ghostRowOf } from '@/layouts/GridMore'
 import { FocusGridMore } from '@/layouts/GridMore.focus'
-import { JumpRow } from '@/layouts/JumpRow.focus'
+import { GridBackdrop } from '@/layouts/GridBackdrop.focus'
+import { JumpRail } from '@/layouts/JumpRail.focus'
+import { cardPlacesOf, railKeyOf } from '@/layouts/jumpRail'
+import { GridHeader } from '@/layouts/GridHeader.focus'
 import { FocusCardsFrame, SectionHeading } from '@/layouts/GridShelf.focus'
-import { focusPicker } from '@/layouts/Picker.focus'
 import { useAppPrefs } from '@/stores/appPrefs'
-import { useScreenFocusScope } from '@/layouts/focus'
-import { StreamingPlate } from '@/layouts/StreamingPill.focus'
-import { requestTVFocus } from '@/layouts/tvFocus'
+import { useGridFocus } from '@/stores/gridFocus'
 import { LINE_RATIO } from '@/layouts/textHeights'
 import {
   CARD_LAYOUTS,
@@ -46,19 +42,17 @@ import {
 import { type CardRun, GRID_ROWS, type GridRow, type GridRowKind } from '@/layouts/gridRows'
 import { type JumpFocus, useJumpFocus } from '@/layouts/useJumpFocus'
 import { useGrid } from '@/layouts/useGrid'
+import { useGridJumps } from '@/layouts/useGridJumps'
 import { TV_GUTTER, TV_SIZES } from '@/theme/tvSizes'
 import { themedStyles, useTheme } from '@/theme/useTheme'
-import { APP_ICONS } from '@/theme/icons'
 import {
   GRID_ROWS_AT_ONCE,
-  GRID_SIZE_OPTIONS,
+  RAIL_EDGE,
   STUDIO_SCALE,
   TILE_WIDTHS,
-  TITLE_ICON,
   focusGridMetricsOf,
+  gridEndOf,
 } from '@/layouts/gridSizes.focus'
-
-const SizePicker = focusPicker.Picker
 
 // Screens of rows kept drawn: the one in view and one above and below it.
 const GRID_WINDOW = 3
@@ -67,7 +61,9 @@ type RowCardProps = {
   card: ShelfCard
   hasPicture: boolean
   isPreferred: boolean
+  isMarked: boolean
   jump: JumpFocus | null
+  onFocused: () => void
   onPress: () => void
 }
 
@@ -76,12 +72,20 @@ type RowCardProps = {
  * focused. It takes the focus back when the page it opened goes back, as a `FocusCard` does,
  * and select held down opens its menu of marks as on one.
  */
-const RowCard = ({ card, hasPicture, isPreferred, jump, onPress }: RowCardProps) => {
+const RowCard = ({
+  card,
+  hasPicture,
+  isPreferred,
+  isMarked,
+  jump,
+  onFocused,
+  onPress,
+}: RowCardProps) => {
   const pressable = useRef<ComponentRef<typeof Pressable>>(null)
   const styles = useStyles()
   const text = useTheme((theme) => theme.palette.text)
   useJumpFocus({ jump, view: pressable })
-  const tvCard = useTvCard({ card, place: card.key, view: pressable, onPress })
+  const tvCard = useTvCard({ card, place: card.key, view: pressable, onFocused, onPress })
   return (
     <Pressable
       ref={pressable}
@@ -91,7 +95,7 @@ const RowCard = ({ card, hasPicture, isPreferred, jump, onPress }: RowCardProps)
       onBlur={tvCard.onBlur}
       onFocus={tvCard.onFocus}
       onPress={tvCard.onPress}
-      style={({ focused }) => [styles.rowCard, focused && styles.focused]}
+      style={({ focused }) => [styles.rowCard, (focused || isMarked) && styles.focused]}
     >
       {hasPicture && (
         <CardPicture
@@ -118,16 +122,6 @@ const RowCard = ({ card, hasPicture, isPreferred, jump, onPress }: RowCardProps)
   )
 }
 
-/**
- * The key of what takes the focus as the grid opens: its first row's first card, or its first
- * section's heading.
- */
-const firstKeyOf = (rows: readonly GridRow[]): string | null => {
-  const [first] = rows
-  if (first === undefined) return null
-  return first.kind === GRID_ROWS.cards ? (first.cards[0]?.key ?? null) : first.key
-}
-
 // What a grid's rows draw from beyond the row itself.
 type GridRowContext = {
   view: LibraryView
@@ -135,17 +129,20 @@ type GridRowContext = {
   gap: number
   heightOf: (row: GridRow) => number
   widthOf: (run: CardRun) => number
-  panel: PanelScale
   // How tall a studio's tile stands at the viewer's text size.
   studioHeight: number
-  hasCaption: (shape: CardShape) => boolean
   jumpOf: (card: ShelfCard) => JumpFocus | null
+  // The card the jump rail would land on, ringed while the remote is on the rail; null while it is not.
+  marked: string | null
   toggle: ReturnType<typeof useGrid>['toggle']
   settle: () => void
   onOpen: GridProps['onOpen']
 }
 
 type GridCellProps = ScaffoldCellProps<GridRowContext>
+
+// Tells the page's backdrop and jump rail which card the remote is on.
+const noteFocus = (card: ShelfCard): void => useGridFocus.getState().note(card)
 
 type RowCellProps = GridCellProps
 
@@ -155,8 +152,10 @@ const RowCell = ({ card, width, grid }: RowCellProps) => (
     <RowCard
       card={card}
       hasPicture={grid.view === LIBRARY_VIEWS.tiles}
+      isMarked={card.key === grid.marked}
       isPreferred={card.key === grid.preferred}
       jump={grid.jumpOf(card)}
+      onFocused={() => noteFocus(card)}
       onPress={() => grid.onOpen(card)}
     />
   </View>
@@ -167,51 +166,14 @@ type CardCellProps = GridCellProps
 const CardCell = ({ card, width, grid }: CardCellProps) => (
   <FocusCard
     card={card}
-    hasCaption={grid.hasCaption(card.shape)}
+    isMarked={card.key === grid.marked}
     isPreferred={card.key === grid.preferred}
     jump={grid.jumpOf(card)}
+    onFocused={() => noteFocus(card)}
     onPress={() => grid.onOpen(card)}
     width={width}
   />
 )
-
-type PanelCellProps = GridCellProps
-
-/**
- * A show as the web's wide show card, the remote's to move to, ringed while focused. It takes
- * the focus back when the page it opened goes back, and select held down opens its menu of
- * marks, as a `FocusCard` does.
- */
-const PanelCell = ({ card, width, grid }: PanelCellProps) => {
-  const pressable = useRef<ComponentRef<typeof Pressable>>(null)
-  const styles = useStyles()
-  useJumpFocus({ jump: grid.jumpOf(card), view: pressable })
-  const tvCard = useTvCard({
-    card,
-    place: card.key,
-    view: pressable,
-    onPress: () => grid.onOpen(card),
-  })
-  return (
-    <Pressable
-      ref={pressable}
-      accessibilityLabel={cardLabelOf({ card })}
-      accessibilityRole="button"
-      hasTVPreferredFocus={card.key === grid.preferred}
-      onBlur={tvCard.onBlur}
-      onFocus={tvCard.onFocus}
-      onPress={tvCard.onPress}
-      style={[
-        styles.panel,
-        { borderRadius: grid.panel.radius },
-        tvCard.isFocused && styles.faceFocused,
-      ]}
-    >
-      <PanelFace card={card} scale={grid.panel} width={width - 2 * TV_SIZES.tvFocusRing} />
-      {tvCard.menu}
-    </Pressable>
-  )
-}
 
 type StudioCellProps = GridCellProps
 
@@ -227,6 +189,7 @@ const StudioCell = ({ card, width, grid }: StudioCellProps) => {
     card,
     place: card.key,
     view: pressable,
+    onFocused: () => noteFocus(card),
     onPress: () => grid.onOpen(card),
   })
   return (
@@ -250,10 +213,11 @@ const StudioCell = ({ card, width, grid }: StudioCellProps) => {
   )
 }
 
+// A library's shows stand as posters from the sofa, where the wide show card of the other apps is too small to read.
 const GRID_CELLS = {
   [CARD_LAYOUTS.rows]: RowCell,
   [CARD_LAYOUTS.cards]: CardCell,
-  [CARD_LAYOUTS.panels]: PanelCell,
+  [CARD_LAYOUTS.panels]: CardCell,
   [CARD_LAYOUTS.studios]: StudioCell,
 } as const satisfies Record<CardLayout, ComponentType<GridCellProps>>
 
@@ -308,42 +272,39 @@ const GridRowView = gridScaffoldFor<GridRowContext>({
 })
 
 /**
- * A library on a TV: along the top Home and then the page's buttons, under them its name and what
- * it holds with the jump row beside them, and below them the cards in rows the remote moves
- * through, small enough for three rows to show, never the touch layout made larger. A section with
- * a page of its own is one row under a heading that opens it. A library's own search box is the
- * touch layout's alone, since a TV searches from Home, but for a page with a `finder`, in a band of
- * its own under the name. Focus starts on the first card or heading, and each jump moves it to the
- * card jumped to.
+ * A library on a TV. Along the top stand Home, its name and, at the right, a pill for each thing
+ * that can be done with what is listed; under them its pages as tabs, and below those the cards,
+ * with the jump rail down their right. Behind it all is the picture of the card the remote is on,
+ * blurred to its colours. A section with a page of its own is one row under a heading that opens
+ * it. A library's own search box is the touch layout's alone, since a TV searches from Home, but
+ * for a page with a `finder`, in a band of its own under the name. Focus starts on the first card
+ * or heading, and each jump moves it to the card jumped to.
  */
 const Grid = ({
-  title,
-  icon,
-  line,
   notice,
-  toolbar,
-  finder = null,
   sections,
   view,
   jump,
   onOpen,
-  hasPosterCaptions = false,
   hasSizes = !isRowView(view),
   more = null,
   onCardsReached,
   onCardsShown,
+  ...header
 }: GridProps) => {
   const screen = useWindowDimensions()
   const styles = useStyles()
-  const text = useTheme((theme) => theme.palette.text)
   const noticeWords = noticeWordsOf(notice)
   const loading = loadingLabelOf(notice)
   const size = useAppPrefs((prefs) => prefs.gridSize)
-  const changePrefs = useAppPrefs((prefs) => prefs.change)
   const [listHeight, setListHeight] = useState(0)
-  const { gap, panel, studioHeight, hasCaption, columnsOf, widthOf, heightOf } = focusGridMetricsOf(
-    { size, view, hasPosterCaptions, listHeight, screen },
-  )
+  const hasRail = jump !== null
+  const { gap, studioHeight, columnsOf, widthOf, heightOf } = focusGridMetricsOf({
+    size,
+    view,
+    hasRail,
+    screen,
+  })
   const { lastRow, span, onViewableItemsChanged, showRow } = useRowSpan({
     firstRows: GRID_ROWS_AT_ONCE,
   })
@@ -355,38 +316,9 @@ const Grid = ({
     onLanded: showRow,
   })
   useCardsReached({ rows, lastRow, span, onCardsReached, onCardsShown })
-  /**
-   * Each jump counts, the same card twice included. The count last handled is kept apart from
-   * rendering, so the card jumped to asks for the focus once for its jump and never again as it
-   * mounts afresh: scrolled back to, its bucket reopened, the grid sorted again.
-   */
-  const [jumped, setJumped] = useState<{ card: string; count: number } | null>(null)
-  const handledJump = useRef(0)
-  const claimJump = (count: number): boolean => {
-    if (count <= handledJump.current) return false
-    handledJump.current = count
-    return true
-  }
-  const jumpOf = (card: ShelfCard): JumpFocus | null =>
-    jumped !== null && card.key === jumped.card ? { count: jumped.count, claim: claimJump } : null
-  /**
-   * The first card, or bucket, takes the focus as the grid opens, and only then: once anything
-   * on the screen has had it, a card drawn later (after a sort, or once a search finds some)
-   * must not pull it from the viewer. The header hears its controls' focus as it bubbles up.
-   */
-  const { isOpening, settle } = useScreenFocusScope()
-  const home = useRef<ComponentRef<typeof Pressable>>(null)
-  const preferred = isOpening ? firstKeyOf(rows) : null
-  // What the rows draw from beyond `rows` itself, the one value while neither changes.
-  const drawn = useMemo(() => ({ jumped, preferred }), [jumped, preferred])
-
-  // Moves the remote to the card a jump lands on, from the latest count, so two presses before a render make two jumps.
-  const landOn = (keys: ReadonlySet<string>) => {
-    const card = jumpTo(keys)
-    if (card === null) return
-    settle()
-    setJumped((was) => ({ card, count: (was?.count ?? 0) + 1 }))
-  }
+  const { isOpening, settle, preferred, marked, drawn, jumpOf, landOn, leaveRail, preview } =
+    useGridJumps({ rows, jumpTo })
+  const places = useMemo(() => cardPlacesOf({ sections }), [sections])
 
   /**
    * Trying again takes its own button away, so the remote goes to the last card read first; with
@@ -404,7 +336,7 @@ const Grid = ({
         }
       : failed
 
-  type RenderRowProps = { item: GridRow }
+  type RenderRowProps = { item: GridRow; index: number }
 
   const grid: GridRowContext = {
     view,
@@ -412,60 +344,37 @@ const Grid = ({
     gap,
     heightOf,
     widthOf,
-    panel,
     studioHeight,
-    hasCaption,
     jumpOf,
+    marked,
     toggle,
     settle,
     onOpen,
   }
 
-  const renderRow = ({ item: row }: RenderRowProps) => <GridRowView grid={grid} row={row} />
+  /**
+   * Android scrolls only as far as the card the remote is on, which stands a little below its row's
+   * top, and the next Up then scrolls that little instead of leaving the cards for the tabs.
+   */
+  const scrollToTop = () => list.current?.scrollToOffset({ offset: 0, animated: true })
+
+  const renderRow = ({ item: row, index }: RenderRowProps) => (
+    <View onFocus={index === 0 ? scrollToTop : undefined}>
+      <GridRowView grid={grid} row={row} />
+    </View>
+  )
 
   return (
     <View style={styles.ground}>
-      <View style={styles.top}>
-        {/* Outside the header, whose controls spend the opening focus: the first card keeps it. */}
-        <HomePlateAlone view={home} />
-        {(toolbar !== null || hasSizes) && (
-          <View onFocus={settle} style={styles.toolbarSlot}>
-            <FocusBand>
-              <View style={styles.toolbar}>
-                {toolbar}
-                {hasSizes && (
-                  <SizePicker
-                    icon={APP_ICONS.grid}
-                    label={GRID_SIZE_COPY.label}
-                    onChoose={(gridSize) => changePrefs({ gridSize })}
-                    options={GRID_SIZE_OPTIONS}
-                    value={size}
-                  />
-                )}
-              </View>
-            </FocusBand>
-          </View>
-        )}
-        <StreamingPlate onGone={() => requestTVFocus(home.current)} row={styles.pill} />
-      </View>
-      <View onFocus={settle} style={styles.header}>
-        <View style={styles.titleRow}>
-          {icon !== null && <Icon colour={text} name={icon} size={TITLE_ICON} />}
-          <Text variant={TEXT_VARIANTS.display} accessibilityRole="header" style={styles.title}>
-            {title}
-          </Text>
-          {line !== null && (
-            <Text style={[styles.line, jump === null && styles.wholeLine]}>{line}</Text>
-          )}
-          {jump !== null && <JumpRow jump={jump} onJump={landOn} />}
-        </View>
-        {finder !== null && (
-          <FocusBand>
-            <View style={styles.toolbar}>{finder}</View>
-          </FocusBand>
-        )}
-        {noticeWords !== null && <Text style={styles.notice}>{noticeWords}</Text>}
-      </View>
+      <GridBackdrop />
+      <GridHeader
+        {...header}
+        hasSizes={hasSizes}
+        isEmpty={rows.length === 0 && loading === null}
+        isOpening={isOpening}
+        notice={noticeWords}
+        settle={settle}
+      />
       {/* On a TV the fork wraps the list's ScrollView in a TVFocusGuideView that takes no
           style, so `flex` never reaches it: the list is given the height left below the header. */}
       <View
@@ -477,7 +386,7 @@ const Grid = ({
         {listHeight > 0 && (
           <FlatList
             ref={list}
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[styles.content, { paddingRight: gridEndOf(hasRail) }]}
             data={rows}
             extraData={drawn}
             getItemLayout={getItemLayout}
@@ -493,10 +402,24 @@ const Grid = ({
             }
             maxToRenderPerBatch={GRID_ROWS_AT_ONCE}
             onViewableItemsChanged={onViewableItemsChanged}
+            // Android would detach the rows off the screen, and Up after a jump then scrolls to the row above without landing on it.
+            removeClippedSubviews={false}
             renderItem={renderRow}
             style={{ height: listHeight }}
             windowSize={GRID_WINDOW}
           />
+        )}
+        {jump !== null && (
+          <View style={styles.railSlot}>
+            <JumpRail
+              key={railKeyOf(jump)}
+              jump={jump}
+              onJump={landOn}
+              onLeave={leaveRail}
+              onPreview={preview}
+              places={places}
+            />
+          </View>
         )}
       </View>
       {loading !== null && <FocusLoadingLayer label={loading} />}
@@ -505,41 +428,20 @@ const Grid = ({
 }
 
 // A library on a TV.
-export const focusGrid: GridKit = { Grid, canDrawPages: false }
+export const focusGrid: GridKit = { Grid, hasFinder: true }
 
 const useStyles = themedStyles((colours) =>
   StyleSheet.create({
     ground: { flex: 1, backgroundColor: colours.ground },
-    top: {
-      flexShrink: 0,
-      flexDirection: 'row',
-      alignItems: 'center',
-      // The streaming pill keeps the right end, whether or not a toolbar takes the room between.
-      justifyContent: 'space-between',
-      gap: TV_SIZES.space3,
-      paddingTop: TV_SIZES.space6,
-      paddingHorizontal: TV_GUTTER,
-    },
-    toolbarSlot: { flex: 1 },
-    pill: { flexShrink: 0 },
-    header: {
-      flexShrink: 0,
-      gap: TV_SIZES.space2,
-      paddingTop: TV_SIZES.space2,
-      paddingHorizontal: TV_GUTTER,
-      paddingBottom: TV_SIZES.space2,
-    },
-    titleRow: { flexDirection: 'row', alignItems: 'center', gap: TV_SIZES.space3 },
-    title: { color: colours.text, fontSize: TV_SIZES.textXl, fontWeight: 'bold' },
-    line: { color: colours.muted, fontSize: TV_SIZES.textLg },
-    // Beside the name with no jump strip to share the row, a long line wraps rather than runs off the screen.
-    wholeLine: { flexShrink: 1 },
-    // Wraps where the streaming pill beside it leaves a long toolbar too little room.
-    toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: TV_SIZES.space3 },
-    notice: { color: colours.muted, fontSize: TV_SIZES.textLg },
     focused: { borderColor: colours.text, backgroundColor: colours.quiet },
-    listSlot: { flex: 1 },
-    content: { paddingHorizontal: TV_GUTTER, paddingBottom: TV_SIZES.space6 },
+    listSlot: { flex: 1, paddingTop: TV_SIZES.space2 },
+    railSlot: {
+      position: 'absolute',
+      top: TV_SIZES.space3,
+      right: RAIL_EDGE,
+      bottom: TV_SIZES.space5,
+    },
+    content: { paddingLeft: TV_GUTTER, paddingBottom: TV_SIZES.space6 },
     bucketRow: { justifyContent: 'center' },
     bucket: {
       flexDirection: 'row',
@@ -560,7 +462,6 @@ const useStyles = themedStyles((colours) =>
       fontWeight: 'bold',
     },
     count: { color: colours.muted, fontSize: TV_SIZES.textLg },
-    panel: { borderWidth: TV_SIZES.tvFocusRing, borderColor: 'transparent' },
     studio: {
       borderWidth: TV_SIZES.tvFocusRing,
       borderColor: 'transparent',

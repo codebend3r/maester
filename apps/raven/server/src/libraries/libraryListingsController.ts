@@ -11,6 +11,7 @@ import {
   type HistoryEntry,
   type ItemSummary,
   type LibraryCounts,
+  type ListingFacets,
   type ListingIndex,
   type MediaListParams,
   type MediaPage,
@@ -35,6 +36,7 @@ import { HiddenLibraries } from '@/lock/hiddenLibrariesParam'
 import { PRIVACIES } from '@/lock/lockService'
 import { DolbyVisionTitles } from '@/media/dolbyVisionTitles'
 import { withShowPosters } from '@/media/historyPosters'
+import { ListingFilterer } from '@/media/listingFilterer'
 import { ListingPages } from '@/media/listingPages'
 import { MediaRepository } from '@/media/mediaRepository'
 import { MovieSplits } from '@/media/movieSplits'
@@ -80,6 +82,7 @@ export class LibraryListingsController {
     @Inject(ListingPages) private readonly pages: ListingPages,
     @Inject(StudioListings) private readonly studios: StudioListings,
     @Inject(WholeListings) private readonly whole: WholeListings,
+    @Inject(ListingFilterer) private readonly filterer: ListingFilterer,
   ) {}
 
   // The library's played videos, last played first; `watched=true` keeps the ones watched.
@@ -134,11 +137,31 @@ export class LibraryListingsController {
   mediaIndex(
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
     @Query() query: unknown,
+    @ViewingAccount() account: AccountKey,
   ): ListingIndex {
     return this.pages.mediaIndex({
       libraryId: library.id,
       ...listParams(query),
       source: library.settings.ratingsSource,
+      account,
+    })
+  }
+
+  // What its listing can be filtered by, and how many titles each value would list under the rest picked.
+  @Get(':id/filters')
+  filters(
+    @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
+    @Query() query: unknown,
+    @ViewingAccount() account: AccountKey,
+  ): ListingFacets {
+    const { search, filters = {} } = listParams(query)
+    return this.filterer.facets({
+      libraryId: library.id,
+      isShows: listsShows(library.settings.kind),
+      search,
+      filters,
+      source: library.settings.ratingsSource,
+      account,
     })
   }
 

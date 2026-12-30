@@ -1,4 +1,5 @@
-import { MEDIA_SORTS, isMediaSort } from '@/contract'
+import { MEDIA_SORTS, isListingFilters, isMediaSort } from '@/contract'
+import { FILTERS_PARAM, filtersFrom, filtersParams, narrowedBy } from '@/listingFilters'
 import { fromQueryString, toQueryString } from '@/query'
 import { type Infer, isNumber, isString, object, optional } from '@/schema'
 
@@ -8,25 +9,29 @@ export const isMediaListOptions = object({
   sort: optional(isMediaSort),
   // Only counts with a random sort: the same seed deals the same order.
   seed: optional(isNumber),
+  filters: optional(isListingFilters),
 })
 
 export type MediaListOptions = Infer<typeof isMediaListOptions>
 
-// A listing's options as the server reads them, every one filled in.
-export type MediaListParams = Required<MediaListOptions>
+// A listing's options as the server reads them, every one filled in but the filters, there only with something picked.
+export type MediaListParams = Required<Omit<MediaListOptions, 'filters'>> &
+  Pick<MediaListOptions, 'filters'>
 
 /**
- * The `?q=&sort=&seed=` a library's videos and shows are listed by: written
+ * The `?q=&sort=&seed=&filters=` a library's videos and shows are listed by: written
  * by the client and read back by the server, so the two agree on it.
  */
 const mediaListParams = ({
   search = '',
   sort = MEDIA_SORTS.title,
   seed,
+  filters = {},
 }: MediaListOptions): Record<string, string> => ({
   sort,
   ...(sort === MEDIA_SORTS.random && seed !== undefined ? { seed: String(seed) } : {}),
   ...(search.trim() ? { q: search.trim() } : {}),
+  ...filtersParams(filters),
 })
 
 export const mediaListQuery = {
@@ -43,6 +48,7 @@ export const mediaListQuery = {
       search: isString(params.q) ? params.q : '',
       sort: isMediaSort(params.sort) ? params.sort : MEDIA_SORTS.title,
       seed: Number.isInteger(seed) ? seed : 0,
+      ...narrowedBy(filtersFrom(params[FILTERS_PARAM])),
     }
   },
 }
@@ -75,7 +81,7 @@ const placeOf = (value: unknown): number | null => {
 }
 
 /**
- * The `?q=&sort=&seed=&offset=&limit=` a page of a library's videos or shows
+ * The `?q=&sort=&seed=&filters=&offset=&limit=` a page of a library's videos or shows
  * is asked by: `mediaListQuery`'s, and where the page starts and how many it
  * holds, from 1 to `LISTING_PAGE.most`, `LISTING_PAGE.size` when left out.
  */

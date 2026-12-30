@@ -132,19 +132,41 @@ describe('jumpScale', () => {
     expect(scale?.marks[2]?.name).toBe('1080p')
   })
 
-  it('runs years across twenty or so, and decades past that', () => {
-    const years = (list: number[]) =>
-      list.map((year, id) => movie({ id, item: itemSummary({ id: id + 100, year }) }))
-    expect(
-      strip(jumpScale({ sort: 'year-old', files: years([2019, 2022]), source: 'tmdb' })),
-    ).toEqual(['2019', '(2020)', '(2021)', '2022'])
-    const decades = jumpScale({
-      sort: 'year-new',
-      files: years([1972, 1999, 2024]),
+  it('runs months under ten years of releases and years from ten on, never the two together', () => {
+    const out = (days: string[]) =>
+      days.map((released, id) => movie({ id, item: itemSummary({ id: id + 100, released }) }))
+    const months = jumpScale({
+      sort: 'year-old',
+      files: out(['2016-10-04', '2016-12-25', '2017-01-02']),
       source: 'tmdb',
     })
-    expect(strip(decades)).toEqual(['2020s', '(2010s)', '(2000s)', '1990s', '(1980s)', '1970s'])
-    expect(decades?.marks[0]?.name).toBe('The 2020s')
+    expect(strip(months)).toEqual(['Oct 2016', '(Nov 2016)', 'Dec 2016', 'Jan 2017'])
+    const almostTen = jumpScale({
+      sort: 'year-old',
+      files: out(['2016-10-04', '2026-10-03']),
+      source: 'tmdb',
+    })
+    expect(strip(almostTen).filter((label) => !/^\(?[A-Z][a-z]{2} \d{4}\)?$/u.test(label))).toEqual(
+      [],
+    )
+    const ten = jumpScale({
+      sort: 'year-new',
+      files: out(['2016-10-04', '2026-10-04']),
+      source: 'tmdb',
+    })
+    expect(strip(ten).at(0)).toBe('2026')
+    expect(strip(ten).at(-1)).toBe('2016')
+    expect(strip(ten).filter((label) => !/^\(?\d{4}\)?$/u.test(label))).toEqual([])
+  })
+
+  it('files a title of which only the year is known at the start of it, as the server sorts it', () => {
+    const files = [
+      movie({ id: 1, item: itemSummary({ id: 101, year: 2024, released: null }) }),
+      movie({ id: 2, item: itemSummary({ id: 102, year: 2024, released: '2024-03-08' }) }),
+    ]
+    const scale = jumpScale({ sort: 'year-new', files, source: 'tmdb' })
+    expect(strip(scale)).toEqual(['Mar 2024', '(Feb 2024)', 'Jan 2024'])
+    expect(under({ scale, label: 'Jan 2024' })).toEqual(['media:1'])
   })
 
   it("steps scores by whole points, written the way the library's source writes them", () => {
@@ -172,22 +194,47 @@ describe('jumpScale', () => {
     expect(imdb?.marks[0]?.name).toBe('8 to 8.9')
   })
 
-  it('runs months across a year or so of arrivals, and years past that', () => {
+  it('names the month and its year while arrivals span under ten years', () => {
     const came = (dates: string[]) => dates.map((addedAt, id) => movie({ id, addedAt }))
     const months = jumpScale({
       sort: 'added',
       files: came(['2026-10-03T12:00:00Z', '2026-08-20T12:00:00Z']),
       source: 'tmdb',
     })
-    expect(months?.marks).toHaveLength(3)
-    expect(months?.marks[0]?.name).toContain('2026')
-    expect(strip(months).filter((label) => !label.startsWith('('))).toHaveLength(2)
-    const years = jumpScale({
-      sort: 'oldest',
-      files: came(['2023-06-01T12:00:00Z', '2026-10-01T12:00:00Z']),
-      source: 'tmdb',
+    expect(strip(months)).toEqual(['Oct 2026', '(Sep 2026)', 'Aug 2026'])
+    expect(months?.marks[0]?.name).toBe('October 2026')
+  })
+
+  it('folds the months with the fewest titles into the one before until the dates fit the screen', () => {
+    // Five years of months, one title in each, but none in every June and three in the third month.
+    const files = Array.from({ length: 60 }, (_, at) => at).flatMap((at) => {
+      const month = `${2020 + Math.floor(at / 12)}-${String((at % 12) + 1).padStart(2, '0')}`
+      const count = at === 2 ? 3 : Number(at % 12 !== 5)
+      return Array.from({ length: count }, (__, copy) =>
+        movie({ id: at * 10 + copy, addedAt: `${month}-1${copy}T12:00:00Z` }),
+      )
     })
-    expect(strip(years)).toEqual(['2023', '(2024)', '(2025)', '2026'])
+    const scale = jumpScale({ sort: 'added', files, source: 'tmdb' })
+    const labels = strip(scale)
+    expect(labels).toHaveLength(26)
+    expect([labels.at(0), labels.at(-1)]).toEqual(['Dec 2024', 'Jan 2020'])
+    expect(labels).toContain('Mar 2020')
+    expect(labels.filter((label) => label.startsWith('(') || label.startsWith('Jun'))).toEqual([])
+    // Every title is still under a mark, the folded ones under the month listed before theirs.
+    const held = [...(scale?.entries.values() ?? [])].flatMap((keys) => [...keys])
+    expect(held.toSorted()).toEqual(files.map(mediaEntryKey).toSorted())
+    // The folds spread along the strip rather than bunch at one end.
+    const sizes = [...(scale?.entries.values() ?? [])].map((keys) => keys.size)
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(4)
+  })
+
+  it('folds a long run of years the same way, the first and the last kept', () => {
+    const files = Array.from({ length: 90 }, (_, at) =>
+      movie({ id: at, item: itemSummary({ id: at + 100, released: `${1935 + at}-05-01` }) }),
+    )
+    const labels = strip(jumpScale({ sort: 'year-new', files, source: 'tmdb' }))
+    expect(labels).toHaveLength(26)
+    expect([labels.at(0), labels.at(-1)]).toEqual(['2024', '1935'])
   })
 
   it('has no strip for a random order, nor for values no file has yet', () => {
@@ -215,25 +262,37 @@ describe('jumpScale', () => {
     expect(under({ scale, label: '0' })).toEqual(['show:9'])
   })
 
-  it("lays a TV library's release order along its newest episodes' years, and first aired along the shows' own", () => {
+  it("lays a TV library's release order along its newest episodes' months, and first aired along the shows' own", () => {
     const shows: ShowEntry[] = [
       {
         ...showEntry(),
-        show: itemSummary({ id: 9, type: 'show', title: 'Severance', year: 2022 }),
+        show: itemSummary({
+          id: 9,
+          type: 'show',
+          title: 'Severance',
+          year: 2022,
+          released: '2022-02-18',
+        }),
         latestAired: '2025-01-17',
       },
       {
         ...showEntry(),
-        show: itemSummary({ id: 8, type: 'show', title: 'Frieren', year: 2023 }),
+        show: itemSummary({
+          id: 8,
+          type: 'show',
+          title: 'Frieren',
+          year: 2023,
+          released: '2023-09-29',
+        }),
         latestAired: '2024-03-22',
       },
     ]
     const released = jumpScale({ sort: 'year-new', files: [], shows, source: 'tmdb' })
-    expect(under({ scale: released, label: '2025' })).toEqual(['show:9'])
+    expect(under({ scale: released, label: 'Jan 2025' })).toEqual(['show:9'])
     const first = jumpScale({ sort: 'first-aired-new', files: [], shows, source: 'tmdb' })
     expect(first?.field).toBe('firstAired')
-    expect(under({ scale: first, label: '2022' })).toEqual(['show:9'])
-    expect(under({ scale: first, label: '2023' })).toEqual(['show:8'])
+    expect(under({ scale: first, label: 'Feb 2022' })).toEqual(['show:9'])
+    expect(under({ scale: first, label: 'Sep 2023' })).toEqual(['show:8'])
   })
 
   it("has no strip for a TV library's order by when files changed, which its shows do not have", () => {
@@ -392,7 +451,12 @@ describe('jumpScaleOf', () => {
       mediaJumpEntry({
         ...media,
         key: mediaEntryKey(media),
-        item: media.item && { title: media.item.title, year: media.item.year, score: null },
+        item: media.item && {
+          title: media.item.title,
+          year: media.item.year,
+          released: media.item.released,
+          score: null,
+        },
       }),
     )
     expect(jumpScaleOf({ sort: 'title', entries, hasShows: false, source: 'tmdb' })).toEqual(
@@ -401,17 +465,22 @@ describe('jumpScaleOf', () => {
     expect(jumpScaleOf({ sort: 'random', entries, hasShows: false, source: 'tmdb' })).toBeNull()
   })
 
-  it("has none for shows sorted by when files changed, and reads a show's year off its newest episode", () => {
+  it("has none for shows sorted by when files changed, and reads a show's release off its newest episode", () => {
     const show = showJumpEntry({
       key: 'show:1',
       title: 'The Wire',
       year: 2002,
+      released: '2002-06-02',
       latestAired: '2008-03-09',
       bitrate: null,
       addedAt: '2026-01-01T00:00:00.000Z',
       score: null,
     })
-    expect(show).toMatchObject({ letter: 'W', year: 2008, firstAired: 2002 })
+    expect(show).toMatchObject({
+      letter: 'W',
+      released: '2008-03-09',
+      firstAired: '2002-06-02',
+    })
     expect(
       jumpScaleOf({ sort: 'changed', entries: [show], hasShows: true, source: 'tmdb' }),
     ).toBeNull()

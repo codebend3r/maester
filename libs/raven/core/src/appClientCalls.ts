@@ -80,6 +80,7 @@ export const APP_CLIENT_CALLS = {
   listShowPage: ROUTES.listShowPage,
   getMediaIndex: ROUTES.getMediaIndex,
   getShowIndex: ROUTES.getShowIndex,
+  getListingFacets: ROUTES.getListingFacets,
   listSagas: ROUTES.listSagas,
   listStudios: ROUTES.listStudios,
   getStudio: ROUTES.getStudio,

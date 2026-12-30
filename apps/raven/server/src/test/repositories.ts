@@ -1,4 +1,6 @@
 import type { DatabaseService } from '@/db/database'
+import { ListingFactsReader } from '@/media/listingFacts'
+import { ListingFilterer } from '@/media/listingFilterer'
 import { ListingOrders } from '@/media/listingOrders'
 import { ListingPages } from '@/media/listingPages'
 import { MediaRepository } from '@/media/mediaRepository'
@@ -56,7 +58,9 @@ export const repositories = (database: DatabaseService) => {
     new MusicRepository(database, pictureVersions),
     orders,
   )
+  const facts = new ListingFactsReader(database, studios)
   return {
+    filterer: new ListingFilterer(facts, orders, media),
     images,
     scores,
     metadata,
@@ -71,8 +75,8 @@ export const repositories = (database: DatabaseService) => {
 
 // A library's listing read in pages over `database`, wired as the app wires it.
 export const listingPagesOf = (database: DatabaseService): ListingPages => {
-  const { media, orders, seasons } = repositories(database)
-  return new ListingPages(database, media, orders, seasons)
+  const { media, orders, seasons, filterer } = repositories(database)
+  return new ListingPages(database, media, orders, seasons, filterer)
 }
 
 type ViewingCountsOfProps = {

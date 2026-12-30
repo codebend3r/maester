@@ -2,6 +2,7 @@ import {
   type Library as LibraryRecord,
   type LibraryKind,
   type LibrarySettings,
+  type ListingFilters,
   type MediaItem,
   type PosterEntry,
   STUDIOS_COPY,
@@ -16,6 +17,7 @@ import {
   plural,
   routeIdOf,
   routeState,
+  pickedCount,
   shuffleChoices,
   isMusicLibrary,
 } from '@raven/core'
@@ -41,15 +43,20 @@ import type { GridProps } from '@/layouts/gridKit'
 import { FavouritesGrid, FinishedGrid, type MarksGridProps } from '@/screens/LibraryMarks'
 import { SagasGrid, type SagasGridProps } from '@/screens/LibrarySagas'
 import { StudiosGrid, type StudiosGridProps } from '@/screens/LibraryStudios'
-import { showArtIdsOf } from '@/queries/showArt'
-import { useShowArts } from '@/queries/useShowArts'
-import { continueSectionsOf, librarySectionsOf } from '@/queries/libraryGrid'
+import { librarySectionsOf } from '@/queries/libraryGrid'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { ServerScreen } from '@/screens/ServerScreen'
 import { usePictures } from '@/queries/usePictures'
 import { Grid, Loading, SearchField } from '@/layouts'
 import { APP_ROUTE_PARAMS, hrefOf } from '@/routes'
 import { LIBRARY_COPY } from '@/screens/copy'
+import {
+  LibraryFilter,
+  type Narrowing,
+  narrowedLineOf,
+  useListingFacets,
+} from '@/screens/LibraryFilters'
+import { InProgressGrid, type InProgressGridProps } from '@/screens/LibraryInProgress'
 import { ROUTE_VIEW_KEYS, type RouteViewProps, queryViewOf } from '@/screens/routeView'
 import type { ItemNoticeProps } from '@/layouts/itemKit'
 import { LibrarySort, LibraryViews, useShuffleAction } from '@/screens/LibraryToolbar'
@@ -119,6 +126,7 @@ type ShuffleChoicesOfProps = {
   library: LibraryRecord
   settings: LibrarySettings
   search: string
+  filters: ListingFilters
   // A TV library's files no show was found for, which its shuffle deals from with its shows.
   unmatched: readonly MediaItem[]
 }
@@ -129,11 +137,12 @@ type ShuffleChoicesOfProps = {
  * name. A TV library deals each show's next episode and its unmatched files, as before.
  */
 const shuffleChoicesOf =
-  ({ api, library, settings, search, unmatched }: ShuffleChoicesOfProps) =>
+  ({ api, library, settings, search, filters, unmatched }: ShuffleChoicesOfProps) =>
   async (): Promise<readonly MediaItem[]> => {
     const page = {
       libraryId: library.id,
       search,
+      filters,
       sort: MEDIA_SORTS.random,
       seed: dealSeed(),
       offset: 0,
@@ -147,49 +156,7 @@ const shuffleChoicesOf =
 // What a library's pages share: the page open, the pages, and the library the toolbar frames.
 type LibraryFrame = PageFrame<LibraryPage>
 
-type ContinueGridProps = {
-  session: AppQueries
-  library: LibraryRecord
-  entries: readonly PosterEntry[]
-  frame: LibraryFrame
-}
-
-/**
- * A library's In progress page: its videos with a saved spot, most recently watched
- * first, wide as Home's shelf draws them, under the library's name and the way to its listing.
- */
-const ContinueGrid = ({ session, library, entries, frame }: ContinueGridProps) => {
-  const { server, api, queries } = session
-  const router = useRouter()
-  const goBack = useGoBack()
-  const pictures = usePictures({ server, api })
-  // Only the cards on or near the screen wear their show's art, so only theirs is read.
-  const [reached, setReached] = useState(0)
-  const arts = useShowArts({ queries, ids: showArtIdsOf(entries.slice(0, reached)), pictures })
-  const sections = pictures === null ? [] : continueSectionsOf({ entries, arts, ...pictures })
-  const shuffle = useShuffleAction({
-    library,
-    choicesOf: async () => entries.map((entry) => entry.media),
-  })
-  return (
-    <Grid
-      {...pageChromeOf({ frame, actions: [shuffle] })}
-      icon={libraryIconOf(library.settings)}
-      jump={null}
-      line={plural({ n: entries.length, ...LIBRARY_COPY.inProgress })}
-      notice={entries.length === 0 ? wordsNotice(LIBRARY_COPY.nothingInProgress) : null}
-      onBack={goBack}
-      onCardsReached={setReached}
-      onOpen={({ target }) => router.push(hrefOf(target))}
-      search={null}
-      sections={sections}
-      title={library.name}
-      view={LIBRARY_VIEWS.grid}
-    />
-  )
-}
-
-type LibraryGridProps = {
+type LibraryGridProps = Narrowing & {
   session: AppQueries
   library: LibraryRecord
   asked: string
@@ -200,7 +167,7 @@ type LibraryGridProps = {
  * A library once it is known: its cards, laid out as this device last left it, of those its
  * search finds. The search starts on the one it was opened with.
  */
-const LibraryGrid = ({ session, library, asked, frame }: LibraryGridProps) => {
+const LibraryGrid = ({ session, library, asked, frame, filters, onFilter }: LibraryGridProps) => {
   const { server, api, queries } = session
   const router = useRouter()
   const goBack = useGoBack()
@@ -214,9 +181,12 @@ const LibraryGrid = ({ session, library, asked, frame }: LibraryGridProps) => {
     library,
     settings,
     search: search.query,
+    filters,
     seed: view.seed,
     shown,
   })
+  const facets = useListingFacets({ queries, library, search: search.query, filters })
+  const isNarrowed = pickedCount(filters) > 0
   const pictures = usePictures({ server, api })
   // Taken once, as the screen opens: render stays pure, and a listing never needs the clock to tick.
   const [now] = useState(() => new Date())
@@ -236,7 +206,7 @@ const LibraryGrid = ({ session, library, asked, frame }: LibraryGridProps) => {
         })
   const notice = ((): PageNotice | null => {
     if (error !== null && listing === null) return wordsNotice(error.message)
-    if (empty !== null) return wordsNotice(empty)
+    if (empty !== null) return wordsNotice(isNarrowed ? LIBRARY_COPY.nothingFiltered : empty)
     if (sections.length > 0) return null
     return loadingNotice(
       listsShows(settings.kind) ? LIBRARY_COPY.gathering.shows : LIBRARY_COPY.gathering.videos,
@@ -246,7 +216,14 @@ const LibraryGrid = ({ session, library, asked, frame }: LibraryGridProps) => {
   const open: GridProps['onOpen'] = ({ target }) => router.push(hrefOf(target))
   const shuffle = useShuffleAction({
     library,
-    choicesOf: shuffleChoicesOf({ api, library, settings, search: search.query, unmatched }),
+    choicesOf: shuffleChoicesOf({
+      api,
+      library,
+      settings,
+      search: search.query,
+      filters,
+      unmatched,
+    }),
   })
 
   return (
@@ -254,13 +231,25 @@ const LibraryGrid = ({ session, library, asked, frame }: LibraryGridProps) => {
       {...pageChromeOf({
         frame,
         actions: [shuffle],
-        tools: <LibrarySort onChange={view.change} settings={settings} />,
+        tools: (
+          <>
+            <LibraryFilter
+              facets={facets}
+              filters={filters}
+              library={library}
+              onFilter={onFilter}
+            />
+            <LibrarySort onChange={view.change} settings={settings} />
+          </>
+        ),
         views: <LibraryViews onChange={view.change} settings={settings} />,
       })}
       icon={libraryIconOf(library.settings)}
+      hasSizes={false}
+      isNarrowed={isNarrowed}
       isSearched={search.text !== ''}
       jump={empty === null ? jump : null}
-      line={lineOf({ settings, library, entries })}
+      line={narrowedLineOf({ library, facets, filters }) ?? lineOf({ settings, library, entries })}
       notice={notice}
       onBack={goBack}
       onCardsShown={setShown}
@@ -286,7 +275,7 @@ const LIBRARY_PAGES_VIEW_KEYS = { loading: 'loading', ...LIBRARY_PAGES } as cons
 
 type LibraryPagesViewProps = {
   [LIBRARY_PAGES_VIEW_KEYS.loading]: LoadingProps
-  [LIBRARY_PAGES_VIEW_KEYS.continue]: ContinueGridProps
+  [LIBRARY_PAGES_VIEW_KEYS.continue]: InProgressGridProps
   [LIBRARY_PAGES_VIEW_KEYS.library]: LibraryGridProps
   [LIBRARY_PAGES_VIEW_KEYS.studios]: StudiosGridProps<LibraryPage>
   [LIBRARY_PAGES_VIEW_KEYS.sagas]: SagasGridProps<LibraryPage>
@@ -297,7 +286,7 @@ type LibraryPagesViewProps = {
 
 const LIBRARY_PAGES_VIEWS = {
   [LIBRARY_PAGES_VIEW_KEYS.loading]: Loading,
-  [LIBRARY_PAGES_VIEW_KEYS.continue]: ContinueGrid,
+  [LIBRARY_PAGES_VIEW_KEYS.continue]: InProgressGrid,
   [LIBRARY_PAGES_VIEW_KEYS.library]: LibraryGrid,
   [LIBRARY_PAGES_VIEW_KEYS.studios]: StudiosGrid,
   [LIBRARY_PAGES_VIEW_KEYS.sagas]: SagasGrid,
@@ -307,6 +296,7 @@ const LIBRARY_PAGES_VIEWS = {
 } as const satisfies ViewsOf<LibraryPagesViewProps>
 
 type LibraryPagesViewOfProps = Omit<LibraryPagesProps, 'askedPage'> & {
+  narrowing: Narrowing
   frame: LibraryFrame
   isWaiting: boolean
   entries: readonly PosterEntry[]
@@ -319,6 +309,7 @@ const libraryPagesViewOf = ({
   entries,
   onBack,
   asked,
+  narrowing,
   ...shown
 }: LibraryPagesViewOfProps): ViewOf<LibraryPagesViewProps> => {
   if (isWaiting) {
@@ -326,9 +317,15 @@ const libraryPagesViewOf = ({
   }
   switch (frame.page) {
     case LIBRARY_PAGES.continue:
-      return { key: LIBRARY_PAGES_VIEW_KEYS.continue, props: { ...shown, entries, frame } }
+      return {
+        key: LIBRARY_PAGES_VIEW_KEYS.continue,
+        props: { ...shown, ...narrowing, entries, frame },
+      }
     case LIBRARY_PAGES.library:
-      return { key: LIBRARY_PAGES_VIEW_KEYS.library, props: { ...shown, asked, frame } }
+      return {
+        key: LIBRARY_PAGES_VIEW_KEYS.library,
+        props: { ...shown, ...narrowing, asked, frame },
+      }
     case LIBRARY_PAGES.studios:
       return {
         key: LIBRARY_PAGES_VIEW_KEYS.studios,
@@ -349,21 +346,24 @@ const libraryPagesViewOf = ({
   }
 }
 
+const NOTHING_PICKED: ListingFilters = {}
+
 type CountsOfProps = {
-  library: LibraryRecord
   entries: readonly PosterEntry[] | null
+  // How many titles the library lists in all, where that has been read.
+  titles: number | null
   downloads: number
   studios: number
 }
 
-// How many the pages hold that the screen has read anyway: a library of videos' own count, what is in progress, its downloads and its studios.
+// How many the pages hold that the screen has read anyway: its titles, what is in progress, its downloads and its studios.
 const countsOf = ({
-  library,
   entries,
+  titles,
   downloads,
   studios,
 }: CountsOfProps): LibraryFrame['counts'] => ({
-  ...(listsShows(library.settings.kind) ? {} : { [LIBRARY_PAGES.library]: library.itemCount }),
+  ...(titles === null ? {} : { [LIBRARY_PAGES.library]: titles }),
   [LIBRARY_PAGES.studios]: studios,
   ...(entries === null ? {} : { [LIBRARY_PAGES.continue]: entries.length }),
   [LIBRARY_PAGES.downloads]: downloads,
@@ -384,6 +384,16 @@ const LibraryPages = ({ askedPage, ...props }: LibraryPagesProps) => {
   // The list its page draws; the app is not allowed the counts the web reads. A server too old to have it refuses, which is none.
   const listed = useQuery(props.session.queries.studiosQuery(props.library.id))
   const studios = listed.data?.length ?? 0
+  const facets = useListingFacets({
+    queries: props.session.queries,
+    library: props.library,
+    search: '',
+    filters: NOTHING_PICKED,
+  })
+  // A library counts its files, which are its titles but in a TV library, whose shows its filters count.
+  const titles = listsShows(props.library.settings.kind)
+    ? (facets?.whole ?? null)
+    : props.library.itemCount
   const entries = inProgress.data ?? null
   const isContinuing =
     askedPage === null && props.asked === '' && entries !== null && entries.length > 0
@@ -398,6 +408,8 @@ const LibraryPages = ({ askedPage, ...props }: LibraryPagesProps) => {
     open.choose(next)
     if (askedPage !== null) router.setParams({ [APP_ROUTE_PARAMS.page]: '' })
   }
+  // Each page keeps its own filters while the library is open: In progress has fewer to offer than All.
+  const [narrowed, setNarrowed] = useState<Partial<Record<LibraryPage, ListingFilters>>>({})
   const isListing = askedPage === LIBRARY_PAGES.studios && listed.isPending
   const isOpening = askedPage === null && !open.isChosen
   const view = libraryPagesViewOf({
@@ -406,10 +418,14 @@ const LibraryPages = ({ askedPage, ...props }: LibraryPagesProps) => {
       page,
       pages,
       tabs: PAGE_TABS,
-      counts: countsOf({ library: props.library, entries, downloads, studios }),
+      counts: countsOf({ entries, titles, downloads, studios }),
       onChange: choose,
       library: props.library,
       api: props.session.api,
+    },
+    narrowing: {
+      filters: narrowed[page] ?? NOTHING_PICKED,
+      onFilter: (filters) => setNarrowed((was) => ({ ...was, [page]: filters })),
     },
     isWaiting: isListing || (entries === null && inProgress.isPending && isOpening),
     entries: entries ?? [],

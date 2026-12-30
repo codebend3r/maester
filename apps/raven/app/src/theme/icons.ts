@@ -17,6 +17,7 @@ export const APP_ICONS = {
   download: 'download',
   edit: 'edit',
   expand: 'expand',
+  filter: 'filter',
   forward: 'forward',
   gauge: 'gauge',
   globe: 'globe',

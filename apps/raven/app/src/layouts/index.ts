@@ -116,19 +116,18 @@ export const { EditImagesLayout } = byInput({
 
 /**
  * A library's grid: rows the remote moves through on a TV, columns under the thumb elsewhere,
- * and whether it draws the library's pages and actions itself, as the touch one does.
+ * and whether a page that searches does it in a row under the grid's name, as a TV's does.
  */
-export const { Grid, canDrawPages } = byInput({
+export const { Grid, hasFinder } = byInput({
   [INPUT_KINDS.focus]: focusGrid,
   [INPUT_KINDS.touch]: touchGrid,
 })
 
 /**
  * The toolbar's pickers: a list the remote moves through on a TV, where tvOS has no action
- * sheet, and the system's action sheet on the only touch screens the app runs on, iPhones
- * and iPads.
+ * sheet, and the platform's own sheet under the thumb; and a library's filters, a TV's alone.
  */
-export const { Picker, ToolButton, ToolFold } = byInput({
+export const { Picker, ToolButton, ToolFold, FilterFold, canFilter } = byInput({
   [INPUT_KINDS.focus]: focusPicker,
   [INPUT_KINDS.touch]: touchPicker,
 })

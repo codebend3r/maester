@@ -237,6 +237,7 @@ export const DRAWINGS = {
   },
   // What a listing is sorted on, with no way said: three lines, each shorter.
   sort: { stroke: 'M4.5 7h15M7.5 12h9M10.5 17h3' },
+  filter: { stroke: 'M4.5 5.5h15l-5.75 7v5.75l-3.5 1.75V12.5z' },
   ascending: { stroke: 'M7 19.5v-15M3.5 8L7 4.5 10.5 8M13.5 7h3M13.5 12h5M13.5 17h7' },
   descending: { stroke: 'M7 4.5v15M3.5 16L7 19.5l3.5-3.5M13.5 7h7M13.5 12h5M13.5 17h3' },
   convert: { stroke: 'M4.5 8.5h13M14.5 5.5l3 3-3 3M19.5 15.5h-13M9.5 12.5l-3 3 3 3' },

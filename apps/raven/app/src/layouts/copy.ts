@@ -23,6 +23,21 @@ export const GRID_SIZE_COPY = {
   sizes: { small: 'Small', medium: 'Medium', large: 'Large' },
 } as const
 
+// What a TV pill's panel says at its foot, of a sort that runs two ways.
+export const TOOL_PANEL_COPY = { turn: 'Press the chosen one again to turn it round.' } as const
+
+// A TV library's filters.
+export const FILTER_COPY = {
+  label: 'Filter',
+  // What the panel it opens is called.
+  panel: 'Filters',
+  // How many choices are picked, on the pill: "3 on".
+  on: (picked: number) => `${picked} on`,
+  any: 'Any',
+  picked: (picked: number) => `${picked} picked`,
+  clear: 'Clear all',
+} as const
+
 // The foot of a list read a page at a time, once its next page failed.
 export const GRID_MORE_COPY = { tryAgain: 'Try again' } as const
 

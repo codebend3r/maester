@@ -21,26 +21,20 @@ import {
 import { CatalogMemo } from '@/db/catalogMemo'
 import { DatabaseService } from '@/db/database'
 import { byIds } from '@/media/byIds'
-import { type ListingAsked, ListingOrders, type OrderedShow } from '@/media/listingOrders'
+import { type FilteredListing, ListingFilterer } from '@/media/listingFilterer'
+import { ListingOrders, type OrderedShow } from '@/media/listingOrders'
 import { mediaListingSql } from '@/media/mediaRows'
 import { MediaRepository } from '@/media/mediaRepository'
 import { SeasonListings } from '@/media/seasonListings'
-import type { AccountKey } from '@/media/viewingAccountKeys'
-
-// Whose viewing a read goes by: a page's cards.
-type Viewed = { account: AccountKey }
 
 // A page of a listing: its search, sort and deal, and where in it the page starts and how many it holds.
-type PageOf = ListingAsked & Viewed & Pick<ListingPageParams, 'offset' | 'limit'>
+type PageOf = FilteredListing & Pick<ListingPageParams, 'offset' | 'limit'>
 
 /**
  * A listing's index: what its search and sort hold, and the library's source its scores are read
  * from. A random order's is the same for every deal, so none is named.
  */
-type IndexOf = Omit<ListingAsked, 'seed'> & { source: RatingSource }
-
-// A show listing's index, whose files with no show are read as cards.
-type ShowIndexOf = IndexOf & Viewed
+type IndexOf = Omit<FilteredListing, 'seed'> & { source: RatingSource }
 
 // How many jump strips are remembered.
 const INDEXES_KEPT = 48
@@ -58,11 +52,12 @@ type MediaSortRow = {
   changed_at: string
   item_title: string | null
   item_year: number | null
+  item_released: string | null
   score: number | null
 }
 
 const MEDIA_SORT_COLUMNS =
-  'id, title, year, bitrate, size, width, height, added_at, changed_at, item_title, item_year, score'
+  'id, title, year, bitrate, size, width, height, added_at, changed_at, item_title, item_year, item_released, score'
 
 const isRandom = (sort: MediaSort): boolean => sort === MEDIA_SORTS.random
 
@@ -84,6 +79,7 @@ const showEntryOf = (show: OrderedShow) =>
     key: showEntryKey(show),
     title: show.title,
     year: show.year,
+    released: show.released,
     latestAired: show.latest_aired,
     bitrate: show.bitrate === null ? null : Math.round(show.bitrate),
     addedAt: show.added_at,
@@ -106,13 +102,15 @@ export class ListingPages {
     @Inject(MediaRepository) private readonly media: MediaRepository,
     @Inject(ListingOrders) private readonly orders: ListingOrders,
     @Inject(SeasonListings) private readonly seasons: SeasonListings,
+    @Inject(ListingFilterer) private readonly filterer: ListingFilterer,
   ) {
     this.mediaIndexes = new CatalogMemo({ catalog: database.catalog, maxEntries: INDEXES_KEPT })
   }
 
   // A page of a library's videos, with how many the whole listing holds.
-  mediaPage({ account, ...page }: PageOf): MediaPage {
-    const ids = this.orders.mediaIds(page)
+  mediaPage(page: PageOf): MediaPage {
+    const { account } = page
+    const ids = this.filterer.mediaIds(page)
     return {
       total: ids.length,
       items: this.media.getMany({ ids: pageSlice({ entries: ids, page }), account }),
@@ -122,20 +120,21 @@ export class ListingPages {
   /**
    * How many videos a library's listing holds and its jump strip, read from
    * the columns its sorts go by alone; a random order has no strip, and is
-   * only counted.
+   * only counted. A filtered one is never remembered: the watched filter
+   * goes by the account.
    */
   mediaIndex({ source, ...listing }: IndexOf): ListingIndex {
-    const { libraryId, search, sort } = listing
-    if (isRandom(sort)) return { total: this.orders.mediaIds(listing).length, jumps: null }
+    const { libraryId, search, sort, filters } = listing
+    if (isRandom(sort)) return { total: this.filterer.mediaIds(listing).length, jumps: null }
     const read = () => this.readMediaIndex({ source, ...listing })
-    if (search !== '') return read()
+    if (search !== '' || filters !== undefined) return read()
     return this.mediaIndexes.of({ key: `${libraryId}.${sort}.${source}`, read })
   }
 
   private readMediaIndex({ source, ...listing }: IndexOf): ListingIndex {
     const { libraryId, sort } = listing
     const rows = byIds({
-      ids: this.orders.mediaIds(listing),
+      ids: this.filterer.mediaIds(listing),
       entries: this.database.db
         .prepare<[number], MediaSortRow>(mediaListingSql({ columns: MEDIA_SORT_COLUMNS, tail: '' }))
         .all(libraryId),
@@ -155,7 +154,12 @@ export class ListingPages {
         item:
           row.item_title === null
             ? null
-            : { title: row.item_title, year: row.item_year, score: row.score },
+            : {
+                title: row.item_title,
+                year: row.item_year,
+                released: row.item_released,
+                score: row.score,
+              },
       }),
     )
     return { total: rows.length, jumps: stripOf({ sort, entries, hasShows: false, source }) }
@@ -167,9 +171,9 @@ export class ListingPages {
   }
 
   // A page of a library's shows, with how many the whole listing holds.
-  showPage({ account, ...page }: PageOf): ShowPage {
-    const { libraryId } = page
-    const listed = this.orders.shows(page)
+  showPage(page: PageOf): ShowPage {
+    const { libraryId, account } = page
+    const listed = this.filterer.shows(page)
     const showIds = pageSlice({ entries: listed, page }).map(({ id }) => id)
     return {
       total: listed.length,
@@ -182,10 +186,10 @@ export class ListingPages {
    * search, each one's seasons by number with its specials last, and of each
    * how many episodes are on disk and the one Play starts.
    */
-  seasonPage({ account, ...page }: PageOf): SeasonPage {
-    const { libraryId } = page
+  seasonPage(page: PageOf): SeasonPage {
+    const { libraryId, account } = page
     const onDisk = this.seasons.byShow(libraryId)
-    const listed = this.orders.shows(page).flatMap(({ id }) => onDisk.get(id) ?? [])
+    const listed = this.filterer.shows(page).flatMap(({ id }) => onDisk.get(id) ?? [])
     const seasons = pageSlice({ entries: listed, page })
     return {
       total: listed.length,
@@ -199,10 +203,10 @@ export class ListingPages {
    * the jump strip over both, each mark's place counted through the shows,
    * then those files.
    */
-  showIndex({ source, account, ...listing }: ShowIndexOf): ShowListingIndex {
-    const { libraryId, search, sort } = listing
-    const unmatched = this.media.listUnmatched({ libraryId, search, account })
-    const shows = this.orders.shows(listing)
+  showIndex({ source, ...listing }: IndexOf): ShowListingIndex {
+    const { sort } = listing
+    const unmatched = this.filterer.unmatched(listing)
+    const shows = this.filterer.shows(listing)
     if (isRandom(sort)) return { total: shows.length, jumps: null, unmatched }
     const entries = [
       ...shows.map(showEntryOf),

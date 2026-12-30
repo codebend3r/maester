@@ -8,10 +8,13 @@ import {
   type HistoryEntry,
   type ItemSummary,
   type Library,
+  LISTING_FILTERS,
   LISTING_PAGE,
+  type ListingFacets,
   MATCH_STATES,
   MEDIA_GROUPINGS,
   MEDIA_SORTS,
+  type ListingFilters,
   type MediaItem,
   type MediaSort,
   type PosterEntry,
@@ -23,9 +26,11 @@ import {
   isShowListing,
   jumpScale,
   jumpStripOf,
+  WATCHED_FILTERS,
   listingPageQuery,
   mediaEntryKey,
   mediaListQuery,
+  pickedCount,
   showEntryKey,
 } from '@raven/core'
 import { allowlistedFetch } from '@raven/native/headless'
@@ -179,6 +184,7 @@ const {
   listShowPage,
   getMediaIndex,
   getShowIndex,
+  getListingFacets,
 } = APP_CLIENT_CALLS
 
 // Ashfall Gate, watched, then Night Train: one TMDB collection, oldest first.
@@ -242,6 +248,50 @@ const ANSWERS: Record<string, unknown> = {
   [libraryPath({ call: listInProgress, library: ARCHIVE })]: [],
 }
 
+// The decades Films can be narrowed by, and the films out in each.
+export const FILM_DECADES = {
+  twenties: { value: '2020', label: '2020s' },
+  nineties: { value: '1990', label: '1990s' },
+} as const
+
+// What Films can be narrowed by: two of its films unwatched, every one out in the 2020s and none in the 1990s.
+const FILM_FACETS: ListingFacets = {
+  whole: 3,
+  total: 3,
+  filters: [
+    {
+      filter: LISTING_FILTERS.watched,
+      choices: [
+        { value: WATCHED_FILTERS.unwatched, label: 'Unwatched', count: 2 },
+        { value: WATCHED_FILTERS.inProgress, label: 'In progress', count: 1 },
+      ],
+    },
+    {
+      filter: LISTING_FILTERS.decade,
+      choices: [
+        { ...FILM_DECADES.twenties, count: 3 },
+        { ...FILM_DECADES.nineties, count: 0 },
+      ],
+    },
+  ],
+}
+
+type FacetsAnswerProps = { path: string; facets: (filters: ListingFilters) => ListingFacets | null }
+
+// What Films can be narrowed by, under the filters `path` asks with; undefined for any other path.
+const facetsAnswer = ({ path, facets }: FacetsAnswerProps): unknown => {
+  const [route, query = ''] = path.split('?')
+  return route === pathWithId({ path: getListingFacets.path, id: FILMS.id })
+    ? (facets(mediaListQuery.decode(query).filters ?? {}) ?? undefined)
+    : undefined
+}
+
+// Films narrowed to one unwatched film once anything is picked, whatever it is.
+const filmFacetsFor = (filters: ListingFilters): ListingFacets => ({
+  ...FILM_FACETS,
+  total: pickedCount(filters) === 0 ? FILM_FACETS.whole : 1,
+})
+
 type WholeOfProps = { call: AppClientCall; library: Library; query: string }
 
 /**
@@ -249,9 +299,11 @@ type WholeOfProps = { call: AppClientCall; library: Library; query: string }
  * search, and a random order's deal as the title order, which a test does not depend on.
  */
 const wholeOf = ({ call, library, query }: WholeOfProps): unknown => {
-  const { sort, search } = mediaListQuery.decode(query)
+  const { sort, search, filters = {} } = mediaListQuery.decode(query)
   const dealt = sort === MEDIA_SORTS.random ? MEDIA_SORTS.title : sort
-  return ANSWERS[libraryPath({ call, library, sort: dealt, search })]
+  const whole = ANSWERS[libraryPath({ call, library, sort: dealt, search })]
+  // Anything picked leaves the listing its last alone, as `filmFacetsFor` counts it.
+  return pickedCount(filters) > 0 && isMediaList(whole) ? whole.slice(-1) : whole
 }
 
 type ListingAnswerProps = { library: Library; route: string; query: string }
@@ -338,6 +390,8 @@ type LibraryApiProps = {
   libraries?: () => Library[]
   // What each answer waits on, by its path and query, so a test can look while it waits.
   reads?: (path: string) => Promise<void>
+  // Whether the server is too old to say what a library can be narrowed by.
+  isUnfiltered?: () => boolean
   // What Films has in progress; nothing unless a test says.
   inProgress?: () => PosterEntry[]
   // Films' sagas; `NIGHT_SAGA` unless a test says.
@@ -360,6 +414,7 @@ export const libraryApi = ({
   record = () => undefined,
   libraries = () => [],
   reads = async () => undefined,
+  isUnfiltered = () => false,
   inProgress = () => [],
   sagas = () => [NIGHT_SAGA],
   favourites = () => [],
@@ -377,6 +432,10 @@ export const libraryApi = ({
     if (path.startsWith(`${libraryPath({ call: listHistory, library: FILMS })}?`)) return finished()
     return (
       ANSWERS[path] ??
+      facetsAnswer({
+        path,
+        facets: (filters) => (isUnfiltered() ? null : filmFacetsFor(filters)),
+      }) ??
       studioAnswer({ path, lists: studios() }) ??
       pagedAnswer({ path, libraries: libraries() })
     )

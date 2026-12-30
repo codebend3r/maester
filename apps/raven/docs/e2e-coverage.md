@@ -54,6 +54,7 @@ These suites last ran on 2026-12-24, from the working tree of the branch that ad
 | **Browsing** | | | | | | | | | |
 | A library opens on its grid | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 18 |
 | A library sorts by its own fields | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 23 | ⚠️ 18 |
+| A TV library narrows by its Filter, turns its sort round and jumps by its rail | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ❌ | ⚠️ 18 |
 | A library reopens on the sort it was left in | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
 | A library lists a title in progress under In progress | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ⚠️ 18 |
 | A library's toolbar makes its cards smaller or larger, and the library keeps its size | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |

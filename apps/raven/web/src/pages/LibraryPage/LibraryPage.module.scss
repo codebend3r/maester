@@ -29,13 +29,13 @@
 }
 
 /*
- * Room down the right edge for All's jump strip, as wide as a decade's step,
+ * Room down the right edge for All's jump strip, as wide as a month and year's,
  * where the page's own padding is narrower than the strip. The whole page
  * makes room, so the header's buttons stay clear of the strip too.
  */
 .page:has(.withJump) {
   @media (max-width: 64rem) {
-    padding-right: var(--space-6);
+    padding-right: var(--space-8);
   }
 }
 

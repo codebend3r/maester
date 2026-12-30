@@ -1,4 +1,11 @@
-import { type JumpScale, LIBRARY_VIEWS, type LibraryIconName, type LibraryView } from '@raven/core'
+import {
+  type JumpScale,
+  LIBRARY_VIEWS,
+  type LibraryIconName,
+  type LibraryView,
+  type ListingFacets,
+  type ListingFilters,
+} from '@raven/core'
 import type { IconName } from '@raven/ui/iconDrawings'
 import type { ReactElement, ReactNode } from 'react'
 
@@ -7,8 +14,8 @@ import type { ShelfCard } from '@/queries/cards'
 import { CARD_FACES, type CardFaces, type GridCell, type GridSection } from '@/queries/libraryGrid'
 
 /**
- * One of a library's pages, as the touch grid draws its way there: a row of the rail, a pill or
- * a line of the picker's sheet.
+ * One of a library's pages, as a grid draws its way there: a tab on a TV, and under the thumb a
+ * row of the rail, a pill or a line of the picker's sheet.
  */
 export type GridPage = {
   key: string
@@ -57,23 +64,28 @@ export type GridProps = {
   // The pickers over the cards.
   toolbar: ReactNode
   /**
-   * A TV's own row under the name, for a page that searches there: the studios', whose toolbar is
-   * full of a library's pages, and Requests', which looks through what no library holds, as Home's
-   * search cannot. The touch grid has `search` and `toolbar`.
+   * A TV's own row under the name, for a page that searches there: the studios', and Requests',
+   * which looks through what no library holds, as Home's search cannot. The touch grid has `search`
+   * and `toolbar`.
    */
   finder?: ReactNode
   /**
-   * The library's pages, which a screen hands only a grid that draws them itself (`canDrawPages`):
-   * the touch grid lays them out, with the rest of the library's controls, by the window's
-   * width (`libraryLayoutOf`). With none, the header is the plain one and the toolbar reaches them.
+   * The library's pages: a row of tabs on a TV, and laid out under the thumb with the rest of the
+   * library's controls by the window's width (`libraryLayoutOf`). With none, the header is the
+   * plain one.
    */
   pages?: readonly GridPage[]
-  // The buttons that play from the library, beside its name where the grid draws its pages.
+  // The buttons that play from the library, beside its name.
   actions?: readonly GridAction[]
-  // The toolbar's far end where the grid draws its pages: the view's pickers, then Lock.
+  // The toolbar's far end: the view's pickers, then Lock.
   ends?: ReactNode
   // Whether the search box holds text, so a phone's library, which keeps the box behind a button, shows it.
   isSearched?: boolean
+  /**
+   * Whether filters leave only some of the page's titles listed: a TV then says `line` beside the
+   * name, which it otherwise leaves to the open tab's count.
+   */
+  isNarrowed?: boolean
   sections: GridSection<GridCell>[]
   /**
    * What the touch grid draws under its header in place of cards, for a page whose entries are no
@@ -83,13 +95,13 @@ export type GridProps = {
   view: LibraryView
   /**
    * Whether the posters are Requests', whose words say what the picture does not: the day a title
-   * comes out, its scores and where its request stands. They stand wide enough to read those, and
-   * keep them on a TV too, where a library's posters are the picture alone.
+   * comes out, its scores and where its request stands. Under the thumb they stand wide enough to
+   * read those; a TV writes every poster's words, so it lays them out as it does any.
    */
   hasPosterCaptions?: boolean
   /**
-   * Whether a TV offers its size picker over the cards; left out, wherever the view draws cards.
-   * The studios' tiles stand at one size.
+   * Whether a TV offers its cards' size as a control of its own; left out, wherever the view draws
+   * cards. A library's is in its View, and the studios' tiles stand at one size.
    */
   hasSizes?: boolean
   // What stands at the list's foot while its next page is read, or once that failed; none for a list with no more on its way.
@@ -114,8 +126,8 @@ export type GridProps = {
 // A library's grid, which each platform lays out and drives its own way.
 export type GridKit = {
   Grid: (props: GridProps) => ReactNode
-  // Whether the grid draws a library's pages and actions itself, from `pages` and `actions`.
-  canDrawPages: boolean
+  // Whether a page that searches does it in the grid's `finder`, a row of its own under the name, as a TV's does.
+  hasFinder: boolean
 }
 
 // The views that lay the cards out as rows of words, one card a row, rather than as cards.
@@ -201,8 +213,16 @@ export type ToolButtonProps = {
 // The way back out of a picker without choosing.
 export const CANCEL = 'Cancel'
 
+// The way the choice in use runs, and the press that turns it round: a sort's direction.
+export type FoldTurn = Pick<ToolButtonProps, 'label' | 'accessibilityLabel' | 'icon' | 'onPress'>
+
 // One line of a fold's sheet: ticked while it is the choice in use.
-export type FoldChoice = { key: string; label: string; isOn: boolean; onPress: () => void }
+export type FoldChoice = {
+  key: string
+  label: string
+  isOn: boolean
+  onPress: () => void
+}
 
 export type ToolFoldProps = {
   // What the folded button and its sheet are called: "Sort".
@@ -216,18 +236,38 @@ export type ToolFoldProps = {
   choices: readonly FoldChoice[]
   // The tools as they stand where there is room for them.
   children: ReactNode
-  // A tool that stands beside the fold at every width, never inside its sheet: the sort's direction.
-  beside?: ReactNode
+  /**
+   * The way the choice in use runs; none for tools with no direction. Under the thumb it is a button
+   * beside the fold at every width, never inside its sheet, and on a TV it stands on the line in use,
+   * which turns it round when pressed again.
+   */
+  turn?: FoldTurn | null
+  // Whether a TV's panel ends in the size its cards stand at: a library's View, while it draws cards.
+  hasSizes?: boolean
+}
+
+// The library's filters, as a TV's Filter offers them.
+export type FilterFoldProps = {
+  // What the listing can be narrowed by; null until it is read, and on a server too old to say.
+  facets: ListingFacets | null
+  filters: ListingFilters
+  // How many titles they leave, in words: "13 shows match"; null until it is known.
+  match: string | null
+  onChange: (filters: ListingFilters) => void
 }
 
 /**
  * A toolbar's pieces: a picker, the platform's own, a plain button, and a fold, which stands a
- * few tools as one icon button on a phone-wide touch window and as themselves everywhere else.
+ * few tools as one button: on a TV always, opening a panel under it, and under the thumb on a
+ * phone-wide window, where a wider one shows the tools as themselves. Filters are a TV's alone.
  */
 export type PickerKit = {
   Picker: <K extends string>(props: PickerProps<K>) => ReactNode
   ToolButton: (props: ToolButtonProps) => ReactNode
   ToolFold: (props: ToolFoldProps) => ReactNode
+  FilterFold: (props: FilterFoldProps) => ReactNode
+  // Whether the kit draws filters, so a screen reads what there is to filter by only where it does.
+  canFilter: boolean
 }
 
 type ChosenLabelOfProps<K extends string> = Pick<PickerProps<K>, 'options' | 'value'>

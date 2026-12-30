@@ -1,21 +1,23 @@
 import { useState } from 'react'
-import { Icon } from '@raven/native'
 import { Pressable, ScrollView, StyleSheet } from 'react-native'
 
 import {
   type PickerKit,
   type PickerProps,
   type ToolButtonProps,
+  type ToolFoldProps,
   chosenLabelOf,
   pickerLabelOf,
 } from '@/layouts/gridKit'
 import { PICKER_LIST_COPY } from '@/layouts/copy'
-import { SpreadFold } from '@/layouts/SpreadFold'
+import { FocusFilterFold } from '@/layouts/FilterFold.focus'
+import { GridSizeRun } from '@/layouts/GridSize.focus'
 import { Text } from '@/layouts/Text'
 import { TvSheet, useSheetStyles } from '@/layouts/TvSheet.focus'
-import { PlateButton, usePlateStyles } from '@/layouts/tvControls'
-import { TV_SIZES } from '@/theme/tvSizes'
-import { themedStyles, useTheme } from '@/theme/useTheme'
+import { FocusToolFold } from '@/layouts/ToolFold.focus'
+import { usePlateStyles } from '@/layouts/tvControls'
+import { TvPill } from '@/layouts/TvPill.focus'
+import { themedStyles } from '@/theme/useTheme'
 
 // What a picker does as its list opens or closes unless told more: nothing.
 const NOTHING_ON_OPEN = (): void => undefined
@@ -104,65 +106,42 @@ export const usePickerList = <K extends string>({
   }
 }
 
-/**
- * A picker the remote drives: a chip that opens its list over the screen, both the player's dark
- * glass over the video.
- */
+// A picker the remote drives: a pill saying what is chosen, which opens its list over the screen.
 const Picker = <K extends string>(props: PickerProps<K>) => {
   const { open, label, list } = usePickerList(props)
-  const ground = { isOverPicture: props.isOverPicture }
-  const styles = useStyles(ground)
-  const plateStyles = usePlateStyles(ground)
-  const colour = useTheme((theme) => (props.isOverPicture ? theme.overPicture : theme.palette).text)
   return (
     <>
-      <Pressable
-        accessibilityLabel={label}
-        accessibilityRole="button"
+      <TvPill
+        icon={props.icon}
+        label={props.label}
         onPress={open}
-        style={({ focused }) => [plateStyles.plate, focused && plateStyles.focused]}
-      >
-        {({ focused }) => (
-          <>
-            <Icon colour={colour} isFocused={focused} name={props.icon} size={TV_SIZES.textLg} />
-            <Text style={styles.label}>{props.label}</Text>
-            <Text style={plateStyles.label}>{chosenLabelOf(props)}</Text>
-          </>
-        )}
-      </Pressable>
+        spoken={label}
+        value={chosenLabelOf(props)}
+      />
       <PickerList {...list} />
     </>
   )
 }
 
-const ToolButton = ({
-  label,
-  icon,
-  accessibilityLabel,
-  onPress,
-  isOn,
-  isOverPicture,
-}: ToolButtonProps) => (
-  <PlateButton
-    label={accessibilityLabel}
-    onPress={onPress}
-    accessibilityRole="button"
-    isOn={isOn}
-    isOverPicture={isOverPicture}
-    text={label}
-    icon={icon}
-  />
+const ToolButton = ({ label, icon, accessibilityLabel, onPress, isOn }: ToolButtonProps) => (
+  <TvPill icon={icon} isOn={isOn} label={label} onPress={onPress} spoken={accessibilityLabel} />
 )
 
-/**
- * The toolbar on a TV: chips the remote reaches, each opening a list it moves through. A TV
- * has the room, so a fold's tools always stand as themselves.
- */
-export const focusPicker: PickerKit = { Picker, ToolButton, ToolFold: SpreadFold }
+const ToolFold = ({ hasSizes = false, ...fold }: ToolFoldProps) => (
+  <FocusToolFold {...fold} foot={hasSizes && <GridSizeRun />} />
+)
 
-const useStyles = themedStyles((colours) =>
+// The toolbar on a TV: pills the remote reaches, each fold opening its panel under it.
+export const focusPicker: PickerKit = {
+  Picker,
+  ToolButton,
+  ToolFold,
+  FilterFold: FocusFilterFold,
+  canFilter: true,
+}
+
+const useStyles = themedStyles(() =>
   StyleSheet.create({
-    label: { color: colours.muted, fontSize: TV_SIZES.text },
     chosen: { fontWeight: 'bold' },
   }),
 )

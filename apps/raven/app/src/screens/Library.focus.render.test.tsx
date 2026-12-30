@@ -32,6 +32,8 @@ import {
 import { FILMS, NAS, SERIES } from '@/test/homeServer'
 import {
   ARCHIVE,
+  BUSBOYS,
+  FILM_DECADES,
   FILM_SEARCHES,
   GROUPED_FILMS,
   NIGHT_SAGA,
@@ -62,11 +64,13 @@ const mockServer: {
   requests: string[]
   libraries: LibraryRecord[]
   inProgress: PosterEntry[]
+  isUnfiltered: boolean
   reads: (path: string) => Promise<void>
 } = {
   requests: [],
   libraries: [],
   inProgress: [],
+  isUnfiltered: false,
   reads: async () => undefined,
 }
 const mockApi = jest.fn((_server: AppServer) =>
@@ -76,6 +80,7 @@ const mockApi = jest.fn((_server: AppServer) =>
     },
     libraries: () => mockServer.libraries,
     inProgress: () => mockServer.inProgress,
+    isUnfiltered: () => mockServer.isUnfiltered,
     reads: (path) => mockServer.reads(path),
   }),
 )
@@ -131,6 +136,16 @@ const preferred = (titles: readonly string[]): string[] =>
     )
     .map((card) => card.props.accessibilityLabel)
 
+// The page open now, by its tab's label.
+const openTab = (name: string) => within(screen.getByRole('button', { name, selected: true }))
+
+// Films' films as the grid lists them, in order.
+const filmsShown = (): string[] =>
+  screen
+    .getAllByRole('button')
+    .map((card) => card.props.accessibilityLabel)
+    .filter((label) => FILM_TITLES.includes(label))
+
 // Each library's name, by its id, as its header says it.
 const LIBRARY_NAMES: Record<string, string> = {
   [String(FILMS.id)]: FILMS.name,
@@ -179,6 +194,7 @@ describe('Library on a TV', () => {
     mockServer.requests = []
     mockServer.libraries = []
     mockServer.inProgress = []
+    mockServer.isUnfiltered = false
     mockServer.reads = async () => undefined
     resetTestScreen()
     useActiveServer.setState({ servers: [NAS], activeId: NAS.id })
@@ -227,7 +243,7 @@ describe('Library on a TV', () => {
     await renderLibrary({ id: FILMS.id })
     await screen.findByRole('button', { name: 'Night Train' })
     expect(preferred(FILM_TITLES)).toEqual(['Busboys'])
-    expect(screen.getByRole('button', { name: 'Sort: Rating' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sort: Rating, Highest first' })).toBeTruthy()
   })
 
   it('puts focus on the first card as it opens, and on no other', async () => {
@@ -259,10 +275,10 @@ describe('Library on a TV', () => {
     expect(preferred(FILM_TITLES)).toEqual(['Ashfall Gate'])
   })
 
-  it('draws a poster alone, its title said aloud rather than written under it', async () => {
+  it('writes each title under its poster', async () => {
     await renderLibrary({ id: FILMS.id })
     expect(await screen.findByRole('button', { name: /Ashfall Gate/u })).toBeTruthy()
-    expect(screen.queryByText('Ashfall Gate')).toBeNull()
+    expect(screen.getByText('Ashfall Gate')).toBeTruthy()
   })
 
   it('grows the focused card and rings it, as Home does', async () => {
@@ -342,23 +358,19 @@ describe('Library on a TV', () => {
     await fireEvent.press(row.getByRole('button', { name: 'B' }))
     expect(askedFor()).toEqual(['Busboys'])
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Sort: Title' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Sort: Title, A to Z' }))
     await fireEvent.press(
       within(screen.getByLabelText('Sort')).getByRole('button', { name: SORT_FIELD_LABELS.added }),
     )
-    expect(await screen.findByRole('button', { name: 'Sort: Date added' })).toBeTruthy()
-    await waitFor(() =>
-      expect(
-        screen
-          .getAllByRole('button')
-          .map((card) => card.props.accessibilityLabel)
-          .filter((label) => FILM_TITLES.includes(label)),
-      ).toEqual(['Busboys', 'Night Train', 'Ashfall Gate']),
-    )
+    expect(
+      await screen.findByRole('button', { name: 'Sort: Date added, Newest first' }),
+    ).toBeTruthy()
+    await fireEvent(screen.getByLabelText('Sort'), NATIVE_EVENTS.requestClose)
+    await waitFor(() => expect(filmsShown()).toEqual(['Busboys', 'Night Train', 'Ashfall Gate']))
     expect(preferred(FILM_TITLES)).toEqual([])
     expect(askedFor()).toEqual(['Busboys'])
 
-    // The newest first now: the strip runs by month, and its one month holds Busboys first.
+    // The newest first now: the rail runs by month and year, and its one month holds Busboys first.
     await fireEvent.press(
       within(screen.getByLabelText(JUMP_SCALE_LABELS.added)).getByRole('button', {
         name: 'October 2026',
@@ -385,12 +397,12 @@ describe('Library on a TV', () => {
     expect(preferred(FILM_TITLES)).toEqual([])
   })
 
-  it('picks a sort from a focusable list rather than a sheet, offering only what the type allows', async () => {
+  it('picks a sort from a focusable list rather than a sheet, which stays open and turns the one in use round', async () => {
     const sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
     await renderLibrary({ id: FILMS.id })
     await screen.findByRole('button', { name: 'Night Train' })
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Sort: Title' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Sort: Title, A to Z' }))
     const list = within(screen.getByLabelText('Sort'))
     const options = list.getAllByRole('button')
     expect(options.map((option) => option.props.accessibilityLabel)).toEqual(
@@ -404,7 +416,9 @@ describe('Library on a TV', () => {
 
     await fireEvent.press(list.getByRole('button', { name: SORT_FIELD_LABELS.added }))
     expect(sheet).not.toHaveBeenCalled()
-    expect(await screen.findByRole('button', { name: 'Sort: Date added' })).toBeTruthy()
+    expect(
+      await screen.findByRole('button', { name: 'Sort: Date added, Newest first' }),
+    ).toBeTruthy()
     await waitFor(() =>
       expect(
         mockServer.requests.includes(
@@ -416,6 +430,14 @@ describe('Library on a TV', () => {
         ),
       ).toBe(true),
     )
+
+    await fireEvent.press(
+      within(screen.getByLabelText('Sort')).getByRole('button', { name: SORT_FIELD_LABELS.added }),
+    )
+    expect(
+      await screen.findByRole('button', { name: 'Sort: Date added, Oldest first' }),
+    ).toBeTruthy()
+    await fireEvent(screen.getByLabelText('Sort'), NATIVE_EVENTS.requestClose)
     expect(screen.queryByLabelText('Sort')).toBeNull()
   })
 
@@ -481,18 +503,85 @@ describe('Library on a TV', () => {
   it('opens on Continue watching while something is in progress, its card first, one press from the library', async () => {
     mockServer.inProgress = [NIGHT_TRAIN_IN_PROGRESS]
     await renderLibrary({ id: FILMS.id })
-    expect(await screen.findByText('1 video in progress')).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Night Train' })).toBeTruthy()
+    expect(openTab('Show In progress').getByText('1')).toBeTruthy()
     expect(preferred(FILM_TITLES)).toEqual(['Night Train'])
     expect(screen.queryByRole('button', { name: 'Ashfall Gate' })).toBeNull()
 
     await fireEvent.press(screen.getByRole('button', { name: 'Show All' }))
     await layOut()
     expect(await screen.findByRole('button', { name: 'Ashfall Gate' })).toBeTruthy()
-    expect(screen.getByText(/^\d+ videos$/u)).toBeTruthy()
+    expect(openTab('Show All').getByText(String(FILMS.itemCount))).toBeTruthy()
 
     await fireEvent.press(screen.getByRole('button', { name: 'Show In progress' }))
     await layOut()
-    expect(await screen.findByText('1 video in progress')).toBeTruthy()
+    expect(openTab('Show In progress')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Ashfall Gate' })).toBeNull()
+  })
+
+  it('narrows the library by what is picked in Filter, which stays open and says how many match', async () => {
+    await renderLibrary({ id: FILMS.id })
+    await fireEvent.press(await screen.findByRole('button', { name: 'Filter' }))
+    const panel = within(screen.getByLabelText('Filters'))
+    // The remote landing on a filter shows its choices beside it.
+    await fireEvent(panel.getByRole('button', { name: 'Decade' }), NATIVE_EVENTS.focus)
+    expect(panel.queryByRole('button', { name: 'Unwatched' })).toBeNull()
+    await fireEvent.press(panel.getByRole('button', { name: FILM_DECADES.twenties.label }))
+
+    expect(await panel.findByText('1 video matches')).toBeTruthy()
+    await fireEvent(screen.getByLabelText('Filters'), NATIVE_EVENTS.requestClose)
+    expect(screen.getByRole('button', { name: 'Filter: 1 on' })).toBeTruthy()
+    expect(screen.getByText('1 of 3 videos')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Ashfall Gate' })).toBeNull())
+    expect(screen.getByRole('button', { name: 'Night Train' })).toBeTruthy()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Filter: 1 on' }))
+    await fireEvent.press(
+      within(screen.getByLabelText('Filters')).getByRole('button', { name: 'Clear all' }),
+    )
+    expect(await screen.findByRole('button', { name: 'Ashfall Gate' })).toBeTruthy()
+  })
+
+  it('offers no Filter where the server is too old to have any', async () => {
+    mockServer.isUnfiltered = true
+    await renderLibrary({ id: FILMS.id })
+    await screen.findByRole('button', { name: 'Night Train' })
+    expect(screen.queryByRole('button', { name: 'Filter' })).toBeNull()
+  })
+
+  it('sorts and narrows In progress too, but never by whether it is watched', async () => {
+    mockServer.inProgress = [
+      NIGHT_TRAIN_IN_PROGRESS,
+      { media: { ...BUSBOYS, position: 600 }, poster: null },
+    ]
+    await renderLibrary({ id: FILMS.id })
+    await screen.findByRole('button', { name: 'Night Train' })
+    expect(filmsShown()).toEqual(['Night Train', 'Busboys'])
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Sort: Last watched, Newest first' }))
+    await fireEvent.press(
+      within(screen.getByLabelText('Sort')).getByRole('button', { name: 'Title' }),
+    )
+    expect(filmsShown()).toEqual(['Busboys', 'Night Train'])
+    await fireEvent(screen.getByLabelText('Sort'), NATIVE_EVENTS.requestClose)
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Filter' }))
+    const panel = within(screen.getByLabelText('Filters'))
+    expect(panel.queryByRole('button', { name: 'Watched' })).toBeNull()
+    await fireEvent.press(panel.getByRole('button', { name: FILM_DECADES.twenties.label }))
+    await waitFor(() => expect(filmsShown()).toEqual(['Night Train']))
+  })
+
+  it('shows where a mark of the rail leads before going there, and goes on Left', async () => {
+    await renderLibrary({ id: SERIES.id })
+    await screen.findByRole('button', { name: 'Saltmarsh' })
+    const rail = within(screen.getByLabelText('Jump to a letter'))
+    await fireEvent(rail.getByRole('button', { name: 'A' }), NATIVE_EVENTS.focus)
+    await fireEvent(rail.getByRole('button', { name: 'B' }), NATIVE_EVENTS.focus)
+    expect(askedFor()).toEqual([])
+
+    await pressRemote({ key: REMOTE_KEYS.left })
+    expect(askedFor()).toEqual(['The Beacon'])
   })
 
   it('opens on the library when nothing is in progress, and still offers Continue watching', async () => {
@@ -548,9 +637,9 @@ describe('Library on a TV', () => {
       })
     expect(mockServer.requests).not.toContain(pageOf(2 * LISTING_PAGE.size))
 
-    // S's first film is at 144, on the third page; jest lays out no rows, so no card is read yet.
+    // T's first film is at 152, on the third page; jest lays out no rows, so no card is read yet.
     const row = within(screen.getByLabelText('Jump to a letter'))
-    await fireEvent.press(row.getByRole('button', { name: 'S' }))
+    await fireEvent.press(row.getByRole('button', { name: 'T' }))
     const [jump] = scrolls.mock.calls.map(([options]) => options)
     expect(jump?.animated).toBe(false)
     await waitFor(() => expect(mockServer.requests).toContain(pageOf(2 * LISTING_PAGE.size)))

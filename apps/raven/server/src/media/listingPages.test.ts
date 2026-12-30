@@ -207,6 +207,7 @@ describe("a library's videos a page at a time", () => {
           sort,
           search: '',
           source: source(),
+          account,
         }),
       ).toEqual({
         total: NAMES.length,
@@ -221,6 +222,7 @@ describe("a library's videos a page at a time", () => {
       sort: MEDIA_SORTS.title,
       search: '',
       source: source(),
+      account,
     })
     const at = (label: string) => index.jumps?.marks.find((mark) => mark.label === label)?.at
     expect(at('#')).toBe(0)
@@ -236,6 +238,7 @@ describe("a library's videos a page at a time", () => {
         sort: MEDIA_SORTS.random,
         search: 'o',
         source: source(),
+        account,
       }),
     ).toEqual({ total: wholeIds({ sort: MEDIA_SORTS.title, search: 'o' }).length, jumps: null })
   })

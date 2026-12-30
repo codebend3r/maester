@@ -45,10 +45,10 @@ type Entry = {
   bitrate: number | null
   size: number | null
   resolution: Resolution | null
-  // The year the release sorts go by: a show's newest episode's, a title's own.
-  year: number | null
-  // The year a show first aired, or a title's own.
-  firstAired: number | null
+  // The day the release sorts go by, or its year alone: a show's newest episode's, a title's own.
+  released: string | null
+  // The day a show first aired, or a title's own, or its year alone.
+  firstAired: string | null
   // Out of 10, as every source is kept.
   score: number | null
   added: string | null
@@ -65,20 +65,29 @@ export type MediaJumpKeys = Pick<
   'title' | 'year' | 'bitrate' | 'size' | 'width' | 'height' | 'addedAt' | 'changedAt'
 > & {
   key: string
-  item: (Pick<ItemSummary, 'title' | 'year'> & { score: number | null }) | null
+  item: (Pick<ItemSummary, 'title' | 'year' | 'released'> & { score: number | null }) | null
 }
+
+type ReleaseDayOfProps = Pick<ItemSummary, 'year' | 'released'>
+
+// The day a title came out, else its year alone, which reads as the start of that year, as the server sorts it.
+export const releaseDayOf = ({ released, year }: ReleaseDayOfProps): string | null =>
+  released ?? (year === null ? null : String(year))
 
 // A video as the strip reads it.
 export const mediaJumpEntry = (keys: MediaJumpKeys): Entry => {
-  const year = keys.item?.year ?? keys.year
+  const released = releaseDayOf({
+    released: keys.item?.released ?? null,
+    year: keys.item?.year ?? keys.year,
+  })
   return {
     key: keys.key,
     letter: mediaLetter(keys),
     bitrate: keys.bitrate,
     size: keys.size,
     resolution: resolutionLabel(keys),
-    year,
-    firstAired: year,
+    released,
+    firstAired: released,
     score: keys.item?.score ?? null,
     added: keys.addedAt,
     changed: keys.changedAt,
@@ -86,11 +95,11 @@ export const mediaJumpEntry = (keys: MediaJumpKeys): Entry => {
 }
 
 /**
- * What the strip reads of a show: its title and first year, the day its
- * newest episode aired, its files' mean bitrate, when its newest file came
+ * What the strip reads of a show: its title, the day it first aired or that
+ * year alone, the day its newest episode aired, its files' mean bitrate, when its newest file came
  * and its score from the library's source.
  */
-export type ShowJumpKeys = Pick<ItemSummary, 'title' | 'year'> &
+export type ShowJumpKeys = Pick<ItemSummary, 'title' | 'year' | 'released'> &
   Pick<ShowEntry, 'bitrate' | 'addedAt'> & {
     key: string
     latestAired: string | null
@@ -104,8 +113,8 @@ export const showJumpEntry = (keys: ShowJumpKeys): Entry => ({
   bitrate: keys.bitrate,
   size: null,
   resolution: null,
-  year: firstYear(keys.latestAired) ?? keys.year,
-  firstAired: keys.year,
+  released: keys.latestAired ?? releaseDayOf(keys),
+  firstAired: releaseDayOf(keys),
   score: keys.score,
   added: keys.addedAt,
   changed: null,
@@ -121,6 +130,7 @@ export const mediaItemJumpEntry = ({ media, source }: MediaItemJumpEntryProps): 
     item: media.item && {
       title: media.item.title,
       year: media.item.year,
+      released: media.item.released,
       score: pickScore({ ratings: media.item.ratings, source })?.value ?? null,
     },
   })
@@ -132,6 +142,7 @@ const fromShow = ({ entry, source }: FromShowProps): Entry =>
     key: showEntryKey(entry.show),
     title: entry.show.title,
     year: entry.show.year,
+    released: entry.show.released,
     latestAired: entry.latestAired,
     bitrate: entry.bitrate,
     addedAt: entry.addedAt,
@@ -161,6 +172,8 @@ type Ruler = {
   full?: Range
   // Widens the entries' range before it is cut, as album years reach to this year.
   reach?: (known: Range) => Range
+  // The most marks the strip draws of it, the rest folded into them; every mark when left out.
+  most?: number
   cut: (range: Range) => Cut
 }
 
@@ -222,15 +235,16 @@ const listed = <T extends string>({ list, item, face }: ListedProps<T>): Ruler =
 })
 
 // In UTC, as the grouped view reads months, so the strip and the buckets agree.
-const MONTH_LABEL = new Intl.DateTimeFormat(undefined, { month: 'short', timeZone: 'UTC' })
+const MONTH_LABEL = new Intl.DateTimeFormat(undefined, {
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
 const MONTH_NAME = new Intl.DateTimeFormat(undefined, {
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC',
 })
-
-// A year's worth of days and a little over, the most a scale of months spans.
-const MONTHS_SPAN_MS = 400 * 24 * 60 * 60 * 1000
 
 // Months counted from year 0, so two months a year apart are 12 apart.
 const BY_MONTH: Cut = {
@@ -244,18 +258,39 @@ const BY_MONTH: Cut = {
   },
 }
 
-const yearFace = (year: number) => ({ label: String(year), name: String(year) })
+const BY_YEAR: Cut = {
+  of: (time) => new Date(time).getUTCFullYear(),
+  face: (year) => ({ label: String(year), name: String(year) }),
+}
 
-const BY_YEAR: Cut = { of: (time) => new Date(time).getUTCFullYear(), face: yearFace }
+// How many years apart a listing's first and last dates stand before its strip shows years alone.
+const YEARS_ALONE_FROM = 10
 
-// When entries came or changed: months across a year or so, else years.
+type YearsOnProps = Pick<Range, 'low'>
+
+const yearsOn = ({ low }: YearsOnProps): number => {
+  const date = new Date(low)
+  return date.setUTCFullYear(date.getUTCFullYear() + YEARS_ALONE_FROM)
+}
+
+/**
+ * How many dates a strip draws: with the mark for those not known, as many as the alphabet, which
+ * every client's strip fits down its screen.
+ */
+const MOST_DATES = LETTERS.length - 1
+
+/**
+ * When entries came, changed or were released: every mark a month and its year while the first
+ * and the last are under ten years apart, else every mark a year, never the two on one strip.
+ */
 const dates = (at: (entry: Entry) => string | null): Ruler => ({
   unit: null,
+  most: MOST_DATES,
   value: (entry) => {
     const time = Date.parse(at(entry) ?? '')
     return Number.isNaN(time) ? null : time
   },
-  cut: ({ low, high }) => (high - low <= MONTHS_SPAN_MS ? BY_MONTH : BY_YEAR),
+  cut: ({ low, high }) => (high < yearsOn({ low }) ? BY_MONTH : BY_YEAR),
 })
 
 // Scores in whole points out of 10, a perfect 10 its own, written as the library's source writes them.
@@ -275,23 +310,6 @@ const scores = (source: RatingSource): Ruler => {
   }
 }
 
-// Years, or decades past twenty of them, along the year `value` reads.
-const years = (value: Ruler['value']): Ruler => ({
-  unit: null,
-  value,
-  cut: ({ low, high }) =>
-    high - low <= 20
-      ? { of: (year) => year, face: yearFace }
-      : {
-          of: (year) => Math.floor(year / 10),
-          face: (decade) => ({ label: `${decade * 10}s`, name: `The ${decade * 10}s` }),
-        },
-})
-
-const RELEASE = years((entry) => entry.year)
-
-const FIRST_AIRED = years((entry) => entry.firstAired)
-
 /**
  * Album years, always as whole years counted back from `thisYear`, so this year is the newest
  * mark whatever the albums hold, and the steps reach back past the oldest album in as few round
@@ -300,7 +318,7 @@ const FIRST_AIRED = years((entry) => entry.firstAired)
  */
 const albumYears = (thisYear: number): Ruler => ({
   unit: null,
-  value: (entry) => entry.year,
+  value: (entry) => firstYear(entry.released),
   reach: ({ low }) => ({ low: Math.min(low, thisYear), high: thisYear }),
   cut: ({ low, high }) => {
     // Whole years only: a short span would otherwise step by fifths of a year.
@@ -351,10 +369,53 @@ const rulers = ({ source, hasShows }: RulersProps): Record<JumpField, Ruler> => 
     item: (entry) => entry.resolution,
     face: (resolution) => ({ label: resolution.replace(/p$/, ''), name: resolution }),
   }),
-  release: RELEASE,
-  firstAired: FIRST_AIRED,
+  release: dates((entry) => entry.released),
+  firstAired: dates((entry) => entry.firstAired),
   rating: scores(source),
 })
+
+// A mark on its way to the strip, with the entries under it.
+type HeldMark = ScaleMark & { under: ReadonlySet<string> }
+
+type LighterOfProps = { marks: readonly HeldMark[]; best: number; at: number }
+
+/**
+ * Whichever of the marks at `best` and `at` holds fewer entries, or of two that hold as many, the
+ * one whose neighbour before it does, so folds spread along the strip.
+ */
+const lighterOf = ({ marks, best, at }: LighterOfProps): number => {
+  const held = (place: number) => marks[place]?.under.size ?? 0
+  const lighter = held(at) - held(best) || held(at) + held(at - 1) - (held(best) + held(best - 1))
+  return lighter < 0 ? at : best
+}
+
+/**
+ * `marks`, in the listing's order, with the lightest between the first and the last folded into
+ * the one before it, whose run of cards then goes on through its own.
+ */
+const foldedOnce = (marks: readonly HeldMark[]): readonly HeldMark[] => {
+  const folded = marks
+    .slice(1, -1)
+    .reduce((best, _, index) => lighterOf({ marks, best, at: index + 1 }), 1)
+  const [into, gone] = [marks[folded - 1], marks[folded]]
+  if (into === undefined || gone === undefined) return marks
+  return [
+    ...marks.slice(0, folded - 1),
+    { ...into, under: new Set([...into.under, ...gone.under]) },
+    ...marks.slice(folded + 1),
+  ]
+}
+
+type FoldedToProps = { marks: readonly HeldMark[]; most: number }
+
+// `marks` folded until at most `most` are left, the first and the last always among them.
+const foldedTo = ({ marks, most }: FoldedToProps): readonly HeldMark[] =>
+  Array.from({ length: Math.max(0, marks.length - most) }).reduce<readonly HeldMark[]>(
+    foldedOnce,
+    marks,
+  )
+
+const NO_ENTRIES: ReadonlySet<string> = new Set()
 
 type ScaleOfProps = {
   field: JumpField
@@ -380,15 +441,24 @@ const scaleOf = ({ field, direction, ruler, entries }: ScaleOfProps): JumpScale 
     const mark = value == null ? UNKNOWN.key : String(of(value))
     return found.set(mark, (found.get(mark) ?? new Set<string>()).add(key))
   }, new Map<string, Set<string>>())
+  // In the listing's direction, those for entries with no value last, as the server sorts them.
+  const ordered = direction === SORT_DIRECTIONS.descending ? marks.toReversed() : marks
+  const held = foldedTo({
+    marks: ordered.map((mark) => ({ ...mark, under: under.get(mark.key) ?? NO_ENTRIES })),
+    most: ruler.most ?? ordered.length,
+  })
+  const unknown = under.get(UNKNOWN.key)
   return {
     field,
     unit: ruler.unit,
-    // In the listing's direction, those for entries with no value last, as the server sorts them.
     marks: [
-      ...(direction === SORT_DIRECTIONS.descending ? marks.toReversed() : marks),
-      ...(known.length < values.length ? [UNKNOWN] : []),
+      ...held.map(({ key, label, name }) => ({ key, label, name })),
+      ...(unknown === undefined ? [] : [UNKNOWN]),
     ],
-    entries: under,
+    entries: new Map([
+      ...held.flatMap(({ key, under: keys }) => (keys.size === 0 ? [] : [[key, keys] as const])),
+      ...(unknown === undefined ? [] : [[UNKNOWN.key, unknown] as const]),
+    ]),
   }
 }
 
@@ -404,8 +474,8 @@ type JumpScaleOfProps = {
 /**
  * The jump strip for a listing in `sort` order, from what its entries are
  * sorted by: letters for titles, round steps of bitrate or size,
- * resolutions, years or decades, whole scores, and months or years for when
- * files came or changed. None for a random order, which has nothing to jump
+ * resolutions, whole scores, and for dates months with their year under ten
+ * years of them, else years. None for a random order, which has nothing to jump
  * by, nor for a TV library's order by when files changed, which its shows
  * do not have.
  */
@@ -493,6 +563,8 @@ const firstYear = (date: string | null): number | null => {
   return Number.isNaN(year) ? null : year
 }
 
+const yearText = (year: number | null): string | null => (year === null ? null : String(year))
+
 // An album as the strip reads it: the letter, year or date its sort goes by.
 const fromAlbum = ({ album, by }: AlbumEntryProps): Entry => ({
   key: albumEntryKey(album),
@@ -500,7 +572,9 @@ const fromAlbum = ({ album, by }: AlbumEntryProps): Entry => ({
   bitrate: null,
   size: null,
   resolution: null,
-  year: releaseYearOf(by === 'release' ? (firstYear(album.releaseDate) ?? album.year) : album.year),
+  released: yearText(
+    releaseYearOf(by === 'release' ? (firstYear(album.releaseDate) ?? album.year) : album.year),
+  ),
   firstAired: null,
   score: null,
   added: album.addedAt,

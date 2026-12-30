@@ -15,7 +15,6 @@ import { LIBRARY_LAYOUTS, type LibraryLayout } from '@/layouts/libraryLayout'
 import { isTabletClass } from '@/layouts/screenSizes'
 import { useScreenClass } from '@/layouts/useScreenClass'
 import { useLibraryLayout } from '@/layouts/useLibraryLayout'
-import { SpreadFold } from '@/layouts/SpreadFold'
 import { SIZES } from '@/theme/appTheme'
 import { type SheetAnchor, showChoice } from '@/layouts/touchSheets'
 
@@ -133,36 +132,29 @@ export const openFoldSheet = ({ label, choices, anchor }: OpenFoldSheetProps) =>
 
 /**
  * A fold's tools as one button, which opens every choice they offer in one sheet: its icon
- * alone, or with the choice in use beside it where the fold names one. What stands beside the
- * fold keeps a button of its own after it.
+ * alone, or with the choice in use beside it where the fold names one.
  */
-const IconFold = ({ label, accessibilityLabel, icon, text, choices, beside }: ToolFoldProps) => {
+const IconFold = ({ label, accessibilityLabel, icon, text, choices }: ToolFoldProps) => {
   const chip = useRef<ComponentRef<typeof View>>(null)
   return (
-    <>
-      <Chip
-        ref={chip}
-        icon={icon}
-        label={accessibilityLabel}
-        onPress={() => openFoldSheet({ label, choices, anchor: chip })}
-        text={text ?? null}
-      />
-      {beside}
-    </>
+    <Chip
+      ref={chip}
+      icon={icon}
+      label={accessibilityLabel}
+      onPress={() => openFoldSheet({ label, choices, anchor: chip })}
+      text={text ?? null}
+    />
   )
 }
+
+// A fold's tools as themselves, where the screen has the room.
+const SpreadFold = ({ children }: ToolFoldProps) => children
 
 const TOOL_FOLDS = {
   [LIBRARY_LAYOUTS.rail]: SpreadFold,
   [LIBRARY_LAYOUTS.pills]: SpreadFold,
   [LIBRARY_LAYOUTS.picker]: IconFold,
 } as const satisfies Record<LibraryLayout, ComponentType<ToolFoldProps>>
-
-// A few tools that fold into one icon button on a phone-wide window, and stand as themselves on a wider one.
-const ToolFold = (props: ToolFoldProps) => {
-  const Fold = TOOL_FOLDS[useLibraryLayout()]
-  return <Fold {...props} />
-}
 
 /**
  * A toolbar button under the thumb: its icon alone on a phone, its icon and its words on an iPad;
@@ -189,8 +181,28 @@ const ToolButton = ({
   )
 }
 
+/**
+ * A few tools that fold into one icon button on a phone-wide window, and stand as themselves on a
+ * wider one, with the way the choice in use runs as a button of its own after them.
+ */
+const ToolFold = (props: ToolFoldProps) => {
+  const Fold = TOOL_FOLDS[useLibraryLayout()]
+  return (
+    <>
+      <Fold {...props} />
+      {props.turn != null && <ToolButton {...props.turn} />}
+    </>
+  )
+}
+
 // The toolbar on a phone or tablet: chips that open this device's sheet.
-export const touchPicker: PickerKit = { Picker, ToolButton, ToolFold }
+export const touchPicker: PickerKit = {
+  Picker,
+  ToolButton,
+  ToolFold,
+  FilterFold: () => null,
+  canFilter: false,
+}
 
 const styles = StyleSheet.create({
   segments: { flexDirection: 'row', alignItems: 'center', gap: SIZES.space0 },

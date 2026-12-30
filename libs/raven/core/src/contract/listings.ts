@@ -1,6 +1,16 @@
 import { isItemSummary, isMediaItem, isMediaList, isShowEntry } from '@/contract/items'
 import { isJumpField } from '@/contract/sorting'
-import { type Infer, isString, listOf, nullable, object, wholeNumberIn } from '@/schema'
+import {
+  type Infer,
+  isString,
+  isStringArray,
+  listOf,
+  nullable,
+  object,
+  oneOf,
+  optional,
+  wholeNumberIn,
+} from '@/schema'
 
 // A count or a place in a listing: a whole number from 0.
 const isPlace = wholeNumberIn({ min: 0 })
@@ -55,7 +65,7 @@ export type SeasonPage = Infer<typeof isSeasonPage>
 // One step of a listing's jump strip, as the index answers it.
 export const isJumpMark = object({
   key: isString,
-  // What the strip shows: `A`, `70`, `4K`, `2020`, `Oct`.
+  // What the strip shows: `A`, `70`, `4K`, `2020`, `Oct 2026`.
   label: isString,
   // What it is called aloud: `70 to 75 Mb/s`, `October 2026`.
   name: isString,
@@ -100,3 +110,65 @@ export const isShowListingIndex = object({
 })
 
 export type ShowListingIndex = Infer<typeof isShowListingIndex>
+
+// What a library's listing can be narrowed by, in the order a menu lists them.
+export const LISTING_FILTERS = {
+  watched: 'watched',
+  genre: 'genre',
+  decade: 'decade',
+  resolution: 'resolution',
+  score: 'score',
+  studio: 'studio',
+} as const
+
+export const isListingFilter = oneOf(Object.values(LISTING_FILTERS))
+
+export type ListingFilter = Infer<typeof isListingFilter>
+
+// How far through a title an account is, as the watched filter tells it.
+export const WATCHED_FILTERS = {
+  unwatched: 'unwatched',
+  inProgress: 'inProgress',
+  finished: 'finished',
+} as const
+
+export type WatchedFilter = (typeof WATCHED_FILTERS)[keyof typeof WATCHED_FILTERS]
+
+/**
+ * The values picked of each filter. A title is listed when it has any one of a filter's values,
+ * for every filter with a value picked.
+ */
+export const isListingFilters = object({
+  [LISTING_FILTERS.watched]: optional(isStringArray),
+  [LISTING_FILTERS.genre]: optional(isStringArray),
+  [LISTING_FILTERS.decade]: optional(isStringArray),
+  [LISTING_FILTERS.resolution]: optional(isStringArray),
+  [LISTING_FILTERS.score]: optional(isStringArray),
+  [LISTING_FILTERS.studio]: optional(isStringArray),
+})
+
+export type ListingFilters = Infer<typeof isListingFilters>
+
+// One value a filter offers.
+export const isFilterChoice = object({
+  value: isString,
+  label: isString,
+  // How many titles picking it alone would list, under what the other filters have picked.
+  count: isPlace,
+})
+
+export type FilterChoice = Infer<typeof isFilterChoice>
+
+/**
+ * What a library's listing can be narrowed by: `GET /api/libraries/:id/filters`, asked with the
+ * listing's own search and filters. Every value the searched listing holds is there whatever is
+ * picked, in one order, so a menu's lines stay where they are as its counts change.
+ */
+export const isListingFacets = object({
+  // How many titles the search finds, and how many of them the filters list.
+  whole: isPlace,
+  total: isPlace,
+  filters: listOf(object({ filter: isListingFilter, choices: listOf(isFilterChoice) })),
+})
+
+export type ListingFacets = Infer<typeof isListingFacets>

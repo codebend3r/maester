@@ -317,7 +317,8 @@ type ShowListingSqlProps = ListingSqlProps & { files: ShowFiles; viewing: ShowVi
  */
 export const showListingSql = ({ files, viewing, columns, tail }: ShowListingSqlProps): string =>
   `WITH files AS (
-     SELECT m.id AS media_id, m.library_id, m.added_at, m.changed_at, m.bitrate, e.id AS episode_id,
+     SELECT m.id AS media_id, m.library_id, m.added_at, m.changed_at, m.bitrate, m.width, m.height,
+            e.id AS episode_id,
             e.released AS episode_released,
             s.parent_id AS show_id, ${viewing} AS watched
        FROM media m

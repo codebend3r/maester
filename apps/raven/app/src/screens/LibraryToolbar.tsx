@@ -17,8 +17,15 @@ import {
 import type { IconName } from '@raven/ui/iconDrawings'
 import { useRouter } from 'expo-router'
 
-import { Picker, ToolButton, ToolFold } from '@/layouts'
-import { type FoldChoice, GRID_ACTIONS, type GridAction, foldLabelOf } from '@/layouts/gridKit'
+import { Picker, ToolFold } from '@/layouts'
+import {
+  type FoldChoice,
+  type FoldTurn,
+  GRID_ACTIONS,
+  type GridAction,
+  foldLabelOf,
+  isRowView,
+} from '@/layouts/gridKit'
 import { hrefOf } from '@/routes'
 import { LIBRARY_COPY } from '@/screens/copy'
 import { shuffleDeal } from '@/screens/shuffleDeal'
@@ -75,15 +82,26 @@ type LibraryToolsProps = {
   onChange: (change: LibraryChoice) => void
 }
 
-// The sort's sheet on a phone: every field the library sorts on, the one in use ticked. The direction is never in it.
-const sortChoicesOf = ({ settings, onChange }: LibraryToolsProps): FoldChoice[] => {
-  const parts = sortParts(settings.sort)
-  return sortFieldsFor(settings.kind).map((field) => ({
+// The sort's list: every field the library sorts on, the one in use ticked.
+const sortChoicesOf = ({ settings, onChange }: LibraryToolsProps): FoldChoice[] =>
+  sortFieldsFor(settings.kind).map((field) => ({
     key: field,
     label: SORT_FIELD_LABELS[field],
-    isOn: field === parts.field,
+    isOn: field === sortParts(settings.sort).field,
     onPress: () => onChange({ sort: startingSort(field) }),
   }))
+
+// The way the sort runs, and the press that turns it round; none for a random order.
+const sortTurnOf = ({ settings, onChange }: LibraryToolsProps): FoldTurn | null => {
+  const { field, direction } = sortParts(settings.sort)
+  if (direction === null) return null
+  const label = SORT_DIRECTION_LABELS[field][direction]
+  return {
+    label,
+    accessibilityLabel: LIBRARY_COPY.order(label),
+    icon: direction,
+    onPress: () => onChange({ sort: reversedSort(settings.sort) }),
+  }
 }
 
 // The sort as its button says it aloud: "Sort: Title".
@@ -95,9 +113,10 @@ const sortLabelOf = (settings: LibrarySettings): string =>
 
 /**
  * Sort and its direction, as the web's toolbar offers them: the library's type's own, so a
- * sort it cannot use is never offered. Each is a control of its own at every width: on a
+ * sort it cannot use is never offered. Under the thumb each is a control of its own: on a
  * phone the sort is a button naming the field in use, whose sheet lists the fields alone, and
- * the direction a button beside it that turns the order round.
+ * the direction a button beside it that turns the order round. On a TV one pill says both, and
+ * its panel's line in use, pressed again, turns it round.
  */
 export const LibrarySort = ({ settings, onChange }: LibraryToolsProps) => {
   const parts = sortParts(settings.sort)
@@ -108,18 +127,7 @@ export const LibrarySort = ({ settings, onChange }: LibraryToolsProps) => {
       icon={APP_ICONS.sort}
       label={LIBRARY_COPY.sort}
       text={SORT_FIELD_LABELS[parts.field]}
-      beside={
-        parts.direction !== null && (
-          <ToolButton
-            accessibilityLabel={LIBRARY_COPY.order(
-              SORT_DIRECTION_LABELS[parts.field][parts.direction],
-            )}
-            icon={parts.direction}
-            label={SORT_DIRECTION_LABELS[parts.field][parts.direction]}
-            onPress={() => onChange({ sort: reversedSort(settings.sort) })}
-          />
-        )
-      }
+      turn={sortTurnOf({ settings, onChange })}
     >
       <Picker
         icon={APP_ICONS.ascending}
@@ -135,7 +143,7 @@ export const LibrarySort = ({ settings, onChange }: LibraryToolsProps) => {
   )
 }
 
-// The view's fold on a phone: every view, then, in the grouped view, every grouping, each ticked while in use.
+// The view's list: every view, then, in the grouped view, every grouping, each ticked while in use.
 const viewChoicesOf = ({ settings, onChange }: LibraryToolsProps): FoldChoice[] => {
   const views = appViewsFor(settings.kind).map((view) => ({
     key: view,
@@ -166,12 +174,14 @@ const viewLabelOf = (settings: LibrarySettings): string =>
 /**
  * View and, in the grouped view, the grouping, as the web's toolbar offers them, each the
  * library's type's own. A wide touch window draws the views as a run of buttons; a phone folds
- * both into one icon button, whose sheet lists the views and then the groupings.
+ * both into one icon button and a TV into one pill, listing the views and then the groupings, and
+ * on a TV the size of the cards.
  */
 export const LibraryViews = ({ settings, onChange }: LibraryToolsProps) => (
   <ToolFold
     accessibilityLabel={viewLabelOf(settings)}
     choices={viewChoicesOf({ settings, onChange })}
+    hasSizes={!isRowView(settings.view)}
     icon={VIEW_ICONS[settings.view]}
     label={LIBRARY_COPY.view}
   >

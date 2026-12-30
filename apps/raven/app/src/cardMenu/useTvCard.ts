@@ -12,6 +12,8 @@ type UseTvCardProps = {
   // The shelf the card sits on, for Home's shelves to bring into view as it takes the focus back; none off a shelf.
   shelf?: string | null
   view: RefObject<unknown>
+  // Hears the remote come onto the card.
+  onFocused?: () => void
   onPress: () => void
 }
 
@@ -32,7 +34,14 @@ type TvCard = {
  * takes the focus back when the screen returns, and a held select opens its menu of marks, whose
  * hold's own tail never counts as a press.
  */
-export const useTvCard = ({ card, place, shelf = null, view, onPress }: UseTvCardProps): TvCard => {
+export const useTvCard = ({
+  card,
+  place,
+  shelf = null,
+  view,
+  onFocused,
+  onPress,
+}: UseTvCardProps): TvCard => {
   const { remember } = useOpenerFocus({ place, shelf, view })
   const { settle } = useOpeningFocus()
   const menu = useCardMenu({ card, kit: focusCardMenu })
@@ -42,6 +51,7 @@ export const useTvCard = ({ card, place, shelf = null, view, onPress }: UseTvCar
     onFocus: () => {
       menu.onFocus()
       settle()
+      onFocused?.()
     },
     onBlur: menu.onBlur,
     onPress: menu.guard(() => {

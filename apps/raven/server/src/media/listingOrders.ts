@@ -42,6 +42,7 @@ type ShowOrderRow = {
   title: string
   original_title: string | null
   year: number | null
+  released: string | null
   added_at: string
   latest_aired: string | null
   bitrate: number | null
@@ -140,7 +141,7 @@ export class ListingOrders {
             showListingSql({
               files: SHOW_FILES.library,
               viewing: SHOW_VIEWING.none,
-              columns: `sh.id, sh.title, sh.original_title, sh.year, ${SHOW_SORT_COLUMNS}`,
+              columns: `sh.id, sh.title, sh.original_title, sh.year, sh.released, ${SHOW_SORT_COLUMNS}`,
               tail: `GROUP BY sh.id ORDER BY ${SHOW_ORDER_BY[sort]}`,
             }),
           )

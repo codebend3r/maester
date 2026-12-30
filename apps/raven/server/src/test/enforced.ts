@@ -176,6 +176,7 @@ export const ROUTES = {
   showPage: { method: GET, path: '/api/libraries/:id/shows/page', account: approved },
   seasonPage: { method: GET, path: '/api/libraries/:id/seasons/page', account: approved },
   showIndex: { method: GET, path: '/api/libraries/:id/shows/index', account: approved },
+  listingFilters: { method: GET, path: '/api/libraries/:id/filters', account: approved },
   unmatched: { method: GET, path: '/api/libraries/:id/unmatched', account: approved },
   libraryView: { method: PUT, path: '/api/libraries/:id/view', account: approved },
   libraryArtists: { method: GET, path: '/api/libraries/:id/artists', account: approved },

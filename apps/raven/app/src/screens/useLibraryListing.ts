@@ -3,6 +3,7 @@ import {
   LIBRARY_VIEWS,
   type Library,
   type LibrarySettings,
+  type ListingFilters,
   type MediaItem,
   jumpScale,
   listingPageOffset,
@@ -20,6 +21,7 @@ type UseLibraryListingProps = {
   library: Library
   settings: LibrarySettings
   search: string
+  filters: ListingFilters
   seed: number
   // The keys of the cards on or near the screen, as the grid last said; null before it has.
   shown: readonly string[] | null
@@ -66,12 +68,13 @@ export const useLibraryListing = ({
   library,
   settings,
   search,
+  filters,
   seed,
   shown,
 }: UseLibraryListingProps): LibraryListing => {
   const isShowList = listsShows(settings.kind)
   const isWhole = !isShowList && settings.view === LIBRARY_VIEWS.grouped
-  const asked = { libraryId: library.id, search, sort: settings.sort }
+  const asked = { libraryId: library.id, search, sort: settings.sort, filters }
   const whole = useQuery({ ...queries.mediaListQuery({ ...asked, seed }), enabled: isWhole })
   const mediaIndex = useQuery({
     ...queries.mediaIndexQuery(asked),
