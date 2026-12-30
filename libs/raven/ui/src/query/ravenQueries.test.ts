@@ -391,6 +391,12 @@ const QUERIES = [
     call: (api) => api.searchHome('bus'),
   }),
   asking({
+    name: 'peopleSearchQuery',
+    key: ['home', 'people', 'nolan'],
+    pick: (queries) => queries.peopleSearchQuery('nolan'),
+    call: (api) => api.searchPeople('nolan'),
+  }),
+  asking({
     name: 'mediaQuery',
     key: ['media', 7],
     pick: (queries) => queries.mediaQuery(7),
@@ -540,6 +546,11 @@ const WAITING = [
     name: 'homeSearchQuery',
     key: ['home', 'search', ''],
     pick: (queries) => queries.homeSearchQuery(''),
+  }),
+  waiting({
+    name: 'peopleSearchQuery',
+    key: ['home', 'people', ''],
+    pick: (queries) => queries.peopleSearchQuery(''),
   }),
   waiting({
     name: 'mediaQuery',

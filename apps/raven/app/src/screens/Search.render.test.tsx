@@ -11,6 +11,8 @@ import { Search } from '@/screens/Search'
 import { useActiveServer } from '@/stores/activeServer'
 import { FILMS, NAS } from '@/test/homeServer'
 import {
+  DIRECTOR,
+  DIRECTOR_QUERY,
   DUNE,
   DUNE_QUERY,
   FAILING_SEARCH,
@@ -207,6 +209,28 @@ describe('Search on a phone or tablet', () => {
       pathname: APP_ROUTES.library,
       params: { [APP_ROUTE_PARAMS.id]: String(FILMS.id), [APP_ROUTE_PARAMS.query]: DUNE_QUERY },
     })
+  })
+
+  it('finds people by name, with a shelf for each kind of work, though no title matches', async () => {
+    await renderScreen({ ui: <Search /> })
+    await type(DIRECTOR_QUERY)
+    await pause(SEARCH_DELAY_MS)
+    expect(await screen.findByRole('header', { name: 'People' })).toBeTruthy()
+    expect(screen.getByRole('header', { name: `Directed by ${DIRECTOR.name}` })).toBeTruthy()
+    expect(screen.getByRole('header', { name: `Produced by ${DIRECTOR.name}` })).toBeTruthy()
+    expect(screen.getByText('Director, producer')).toBeTruthy()
+    expect(screen.queryByText(/^Nothing in any library matches/)).toBeNull()
+
+    const personPage = hrefOf({ kind: ROUTE_TARGETS.person, personId: DIRECTOR.id })
+    await fireEvent.press(
+      screen.getByRole('button', { name: `${DIRECTOR.name}, Director, producer` }),
+    )
+    expect(mockPush).toHaveBeenLastCalledWith(personPage)
+    mockPush.mockClear()
+    await fireEvent.press(
+      screen.getByRole('link', { name: `See all: Directed by ${DIRECTOR.name}` }),
+    )
+    expect(mockPush).toHaveBeenLastCalledWith(personPage)
   })
 
   it('lets a card take the first tap while the keyboard is still up', async () => {

@@ -220,22 +220,34 @@ describe("the people store's name search", () => {
         ['12', '50% Bob'],
       ],
     })
-    movie({ tmdbId: '2', cast: [['10', 'Bob Odenkirk']] })
+    movie({
+      tmdbId: '2',
+      cast: [
+        ['10', 'Bob Odenkirk'],
+        ['13', 'Penélope Cruz'],
+      ],
+    })
   })
 
   afterAll(database.close)
 
-  it('puts the exact name first, then the most credited, and reads % as itself', () => {
+  it('puts the exact name first, then the most credited, and finds no one by % alone', () => {
     expect(
       people()
         .named({ search: 'BOB', limit: 10 })
         .map(({ name }) => name),
     ).toEqual(['Bob', 'Bob Odenkirk', '50% Bob'])
-    expect(
-      people()
-        .named({ search: '%', limit: 10 })
-        .map(({ name }) => name),
-    ).toEqual(['50% Bob'])
+    expect(people().named({ search: '%', limit: 10 })).toEqual([])
     expect(people().named({ search: 'bob', limit: 1 })).toHaveLength(1)
+  })
+
+  it('finds a name by its words in any order, accents aside', () => {
+    const named = (search: string) =>
+      people()
+        .named({ search, limit: 10 })
+        .map(({ name }) => name)
+    expect(named('penelope')).toEqual(['Penélope Cruz'])
+    expect(named('cruz pen')).toEqual(['Penélope Cruz'])
+    expect(named('penelope odenkirk')).toEqual([])
   })
 })

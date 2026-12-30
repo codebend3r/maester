@@ -69,6 +69,7 @@ final class RemoteFlowTests: RemoteTestCase {
     static let searchField = "Search every library"
     static let seeAllInSeries = "See all in Series"
     static let seeAllInFilms = "See all in Films"
+    static let seeAllDirected = "See all: Directed by Lana Wachowski"
     static let nothingMatches = "Nothing in any library matches \"nowhere\"."
     static let requests = "Requests"
     /// The heading over Requests' movies, a link to their own page.
@@ -555,8 +556,9 @@ final class RemoteFlowTests: RemoteTestCase {
   }
 
   /// Search, the side menu's first row, opens on its field: a word of a show's title shelves the
-  /// show under the library holding it and nowhere else, and a word nothing matches says so.
-  func testSearchFindsAShowAndNothingSaysSo() throws {
+  /// show under the library holding it and nowhere else, a word nothing matches says so, and a
+  /// director's name shelves the film they made.
+  func testSearchFindsAShowAndNothingSaysSoAndADirectorFindsAFilm() throws {
     launchHome()
     moveToMenuRow(Copy.search)
     press(.select)
@@ -584,6 +586,11 @@ final class RemoteFlowTests: RemoteTestCase {
     XCTAssertTrue(shows(Copy.nothingMatches), "A word nothing matches says so")
     XCTAssertFalse(
       element(matching: "label == %@", Copy.seeAllInSeries).exists, "Nothing is shelved")
+
+    app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7))
+    app.typeText("lana wachowski")
+    XCTAssertTrue(shows(Copy.seeAllDirected), "A director's name shelves the film they made")
+    attachScreenshot(named: "search-director")
   }
 
   /// Settings, in the side menu, opens on Playback, and the focus landing on a tab chooses it,

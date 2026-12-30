@@ -31,6 +31,8 @@ export const FIXTURE_SERVER = {
    * studio is under that one alone. A show's studio is the network it airs on.
    */
   movie: { library: 'Films', title: 'Kestrel Point', studio: 'Warner Bros.' },
+  // Whom the fake TMDB credits on every movie: one of its cast, and one of its directors.
+  people: { actor: 'Keanu Reeves', director: 'Lana Wachowski' },
   show: {
     library: 'Series',
     title: 'Lantern Bay',

@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { HomeSearch, Rating, UpcomingTitle } from '@raven/core'
+import type { HomeSearch, PersonMatch, Rating, UpcomingTitle } from '@raven/core'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import { SEARCH_ASK, SiteSearch } from '@/components/SiteSearch/SiteSearch'
 import { api } from '@/lib/api'
-import { itemSummary, library, matchedMovie, showEntry } from '@/test/fixtures'
+import { itemSummary, library, matchedMovie, personMatch, showEntry } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
 
 const AddressProbe = () => {
@@ -50,6 +50,7 @@ const open = (route: string) =>
           <Route index element={<p>home</p>} />
           <Route path="movies/:id" element={<Link to="/movies/2">Another movie</Link>} />
           <Route path="shows/:id" element={<p>show</p>} />
+          <Route path="people/:id" element={<p>person</p>} />
           <Route path="coming-soon" element={<p>coming soon</p>} />
           <Route path="coming-soon/:type/:tmdbId" element={<p>upcoming title</p>} />
         </Routes>
@@ -67,10 +68,14 @@ describe('SiteSearch', () => {
     search: spyOn(api, 'searchHome'),
     libraries: spyOn(api, 'listLibraries'),
     upcoming: spyOn(api, 'searchUpcoming'),
+    people: spyOn(api, 'searchPeople'),
   }
 
-  const serve = (found: HomeSearch = FOUND) => {
+  type ServeProps = { found?: HomeSearch; people?: PersonMatch[] }
+
+  const serve = ({ found = FOUND, people = [] }: ServeProps = {}) => {
     spies.search.mockImplementation(async () => found)
+    spies.people.mockImplementation(async () => people)
     spies.libraries.mockImplementation(async () => LIBRARIES)
   }
 
@@ -79,6 +84,7 @@ describe('SiteSearch', () => {
     spies.search.mockReset()
     spies.libraries.mockReset()
     spies.upcoming.mockReset()
+    spies.people.mockReset()
   })
 
   it('searches every movie and show on Coming soon, and Enter opens the first title', async () => {
@@ -263,12 +269,12 @@ describe('SiteSearch', () => {
     })
 
     it('says when nothing matches so far', async () => {
-      serve([])
+      serve({ found: [] })
       open('/movies/1')
       await userEvent.type(searchbox(), 'zzz')
       const list = await screen.findByRole('listbox', { name: 'Suggestions' })
       await waitFor(() =>
-        expect(within(list).getByText('Nothing in your libraries matches')).toBeInTheDocument(),
+        expect(within(list).getByText('No title in your libraries matches')).toBeInTheDocument(),
       )
       expect(within(list).getAllByRole('option')).toHaveLength(1)
     })
@@ -318,6 +324,48 @@ describe('SiteSearch', () => {
         'aria-selected',
         'true',
       )
+    })
+
+    it('lists the people whose names match between the two, each opening their page', async () => {
+      serve({
+        people: [
+          personMatch(),
+          personMatch({ id: 2, name: 'Only Writes', work: [] }),
+          ...[3, 4, 5].map((id) => personMatch({ id, name: `Keanu ${id}` })),
+        ],
+      })
+      spies.upcoming.mockImplementation(async () => ({ titles: [GLADIATOR] }))
+      open('/movies/1')
+      await userEvent.type(searchbox(), 'keanu')
+      const list = await screen.findByRole('listbox', { name: 'Suggestions' })
+      const people = await within(list).findByRole('group', { name: 'People' })
+      await within(list).findByRole('option', { name: /Gladiator III/ })
+      expect(
+        within(list)
+          .getAllByRole('group')
+          .map((group) => group.firstElementChild?.textContent ?? ''),
+      ).toEqual(['Available', 'People', 'Not available'])
+      // Three at most, and no one a search shows no work of.
+      const rows = within(people).getAllByRole('option')
+      expect(rows.map((row) => row.textContent)).toEqual([
+        'KRKeanu ReevesActor, producer12 titles',
+        'K3Keanu 3Actor, producer12 titles',
+        'K4Keanu 4Actor, producer12 titles',
+      ])
+      await userEvent.click(within(people).getByRole('option', { name: /Keanu Reeves/ }))
+      await waitFor(() => expect(address()).toHaveTextContent(/^\/people\/1$/))
+    })
+
+    it('has no People section when no name matches, or when that search fails', async () => {
+      serve()
+      spies.people.mockImplementation(async () => {
+        throw new Error('The server could not search.')
+      })
+      open('/movies/1')
+      await userEvent.type(searchbox(), 'bus')
+      const list = await screen.findByRole('listbox', { name: 'Suggestions' })
+      expect(await within(list).findByRole('option', { name: /Busboys/ })).toBeInTheDocument()
+      expect(within(list).queryByRole('group', { name: 'People' })).toBeNull()
     })
 
     it('leaves Not available out when that search fails', async () => {

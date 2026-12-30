@@ -32,6 +32,7 @@ import { albumCard } from '@/music/musicCards'
 import { episodeWordsOf } from '@/queries/episodeMark'
 import { type ShowArts, logoOf, showArtOf } from '@/queries/showArt'
 import { timeLeftOf } from '@/queries/timeLeft'
+import type { RouteTarget } from '@/routes'
 
 // How a shelf lays its cards out: one row that scrolls sideways, or a grid of wide cards.
 export const SHELF_LAYOUTS = { row: 'row', grid: 'grid' } as const
@@ -46,6 +47,11 @@ export type ShelfView = {
   key: string
   title: string
   libraryId: number | null
+  /**
+   * The page of its own a shelf's title opens, as a person's titles open the person's, and the
+   * words of that way in; left out on a library's shelf and on Continue watching.
+   */
+  page?: { target: RouteTarget; seeAll: string }
   cards: ShelfCard[]
   layout: ShelfLayout
   hasMore: boolean

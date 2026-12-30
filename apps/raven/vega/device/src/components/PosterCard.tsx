@@ -1,4 +1,4 @@
-import { REQUESTS_COPY } from '@raven/core'
+import { REQUESTS_COPY, initialsOf } from '@raven/core'
 import { type ReactNode, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
@@ -29,6 +29,8 @@ type PosterCardProps = {
   isRequested?: boolean
   // How large it is drawn: a shelf's poster unless a grid says otherwise.
   size?: PosterSize
+  // What a person does, said after their name; their photo is a circle, as every Raven draws one. Null for a title.
+  job?: string | null
   onFocus?: () => void
   // What stands under the poster, which the remote takes with it as one card.
   children?: ReactNode
@@ -47,11 +49,16 @@ export const PosterCard = ({
   hasTVPreferredFocus = false,
   isRequested = false,
   size = POSTER,
+  job = null,
   onFocus,
   children,
 }: PosterCardProps) => {
   const [hasFailed, setHasFailed] = useState(false)
   const picture = hasFailed ? null : poster
+  const isPerson = job !== null
+  const said = [title, job, isRequested ? REQUESTED_MARK.said : null]
+    .filter((part) => part !== null)
+    .join(', ')
   const grown = { transform: [{ scale: 1 + POSTER_GROWTH / size.height }] }
   return (
     <Pressable
@@ -59,18 +66,28 @@ export const PosterCard = ({
       onPress={onPress}
       onFocus={onFocus}
       accessibilityRole="button"
-      accessibilityLabel={isRequested ? `${title}, ${REQUESTED_MARK.said}` : title}
+      accessibilityLabel={said}
       style={[styles.card, { width: size.width }]}
     >
       {({ focused }) => (
         <>
-          <View style={[styles.frame, size, focused && styles.focused, focused && grown]}>
+          <View
+            style={[
+              styles.frame,
+              size,
+              isPerson && styles.round,
+              focused && styles.focused,
+              focused && grown,
+            ]}
+          >
             {picture !== null && (
               <ServerImage uri={picture} style={styles.poster} onError={() => setHasFailed(true)} />
             )}
             {picture === null && (
               <View style={styles.blank}>
-                <Text style={styles.title}>{title}</Text>
+                <Text style={[styles.title, isPerson && styles.initials]}>
+                  {isPerson ? initialsOf(title) : title}
+                </Text>
               </View>
             )}
             {isRequested && (
@@ -94,6 +111,7 @@ const styles = StyleSheet.create({
     borderColor: COLOURS.night,
     overflow: 'hidden',
   },
+  round: { borderRadius: RADII.pill },
   focused: { borderColor: COLOURS.leaf },
   poster: { width: '100%', height: '100%' },
   blank: {
@@ -104,6 +122,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLOURS.moss,
   },
   title: { color: COLOURS.bark, fontSize: FONT_SIZES.body, textAlign: 'center' },
+  initials: { fontSize: FONT_SIZES.title },
   check: {
     position: 'absolute',
     right: CHECK.inset,

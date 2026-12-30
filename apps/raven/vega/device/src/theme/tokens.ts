@@ -132,6 +132,9 @@ export const SIGN_IN = { form: 380, panel: 340, qr: 210 } as const
 // A poster's width on a shelf; its height keeps the 2:3 of a film poster.
 export const POSTER = { width: 200, height: 300 } as const
 
+// Someone a search found: their photo's circle, as wide as a shelf's poster.
+export const PERSON_PHOTO = { width: 200, height: 200 } as const
+
 // How far a poster's height grows while the remote is on it, inside the room a shelf keeps over its cards.
 export const POSTER_GROWTH = 15
 

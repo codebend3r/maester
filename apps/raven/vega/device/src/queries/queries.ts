@@ -31,6 +31,14 @@ export const useHome = () => useQuery(queries.homeQuery)
 
 export const useLibraries = () => useQuery(queries.librariesQuery)
 
+// What a search of every library finds by title; a blank one asks for nothing.
+export const useHomeSearch = (query: string) => useQuery(queries.homeSearchQuery(query))
+
+// Whom the same search finds by name, with the titles they act in, direct or produce.
+export const usePeopleSearch = (query: string) => useQuery(queries.peopleSearchQuery(query))
+
+export const usePerson = (id: number) => useQuery(queries.personQuery(id))
+
 export const useItem = (id: number) => useQuery(queries.itemQuery(id))
 
 // Giving a title the viewer's own mark from 0 to 100, or taking it back with null: its page shows the answer.

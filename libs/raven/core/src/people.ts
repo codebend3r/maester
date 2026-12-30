@@ -1,3 +1,4 @@
+import { type CastMember, JOB_NAMES } from '@/cast'
 import { ACTING_JOBS, CREDIT_JOBS, type CreditJob } from '@/contract/items'
 import {
   FILMOGRAPHY_DEPARTMENTS,
@@ -5,7 +6,10 @@ import {
   type FilmographyDepartment,
   type FilmographyEntry,
   type PersonDetails,
+  type PersonMatch,
   type PersonProfile,
+  type PersonWork,
+  type SearchedDepartment,
 } from '@/contract/people'
 import { plural } from '@/plural'
 
@@ -216,3 +220,68 @@ export const personEyebrowOf = (person: PersonDetails): string | null => {
   const count = creditGroupsOf(person.credits).reduce((sum, group) => sum + group.credits.length, 0)
   return count > 0 ? PERSON_COPY.inYourLibraries(count) : null
 }
+
+// What a search by name says of the people it finds, in every client's words.
+export const PEOPLE_SEARCH_COPY = {
+  title: 'People',
+  jobs: {
+    [FILMOGRAPHY_DEPARTMENTS.acting]: JOB_NAMES.cast,
+    [FILMOGRAPHY_DEPARTMENTS.directing]: JOB_NAMES.director,
+    [FILMOGRAPHY_DEPARTMENTS.producing]: JOB_NAMES.producer,
+  } as const satisfies Record<SearchedDepartment, string>,
+  shelves: {
+    [FILMOGRAPHY_DEPARTMENTS.acting]: (name: string) => `Starring ${name}`,
+    [FILMOGRAPHY_DEPARTMENTS.directing]: (name: string) => `Directed by ${name}`,
+    [FILMOGRAPHY_DEPARTMENTS.producing]: (name: string) => `Produced by ${name}`,
+  } as const satisfies Record<SearchedDepartment, (name: string) => string>,
+  titles: (count: number) => plural({ n: count, one: 'title', many: 'titles' }),
+  seeAll: 'See all',
+  seeAllOf: (count: number) => `See all ${count}`,
+} as const
+
+// The people a search found who act in, direct or produce a title; none until it answers.
+export const searchedPeopleOf = (found: readonly PersonMatch[] | undefined): PersonMatch[] =>
+  (found ?? []).filter(({ work }) => work.length > 0)
+
+type JobLineOfProps = Pick<PersonMatch, 'work'>
+
+// What a person does on Raven's titles, the most of it first: "Actor, director, producer".
+export const jobLineOf = ({ work }: JobLineOfProps): string =>
+  work
+    .map(({ department }) => PEOPLE_SEARCH_COPY.jobs[department])
+    .map((job, index) => (index === 0 ? job : job.toLowerCase()))
+    .join(', ')
+
+// A person a search found as a cast row's member, what they do in place of a role.
+export const searchedMemberOf = (person: PersonMatch): CastMember => ({
+  personId: person.id,
+  name: person.name,
+  roles: [jobLineOf(person)],
+  photoVersion: person.photoVersion,
+})
+
+// How many of the people a search found have their titles listed under them: the best matches.
+const PEOPLE_WITH_SHELVES = 3
+
+// A person's titles in one kind of work, as a shelf: "Directed by Christopher Nolan".
+export type WorkShelf = Pick<PersonWork, 'titles' | 'items'> & {
+  key: string
+  personId: number
+  title: string
+  // The words of the way to their page, which count the titles where there are more than it holds.
+  seeAll: string
+}
+
+// The best matches' titles, a shelf for each kind of work, the kind they do most first.
+export const workShelvesOf = (people: readonly PersonMatch[]): WorkShelf[] =>
+  people.slice(0, PEOPLE_WITH_SHELVES).flatMap(({ id, name, work }) =>
+    work.map(({ department, titles, items }) => ({
+      key: `person:${id}:${department}`,
+      personId: id,
+      title: PEOPLE_SEARCH_COPY.shelves[department](name),
+      titles,
+      seeAll:
+        titles > items.length ? PEOPLE_SEARCH_COPY.seeAllOf(titles) : PEOPLE_SEARCH_COPY.seeAll,
+      items,
+    })),
+  )

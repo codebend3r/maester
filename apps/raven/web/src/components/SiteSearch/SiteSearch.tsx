@@ -7,6 +7,8 @@ import { Dotted } from '@/components/ItemHeader/ItemHeader'
 import { SearchField } from '@/components/SearchField/SearchField'
 import { SITE_SEARCH_COPY } from '@/components/SiteSearch/copy'
 import {
+  PICTURE_FRAMES,
+  type PictureFrame,
   ROW_KINDS,
   type Row,
   SCOPE_PLANS,
@@ -29,11 +31,16 @@ const ON_SCREEN_MARGIN = '0px'
 const suggestionQueryOf = (query: string): string =>
   query.replace(/\s+/g, '').length >= SUGGEST_AFTER_LETTERS ? query : ''
 
+const FRAME_STYLES = {
+  [PICTURE_FRAMES.poster]: styles.poster,
+  [PICTURE_FRAMES.photo]: styles.photo,
+} as const satisfies Record<PictureFrame, string | undefined>
+
 type TitleRowProps = { suggestion: Suggestion }
 
 const TitleRow = ({ suggestion }: TitleRowProps) => (
   <>
-    <span className={styles.poster}>{suggestion.poster}</span>
+    <span className={FRAME_STYLES[suggestion.frame]}>{suggestion.picture}</span>
     <span className={styles.words}>
       <span className={styles.title}>{suggestion.title}</span>
       <span className={styles.facts}>
@@ -97,13 +104,14 @@ type SiteSearchProps = { className?: string }
 
 /**
  * The search at the top of every page: through every library and, under
- * what they hold, through every movie and show none of them holds, each of
- * those opening its Coming soon page, where it is requested; on Coming
+ * what they hold, through everyone who acts in, directs or produces it, each
+ * opening their page, and through every movie and show none of them holds,
+ * each opening its Coming soon page, where it is requested; on Coming
  * soon's pages, through those alone. Once three letters are typed and the
  * typing pauses, a list under the box offers the first titles found, each
  * opening its page: Available, ending with the row that opens home on every
- * result, as Enter does, then Not available. The two are searched apart and
- * each shows as it answers. Its results are home's: on home the search
+ * result, as Enter does, then People, then Not available. They are searched
+ * apart and each shows as it answers. Its results are home's: on home the search
  * rides in the address as `?q=`, and anywhere else Enter opens home on it.
  * Focus dims the page behind the box while the box is on the screen, so
  * scrolling it away brings the page back and scrolling back dims it again.

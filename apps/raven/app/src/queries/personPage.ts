@@ -111,10 +111,10 @@ export const filmographyShelvesOf = ({
   })
 }
 
-type HeldCardProps = Pictures & { credit: PersonCredit; group: string }
+type HeldCardProps = Pictures & { credit: Pick<PersonCredit, 'item' | 'role'>; group: string }
 
 // One of raven's titles they are credited on, as a poster card opening its page.
-const heldCard = ({ credit, group, api, headersFor }: HeldCardProps): ShelfCard => ({
+export const heldCard = ({ credit, group, api, headersFor }: HeldCardProps): ShelfCard => ({
   key: `${group}:${credit.item.id}`,
   title: credit.item.title,
   line: joinedOrNull({

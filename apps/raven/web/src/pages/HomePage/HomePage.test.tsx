@@ -9,6 +9,7 @@ import {
   type HomeRow,
   type HomeShelf,
   type Library,
+  type PersonMatch,
   type PosterEntry,
   HOME_ROW_TYPES,
   HOME_SHELF_TYPES,
@@ -23,7 +24,14 @@ import { HomePage } from '@/pages/HomePage/HomePage'
 import { accountDataFor } from '@/lib/accountData'
 import { fakeAccount, readyConfig } from '@/test/authClient'
 import { MELEYS_ID, pin } from '@/test/servers'
-import { itemSummary, library, matchedMovie, mediaItem, showEntry } from '@/test/fixtures'
+import {
+  itemSummary,
+  library,
+  matchedMovie,
+  mediaItem,
+  personMatch,
+  showEntry,
+} from '@/test/fixtures'
 import { album, musicLibrary } from '@/test/music'
 import { fakeBinge } from '@/test/fakeBinge'
 import { held } from '@/test/held'
@@ -84,6 +92,7 @@ describe('HomePage', () => {
     hero: spyOn(api, 'getHero'),
     libraries: spyOn(api, 'listLibraries'),
     search: spyOn(api, 'searchHome'),
+    people: spyOn(api, 'searchPeople'),
     item: spyOn(api, 'getItem'),
   }
 
@@ -158,6 +167,7 @@ describe('HomePage', () => {
     spies.row.mockReset()
     spies.libraries.mockReset()
     spies.search.mockReset()
+    spies.people.mockReset()
     spies.hero.mockReset()
     spies.item.mockReset()
     fake.restore()
@@ -617,12 +627,13 @@ describe('HomePage', () => {
       { libraryId: 3, type: 'shows', shows: [showEntry()] },
     ]
 
-    type ServeProps = { route?: string; found?: HomeSearch }
+    type ServeProps = { route?: string; found?: HomeSearch; people?: PersonMatch[] }
 
-    const serve = ({ route = '/', found = FOUND }: ServeProps = {}) => {
+    const serve = ({ route = '/', found = FOUND, people = [] }: ServeProps = {}) => {
       serveHome({ home: HOME })
       spies.libraries.mockImplementation(async () => LIBRARIES)
       spies.search.mockImplementation(async () => found)
+      spies.people.mockImplementation(async () => people)
       renderWithProviders({
         ui: (
           <>
@@ -705,6 +716,39 @@ describe('HomePage', () => {
       await waitFor(() =>
         expect(screen.getByLabelText('Current address')).toHaveTextContent(/^\/\?q=sev$/),
       )
+    })
+
+    it('lists the people whose names match under the libraries, then a shelf for each kind of work', async () => {
+      serve({ route: '/?q=keanu', people: [personMatch()] })
+      await screen.findByRole('heading', { name: 'People' })
+      expect(spies.people.mock.calls).toEqual([['keanu']])
+      expect(screen.getAllByRole('heading', { level: 2 }).map(spokenText)).toEqual([
+        'Films',
+        'Series',
+        'People',
+        'Starring Keanu Reeves',
+        'Produced by Keanu Reeves',
+      ])
+      expect(within(shelf('People')).getByRole('link', { name: /Keanu Reeves/ })).toHaveAttribute(
+        'href',
+        '/people/1',
+      )
+      const starring = shelf('Starring Keanu Reeves')
+      expect(within(starring).getByText('11 titles')).toBeInTheDocument()
+      expect(within(starring).getByRole('link', { name: 'Starring Keanu Reeves' })).toHaveAttribute(
+        'href',
+        '/people/1',
+      )
+      expect(within(starring).getByRole('link', { name: /The Matrix/ })).toHaveAttribute(
+        'href',
+        '/movies/81',
+      )
+    })
+
+    it('never says nothing matches when only a person does', async () => {
+      serve({ route: '/?q=keanu', found: [], people: [personMatch()] })
+      expect(await screen.findByRole('heading', { name: 'People' })).toBeInTheDocument()
+      expect(screen.queryByText(/^Nothing in any library matches/)).toBeNull()
     })
 
     it('says when nothing matches', async () => {

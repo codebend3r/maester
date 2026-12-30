@@ -1,6 +1,7 @@
 import { isCreditJob, isItemSummary, isMatchItemType } from '@/contract/items'
 import {
   type Infer,
+  defaulted,
   isBoolean,
   isNumber,
   isString,
@@ -104,12 +105,37 @@ export const isPersonDetails = object({
 
 export type PersonDetails = Infer<typeof isPersonDetails>
 
-// A person whose name a search matched, and how many movies and shows in raven the caller may see they are credited on.
+// The kinds of work a search by name finds titles by: who acts in them, who directs them and who produces them.
+export const SEARCHED_DEPARTMENTS = [
+  FILMOGRAPHY_DEPARTMENTS.acting,
+  FILMOGRAPHY_DEPARTMENTS.directing,
+  FILMOGRAPHY_DEPARTMENTS.producing,
+] as const
+
+export type SearchedDepartment = (typeof SEARCHED_DEPARTMENTS)[number]
+
+// One kind of work a person does on the movies and shows in Raven the caller may see.
+export const isPersonWork = object({
+  department: oneOf(SEARCHED_DEPARTMENTS),
+  // How many titles there are, of which `items` holds the newest.
+  titles: isNumber,
+  items: listOf(isItemSummary),
+})
+
+export type PersonWork = Infer<typeof isPersonWork>
+
+/**
+ * A person whose name a search matched, how many movies and shows in Raven the caller may see
+ * they are credited on, and those they act in, direct or produce: the kind they do most first,
+ * and none for someone credited only for other work, as a writer is.
+ */
 export const isPersonMatch = object({
   id: isNumber,
   name: isString,
   photoVersion: nullable(isString),
   titles: isNumber,
+  // Left out by an older server, which finds people but names none of their titles.
+  work: defaulted({ guard: listOf(isPersonWork), fallback: [] }),
 })
 
 export type PersonMatch = Infer<typeof isPersonMatch>

@@ -1,8 +1,6 @@
 import {
   HOME_SHELF_TYPES,
   type HomeShelf,
-  isMusicLibrary,
-  type Library,
   type PosterEntry,
   REQUESTS_COPY,
   STREAMING_COPY,
@@ -19,9 +17,16 @@ import { Shelf } from '@/components/Shelf'
 import { StreamingPill } from '@/components/StreamingPill'
 import { VEGA_COPY } from '@/copy'
 import { useNavigation } from '@/navigation/navigation'
-import { ACCOUNT_SCREEN, REQUESTS_SCREEN, SCREEN_KINDS, STREAMS_SCREEN } from '@/navigation/screens'
+import {
+  ACCOUNT_SCREEN,
+  REQUESTS_SCREEN,
+  SCREEN_KINDS,
+  SEARCH_SCREEN,
+  STREAMS_SCREEN,
+} from '@/navigation/screens'
 import { useHome, useIsOwner, useLibraries, usePeopleStreaming } from '@/queries/queries'
 import { posterOf, screenForMedia } from '@/screens/cards'
+import { videoShelvesOf } from '@/screens/videoShelves'
 import type { Api } from '@/server/server'
 import { SPACE } from '@/theme/tokens'
 
@@ -103,33 +108,14 @@ const InProgress = ({ entries }: InProgressProps) => {
   )
 }
 
-type ShelfEntry = { shelf: HomeShelf; title: string }
-
-// How many cards a shelf holds, so one with nothing in it is left out.
-const cardCountOf = (shelf: HomeShelf): number =>
-  shelf.type === HOME_SHELF_TYPES.media ? shelf.media.length : shelf.shows.length
-
-/**
- * The shelves Home draws, each under its library's name: music waits for Vega's music pages,
- * so a music library's tracks never show as videos, and an empty shelf is left out.
- */
-type ShelvesOfProps = { shelves: readonly HomeShelf[]; libraries: readonly Library[] }
-
-const shelvesOf = ({ shelves, libraries }: ShelvesOfProps): ShelfEntry[] =>
-  shelves.flatMap((shelf) => {
-    const library = libraries.find(({ id }) => id === shelf.libraryId)
-    const isShown = library !== undefined && !isMusicLibrary(library) && cardCountOf(shelf) > 0
-    return isShown ? [{ shelf, title: library.name }] : []
-  })
-
 type HomeAnswer = Awaited<ReturnType<Api['getHome']>>
 
 type HomeShelvesProps = { home: HomeAnswer }
 
 /**
- * The ways to Requests, for the owner Streams, and the signed-in account, above the shelves, as
- * every other Raven's menu has them: Vega has no menu yet. While people are streaming, Streams
- * counts them and the pill says so in the corner.
+ * The ways to Search, Requests, for the owner Streams, and the signed-in account, above the
+ * shelves, as every other Raven's menu has them: Vega has no menu yet. While people are streaming,
+ * Streams counts them and the pill says so in the corner.
  */
 const PlacesRow = () => {
   const open = useNavigation((state) => state.open)
@@ -139,6 +125,7 @@ const PlacesRow = () => {
   return (
     <View style={styles.top}>
       <View style={styles.places}>
+        <ActionButton label={VEGA_COPY.search.title} onPress={() => open(SEARCH_SCREEN)} />
         <ActionButton label={REQUESTS_COPY.title} onPress={() => open(REQUESTS_SCREEN)} />
         {isOwner && (
           <ActionButton
@@ -162,7 +149,7 @@ const PlacesRow = () => {
 const HomeShelves = ({ home }: HomeShelvesProps) => {
   const libraries = useLibraries().data ?? []
   const { inProgress } = home
-  const shelves = shelvesOf({ shelves: home.shelves, libraries })
+  const shelves = videoShelvesOf({ shelves: home.shelves, libraries })
   const hasInProgress = inProgress.length > 0
   return (
     <ScrollView contentContainerStyle={styles.shelves}>

@@ -26,6 +26,22 @@ tags:
       id: item-mark-binge
     timeout: 30000
 - runFlow: steps/back.yaml
+# A director's name finds the film they made, and its shelf's See all opens their page.
+- tapOn: Clear search
+- runFlow:
+    file: steps/typeSearch.touch.yaml
+    env:
+      BOX: Search every library
+      WORDS: lana wachowski
+- tapOn: Search
+- extendedWaitUntil:
+    visible: 'See all: Directed by Lana Wachowski'
+    timeout: 30000
+- tapOn: 'See all: Directed by Lana Wachowski'
+- extendedWaitUntil:
+    visible: Directing.*
+    timeout: 30000
+- runFlow: steps/back.yaml
 # A search that finds nothing says so.
 - tapOn: Clear search
 - runFlow:

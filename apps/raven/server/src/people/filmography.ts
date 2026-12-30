@@ -23,7 +23,7 @@ const SELF_ROLE =
 const SELF_GENRES = [10767, 10763] as const
 
 // The department a filmography tabs a local credit under.
-const LOCAL_DEPARTMENTS = {
+export const LOCAL_DEPARTMENTS = {
   cast: FILMOGRAPHY_DEPARTMENTS.acting,
   guest: FILMOGRAPHY_DEPARTMENTS.acting,
   director: FILMOGRAPHY_DEPARTMENTS.directing,

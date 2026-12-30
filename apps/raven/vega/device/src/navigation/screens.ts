@@ -9,6 +9,8 @@ export const SCREEN_KINDS = {
   requestTitle: 'requestTitle',
   streams: 'streams',
   account: 'account',
+  search: 'search',
+  person: 'person',
 } as const
 
 // What each screen is opened with.
@@ -25,6 +27,10 @@ type ScreenParams = {
   [SCREEN_KINDS.streams]: Record<never, never>
   // Who this TV is signed in as, and Sign out.
   [SCREEN_KINDS.account]: Record<never, never>
+  // The search through every library: what it last asked for, and the key of the card it was left from; null until one is opened.
+  [SCREEN_KINDS.search]: { query: string; leftFrom: string | null }
+  // Someone's titles in the libraries, and the key of the card their page was last left from.
+  [SCREEN_KINDS.person]: { personId: number; leftFrom: string | null }
 }
 
 export type ScreenKind = keyof ScreenParams
@@ -41,3 +47,9 @@ export const REQUESTS_SCREEN = { kind: SCREEN_KINDS.requests } as const satisfie
 export const STREAMS_SCREEN = { kind: SCREEN_KINDS.streams } as const satisfies Screen
 
 export const ACCOUNT_SCREEN = { kind: SCREEN_KINDS.account } as const satisfies Screen
+
+export const SEARCH_SCREEN = {
+  kind: SCREEN_KINDS.search,
+  query: '',
+  leftFrom: null,
+} as const satisfies Screen

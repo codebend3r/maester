@@ -74,6 +74,17 @@ tags:
     text: Search every library
     focused: true
 - eraseText: 20
+# A director's name finds the film they made, under a shelf of its own, whose See all the
+# keyboard covers until it is put away.
+- inputText: lana wachowski
+- extendedWaitUntil:
+    visible: People
+    timeout: 30000
+- runFlow: steps/hideKeyboard.dpad.yaml
+- extendedWaitUntil:
+    visible: 'See all: Directed by Lana Wachowski'
+    timeout: 30000
+- eraseText: 20
 # A search that finds nothing says so, and shelves nothing.
 - inputText: nowhere
 - extendedWaitUntil:

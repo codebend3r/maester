@@ -1,0 +1,93 @@
+.empty {
+  max-width: var(--measure);
+  color: var(--color-lichen);
+}
+
+/*
+ * A shelf's heading opens its library, or the person whose titles it holds,
+ * across the heading's whole width, not its name's alone: the name at the
+ * left, an arrow at the right. Under the pointer the name's underline draws in
+ * from the left and the arrow steps right, toward where it leads.
+ */
+.headingLink {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'name arrow';
+  align-items: center;
+  gap: var(--space-3);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+  }
+}
+
+// The underline is a bar under the name's text, sized to none until the pointer comes.
+.headingName {
+  grid-area: name;
+  justify-self: start;
+  padding-bottom: 0.08em;
+  background: linear-gradient(var(--color-leaf-bright), var(--color-leaf-bright)) left bottom / 0%
+    2px no-repeat;
+
+  .headingLink:hover &,
+  .headingLink:focus-visible & {
+    background-size: 100% 2px;
+  }
+}
+
+.headingArrow {
+  grid-area: arrow;
+  display: grid;
+  color: var(--color-lichen);
+
+  .headingLink:hover &,
+  .headingLink:focus-visible & {
+    translate: var(--space-0) 0;
+    color: var(--color-bark);
+  }
+}
+
+// A phone's words in the arrow's place.
+.headingSeeAll {
+  grid-area: arrow;
+  display: none;
+  color: var(--color-lichen);
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+@media (max-width: 40rem) {
+  .headingLink {
+    gap: var(--space-1);
+  }
+
+  .headingArrow {
+    display: none;
+  }
+
+  // On the last line of a name that wraps, level with the count beside it.
+  .headingSeeAll {
+    display: grid;
+    align-self: end;
+  }
+}
+
+// The icon's own hover nudge, a there-and-back, would fight the one slide above, so it sits still here.
+.headingLink:hover .headingArrow > svg {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .headingName {
+    transition: background-size 240ms var(--ease-out);
+  }
+
+  .headingArrow {
+    transition:
+      translate 420ms var(--ease-out),
+      color 300ms ease;
+  }
+}

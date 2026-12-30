@@ -62,6 +62,7 @@ const WEB_PATHS = {
   showNext: byId(ROUTES.nextEpisode.path)(FIXTURE_ITEMS.show),
   sagas: inLibrary(ROUTES.listSagas.path),
   search: ROUTES.searchHome.path,
+  people: ROUTES.searchPeople.path,
   favourites: ROUTES.listFavourites.path,
   favouriteTitles: ROUTES.listFavouriteTitles.path,
   favouriteAlbums: ROUTES.listFavouriteAlbums.path,
@@ -238,6 +239,8 @@ export const createFixtureBrowsing = ({
       [WEB_PATHS.home, () => catalog().home],
       [WEB_PATHS.homeInProgress, () => catalog().home.inProgress],
       [WEB_PATHS.search, () => foundFor({ request, query })],
+      // No one is credited on the fixture's titles, so no name is found.
+      [WEB_PATHS.people, () => []],
       [
         WEB_PATHS.favourites,
         () => posterEntriesOf({ media: seen(), mediaIds: viewing.favourites() }),

@@ -15,7 +15,7 @@ import {
 import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
 
 import type { BingeCard } from '@/queries/bingeCards'
-import type { Pictures, ShelfCard } from '@/queries/cards'
+import type { Pictures } from '@/queries/cards'
 import { type HeroSlide, heroArtLibrariesOf, heroSlidesOf } from '@/queries/heroSlides'
 import {
   type ShelfView,
@@ -37,7 +37,7 @@ import { usePictures } from '@/queries/usePictures'
 import { useBingeCards } from '@/queries/useBingeCards'
 import { BingeShelf, HomeHero, hasTitleArt, Loading, Shelf, Shelves } from '@/layouts'
 import type { LoadingProps } from '@/layouts/loadingKit'
-import type { ShelfProps, ShelvesProps } from '@/layouts/shelfKit'
+import type { ShelfOpened, ShelfProps, ShelvesProps } from '@/layouts/shelfKit'
 import { APP_ROUTES, ROUTE_TARGETS, type RouteTarget, hrefOf } from '@/routes'
 import { HOME_COPY } from '@/screens/copy'
 import { shelfOrdersOn, useLibraryViews } from '@/stores/libraryViews'
@@ -154,7 +154,7 @@ const HomeShelves = ({
       : rows.findIndex(({ libraryId }) => !emptyRows.has(libraryId))
 
   const go = (target: RouteTarget) => router.push(hrefOf(target))
-  const open = ({ target }: ShelfCard) => go(target)
+  const open = ({ target }: ShelfOpened) => go(target)
   const openContinue = () => router.push(APP_ROUTES.continueWatching)
 
   const openLibrary = (libraryId: number) =>

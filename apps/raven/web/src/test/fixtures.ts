@@ -1,4 +1,5 @@
 import {
+  FILMOGRAPHY_DEPARTMENTS,
   BUG_REPORT_STATUSES,
   STREAM_PURPOSES,
   type AiSuggestion,
@@ -13,6 +14,7 @@ import {
   type LiveStream,
   type MediaItem,
   type MetadataHealth,
+  type PersonMatch,
   type PlaybackDiagnostics,
   type Review,
   type ShowEntry,
@@ -385,4 +387,25 @@ export const heroMovie = ({
       backdropVersion: `b${itemId}`,
     }),
   }),
+})
+
+// Someone a search found by name: twelve titles, most of them acted in and one produced.
+export const personMatch = (overrides: Partial<PersonMatch> = {}): PersonMatch => ({
+  id: 1,
+  name: 'Keanu Reeves',
+  photoVersion: null,
+  titles: 12,
+  work: [
+    {
+      department: FILMOGRAPHY_DEPARTMENTS.acting,
+      titles: 11,
+      items: [itemSummary({ id: 81, title: 'The Matrix' })],
+    },
+    {
+      department: FILMOGRAPHY_DEPARTMENTS.producing,
+      titles: 1,
+      items: [itemSummary({ id: 82, title: 'Side by Side' })],
+    },
+  ],
+  ...overrides,
 })

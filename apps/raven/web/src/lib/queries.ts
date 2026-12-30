@@ -36,6 +36,7 @@ export const {
   heroCurationQuery,
   heroCandidatesQuery,
   homeSearchQuery,
+  peopleSearchQuery,
   upcomingSearchQuery,
   upcomingQuery,
   upcomingShelfQuery,

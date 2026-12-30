@@ -495,6 +495,14 @@ export const ravenQueriesFor = (api: ApiClient) => {
         placeholderData: keepPreviousData,
       }),
 
+    // Whom a search from home finds by name, with the titles they act in, direct or produce; a blank one asks for nothing.
+    peopleSearchQuery: (query: string) =>
+      queryOptions({
+        queryKey: [...KEY_PREFIXES.peopleSearches, query],
+        queryFn: query === '' ? skipToken : () => api.searchPeople(query),
+        placeholderData: keepPreviousData,
+      }),
+
     mediaQuery: (id: number | null) =>
       queryOptions({
         queryKey: KEY_PREFIXES.media(id),

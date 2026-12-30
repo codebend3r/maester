@@ -15,9 +15,10 @@ import { CatalogMemo } from '@/db/catalogMemo'
 import { DatabaseService } from '@/db/database'
 import { groupBy } from '@/groupBy'
 import { parseJsonAs } from '@/db/json'
-import { likePattern, under } from '@/media/mediaSql'
+import { under } from '@/media/mediaSql'
 import { PictureVersions } from '@/metadata/pictureVersions'
 import type { FetchedCredit, FetchedPerson, FetchedPersonCredit } from '@/metadata/tmdbShapes'
+import { foldForSearch, holdsWords, searchWordsOf } from '@/search/searchWords'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -110,16 +111,27 @@ type CreditOnDiskRow = {
 // A credit on a title on disk whose job the contract knows.
 export type CreditOnDisk = Omit<CreditOnDiskRow, 'job'> & { job: CreditJob }
 
-// A person whose name a search matched, with the movies and shows on disk they are credited on.
+// A person's credit on a movie or show on disk, as a search by name reads it.
+export type NamedCredit = { itemId: number; job: CreditJob }
+
+// A person whose name a search matched, with their credits on movies and shows on disk, newest first.
 export type NamedPerson = {
   id: number
   name: string
   photoVersion: string | null
-  titleIds: readonly number[]
+  // Whether the search is their whole name, accents and case aside.
+  isExact: boolean
+  credits: readonly NamedCredit[]
 }
+
+// A person's name, folded as a search is.
+type FoldedName = { id: number; text: string }
 
 // How many name searches are remembered: what is typed into the box, and typed again.
 const SEARCHES_KEPT = 200
+
+// People's ids as the JSON list a statement reads them from.
+const idsOf = (people: readonly FoldedName[]): string => JSON.stringify(people.map(({ id }) => id))
 
 type PeopleRepositoryNamedProps = {
   search: string
@@ -137,12 +149,14 @@ type PeopleRepositorySaveFilmographyProps = {
 @Injectable()
 export class PeopleRepository {
   private readonly searches: CatalogMemo<readonly NamedPerson[]>
+  private readonly names: CatalogMemo<readonly FoldedName[]>
 
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(PictureVersions) private readonly pictureVersions: PictureVersions,
   ) {
     this.searches = new CatalogMemo({ catalog: database.catalog, maxEntries: SEARCHES_KEPT })
+    this.names = new CatalogMemo({ catalog: database.catalog, maxEntries: 1 })
   }
 
   private get db(): Sqlite.Database {
@@ -266,33 +280,51 @@ export class PeopleRepository {
   }
 
   /**
-   * People whose name holds `search`, ignoring case: one named exactly that
-   * first, then whoever is credited on the most of Raven's titles. Remembered
-   * until the libraries change, since weighing everyone whose name holds a
-   * letter or two reads most credits there are.
+   * People whose name holds every word of `search`, accents and case aside:
+   * one named exactly that first, then whoever is credited on the most of
+   * Raven's titles. Remembered until the libraries change, since weighing
+   * everyone whose name holds a letter or two reads most credits there are.
    */
   named({ search, limit }: PeopleRepositoryNamedProps): readonly NamedPerson[] {
     return this.searches.of({
-      key: `${limit}.${search.toLowerCase()}`,
+      key: `${limit}.${foldForSearch(search)}`,
       read: () => this.readNamed({ search, limit }),
     })
   }
 
+  // Everyone's name, folded once and searched in memory: folding a big library's 170,000 names is most of a search.
+  private foldedNames(): readonly FoldedName[] {
+    return this.names.of({
+      key: '',
+      read: () =>
+        this.db
+          .prepare<[], { id: number; name: string }>('SELECT id, name FROM people')
+          .all()
+          .map(({ id, name }) => ({ id, text: foldForSearch(name) })),
+    })
+  }
+
   private readNamed({ search, limit }: PeopleRepositoryNamedProps): NamedPerson[] {
+    const words = searchWordsOf(search)
+    if (words.length === 0) return []
+    const wanted = foldForSearch(search)
+    const found = this.foldedNames().filter(({ text }) => holdsWords({ text, words }))
+    const exact = found.filter(({ text }) => text === wanted)
     const people = this.db
       .prepare<
-        { search: string; pattern: string; limit: number },
-        { id: number; name: string; photo: string | null }
+        { found: string; exact: string; limit: number },
+        { id: number; name: string; photo: string | null; is_exact: number }
       >(
-        `SELECT p.id, p.name, p.photo
+        `SELECT p.id, p.name, p.photo,
+                p.id IN (SELECT value FROM json_each(@exact)) AS is_exact
            FROM people p
-          WHERE p.name LIKE @pattern ESCAPE '\\'
-          ORDER BY lower(p.name) = lower(@search) DESC,
+          WHERE p.id IN (SELECT value FROM json_each(@found))
+          ORDER BY is_exact DESC,
                    (SELECT COUNT(*) FROM credits c WHERE c.person_id = p.id) DESC,
                    p.name
           LIMIT @limit`,
       )
-      .all({ search, pattern: likePattern(search), limit })
+      .all({ found: idsOf(found), exact: idsOf(exact), limit })
     const credits = groupBy({
       items: this.creditsOnDisk(people.map(({ id }) => id)),
       key: (credit) => credit.person_id,
@@ -301,8 +333,8 @@ export class PeopleRepository {
       id: row.id,
       name: row.name,
       photoVersion: this.pictureVersions.photo({ id: row.id, photo: row.photo }),
-      // A director who also acts in a title is credited on it twice.
-      titleIds: [...new Set((credits.get(row.id) ?? []).map(({ item_id }) => item_id))],
+      isExact: row.is_exact === 1,
+      credits: (credits.get(row.id) ?? []).map(({ item_id, job }) => ({ itemId: item_id, job })),
     }))
   }
 

@@ -72,6 +72,12 @@ export const VEGA_COPY = {
     moreFailed: 'Could not load more. Move along the posters to try again.',
   },
   continueWatching: 'Continue watching',
+  // The search through every library, by title and by the name of anyone who made one.
+  search: {
+    title: 'Search',
+    label: 'Search every library',
+    nothingMatches: (query: string) => `Nothing in any library matches "${query}".`,
+  },
   // The player while the remote seeks.
   seek: {
     rate: (rate: number) => `${rate}×`,

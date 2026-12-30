@@ -34,7 +34,6 @@ import {
   type BingeRowsProps,
   type BingeShelfProps,
   NOTHING_HERE,
-  SEE_ALL,
   SHELF_STATES,
   type ShelfKit,
   type ShelfProps,
@@ -42,6 +41,7 @@ import {
   type ShelvesProps,
   seeAllLabelOf,
   seeAllOf,
+  seeAllWordsOf,
   shelfOrderToggleOf,
   shelfStateOf,
   type ShelfPageProps,
@@ -233,7 +233,7 @@ const ShelfHeading = ({ title, children }: ShelfHeadingProps) => {
 
 type ShelfTitleProps = Pick<
   ShelfProps,
-  'shelf' | 'onOpenLibrary' | 'onOpenContinue' | 'onTurnOrder'
+  'shelf' | 'onOpen' | 'onOpenLibrary' | 'onOpenContinue' | 'onTurnOrder'
 >
 
 /**
@@ -241,8 +241,14 @@ type ShelfTitleProps = Pick<
  * the remote reaches above the row, as the web's shelf heading links to it; after Continue
  * watching, the way to every video in progress once it holds more than Home shows.
  */
-const ShelfTitle = ({ shelf, onOpenLibrary, onOpenContinue, onTurnOrder }: ShelfTitleProps) => {
-  const seeAll = seeAllOf({ shelf, onOpenLibrary, onOpenContinue })
+const ShelfTitle = ({
+  shelf,
+  onOpen,
+  onOpenLibrary,
+  onOpenContinue,
+  onTurnOrder,
+}: ShelfTitleProps) => {
+  const seeAll = seeAllOf({ shelf, onOpen, onOpenLibrary, onOpenContinue })
   const toggle = shelfOrderToggleOf({ shelf, onTurnOrder })
   const { settle } = useOpeningFocus()
   const styles = useStyles()
@@ -259,7 +265,7 @@ const ShelfTitle = ({ shelf, onOpenLibrary, onOpenContinue, onTurnOrder }: Shelf
       )}
       {seeAll !== null && (
         <Pressable
-          accessibilityLabel={seeAllLabelOf(shelf.title)}
+          accessibilityLabel={seeAllLabelOf(shelf)}
           accessibilityRole="link"
           onFocus={settle}
           onPress={seeAll}
@@ -267,7 +273,7 @@ const ShelfTitle = ({ shelf, onOpenLibrary, onOpenContinue, onTurnOrder }: Shelf
         >
           {({ focused }) => (
             <Text style={[styles.seeAllLabel, focused === true && styles.focusedLabel]}>
-              {SEE_ALL}
+              {seeAllWordsOf(shelf)}
             </Text>
           )}
         </Pressable>
@@ -428,6 +434,7 @@ const ShelfBody = (props: ShelfProps) => {
        */}
       <View style={styles.shelf} testID={props.shelf.key}>
         <ShelfTitle
+          onOpen={props.onOpen}
           onOpenContinue={props.onOpenContinue}
           onOpenLibrary={props.onOpenLibrary}
           onTurnOrder={props.onTurnOrder}

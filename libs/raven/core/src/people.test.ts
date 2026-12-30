@@ -8,6 +8,7 @@ import {
   type FilmographyCredit,
   type FilmographyEntry,
   type PersonDetails,
+  type PersonMatch,
   type PersonProfile,
 } from '@/contract'
 import {
@@ -17,10 +18,13 @@ import {
   dayWordsOf,
   heldOnOpening,
   isOnlySelf,
+  jobLineOf,
   lifeLineOf,
   localDayOf,
   personEyebrowOf,
+  searchedPeopleOf,
   shownFilmography,
+  workShelvesOf,
 } from '@/people'
 import { itemSummary } from '@/test/fixtures'
 
@@ -258,5 +262,55 @@ describe('personEyebrowOf', () => {
         }),
       ),
     ).toBeNull()
+  })
+})
+
+describe('people a search found by name', () => {
+  const { acting, directing, producing } = FILMOGRAPHY_DEPARTMENTS
+
+  const match = (overrides: Partial<PersonMatch> = {}): PersonMatch => ({
+    id: 7,
+    name: 'Christopher Nolan',
+    photoVersion: null,
+    titles: 3,
+    work: [
+      { department: directing, titles: 2, items: [MATRIX] },
+      { department: producing, titles: 1, items: [MATRIX] },
+    ],
+    ...overrides,
+  })
+
+  it('leaves out anyone who only wrote, and everyone until the search answers', () => {
+    expect(searchedPeopleOf(undefined)).toEqual([])
+    expect(searchedPeopleOf([match(), match({ id: 8, work: [] })]).map(({ id }) => id)).toEqual([7])
+  })
+
+  it('says what they do, the most of it first', () => {
+    expect(jobLineOf(match())).toBe('Director, producer')
+    expect(jobLineOf({ work: [{ department: acting, titles: 1, items: [] }] })).toBe('Actor')
+  })
+
+  it("shelves the three best matches' titles, one shelf for each kind of work", () => {
+    const people = [1, 2, 3, 4].map((id) => match({ id, name: `Person ${id}` }))
+    const shelves = workShelvesOf(people)
+    expect(shelves.map(({ personId }) => personId)).toEqual([1, 1, 2, 2, 3, 3])
+    expect(shelves.slice(0, 2)).toEqual([
+      {
+        key: 'person:1:directing',
+        personId: 1,
+        title: 'Directed by Person 1',
+        titles: 2,
+        seeAll: 'See all 2',
+        items: [MATRIX],
+      },
+      {
+        key: 'person:1:producing',
+        personId: 1,
+        title: 'Produced by Person 1',
+        titles: 1,
+        seeAll: 'See all',
+        items: [MATRIX],
+      },
+    ])
   })
 })
