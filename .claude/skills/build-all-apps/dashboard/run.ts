@@ -13,11 +13,26 @@ import { EVENT_KINDS, isStepKey, type LogEvent, type StepKey } from '@/model'
  *   bun run.ts -- bun run --sequential a b c              bun run --sequential names each step
  */
 
-const { values, positionals } = parseArgs({
-  args: Bun.argv.slice(2),
-  options: { step: { type: 'string' }, 'new-run': { type: 'boolean' } },
+const OPTIONS = { step: { type: 'string' }, 'new-run': { type: 'boolean' } } as const
+const TOKEN_KINDS = { option: 'option', terminator: 'option-terminator' } as const
+
+const args = Bun.argv.slice(2)
+
+/**
+ * Bun drops a `--` that comes right after the script's name, so the command starts
+ * at the `--` or, without one, at the first word that is not a flag of ours.
+ */
+const { tokens } = parseArgs({
+  args,
+  options: OPTIONS,
+  strict: false,
   allowPositionals: true,
+  tokens: true,
 })
+const start = tokens.find(({ kind }) => kind !== TOKEN_KINDS.option)
+const commandAt = start?.index ?? args.length
+const command = args.slice(start?.kind === TOKEN_KINDS.terminator ? commandAt + 1 : commandAt)
+const { values } = parseArgs({ args: args.slice(0, commandAt), options: OPTIONS })
 
 const ESCAPE = String.fromCharCode(27)
 const ANSI = new RegExp(`${ESCAPE}\\[[0-9;?]*[A-Za-z]`, 'g')
@@ -101,9 +116,9 @@ const relay = async ({ stream, echo }: Relay) => {
 }
 
 const main = async () => {
-  if (positionals.length === 0) return 0
+  if (command.length === 0) return 0
   if (fixedStep) startStep(fixedStep)
-  const child = Bun.spawn(positionals, { stdout: 'pipe', stderr: 'pipe', stdin: 'inherit' })
+  const child = Bun.spawn(command, { stdout: 'pipe', stderr: 'pipe', stdin: 'inherit' })
   await Promise.all([
     relay({ stream: child.stdout, echo: process.stdout }),
     relay({ stream: child.stderr, echo: process.stderr }),
