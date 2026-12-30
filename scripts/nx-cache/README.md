@@ -23,7 +23,7 @@ ISP makes CI slower, not red. The job's log then carries a warning naming the an
 
 Local runs leave it alone and cache in `.nx/cache`, unless their environment carries the two
 variables above. A Mac given both can fill it before a push. An Apple build's key names its Xcode's
-version, so the Mac needs the one `.github/actions/raven-xcode/action.yml` selects.
+version, so the Mac needs the one `codemagic.yaml` names.
 
 ## The job passes
 
@@ -37,7 +37,7 @@ key finds the entry (`.github/actions/job-passes`) and does none of the job's wo
 
 - `e2e-tests.yml`, in its 🔎 Select job: an end to end job that already passed skips every
   step and ends green in seconds.
-- `pull-request-checks.yml`, in its 🔑 Find the builds already made job (`keys`): a native job that already built downloads the
+- `pull-request-checks.yml`, in its 🔑 Find the builds already made job (`keys`): a native job, or a part on Codemagic, that already built downloads the
   earlier run's artifacts and uploads them under the new commit's name, so main's flows find
   them as they find any build, and builds nothing. A run started again finds its own entry,
   which the downloads skip, and builds in full: starting every job again drops the artifacts

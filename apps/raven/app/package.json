@@ -189,8 +189,7 @@
     "namedInputs": {
       "nativeApp": [
         "{workspaceRoot}/patches/react-native-video@*.patch",
-        "expoVariant",
-        "{workspaceRoot}/.github/actions/raven-app-setup/**/*"
+        "expoVariant"
       ]
     },
     "targets": {

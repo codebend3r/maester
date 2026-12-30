@@ -1,5 +1,5 @@
-"""Every app is built by a job of its own but on Apple's devices, whose builds share one Mac; no build
-job waits for another, and Nx keeps every build."""
+"""Every app is built by a job of its own, or by a part of Codemagic's job on a Mac; no build job waits
+for another, none runs on a Mac of GitHub's, and Nx keeps every build."""
 
 import json
 import re
@@ -7,34 +7,43 @@ import re
 import pytest
 from ci_workflows import (
     ACTIONS,
-    APPLE_BUILD_JOB,
     CODEMAGIC_JOB,
     JOB_ACTIONS,
-    JOB_PARTS,
     KEYS_JOB,
-    MAC_BUILD_JOBS,
     NATIVE_JOBS,
     PROJECTS_JOB,
     PULL_REQUEST,
     ROOT,
     WORKFLOWS,
-    is_handed,
     load_action,
+    load_codemagic,
     load_workflow,
     needs_of,
     nx_commands,
-    part_job,
     standard_checks,
 )
 
 
-def test_every_app_is_built_by_a_job_of_its_own_but_apple_s_devices_share_one():
+def runners_of(job: dict) -> list[str]:
+    """Every runner a job can land on, its matrix's included."""
+    runs_on = job.get("runs-on", [])
+    labels = runs_on if isinstance(runs_on, list) else [runs_on]
+    return [*labels, *re.findall(r"'(?:os|runner|runs-on)': '([^']+)'", str(job.get("strategy")))]
+
+
+@pytest.mark.parametrize("name", sorted(path.name for path in WORKFLOWS.glob("*.yml")))
+def test_no_job_runs_on_a_mac_of_github_s(name: str):
+    # Codemagic's Macs do all of the Macs' work. A job that names its runner in an expression could
+    # reach a Mac unseen, so none does.
+    for job_name, job in load_workflow(name)["jobs"].items():
+        for runner in runners_of(job):
+            assert not re.search(r"mac|xcode|\$\{\{", runner, re.IGNORECASE), (job_name, runner)
+
+
+def test_every_app_is_built_by_a_job_of_its_own():
     jobs = load_workflow(PULL_REQUEST)["jobs"]
-    # The apps' builds, by the device or the computer each is for: one job each, never two in one,
-    # but for Apple's devices, where each is one step of the one job.
-    builds = {name: jobs[name] for name in NATIVE_JOBS if name != APPLE_BUILD_JOB} | {
-        key: part_job(jobs[APPLE_BUILD_JOB], key) for key in JOB_PARTS[APPLE_BUILD_JOB]
-    }
+    # The apps' builds, by the device or the computer each is for: one job each, never two in one.
+    builds = {name: jobs[name] for name in NATIVE_JOBS}
     for name, build in builds.items():
         named = [app for app in ("raven", "wren") if app in build["name"].lower()]
         built = set(re.findall(r"nx run(?:-many -p)? @(raven|wren)/", nx_commands(build)))
@@ -43,37 +52,14 @@ def test_every_app_is_built_by_a_job_of_its_own_but_apple_s_devices_share_one():
     assert len({build["name"] for build in builds.values()}) == len(builds)
 
 
-def test_apple_s_builds_share_one_mac_and_each_runs_whatever_became_of_the_last():
-    job = load_workflow(PULL_REQUEST)["jobs"][APPLE_BUILD_JOB]
-    builds = [step for step in job["steps"] if "pass" in step.get("with", {})]
-    # Only what Codemagic handed over, so its Macs take every build first.
-    parts = ["raven-iphone", "raven-apple-tv", "wren-iphone", "wren-apple-tv"]
-    assert [step["if"] for step in builds] == [
-        f"${{{{ !cancelled() && {is_handed(part)} }}}}" for part in parts
-    ]
-    # Every build's own limit fits in the job's, and the job's in the six hours GitHub gives one.
-    limits = [int(step["timeout-minutes"]) for step in builds]
-    assert sum(limits) <= int(job["timeout-minutes"]) <= 360
-    # The disk holds one app's pods and objects at a time.
-    steps = load_action("raven-app-build")["runs"]["steps"]
-    names = [step["name"] for step in steps]
-    clear = names.index("🧹 Clear the build")
-    assert steps[clear]["run"] == "rm -rf ios build"
-    assert (
-        max(i for i, step in enumerate(steps) if "upload-artifact" in step.get("uses", "")) < clear
-    )
-
-
 def test_no_build_waits_for_another_build():
     # The one rule for every build: each starts as soon as the checks pass, on a runner of its own,
     # so the only jobs before it are the installs, the lookup and the checks, none of them a build.
-    # A Mac's also waits to hear what Codemagic could not take, which is all it builds.
     jobs = load_workflow(PULL_REQUEST)["jobs"]
     before = {"standard-checks", KEYS_JOB}
     for name in NATIVE_JOBS:
         installs = {"install-windows"} if "windows" in jobs[name]["runs-on"] else set()
-        codemagic = {CODEMAGIC_JOB} if name in MAC_BUILD_JOBS else set()
-        assert set(needs_of(jobs[name])) == before | installs | codemagic, name
+        assert set(needs_of(jobs[name])) == before | installs, name
     assert set(needs_of(jobs[CODEMAGIC_JOB])) == before
     assert needs_of(jobs[PROJECTS_JOB]) == ["install"]
     assert all(check["target"] != "build" for check in standard_checks())
@@ -81,7 +67,7 @@ def test_no_build_waits_for_another_build():
 
 # Each job of the other workflows that builds an app. `play-codes` only names version codes.
 RELEASE_BUILDS = {
-    "app-caches.yml": {"build-apple": set(), "build-android": set()},
+    "app-caches.yml": {"build-android": set()},
     "desktop-release.yml": {"build": set(), "build-wren": set(), "build-windows": set()},
     "device-release.yml": {"android": set(), "play": {"play-codes"}, "play-wren": {"play-codes"}},
     "testflight-release.yml": {"testflight": set()},
@@ -142,11 +128,6 @@ UNCACHED_CI_TARGETS = {
     "@raven/app:play:android-tv",
     "@wren/app:play:android",
     "@wren/tv:play:android-tv",
-    # Uploads to TestFlight.
-    "@raven/app:testflight:ios",
-    "@raven/app:testflight:tvos",
-    "@wren/app:testflight:ios",
-    "@wren/tv:testflight:tvos",
     # Checks of the packaged app itself, out of the zip the cached make left. A release's files are
     # copied beside the native source bundle no task outputs.
     "@raven/desktop:audit:bundle",
@@ -168,10 +149,9 @@ UNCACHED_CI_TARGETS = {
 
 
 def ci_nx_targets() -> set[str]:
-    """Every `<project>:<target>` a workflow or an action runs, through a root script too."""
-    text = "\n".join(
-        path.read_text() for path in [*WORKFLOWS.glob("*.yml"), *ACTIONS.glob("*/action.yml")]
-    )
+    """Every `<project>:<target>` a workflow, an action or Codemagic runs, through a root script too."""
+    files = [*WORKFLOWS.glob("*.yml"), *ACTIONS.glob("*/action.yml"), ROOT / "codemagic.yaml"]
+    text = "\n".join(path.read_text() for path in files)
     scripts = json.loads((ROOT / "package.json").read_text())["scripts"]
     run_scripts = [scripts.get(name, "") for name in re.findall(r"bun run ([\w:-]+)", text)]
     named = re.findall(r"(@[\w-]+/[\w-]+:[\w:-]+)", "\n".join([text, *run_scripts]))
@@ -223,24 +203,31 @@ def test_every_build_command_is_cached():
     assert uncached == set()
 
 
-def test_a_release_audits_its_native_pieces_past_the_remote_cache():
-    # A pull request's run writes the remote cache, so a release never restores an audit.
-    runs = [
+def release_runs(command: str) -> list[str]:
+    """Every line of a release, on Windows or on Codemagic's Macs, that runs the command."""
+    codemagic = load_codemagic()["workflows"]
+    lines = [
         step["run"]
         for job in load_workflow("desktop-release.yml")["jobs"].values()
         for step in job["steps"]
-        if "-t audit:native " in step.get("run", "")
+        if "run" in step
+    ] + [
+        step["script"]
+        for name in ("raven-mac-release", "wren-mac-release")
+        for step in codemagic[name]["scripts"]
     ]
-    assert runs == ["bunx nx run-many -p @raven/mpv -t audit:native test:native --skipRemoteCache"]
+    return [line for line in lines if command in line]
+
+
+def test_a_release_audits_its_native_pieces_past_the_remote_cache():
+    # A pull request's run writes the remote cache, so a release never restores an audit.
+    assert release_runs("-t audit:native ") == [
+        "bunx nx run-many -p @raven/mpv -t audit:native test:native --skipRemoteCache"
+    ]
 
 
 def test_a_release_makes_its_apps_past_the_remote_cache():
     # The same for the apps: a release ships only what it packaged and signed itself.
-    runs = [
-        step["run"]
-        for job in load_workflow("desktop-release.yml")["jobs"].values()
-        for step in job["steps"]
-        if ":make" in step.get("run", "")
-    ]
+    runs = release_runs(":make")
     assert len(runs) == 3
     assert all(run.endswith(":make --skipRemoteCache") for run in runs)

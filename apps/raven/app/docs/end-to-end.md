@@ -13,7 +13,7 @@ $ANDROID_HOME/platform-tools/adb install apps/raven/app/android/app/build/output
 bunx nx run @raven/app:e2e:android-tv
 ```
 
-The flows start straight at Home: the fixture server has no accounts, since `ready` needs Supabase Auth (the local stack in Docker, which the macOS runners lack, or the cloud). Playing under an account is covered by the bun and jest tests instead (`mediaAccess.test.ts`, `usePlaybackSession.test.ts`, `playerErrors.test.ts`, `Player.render.test.tsx`), and the server's own suite plays its HLS routes by account ticket and capability (`appEnforcementHls.test.ts`).
+The flows start straight at Home: the fixture server has no accounts, since `ready` needs Supabase Auth (the local stack in Docker, which Codemagic's Macs lack, or the cloud). Playing under an account is covered by the bun and jest tests instead (`mediaAccess.test.ts`, `usePlaybackSession.test.ts`, `playerErrors.test.ts`, `Player.render.test.tsx`), and the server's own suite plays its HLS routes by account ticket and capability (`appEnforcementHls.test.ts`).
 
 Maestro cannot drive an Apple TV, so the TV's flow is an XCUITest, `tvos-e2e/RemoteFlowTests.swift`, which presses the Siri Remote's buttons (`XCUIRemote`): from the hero's Play on Home it moves down to the film, plays it from its page, presses Menu twice and finds the film under Continue watching with the focus back on the card it opened, then presses Menu on Home and checks Raven went to the background. It ends by marking the film watched and back, so the fixture is left as it was found. `prebuild:tvos` copies it into `ios/` as the `RavenRemoteTests` target and scheme (`plugins/withTvRemoteTests.ts`), so build the development variant for Apple TV, install it on the simulator and run it:
 

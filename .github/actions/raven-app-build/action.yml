@@ -1,20 +1,17 @@
 name: 🏗️ Build a device app
 description: >-
-  Builds raven's device app or Wren for one device, the Release build for its simulator or
-  emulator, and uploads it as an artifact named for the commit. The caller checks out that
-  commit first and names the device in its job's or its step's `APP_*` variables.
+  Builds Raven's device app or Wren for one Android device, the Release build for its emulator,
+  and uploads it as an artifact named for the commit. The caller checks out that
+  commit first and names the device in its job's `APP_*` variables.
 
-# Shared by every build of a device, 🎬 raven's and 🎵 Wren's, in pull-request-checks.yml: one list
-# of steps, and what a device needs is its `APP_*` variables. An Android device's job runs this
-# once; the job for Apple's devices runs it for one app after another on one Mac. A composite action
-# reads no secrets: the job's nx-remote-cache step points Nx at the cache for every step here.
-# One Release build of React Native takes up to an hour cold, its compile cached by ccache, and by
-# Gradle on Android; the Nx remote cache restores a build whose inputs a commit left alone.
+# Shared by every build of an Android device, 🎬 Raven's and 🎵 Wren's, in pull-request-checks.yml:
+# one list of steps, and what a device needs is its `APP_*` variables. A composite action reads no
+# secrets: the job's nx-remote-cache step points Nx at the cache for every step here.
+# One Release build of React Native takes up to an hour cold, its compile cached by ccache and
+# Gradle; the Nx remote cache restores a build whose inputs a commit left alone.
 # A build an earlier run already made on exactly these inputs is not made again (earlier-work): the
 # steps here skip the setup and the build and upload that run's artifacts again under this commit's
 # name, so main's flows find them as they find any build.
-# An Apple TV build names its Xcode project in APP_XCODE_PROJECT (Raven unless set; the remote
-# test target is that name and RemoteTests) and its pods' target in APP_PODS_TARGET (raven).
 inputs:
   sha:
     description: The commit that was checked out, which the artifacts are named for.
@@ -37,37 +34,23 @@ runs:
       uses: ./.github/actions/earlier-work
       with:
         pass: ${{ inputs.pass }}
-        artifacts: |
-          ${{ env.APP_ARTIFACT }}
-          ${{ env.APP_TEST_PROJECT == 'true' && format('{0}-test-project', env.APP_ARTIFACT) || '' }}
+        artifacts: ${{ env.APP_ARTIFACT }}
 
-    # Bun, Node, JDK 17 on Android (Gradle runs on it; the runner's Android SDK is
-    # ANDROID_HOME already), the build caches restored from what app-caches.yml saved on
-    # main, ffmpeg, ccache, the build environment (an x86_64-only APK on Android), the
-    # install and the libraries (built once, so the app build below skips its own).
+    # Bun, Node, JDK 17 (Gradle runs on it; the runner's Android SDK is ANDROID_HOME already), the
+    # build caches restored from what app-caches.yml saved on main, ffmpeg, ccache, the build
+    # environment (an x86_64-only APK), the install and the libraries (built once, so the app build
+    # below skips its own).
     - name: 🧰 Set up the app build
       if: steps.earlier.outputs.reused != 'true'
       uses: ./.github/actions/raven-app-setup
       with:
-        platform: ${{ env.APP_SETUP }}
         project: ${{ env.APP_PROJECT }}
         node-version: ${{ inputs.node-version }}
 
-    # A build Nx restores needs no simulators. One it has to make does, and the runner's can be
-    # older than its Xcode, so only a build that failed without them downloads them and goes again.
     - name: 🏗️ Build
       if: steps.earlier.outputs.reused != 'true'
       shell: bash
-      run: |
-        if ${{ env.APP_BUILD }}; then
-          exit 0
-        fi
-        if [ -z "${APP_RUNTIME:-}" ] || bash scripts/ensure_apple_platform.sh "$APP_RUNTIME" --check; then
-          exit 1
-        fi
-        echo "::warning::The runner lacks the simulators this Xcode builds for; downloading them and building again"
-        bash scripts/ensure_apple_platform.sh "$APP_RUNTIME"
-        ${{ env.APP_BUILD }}
+      run: ${{ env.APP_BUILD }}
 
     # How much of the compile ccache served, to tell a warm cache from a cold one.
     - name: 📊 ccache
@@ -75,54 +58,17 @@ runs:
       shell: bash
       run: ccache --show-stats
 
-    - name: 🔎 Check the project targets Apple TV
-      if: steps.earlier.outputs.reused != 'true' && env.APP_RUNTIME == 'tvOS'
-      shell: bash
-      working-directory: ${{ env.APP_PROJECT }}/ios
-      run: grep -q 'SDKROOT = appletvos' "${APP_XCODE_PROJECT:-Raven}.xcodeproj/project.pbxproj"
-
-    # `expo prebuild` exits 0 when `pod install` fails, so the pods are checked by hand:
-    # CocoaPods writes Pods/Manifest.lock as a copy of Podfile.lock once it has installed.
-    - name: 🔎 Check the pods
-      if: steps.earlier.outputs.reused != 'true' && env.APP_BUNDLE != ''
-      shell: bash
-      working-directory: ${{ env.APP_PROJECT }}/ios
-      run: cmp Podfile.lock Pods/Manifest.lock
-
-    # The zipped app, and an Apple TV's remote test project beside it.
-    - name: 📦 Pack the simulator app
-      if: steps.earlier.outputs.reused != 'true' && env.APP_BUNDLE != ''
-      shell: bash
-      run: bash scripts/pack_apple_build.sh "$RUNNER_TEMP"
-
-    # The build, for main's flows and for trying the PR's app by hand: the zipped
-    # simulator app, or Gradle's Release APK, signed with the debug key Expo's template sets
-    # up. The APK holds only x86_64 code, so it installs on an x86_64 emulator, not a device.
+    # The build, for main's flows and for trying the PR's app by hand: Gradle's Release APK, signed
+    # with the debug key Expo's template sets up. It holds only x86_64 code, so it installs on an
+    # x86_64 emulator, not a device.
     - name: 📤 The build
       uses: actions/upload-artifact@v7
       with:
         name: ${{ env.APP_ARTIFACT }}-${{ inputs.sha }}
-        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/{1}', runner.temp, env.APP_ARTIFACT) || (env.APP_BUNDLE != '' && format('{0}/simulator-app.zip', runner.temp) || format('{0}/android/app/build/outputs/apk/release', env.APP_PROJECT)) }}
+        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/{1}', runner.temp, env.APP_ARTIFACT) || format('{0}/android/app/build/outputs/apk/release', env.APP_PROJECT) }}
         if-no-files-found: error
         # A re-run of a job whose later step failed replaces what its first attempt left.
         overwrite: true
-
-    - name: 📤 Remote test project
-      if: env.APP_TEST_PROJECT == 'true'
-      uses: actions/upload-artifact@v7
-      with:
-        name: ${{ env.APP_ARTIFACT }}-test-project-${{ inputs.sha }}
-        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/{1}-test-project', runner.temp, env.APP_ARTIFACT) || format('{0}/remote-test-project.tgz', runner.temp) }}
-        if-no-files-found: error
-        overwrite: true
-
-    # The Mac builds the next app from here, and every app's pods and objects together could fill
-    # its disk. The app is uploaded, and each prebuild makes ios/ afresh.
-    - name: 🧹 Clear the build
-      if: steps.earlier.outputs.reused != 'true' && env.APP_BUNDLE != ''
-      shell: bash
-      working-directory: ${{ env.APP_PROJECT }}
-      run: rm -rf ios build
 
     # The last step, so only a build whose every step passed is remembered, under this run
     # and the commit its artifacts are named for. A build with no key remembers nothing.

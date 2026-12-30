@@ -2,10 +2,10 @@ name: 🎬 E2E Tests
 
 # The end to end suites: raven's web app and Wren on the web in Chrome, which a pull request runs
 # too, and the affected desktop, device app and Wren flows, which run here and nowhere else. Every
-# push to main runs it, against the last green ancestor. Nothing is built here: a pull request
-# builds the native apps
-# (pull-request-checks.yml) and uploads them, and this run downloads the merged pull request's
-# builds and runs the flows on them. A selected group with no build to find (a push with no pull
+# push to main runs it, against the last green ancestor. No job here builds an app: a
+# pull request builds the native ones (pull-request-checks.yml) and uploads them, and this run
+# downloads the merged pull request's builds and runs the flows on them. The Macs' suites alone build
+# their own on Codemagic, through Nx, which restores the pull request's. A selected group with no build to find (a push with no pull
 # request, an expired artifact, a group the pull request never built) fails its end to end job,
 # saying so. An end to end failure shows here, after the merge, and emails the pusher, as any failed
 # run on main does.
@@ -21,10 +21,9 @@ name: 🎬 E2E Tests
 #
 # Every job is listed here: no workflow is called and no job is a matrix row. A pull request
 # selects nothing and builds every group; the selection here picks the flows a push runs. What a
-# device needs is its `APP_*` variables: the Apple devices' suites are steps of one job, on one Mac,
-# and each Android device's is a job of its own, all sharing one list of steps.
-# Codemagic's Macs take every Mac suite first (🪄 Mac E2E on Codemagic); GitHub's Mac jobs run only
-# what Codemagic could not, and are skipped when it did it all.
+# device needs is its `APP_*` variables, and the Android devices' jobs share one list of steps.
+# Codemagic's Macs run every Mac suite, each a step of 🪄 Mac E2E on Codemagic; no job here runs on
+# a Mac.
 on:
   push:
     branches: [main]
@@ -111,12 +110,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }}
 
-  # Every Mac suite, on Codemagic's Macs: this Linux job starts each one there and waits. One after
-  # another, since Codemagic's free plan runs one at a time. Each builds its app too, which Nx
-  # restores from the pull request's build, so it needs none of the pull request's artifacts. A
-  # suite Codemagic has no minutes left for, or cannot take, is `handed` to the Mac jobs below
-  # (scripts/codemagic.py), which wait for this one and run nothing else. One that fails still lets
-  # the rest run.
+  # Every Mac suite, on Codemagic's Macs: this Linux job starts each one there and waits its turn, one
+  # after another. Each builds its app too, which Nx restores from the pull request's build, so it
+  # needs none of the pull request's artifacts. One that fails still lets the rest run, and one that
+  # already passed runs nothing. Nothing else runs them, so a suite Codemagic cannot take, out of
+  # minutes or for any other reason, fails the job (scripts/codemagic.py).
   codemagic:
     name: 🪄 Mac E2E on Codemagic
     needs: select
@@ -124,9 +122,6 @@ jobs:
     timeout-minutes: 360
     env:
       CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
-    outputs:
-      handed: ${{ steps.handed.outputs.handed }}
-      apple: ${{ steps.handed.outputs.apple }}
     steps:
       # The commit under test, whose flows run on the build. Checked out even when a suite has
       # already passed, as a build job is, so the action can read the pass it is handed.
@@ -222,280 +217,12 @@ jobs:
         if: always()
         run: python3 scripts/codemagic.py stop
 
-      - name: 🗺️ List what GitHub's Macs run
-        id: handed
-        if: always()
-        run: python3 scripts/codemagic.py handed
-
-  # The flows of every device that has them, against a real raven server: Maestro on the iPhone and
-  # iPad simulators and on the Android emulators, driven by the remote's keys on a TV, and an
-  # XCUITest that drives the Apple TV with the Siri Remote. Each on its own device's build, the one
-  # the merged pull request uploaded. Each timeout covers the simulator's or emulator's boot and the
-  # flows, twice over when Maestro's driver is retried. Every device's `APP_*` variables come from
+  # Each Android device's flows, against a real Raven server: Maestro on an emulator, on the device's
+  # own build, the one the merged pull request uploaded. Each timeout covers the emulator's boot and
+  # the flows, twice over when Maestro's driver is retried. Every device's `APP_*` variables come from
   # its row of tooling/ci/devices.json, which `test_native_ci.py` holds this workflow and
-  # pull-request-checks.yml to, and its `APP_SETUP`, `APP_PROJECT`, `APP_ARTIFACT` and `APP_BUNDLE`
-  # are its build's.
+  # pull-request-checks.yml to.
   #
-  # Raven's and Wren's suites on iPhone, iPad and Apple TV, one after another on one Mac: GitHub
-  # hands out only a few at a time, so a job for each held up every other Mac job in line. Each suite
-  # clears what the one before it left (the action), keeps a key of its own, so one that already
-  # passed runs nothing, and runs whether or not the one before it passed. Only the suites Codemagic
-  # handed over run, whether or not one it ran failed there.
-  e2e-apple:
-    name: 🍎 E2E iPhone, iPad and Apple TV
-    needs: [select, codemagic]
-    if: ${{ !cancelled() && needs.codemagic.outputs.apple == 'true' }}
-    runs-on: xcode-27
-    # Every suite's own limit, and room for the checkout and the logs.
-    timeout-minutes: 360
-    steps:
-      - *e2e-checkout
-
-      - &e2e-nx-cache
-        name: 🗄️ Nx remote cache
-        uses: ./.github/actions/nx-remote-cache
-
-      # Every flow in `apps/raven/app/e2e` but the remote's (`dpad`), each opening on the accountless
-      # fixture's Home.
-      - name: 🎬 E2E Raven iPhone
-        id: e2e-iphone
-        if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'raven-iphone') }}
-        timeout-minutes: 75
-        uses: ./.github/actions/raven-app-e2e
-        env: &e2e-iphone # The run that holds the build and the commit it is named for.
-          BUILD_RUN_ID: ${{ needs.select.outputs.app_run }}
-          BUILD_MISSING: ${{ needs.select.outputs.app_build }}
-          BUILD_SHA: ${{ needs.select.outputs.app_sha }}
-          APP_SETUP: ios
-          APP_PROJECT: apps/raven/app
-          APP_ARTIFACT: raven-app-ios-simulator
-          APP_BUNDLE: build/ios/Build/Products/Release-iphonesimulator/Raven.app
-          APP_FLOWS: bunx nx run @raven/app:e2e
-          APP_LOGS: raven-app-e2e-logs
-          APP_SIMULATOR: raven-phone
-          APP_SDK: iphonesimulator
-          APP_RUNTIME: iOS
-          APP_DEVICE_TYPE: com.apple.CoreSimulator.SimDeviceType.iPhone-16
-        with:
-          platform: ios
-          node-version: ${{ env.APP_NODE_VERSION }}
-          sha: ${{ github.sha }}
-          pass: ${{ toJSON(fromJSON(needs.select.outputs.passes || '{}')['e2e-iphone']) }}
-
-      # Maestro's screenshots and logs or the XCUITest's, the simulator's log and the fixture
-      # server's, only when this suite failed or ran out of time, before the next one clears them.
-      - name: 📤 Raven iPhone logs
-        if: always() && (steps.e2e-iphone.outcome == 'failure' || steps.e2e-iphone.outcome == 'cancelled')
-        uses: actions/upload-artifact@v7
-        env: *e2e-iphone
-        with: &e2e-logs
-          name: ${{ env.APP_LOGS }}-${{ github.sha }}
-          path: |
-            ~/.maestro/tests
-            ${{ env.APP_PROJECT }}/build/tvos-e2e/Logs/Test
-            ${{ runner.temp }}/fixture.log
-            ${{ runner.temp }}/simulator.log
-          if-no-files-found: ignore
-
-      # The iPhone's flows on an iPad simulator, on the iPhone's own build (one build runs on both):
-      # an iPad moves by the side menu where an iPhone has a tab bar, so the same flows cover the
-      # tablet's layouts. A target of its own (`e2e:ipad`), so Nx never restores the iPhone's pass.
-      # The flows that play video are the next step's: all of an iPad's together outlast one limit.
-      - name: 🎬 E2E Raven iPad
-        id: e2e-ipad
-        if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'raven-ipad') }}
-        timeout-minutes: 75
-        uses: ./.github/actions/raven-app-e2e
-        env: &e2e-ipad
-          BUILD_RUN_ID: ${{ needs.select.outputs.app_run }}
-          BUILD_MISSING: ${{ needs.select.outputs.app_build }}
-          BUILD_SHA: ${{ needs.select.outputs.app_sha }}
-          APP_SETUP: ios
-          APP_PROJECT: apps/raven/app
-          APP_ARTIFACT: raven-app-ios-simulator
-          APP_BUNDLE: build/ios/Build/Products/Release-iphonesimulator/Raven.app
-          APP_FLOWS: bunx nx run @raven/app:e2e:ipad
-          APP_LOGS: raven-app-ipad-e2e-logs
-          APP_SIMULATOR: raven-pad
-          APP_SDK: iphonesimulator
-          APP_RUNTIME: iOS
-          APP_DEVICE_TYPE: com.apple.CoreSimulator.SimDeviceType.iPad-A16
-        with:
-          platform: ios
-          node-version: ${{ env.APP_NODE_VERSION }}
-          sha: ${{ github.sha }}
-          pass: ${{ toJSON(fromJSON(needs.select.outputs.passes || '{}')['e2e-ipad']) }}
-
-      - name: 📤 Raven iPad logs
-        if: always() && (steps.e2e-ipad.outcome == 'failure' || steps.e2e-ipad.outcome == 'cancelled')
-        uses: actions/upload-artifact@v7
-        env: *e2e-ipad
-        with: *e2e-logs
-
-      # The flows tagged `player`, on the same build and an iPad simulator of their own.
-      - name: 🎬 E2E Raven iPad player
-        id: e2e-ipad-player
-        if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'raven-ipad-player') }}
-        timeout-minutes: 60
-        uses: ./.github/actions/raven-app-e2e
-        env: &e2e-ipad-player
-          BUILD_RUN_ID: ${{ needs.select.outputs.app_run }}
-          BUILD_MISSING: ${{ needs.select.outputs.app_build }}
-          BUILD_SHA: ${{ needs.select.outputs.app_sha }}
-          APP_SETUP: ios
-          APP_PROJECT: apps/raven/app
-          APP_ARTIFACT: raven-app-ios-simulator
-          APP_BUNDLE: build/ios/Build/Products/Release-iphonesimulator/Raven.app
-          APP_FLOWS: bunx nx run @raven/app:e2e:ipad:player
-          APP_LOGS: raven-app-ipad-player-e2e-logs
-          APP_SIMULATOR: raven-pad-player
-          APP_SDK: iphonesimulator
-          APP_RUNTIME: iOS
-          APP_DEVICE_TYPE: com.apple.CoreSimulator.SimDeviceType.iPad-A16
-        with:
-          platform: ios
-          node-version: ${{ env.APP_NODE_VERSION }}
-          sha: ${{ github.sha }}
-          pass: ${{ toJSON(fromJSON(needs.select.outputs.passes || '{}')['e2e-ipad-player']) }}
-
-      - name: 📤 Raven iPad player logs
-        if: always() && (steps.e2e-ipad-player.outcome == 'failure' || steps.e2e-ipad-player.outcome == 'cancelled')
-        uses: actions/upload-artifact@v7
-        env: *e2e-ipad-player
-        with: *e2e-logs
-
-      # The XCUITests the tvOS prebuild added (`tvos-e2e/`) open on Home, play the film, leave with
-      # Menu and find it under Continue watching, all with the Siri Remote.
-      - name: 🎬 E2E Raven Apple TV
-        id: e2e-apple-tv
-        if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'raven-apple-tv') }}
-        timeout-minutes: 30
-        uses: ./.github/actions/raven-app-e2e
-        env: &e2e-apple-tv
-          BUILD_RUN_ID: ${{ needs.select.outputs.app_run }}
-          BUILD_MISSING: ${{ needs.select.outputs.app_build }}
-          BUILD_SHA: ${{ needs.select.outputs.app_sha }}
-          APP_SETUP: tvos
-          APP_PROJECT: apps/raven/app
-          APP_ARTIFACT: raven-app-tvos-simulator
-          APP_BUNDLE: build/tvos/Build/Products/Release-appletvsimulator/Raven.app
-          APP_FLOWS: bunx nx run @raven/app:e2e:tvos
-          APP_LOGS: raven-app-tvos-e2e-logs
-          APP_SIMULATOR: raven-tv
-          APP_SDK: appletvsimulator
-          APP_RUNTIME: tvOS
-          APP_DEVICE_TYPE: com.apple.CoreSimulator.SimDeviceType.Apple-TV-4K-3rd-generation-4K
-        with:
-          platform: tvos
-          node-version: ${{ env.APP_NODE_VERSION }}
-          sha: ${{ github.sha }}
-          pass: ${{ toJSON(fromJSON(needs.select.outputs.passes || '{}')['e2e-apple-tv']) }}
-
-      - name: 📤 Raven Apple TV logs
-        if: always() && (steps.e2e-apple-tv.outcome == 'failure' || steps.e2e-apple-tv.outcome == 'cancelled')
-        uses: actions/upload-artifact@v7
-        env: *e2e-apple-tv
-        with: *e2e-logs
-
-      # Every flow in `apps/wren/wren-app/e2e`: open on Home, play the fixture's album, and download
-      # it, on a simulator of Wren's own, as `ci:wren:ios` makes one.
-      - name: 🎵 E2E Wren iPhone
-        id: e2e-wren-iphone
-        if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'wren-iphone') }}
-        timeout-minutes: 45
-        uses: ./.github/actions/raven-app-e2e
-        env: &e2e-wren-iphone
-          BUILD_RUN_ID: ${{ needs.select.outputs.music_run }}
-          BUILD_MISSING: ${{ needs.select.outputs.music_build }}
-          BUILD_SHA: ${{ needs.select.outputs.music_sha }}
-          APP_SETUP: ios
-          APP_PROJECT: apps/wren/wren-app
-          APP_ARTIFACT: raven-music-ios-simulator
-          APP_BUNDLE: build/ios/Build/Products/Release-iphonesimulator/Wren.app
-          APP_FLOWS: bunx nx run @wren/app:e2e
-          APP_LOGS: raven-music-e2e-logs
-          APP_SIMULATOR: wren-phone
-          APP_SDK: iphonesimulator
-          APP_RUNTIME: iOS
-          APP_DEVICE_TYPE: com.apple.CoreSimulator.SimDeviceType.iPhone-16
-        with:
-          platform: ios
-          node-version: ${{ env.APP_NODE_VERSION }}
-          sha: ${{ github.sha }}
-          pass: ${{ toJSON(fromJSON(needs.select.outputs.passes || '{}')['e2e-wren-iphone']) }}
-
-      - name: 📤 Wren iPhone logs
-        if: always() && (steps.e2e-wren-iphone.outcome == 'failure' || steps.e2e-wren-iphone.outcome == 'cancelled')
-        uses: actions/upload-artifact@v7
-        env: *e2e-wren-iphone
-        with: *e2e-logs
-
-      # Wren's flows on an iPad simulator, on the iPhone's own build, under a target of its own
-      # (`e2e:ipad`).
-      - name: 🎵 E2E Wren iPad
-        id: e2e-wren-ipad
-        if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'wren-ipad') }}
-        timeout-minutes: 45
-        uses: ./.github/actions/raven-app-e2e
-        env: &e2e-wren-ipad
-          BUILD_RUN_ID: ${{ needs.select.outputs.music_run }}
-          BUILD_MISSING: ${{ needs.select.outputs.music_build }}
-          BUILD_SHA: ${{ needs.select.outputs.music_sha }}
-          APP_SETUP: ios
-          APP_PROJECT: apps/wren/wren-app
-          APP_ARTIFACT: raven-music-ios-simulator
-          APP_BUNDLE: build/ios/Build/Products/Release-iphonesimulator/Wren.app
-          APP_FLOWS: bunx nx run @wren/app:e2e:ipad
-          APP_LOGS: raven-music-ipad-e2e-logs
-          APP_SIMULATOR: wren-pad
-          APP_SDK: iphonesimulator
-          APP_RUNTIME: iOS
-          APP_DEVICE_TYPE: com.apple.CoreSimulator.SimDeviceType.iPad-A16
-        with:
-          platform: ios
-          node-version: ${{ env.APP_NODE_VERSION }}
-          sha: ${{ github.sha }}
-          pass: ${{ toJSON(fromJSON(needs.select.outputs.passes || '{}')['e2e-wren-ipad']) }}
-
-      - name: 📤 Wren iPad logs
-        if: always() && (steps.e2e-wren-ipad.outcome == 'failure' || steps.e2e-wren-ipad.outcome == 'cancelled')
-        uses: actions/upload-artifact@v7
-        env: *e2e-wren-ipad
-        with: *e2e-logs
-
-      # Wren on TV's Siri Remote XCUITest (`apps/wren/wren-tv/tvos-e2e`): open on Home, play the
-      # fixture's album, and find it in Library, on a simulator of its own.
-      - name: 🎵 E2E Wren Apple TV
-        id: e2e-wren-apple-tv
-        if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'wren-apple-tv') }}
-        timeout-minutes: 20
-        uses: ./.github/actions/raven-app-e2e
-        env: &e2e-wren-apple-tv
-          BUILD_RUN_ID: ${{ needs.select.outputs.music_run }}
-          BUILD_MISSING: ${{ needs.select.outputs.music_build }}
-          BUILD_SHA: ${{ needs.select.outputs.music_sha }}
-          APP_SETUP: tvos
-          APP_PROJECT: apps/wren/wren-tv
-          APP_ARTIFACT: wren-tv-tvos-simulator
-          APP_BUNDLE: build/tvos/Build/Products/Release-appletvsimulator/Wren.app
-          APP_FLOWS: bunx nx run @wren/tv:e2e:tvos
-          APP_LOGS: wren-tv-tvos-e2e-logs
-          APP_SIMULATOR: wren-tv
-          APP_SDK: appletvsimulator
-          APP_RUNTIME: tvOS
-          APP_DEVICE_TYPE: com.apple.CoreSimulator.SimDeviceType.Apple-TV-4K-3rd-generation-4K
-        with:
-          platform: tvos
-          node-version: ${{ env.APP_NODE_VERSION }}
-          sha: ${{ github.sha }}
-          pass: ${{ toJSON(fromJSON(needs.select.outputs.passes || '{}')['e2e-wren-apple-tv']) }}
-
-      - name: 📤 Wren Apple TV logs
-        if: always() && (steps.e2e-wren-apple-tv.outcome == 'failure' || steps.e2e-wren-apple-tv.outcome == 'cancelled')
-        uses: actions/upload-artifact@v7
-        env: *e2e-wren-apple-tv
-        with: *e2e-logs
-
   # The flows the remote drives, but those that play video (`e2e:android-tv`), which first point the
   # emulator's 127.0.0.1:8490 at the runner's with `adb reverse`, so the app signs in to the address
   # the iPhone uses.
@@ -511,10 +238,8 @@ jobs:
       BUILD_RUN_ID: ${{ needs.select.outputs.app_run }}
       BUILD_MISSING: ${{ needs.select.outputs.app_build }}
       BUILD_SHA: ${{ needs.select.outputs.app_sha }}
-      APP_SETUP: android-tv
       APP_PROJECT: apps/raven/app
       APP_ARTIFACT: raven-app-android-tv
-      APP_BUNDLE: ''
       APP_FLOWS: bunx nx run @raven/app:e2e:android-tv
       APP_LOGS: raven-app-android-tv-e2e-logs
       APP_AVD_TARGET: android-tv
@@ -524,24 +249,30 @@ jobs:
     steps: &e2e-steps
       - *e2e-checkout
 
-      - *e2e-nx-cache
+      - &nx-cache
+        name: 🗄️ Nx remote cache
+        uses: ./.github/actions/nx-remote-cache
 
-      # Everything else, the remembered pass included, is the action's, on the platform the job
-      # names: a job that already passed on exactly what the commit holds runs none of it.
+      # Everything else, the remembered pass included, is the action's: a job that already passed on
+      # exactly what the commit holds runs none of it.
       - name: 🎬 Flows on the build
         uses: ./.github/actions/raven-app-e2e
         with:
-          platform: ${{ env.APP_SETUP }}
           node-version: ${{ env.APP_NODE_VERSION }}
           sha: ${{ github.sha }}
           pass: ${{ toJSON(fromJSON(needs.select.outputs.passes || '{}')[github.job]) }}
 
-      # The same logs, when a step failed or the job ran out of time, which GitHub counts as
-      # cancelled, not failed.
+      # Maestro's screenshots and logs and the fixture server's, when a step failed or the job ran
+      # out of time, which GitHub counts as cancelled, not failed.
       - name: 📤 End to end logs
         if: failure() || cancelled()
         uses: actions/upload-artifact@v7
-        with: *e2e-logs
+        with:
+          name: ${{ env.APP_LOGS }}-${{ github.sha }}
+          path: |
+            ~/.maestro/tests
+            ${{ runner.temp }}/fixture.log
+          if-no-files-found: ignore
 
   # The remote's flows that play video (tagged `player`), on the same build and a second emulator: one
   # emulator runs a flow at a time, and all of them together outlast a job.
@@ -555,10 +286,8 @@ jobs:
       BUILD_RUN_ID: ${{ needs.select.outputs.app_run }}
       BUILD_MISSING: ${{ needs.select.outputs.app_build }}
       BUILD_SHA: ${{ needs.select.outputs.app_sha }}
-      APP_SETUP: android-tv
       APP_PROJECT: apps/raven/app
       APP_ARTIFACT: raven-app-android-tv
-      APP_BUNDLE: ''
       APP_FLOWS: bunx nx run @raven/app:e2e:android-tv:player
       APP_LOGS: raven-app-android-tv-player-e2e-logs
       APP_AVD_TARGET: android-tv
@@ -579,10 +308,8 @@ jobs:
       BUILD_RUN_ID: ${{ needs.select.outputs.app_run }}
       BUILD_MISSING: ${{ needs.select.outputs.app_build }}
       BUILD_SHA: ${{ needs.select.outputs.app_sha }}
-      APP_SETUP: android-tv
       APP_PROJECT: apps/raven/app
       APP_ARTIFACT: raven-app-android
-      APP_BUNDLE: ''
       APP_FLOWS: bunx nx run @raven/app:e2e:android
       APP_LOGS: raven-app-android-e2e-logs
       APP_AVD_TARGET: google_apis
@@ -602,10 +329,8 @@ jobs:
       BUILD_RUN_ID: ${{ needs.select.outputs.app_run }}
       BUILD_MISSING: ${{ needs.select.outputs.app_build }}
       BUILD_SHA: ${{ needs.select.outputs.app_sha }}
-      APP_SETUP: android-tv
       APP_PROJECT: apps/raven/app
       APP_ARTIFACT: raven-app-android
-      APP_BUNDLE: ''
       APP_FLOWS: bunx nx run @raven/app:e2e:android:player
       APP_LOGS: raven-app-android-player-e2e-logs
       APP_AVD_TARGET: google_apis
@@ -626,10 +351,8 @@ jobs:
       BUILD_RUN_ID: ${{ needs.select.outputs.music_run }}
       BUILD_MISSING: ${{ needs.select.outputs.music_build }}
       BUILD_SHA: ${{ needs.select.outputs.music_sha }}
-      APP_SETUP: android-tv
       APP_PROJECT: apps/wren/wren-app
       APP_ARTIFACT: raven-music-android
-      APP_BUNDLE: ''
       APP_FLOWS: bunx nx run @wren/app:e2e:android
       APP_LOGS: raven-music-android-e2e-logs
       APP_AVD_TARGET: google_apis
@@ -649,10 +372,8 @@ jobs:
       BUILD_RUN_ID: ${{ needs.select.outputs.music_run }}
       BUILD_MISSING: ${{ needs.select.outputs.music_build }}
       BUILD_SHA: ${{ needs.select.outputs.music_sha }}
-      APP_SETUP: android-tv
       APP_PROJECT: apps/wren/wren-tv
       APP_ARTIFACT: wren-tv-android-tv
-      APP_BUNDLE: ''
       APP_FLOWS: bunx nx run @wren/tv:e2e:android-tv
       APP_LOGS: wren-tv-android-tv-e2e-logs
       APP_AVD_TARGET: android-tv
@@ -660,46 +381,6 @@ jobs:
       APP_AVD_CAMERA: none
       ANDROID_SERIAL: emulator-5554
     steps: *e2e-steps
-
-  # Raven's Playwright suite, on the native pieces the merged pull request built. It runs
-  # `electron .`, never the packaged app, whose fuses turn off the inspector Playwright needs. The
-  # target's `install:electron` step fetches the binary.
-  desktop-e2e:
-    name: 🎬 E2E Raven Mac desktop
-    needs: [select, codemagic]
-    if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'raven-mac') }}
-    runs-on: xcode-27
-    timeout-minutes: 30
-    env:
-      BUILD_MISSING: ${{ needs.select.outputs.desktop_build }}
-    steps:
-      # Checked out even when the job has already passed, so the action can read the pass it
-      # is handed and skip every step on it, the remembered pass included.
-      - name: 📥 Checkout exact commit
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.sha }}
-
-      - name: 🗄️ Nx remote cache
-        uses: ./.github/actions/nx-remote-cache
-
-      - name: 🎬 E2E Raven Mac desktop
-        uses: ./.github/actions/raven-mac-playback
-        with:
-          target: e2e
-          builds-native: 'true'
-          build-run-id: ${{ needs.select.outputs.desktop_run }}
-          build-sha: ${{ needs.select.outputs.desktop_sha }}
-          pass: ${{ toJSON(fromJSON(needs.select.outputs.passes || '{}')[github.job]) }}
-
-      # Playwright keeps a failed test's trace, which shows each step's page.
-      - name: 📤 End to end traces
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: raven-desktop-e2e-traces-${{ github.sha }}
-          path: apps/raven/desktop/test-results
-          if-no-files-found: ignore
 
   # raven's web app in Google Chrome, which the runner image has, against the server's
   # fixture, which encodes its clips with ffmpeg. A pull request runs both browser suites as
@@ -726,9 +407,7 @@ jobs:
         name: 📥 Checkout
         uses: actions/checkout@v7
 
-      - &nx-cache
-        name: 🗄️ Nx remote cache
-        uses: ./.github/actions/nx-remote-cache
+      - *nx-cache
 
       # `static` keeps every test's output; Nx's CI default collapses passing tasks.
       - name: 🌐 End to end in Chrome
@@ -790,33 +469,6 @@ jobs:
           native-path: libs/raven/mpv/resources/win32-x64
           traces-name: raven-windows-e2e-traces
           traces-path: apps/raven/desktop/test-results
-          sha: ${{ github.sha }}
-          pass: *suite-pass
-
-  # Wren for Mac's Playwright suite: `electron .` on the web app's build, against the server's
-  # fixture on a port of its own, which encodes its clips with ffmpeg. It waits for the selection
-  # so it sits with the other apps' suites, skipped with it on a release, and reads only whether
-  # it has already passed: it needs no pull request's artifact, since Nx builds Wren on the web
-  # and the main process here.
-  wren-desktop-e2e:
-    name: 🎵 E2E Wren Mac desktop
-    needs: [select, codemagic]
-    if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'wren-mac') }}
-    runs-on: xcode-27
-    timeout-minutes: 30
-    steps:
-      - *checkout
-
-      - *nx-cache
-
-      # `static` keeps every test's output; Nx's CI default collapses passing tasks.
-      - name: 🎵 E2E Wren Mac desktop
-        uses: ./.github/actions/e2e-suite
-        with:
-          command: bun run wren:desktop:e2e --outputStyle=static
-          ffmpeg: 'true'
-          traces-name: wren-desktop-e2e-traces
-          traces-path: apps/wren/wren-desktop/test-results
           sha: ${{ github.sha }}
           pass: *suite-pass
 

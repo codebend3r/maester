@@ -14,8 +14,6 @@ runs:
       run: |
         set -euo pipefail
         echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
-        # An earlier suite of the same job installed it.
-        [ ! -x "$RUNNER_TEMP/maestro/bin/maestro" ] || exit 0
         # A runner that could not reach github.com once (curl 28 after 135 s) failed main's run, so a lost connection is tried again.
         curl -fsSL --connect-timeout 30 --retry 5 --retry-delay 10 --retry-all-errors -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
         echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | shasum -a 256 -c -

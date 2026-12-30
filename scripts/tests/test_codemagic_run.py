@@ -16,7 +16,6 @@ import codemagic
 from ci_devices import MAIN, PULL_REQUEST
 
 APPLE_TV = ["raven-app-tvos-simulator", "raven-app-tvos-simulator-test-project"]
-STATUS_PAUSE = codemagic.POLL
 
 
 class Codemagic:
@@ -85,14 +84,16 @@ def outputs(job: Path) -> dict[str, str]:
     return dict(line.split("=", 1) for line in lines)
 
 
-def handed(job: Path) -> dict[str, str]:
-    codemagic.handed()
-    return outputs(job)
+def failure(part: str) -> str:
+    """Why the part failed the job, which every part that did not pass does."""
+    with pytest.raises(SystemExit) as stopped:
+        codemagic.run(part)
+    title, why = str(stopped.value).removeprefix("::error title=").split("::", 1)
+    assert title == f"{part} did not pass on Codemagic"
+    return why
 
 
-def test_a_part_that_passes_on_codemagic_is_remembered_and_stays_off_github_s_macs(
-    job: Path, monkeypatch: pytest.MonkeyPatch
-):
+def test_a_part_that_passes_on_codemagic_is_remembered(job: Path, monkeypatch: pytest.MonkeyPatch):
     api = use(monkeypatch, Codemagic(["queued", "building", "finished"], groups=["nx-cache"]))
     codemagic.run("raven-iphone")
     assert outputs(job) == {"uploads": "[]", "keys": "job-pass-iphone"}
@@ -105,7 +106,6 @@ def test_a_part_that_passes_on_codemagic_is_remembered_and_stays_off_github_s_ma
             "groups": ["nx-cache"],
         },
     }
-    assert handed(job)["handed"] == "[]"
     # Nothing is left to cancel.
     codemagic.stop()
     assert api.paths("POST") == [f"apps/{codemagic.APP}/builds"]
@@ -121,82 +121,105 @@ def test_a_group_codemagic_does_not_have_is_never_asked_for(
 
 
 @pytest.mark.parametrize("refusal", [402, 400, 401, 404, 500])
-def test_a_start_codemagic_refuses_goes_to_github_after_one_try(
+def test_a_start_codemagic_refuses_fails_the_job_after_one_try(
     job: Path, monkeypatch: pytest.MonkeyPatch, refusal: int
 ):
     api = use(monkeypatch, Codemagic(["finished"], refusal=refusal))
-    codemagic.run("raven-iphone")
-    codemagic.run("raven-mac")
-    assert handed(job) == {
-        "uploads": "[]",
-        "keys": "",
-        "handed": '["raven-iphone", "raven-mac"]',
-        "apple": "true",
-    }
-    # Asked once a part: a start tried twice could make two builds.
-    assert len(api.paths("POST")) == 2
+    failure("raven-iphone")
+    # Asked once: a start tried twice could make two builds. Nothing is remembered.
+    assert len(api.paths("POST")) == 1
+    assert not (job / "output").exists()
 
 
-def test_out_of_minutes_says_so(
-    job: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-):
-    use(monkeypatch, Codemagic(["finished"], refusal=402))
-    codemagic.run("raven-iphone")
-    assert "raven-iphone runs on GitHub::Codemagic has no build minutes left" in (
-        capsys.readouterr().out
-    )
-
-
-def test_a_run_with_no_token_calls_nothing_and_goes_to_github(
+def test_a_start_codemagic_was_too_busy_for_is_tried_again(
     job: Path, monkeypatch: pytest.MonkeyPatch
 ):
+    api = use(monkeypatch, Codemagic(["finished"], refusal=429))
+    assert "answered 429" in failure("raven-iphone")
+    assert len(api.paths("POST")) == codemagic.TRIES
+
+
+def test_out_of_minutes_says_so(job: Path, monkeypatch: pytest.MonkeyPatch):
+    use(monkeypatch, Codemagic(["finished"], refusal=402))
+    assert failure("raven-iphone").startswith("Codemagic has no build minutes left")
+
+
+def test_a_run_with_no_token_calls_nothing_and_says_so(job: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("CODEMAGIC_API_TOKEN", "")
     api = use(monkeypatch, Codemagic(["finished"]))
-    codemagic.run("wren-mac")
+    assert failure("wren-mac") == "this run has no CODEMAGIC_API_TOKEN secret"
     assert api.calls == []
-    result = handed(job)
-    # The job for Apple's devices has nothing to do.
-    assert (result["handed"], result["apple"]) == ('["wren-mac"]', "false")
-
-
-def test_a_check_that_fails_on_codemagic_fails_the_job(job: Path, monkeypatch: pytest.MonkeyPatch):
-    use(monkeypatch, Codemagic(["building", "failed"], failed="🎬 Flows"))
-    with pytest.raises(SystemExit, match="raven-iphone failed on Codemagic::🎬 Flows"):
-        codemagic.run("raven-iphone")
-    assert handed(job)["handed"] == "[]"
 
 
 @pytest.mark.parametrize(
-    ("status", "failed"),
-    [("failed", "🧰 Set up the Mac"), ("canceled", ""), ("timeout", ""), ("skipped", "")],
+    ("status", "failed", "why"),
+    [
+        ("failed", "🎬 Flows", "🎬 Flows"),
+        ("canceled", "", "canceled"),
+        ("timeout", "", "timeout"),
+        ("skipped", "", "skipped"),
+    ],
 )
-def test_a_build_that_ends_short_of_a_verdict_goes_to_github(
-    job: Path, monkeypatch: pytest.MonkeyPatch, status: str, failed: str
+def test_a_build_that_does_not_finish_fails_the_job_and_says_where(
+    job: Path, monkeypatch: pytest.MonkeyPatch, status: str, failed: str, why: str
 ):
-    use(monkeypatch, Codemagic([status], failed=failed))
-    codemagic.run("raven-iphone")
-    assert handed(job)["handed"] == '["raven-iphone"]'
+    api = use(monkeypatch, Codemagic(["building", status], failed=failed))
+    assert failure("raven-iphone") == why
+    # It ended by itself, so there is nothing to cancel.
+    assert len(api.paths("POST")) == 1
 
 
-def test_a_build_kept_in_line_is_canceled_and_goes_to_github(
+def test_a_build_waits_in_line_until_the_job_is_out_of_time(
     job: Path, monkeypatch: pytest.MonkeyPatch
 ):
     api = use(monkeypatch, Codemagic(["queued"]))
     before = codemagic.time.time()
-    codemagic.run("raven-iphone")
+    assert failure("raven-iphone") == codemagic.OUT_OF_TIME
     waited = codemagic.time.time() - before
-    assert codemagic.QUEUE_LIMIT <= waited <= codemagic.QUEUE_LIMIT + 2 * STATUS_PAUSE
+    assert codemagic.JOB_LIMIT <= waited <= codemagic.JOB_LIMIT + codemagic.POLL
     assert api.paths("POST")[-1] == "builds/b1/cancel"
-    assert handed(job)["handed"] == '["raven-iphone"]'
+    # The parts after it start nothing.
+    started = len(api.calls)
+    assert failure("raven-mac") == codemagic.OUT_OF_TIME
+    assert len(api.calls) == started
 
 
-def test_no_build_starts_that_the_job_could_not_outlast(job: Path, monkeypatch: pytest.MonkeyPatch):
-    api = use(monkeypatch, Codemagic(["finished"]))
-    codemagic.time_left()
-    codemagic.time.sleep(codemagic.JOB_LIMIT - codemagic.BUILD_LIMIT + 1)
-    codemagic.run("raven-iphone")
-    assert api.calls == []
-    assert handed(job)["handed"] == '["raven-iphone"]'
+def test_a_release_is_built_at_its_tag_with_its_own_keys(
+    job: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("WORKFLOW", codemagic.DESKTOP_RELEASE)
+    monkeypatch.setenv("TAG", "v1.2.3")
+    monkeypatch.setenv("PASSES", "{}")
+    groups = ["nx-cache", *codemagic.KEY_GROUPS.values()]
+    api = use(monkeypatch, Codemagic(["finished"], groups=groups))
+    api.artifacts = bundle(job, ["wren-release-darwin-arm64"])
+    codemagic.run("wren-mac-release")
+    started = next(body for verb, _, body in api.calls if verb == "POST")
+    assert started == {
+        "workflow_id": "wren-mac-release",
+        "tag": "v1.2.3",
+        "environment": {
+            "variables": {"CI_STAGE": "release", "CI_SHA": "a" * 40},
+            "groups": ["nx-cache", "mac-signing"],
+        },
+    }
+    assert outputs(job) == {"uploads": '["wren-release-darwin-arm64"]', "keys": ""}
+
+
+@pytest.mark.parametrize("workflow", [PULL_REQUEST, MAIN])
+def test_no_build_but_a_release_asks_for_a_key(
+    job: Path, monkeypatch: pytest.MonkeyPatch, workflow: str
+):
+    monkeypatch.setenv("WORKFLOW", workflow)
+    use(monkeypatch, Codemagic([], groups=["nx-cache", *codemagic.KEY_GROUPS.values()]))
+    assert codemagic.groups_for("raven-mac") == ["nx-cache"]
+
+
+def test_a_release_without_its_keys_never_starts(job: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("WORKFLOW", codemagic.TESTFLIGHT)
+    api = use(monkeypatch, Codemagic(["finished"], groups=["nx-cache"]))
+    assert "no app-store-connect variable group" in failure("raven-iphone-testflight")
+    assert api.paths("POST") == []
 
 
 def test_a_canceled_job_stops_the_build_it_waited_for(job: Path, monkeypatch: pytest.MonkeyPatch):
@@ -235,20 +258,15 @@ def test_a_build_s_artifacts_come_back_each_to_a_folder_of_its_own(
         assert (job / "handoff" / artifact / "app.zip").read_text() == artifact
 
 
-def test_a_build_missing_an_artifact_goes_to_github(job: Path, monkeypatch: pytest.MonkeyPatch):
+@pytest.mark.parametrize("packed", [APPLE_TV[:1], None])
+def test_a_build_whose_artifacts_do_not_all_come_back_fails_the_job(
+    job: Path, monkeypatch: pytest.MonkeyPatch, packed: list[str] | None
+):
     monkeypatch.setenv("WORKFLOW", PULL_REQUEST)
     api = use(monkeypatch, Codemagic(["finished"]))
-    api.artifacts = bundle(job, APPLE_TV[:1])
-    codemagic.run("raven-apple-tv")
-    assert outputs(job)["uploads"] == "[]"
-    assert handed(job)["handed"] == '["raven-apple-tv"]'
-
-
-def test_a_build_with_no_bundle_goes_to_github(job: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("WORKFLOW", PULL_REQUEST)
-    use(monkeypatch, Codemagic(["finished"]))
-    codemagic.run("raven-apple-tv")
-    assert handed(job)["handed"] == '["raven-apple-tv"]'
+    api.artifacts = bundle(job, packed) if packed else []
+    assert failure("raven-apple-tv").startswith("the artifacts did not come back")
+    assert not (job / "output").exists()
 
 
 def found(run: str, *keys: str) -> str:
@@ -300,5 +318,5 @@ def test_a_run_started_again_never_reads_its_own_lost_artifacts(
     monkeypatch.setenv("WORKFLOW", PULL_REQUEST)
     monkeypatch.setenv("PASSES", found("20", "build-iphone"))
     api = use(monkeypatch, Codemagic(["finished"], refusal=402))
-    codemagic.run("raven-iphone")
+    failure("raven-iphone")
     assert len(api.paths("POST")) == 1

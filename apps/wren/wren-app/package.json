@@ -244,7 +244,6 @@
           "^production",
           "expoVariant",
           "xcode",
-          "{workspaceRoot}/.github/actions/raven-app-setup/**/*",
           "againstServer"
         ],
         "cache": true
@@ -255,7 +254,6 @@
           "^production",
           "expoVariant",
           "xcode",
-          "{workspaceRoot}/.github/actions/raven-app-setup/**/*",
           "againstServer"
         ],
         "cache": true
@@ -267,7 +265,6 @@
           "expoVariant",
           "gradle",
           "{workspaceRoot}/.github/actions/raven-android-avd/**/*",
-          "{workspaceRoot}/.github/actions/raven-app-setup/**/*",
           "{workspaceRoot}/apps/raven/app/scripts/camera_scene.sh",
           "{workspaceRoot}/apps/raven/app/e2e/assets/tvCode.png",
           "againstServer"

@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Packs a device app's simulator build for the end to end job to unpack, as its artifacts hold it:
+# Packs a device app's simulator build as its artifacts hold it, for trying it by hand:
 #
 #   APP_PROJECT=... APP_BUNDLE=... bash scripts/pack_apple_build.sh <folder>
 #
-# GitHub's build (raven-app-build) and Codemagic's (codemagic_pack.sh) both run it, so either's
-# build can be tested by either.
+# Codemagic's build runs it (codemagic_pack.sh).
 set -euo pipefail
 
 out="$(cd "$1" && pwd)"

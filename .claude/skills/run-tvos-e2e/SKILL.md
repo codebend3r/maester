@@ -1,12 +1,12 @@
 ---
 name: run-tvos-e2e
 description: >-
-  Use when running the Apple TV end to end suites locally on a Mac, Raven's and Wren's: the `🎬 Build Raven Apple TV`, `🎬 E2E Raven Apple TV`, `🎵 Build Wren Apple TV` and `🎵 E2E Wren Apple TV` steps of CI's `🍎 Build iPhone, iPad and Apple TV` and `🍎 E2E iPhone, iPad and Apple TV` jobs, or `@raven/app:e2e:tvos` and `@wren/tv:e2e:tvos`: "run the Apple TV CI locally", "run the tvOS e2e", "run the Wren Apple TV e2e", "run the Siri Remote test", "reproduce the Apple TV build and E2E jobs", "the Apple TV check failed, run it here", "run ci:raven:tvos", "run ci:wren:tv:tvos". Covers the one command that runs both suites, each suite's own command, what they install, their Nx caching, and what appears on screen. Not the iPhone and iPad suites (`run-ios-e2e`).
+  Use when running the Apple TV end to end suites locally on a Mac, Raven's and Wren's: the `🎬 Build Raven Apple TV`, `🎬 E2E Raven Apple TV`, `🎵 Build Wren Apple TV` and `🎵 E2E Wren Apple TV` steps of CI's `🪄 Mac builds on Codemagic` and `🪄 Mac E2E on Codemagic` jobs, or `@raven/app:e2e:tvos` and `@wren/tv:e2e:tvos`: "run the Apple TV CI locally", "run the tvOS e2e", "run the Wren Apple TV e2e", "run the Siri Remote test", "reproduce the Apple TV build and E2E jobs", "the Apple TV check failed, run it here", "run ci:raven:tvos", "run ci:wren:tv:tvos". Covers the one command that runs both suites, each suite's own command, what they install, their Nx caching, and what appears on screen. Not the iPhone and iPad suites (`run-ios-e2e`).
 ---
 
 # Run the Apple TV end to end suites locally
 
-Two suites, on macOS with Apple silicon, each the local twin of a step of the `🍎 Build iPhone, iPad and Apple TV` job in `.github/workflows/pull-request-checks.yml` and one of the `🍎 E2E iPhone, iPad and Apple TV` job in `.github/workflows/e2e-tests.yml`:
+Two suites, on macOS with Apple silicon, each the local twin of a step of the `🪄 Mac builds on Codemagic` job in `.github/workflows/pull-request-checks.yml` and one of the `🪄 Mac E2E on Codemagic` job in `.github/workflows/e2e-tests.yml`:
 
 | #   | Suite             | Root script       | CI step                 | Simulator  | Tests                        | Scheme             |
 | --- | ----------------- | ----------------- | ----------------------- | ---------- | ---------------------------- | ------------------ |

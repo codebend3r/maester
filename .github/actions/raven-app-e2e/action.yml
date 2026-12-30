@@ -1,20 +1,14 @@
 name: 🎬 End to end on a device app's build
 description: >-
-  Runs a device's flows on the build its pull request uploaded: Maestro on an iPhone or iPad
-  simulator or on an Android emulator, or the Siri Remote's XCUITest on an Apple TV simulator,
-  against a real, accountless Raven server. The caller checks out the commit first and names
-  the device in its job's or its step's `APP_*` variables and the build in its `BUILD_*` ones.
+  Runs an Android device's flows on the build its pull request uploaded: Maestro on an emulator,
+  against a real, accountless Raven server. The caller checks out the commit first and names the
+  device in its job's `APP_*` variables and the build in its `BUILD_*` ones.
 
-# Shared by every device's end to end suite in e2e-tests.yml: one list of steps, and what a device
-# needs is its `APP_*` variables, which tooling/ci/devices.json holds and
-# `test_native_ci.py` holds the jobs to. The platform is an input of its own, so no step tells a
-# simulator from an emulator by a variable left empty. A job that already passed on exactly what
-# the commit holds runs none of it: the `pass` the selection found says so, as the build jobs'
-# does.
+# Shared by every Android device's end to end job in e2e-tests.yml: one list of steps, and what a
+# device needs is its `APP_*` variables, which tooling/ci/devices.json holds and `test_native_ci.py`
+# holds the jobs to. A job that already passed on exactly what the commit holds runs none of it: the
+# `pass` the selection found says so, as the build jobs' does. Apple's suites run on Codemagic.
 inputs:
-  platform:
-    description: ios, tvos or android-tv, as the build's setup names them (APP_SETUP)
-    required: true
   node-version:
     description: The Node the app's tooling runs on, at least 22.18 (babel.config.ts)
     required: true
@@ -47,26 +41,16 @@ runs:
         echo "::error::No build of this group from the merged pull request (none, or expired). Open a pull request so its checks build it."
         exit 1
 
-    # The build job's setup without the compile's caches and the NDK: Bun, Node, JDK 17 on
-    # Android (Maestro runs on it), ffmpeg, the build environment (an Nx input of the
+    # The build job's setup without the compile's caches and the NDK: Bun, Node, JDK 17
+    # (Maestro runs on it), ffmpeg, the build environment (an Nx input of the
     # flows), the install and the libraries the fixture server runs on.
     - name: 🧰 Set up the app tools
       if: fromJSON(inputs.pass).passed != true
       uses: ./.github/actions/raven-app-setup
       with:
-        platform: ${{ inputs.platform }}
         project: ${{ env.APP_PROJECT }}
         node-version: ${{ inputs.node-version }}
         compiles: false
-
-    # The Apple devices' suites share one Mac, and one that failed or ran out of time cleans up
-    # nothing, so each starts by clearing what the last left: the fixture server, whose state its
-    # flows changed and whose port the next needs, a booted simulator Maestro could drive instead,
-    # and Maestro's logs, which the retry below reads. Nothing is there to clear for the first.
-    - name: 🧹 Clear the suite before
-      if: fromJSON(inputs.pass).passed != true && inputs.platform != 'android-tv'
-      shell: bash
-      run: bash scripts/clear_apple_suite.sh
 
     # A real, accountless Raven server with open film, series and music libraries, started
     # in the background while the tools and the build download. It prints its ready line
@@ -77,13 +61,13 @@ runs:
       run: bunx nx run @raven/server:serve:fixture --excludeTaskDependencies > "$RUNNER_TEMP/fixture.log" 2>&1 &
 
     # Maestro's own release, the zip its Homebrew formula installs, pinned by version and
-    # checksum. It runs on the runner's Java. The Apple TV's flow is an XCUITest instead.
+    # checksum. It runs on the runner's Java.
     - name: 🎭 Install Maestro
-      if: fromJSON(inputs.pass).passed != true && inputs.platform != 'tvos'
+      if: fromJSON(inputs.pass).passed != true
       uses: ./.github/actions/raven-maestro
 
-    # The zipped simulator app, or the APK back where the build job built it. The token
-    # lets it read another run's artifact, the pull request's.
+    # The APK, back where the build job built it. The token lets it read another run's artifact, the
+    # pull request's.
     - name: 📥 The build
       if: fromJSON(inputs.pass).passed != true
       uses: actions/download-artifact@v8
@@ -91,39 +75,13 @@ runs:
         name: ${{ env.APP_ARTIFACT }}-${{ env.BUILD_SHA }}
         run-id: ${{ env.BUILD_RUN_ID }}
         github-token: ${{ github.token }}
-        path: ${{ inputs.platform == 'android-tv' && format('{0}/android/app/build/outputs/apk/release', env.APP_PROJECT) || runner.temp }}
-
-    # Back where the build job built it, with the execute bits the zip kept.
-    - name: 📦 Unpack the simulator app
-      if: fromJSON(inputs.pass).passed != true && inputs.platform != 'android-tv'
-      shell: bash
-      working-directory: ${{ env.APP_PROJECT }}
-      run: |
-        products="$(dirname "$APP_BUNDLE")"
-        mkdir -p "$products"
-        ditto -x -k "$RUNNER_TEMP/simulator-app.zip" "$products"
-
-    - name: 📥 Remote test project
-      if: fromJSON(inputs.pass).passed != true && inputs.platform == 'tvos'
-      uses: actions/download-artifact@v8
-      with:
-        name: ${{ env.APP_ARTIFACT }}-test-project-${{ env.BUILD_SHA }}
-        run-id: ${{ env.BUILD_RUN_ID }}
-        github-token: ${{ github.token }}
-        path: ${{ runner.temp }}
-
-    # Back where the build job built it, which is where `e2e:tvos` reads it.
-    - name: 📦 Unpack the remote test project
-      if: fromJSON(inputs.pass).passed != true && inputs.platform == 'tvos'
-      shell: bash
-      working-directory: ${{ env.APP_PROJECT }}
-      run: tar -xzf "$RUNNER_TEMP/remote-test-project.tgz"
+        path: ${{ env.APP_PROJECT }}/android/app/build/outputs/apk/release
 
     # The job's Android emulator, the TV or a phone: its settings and KVM, and the AVD with
     # its booted snapshot, restored from what app-caches.yml saved on main (a PR's own 2.7 GB
     # copy would be its alone), or made and booted once on a miss.
     - name: 📺 Android AVD
-      if: fromJSON(inputs.pass).passed != true && inputs.platform == 'android-tv'
+      if: fromJSON(inputs.pass).passed != true
       id: avd
       uses: ./.github/actions/raven-android-avd
       with:
@@ -131,71 +89,15 @@ runs:
         profile: ${{ env.APP_AVD_PROFILE }}
         camera: ${{ env.APP_AVD_CAMERA }}
 
-    # A fresh simulator on the runner's newest runtime for the selected Xcode's SDK, booted,
-    # with the build on it. A new
-    # iPhone simulator shows the keyboard's slide to type tutorial the second time the
-    # keyboard comes up, and it held the app's main thread for 30 s under the search flow,
-    # so the simulator is told it has shown it.
-    - name: 📱 Boot the simulator
-      if: fromJSON(inputs.pass).passed != true && inputs.platform != 'android-tv'
-      uses: ./.github/actions/raven-simulator
-      with:
-        sdk: ${{ env.APP_SDK }}
-        runtime: ${{ env.APP_RUNTIME }}
-        name: ${{ env.APP_SIMULATOR }}
-        device-type: ${{ env.APP_DEVICE_TYPE }}
-        app: ${{ env.APP_PROJECT }}/${{ env.APP_BUNDLE }}
-        skip-keyboard-intro: ${{ inputs.platform == 'ios' }}
-        settle: ${{ inputs.platform == 'ios' }}
-
     - name: 🗄️ Wait for the fixture server
       if: fromJSON(inputs.pass).passed != true
       uses: ./.github/actions/raven-fixture-ready
-
-    # A fresh runner can start Maestro's XCTest driver slower than it waits by default, so
-    # it waits five minutes (in milliseconds). A busy macOS runner can still miss even that,
-    # before any flow runs, so a driver that never came up is retried once as a dead
-    # screenshot service is.
-    - name: 🎬 Flows on the simulator
-      if: fromJSON(inputs.pass).passed != true && inputs.platform == 'ios'
-      shell: bash
-      env:
-        MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
-      run: |
-        set -o pipefail
-        first="$RUNNER_TEMP/e2e-first.log"
-        if ${{ env.APP_FLOWS }} 2>&1 | tee "$first"; then
-          exit 0
-        fi
-        # Maestro's XCTest server dies on a screenshot timeout (upstream #3538).
-        if grep -R -F -q 'Failed to get screenshot: Timed out while requesting screenshot.' "$HOME/.maestro/tests"; then
-          echo '::warning::Maestro screenshot service timed out; rebooting the simulator and retrying once'
-        elif grep -F -q 'iOS driver not ready in time' "$first"; then
-          echo "::warning::Maestro's iOS driver did not start in time; rebooting the simulator and retrying once"
-        else
-          exit 1
-        fi
-        xcrun simctl shutdown "$APP_SIMULATOR"
-        xcrun simctl boot "$APP_SIMULATOR"
-        xcrun simctl bootstatus "$APP_SIMULATOR" -b
-        ${{ env.APP_FLOWS }}
-
-    # The screen the flow ends on goes up as an artifact.
-    - name: 🎬 Flow with the Siri Remote
-      if: fromJSON(inputs.pass).passed != true && inputs.platform == 'tvos'
-      shell: bash
-      env:
-        TVOS_SIMULATOR: ${{ env.APP_SIMULATOR }}
-      run: |
-        ${{ env.APP_FLOWS }}
-        xcrun simctl io "$TVOS_SIMULATOR" screenshot "$RUNNER_TEMP/$TVOS_SIMULATOR.png"
-        xcrun simctl shutdown "$TVOS_SIMULATOR"
 
     # Boots the AVD from its snapshot, installs the APK and runs the flows. The runner runs
     # each line of the script as its own command. Maestro's driver can start slower on a
     # fresh emulator than it waits by default, so it waits five minutes (in milliseconds).
     - name: 🎬 Flows on the emulator
-      if: fromJSON(inputs.pass).passed != true && inputs.platform == 'android-tv'
+      if: fromJSON(inputs.pass).passed != true
       # reactivecircus/android-emulator-runner v2.38.0
       uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
       env:
@@ -215,22 +117,6 @@ runs:
         script: |
           adb install ${{ env.APP_PROJECT }}/android/app/build/outputs/apk/release/app-release.apk
           ${{ env.APP_FLOWS }}
-
-    # What the app and the system logged on the simulator, only when a step failed, for the
-    # job's logs upload.
-    - name: 🪵 Simulator log
-      if: failure() && inputs.platform != 'android-tv'
-      shell: bash
-      run: xcrun simctl spawn "$APP_SIMULATOR" log show --last 30m --style compact --predicate "process == \"$(basename "$APP_BUNDLE" .app)\"" > "$RUNNER_TEMP/simulator.log" || true
-
-    # The screen the Siri Remote's flow ended on.
-    - name: 📤 End to end screen
-      if: fromJSON(inputs.pass).passed != true && inputs.platform == 'tvos'
-      uses: actions/upload-artifact@v7
-      with:
-        name: ${{ env.APP_LOGS }}-screen-${{ inputs.sha }}
-        path: ${{ runner.temp }}/${{ env.APP_SIMULATOR }}.png
-        if-no-files-found: error
 
     # The last step, so only flows whose every step passed are remembered: the next run that
     # makes the same key skips them. A job with no key remembers nothing.

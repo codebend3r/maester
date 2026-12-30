@@ -1,7 +1,6 @@
 import json
 import os
 import re
-import shlex
 import subprocess
 import tomllib
 from pathlib import Path
@@ -10,16 +9,12 @@ import pytest
 import yaml
 from ci_workflows import (
     ACTIONS,
-    APPLE_BUILD_JOB,
     APPLE_DEVICES,
-    APPLE_E2E_JOB,
     CODEMAGIC_JOB,
     DEVICES,
     JOB_ACTIONS,
     JOB_PARTS,
     KEYS_JOB,
-    MAC_BUILD_JOBS,
-    MAC_JOB,
     NATIVE_JOBS,
     PROJECTS_JOB,
     PULL_REQUEST,
@@ -27,7 +22,7 @@ from ci_workflows import (
     SUITE_ACTION,
     WINDOWS_JOB,
     WORKFLOWS,
-    is_handed,
+    job_suites,
     load_action,
     load_workflow,
     needs_of,
@@ -43,13 +38,13 @@ from ci_devices import (
     devices,
     e2e_env,
     e2e_name,
+    flows_command,
 )
 
 MAIN = "e2e-tests.yml"
 # Every job main's run starts with, so a "Release vX.Y.Z" commit runs none of them.
 NOT_A_RELEASE = "${{ !startsWith(github.event.head_commit.message, 'Release v') }}"
-# Each runner OS's one install in the pull request workflow, and its runner. macOS has none: a job
-# of its own would wait in line for a Mac before any build could.
+# Each runner OS's one install in the pull request workflow, and its runner.
 INSTALL_JOBS = {
     "install": "ubuntu-24.04",
     "install-windows": "windows-2025",
@@ -64,9 +59,8 @@ NO_NX_JOBS = {
     PULL_REQUEST: {*INSTALL_JOBS, KEYS_JOB, CODEMAGIC_JOB},
     MAIN: {"select", CODEMAGIC_JOB},
     "app-caches.yml": {"android-avd"},
-    "desktop-release.yml": {"publish", "homebrew"},
+    "desktop-release.yml": {"build", "build-wren", "publish", "homebrew"},
     "device-release.yml": set(),
-    "testflight-release.yml": {"friends"},
     "sparrow-evals.yml": set(),
 }
 SELECT_SCRIPT = "python3 scripts/select_native_checks.py"
@@ -74,47 +68,27 @@ SELECT_SCRIPT = "python3 scripts/select_native_checks.py"
 # what each runs, and a step's guard against a job that already passed: an action's, by the
 # pass it was handed or by the earlier run's work it reused.
 KEYS_SCRIPT = "tooling/ci/jobKeys.ts"
-JOB_SUITES = ROOT / "tooling/ci/jobSuites.json"
 NO_PASS_GIVEN = "fromJSON(inputs.pass).passed != true"
 NOT_REUSED = "steps.earlier.outputs.reused != 'true'"
 EARLIER_ACTION = "./.github/actions/earlier-work"
 REMEMBER_ACTION = "./.github/actions/remember-pass"
-# The Apple TV's remote test project, and how a build asks an earlier run for it, only where the
-# device has one.
-TEST_PROJECT = "${{ env.APP_ARTIFACT }}-test-project"
-OPTIONAL_TEST_PROJECT = (
-    "${{ env.APP_TEST_PROJECT == 'true' && format('{0}-test-project', env.APP_ARTIFACT) || '' }}"
-)
-MAC_PLAYBACK_ACTION = "raven-mac-playback"
 # A build action's reading of the pass it was handed: whether an earlier run passed, and which.
 EARLIER_PASSED = "fromJSON(inputs.pass).passed"
 EARLIER_RUN = "fromJSON(inputs.pass).run"
 GROUPS = ("app", "music", "desktop")
 # The device jobs' one table (tooling/ci/devices.json): each device by its job id suffix.
 DEVICE_TABLE = devices()
-# Each device whose flows run on another device's build, and that device: an iPad runs the
-# iPhone's simulator build.
-SHARED_BUILDS = {
-    device: facts["sharesBuildOf"]
-    for device, facts in DEVICE_TABLE.items()
-    if "sharesBuildOf" in facts
-}
-# Each Android device's end to end job; Apple's devices share one, a step for each suite.
-DEVICE_E2E_JOBS = {
-    f"e2e-{device}": facts["group"]
-    for device, facts in DEVICE_TABLE.items()
-    if device not in APPLE_DEVICES
-}
-# Each suite of the Apple job, by the entry it is remembered under.
-APPLE_SUITES = [f"e2e-{device}" for device in APPLE_DEVICES]
+# The Android devices, whose builds and suites are jobs of the workflows.
+ANDROID_DEVICES = [device for device in DEVICE_TABLE if device not in APPLE_DEVICES]
+# Each Android device's end to end job.
+DEVICE_E2E_JOBS = {f"e2e-{device}": DEVICE_TABLE[device]["group"] for device in ANDROID_DEVICES}
 # Each end to end job of one group, and that group.
 E2E_JOBS = {
     **DEVICE_E2E_JOBS,
-    "desktop-e2e": "desktop",
     "windows-e2e": "desktop",
 }
 # What a device's two jobs must agree on to hand a build over.
-HANDOFF_SETTINGS = ("APP_SETUP", "APP_PROJECT", "APP_ARTIFACT", "APP_BUNDLE")
+HANDOFF_SETTINGS = ("APP_PROJECT", "APP_ARTIFACT")
 # A build is uploaded under the commit it was built from, and read back under the commit of
 # whichever run holds it: the merged pull request's, or the end to end run's own.
 HANDOFF = "${{ env.APP_ARTIFACT }}-${{ inputs.sha }}"
@@ -157,30 +131,23 @@ def action_step(job: dict, action: str) -> dict:
     return next(step for step in job["steps"] if step.get("uses") == f"./.github/actions/{action}")
 
 
+def codemagic_step(job: dict, part: str) -> dict:
+    return next(step for step in job["steps"] if step.get("with", {}).get("part") == part)
+
+
 def step_pass(key: str) -> str:
     """The keys job's answer for one part of a job that builds its app in several."""
     return f"${{{{ toJSON(fromJSON(needs.keys.outputs.passes || '{{}}')['{key}']) }}}}"
 
 
-def e2e_pass(key: str) -> str:
-    """The selection's answer for one suite of the job that runs several."""
-    return step_pass(key).replace("needs.keys", "needs.select")
-
-
 def device_build(device: str) -> dict:
-    """The job that builds a device, or the step of Apple's that does, given as a job."""
-    jobs = load_workflow(PULL_REQUEST)["jobs"]
-    if device in APPLE_DEVICES:
-        return part_job(jobs[APPLE_BUILD_JOB], build_key(device))
-    return jobs[build_key(device)]
+    """The job that builds an Android device."""
+    return load_workflow(PULL_REQUEST)["jobs"][build_key(device)]
 
 
 def device_flows(device: str) -> dict:
-    """The job that runs a device's flows, or the step of Apple's that does, given as a job."""
-    jobs = load_workflow(MAIN)["jobs"]
-    if device in APPLE_DEVICES:
-        return part_job(jobs[APPLE_E2E_JOB], f"e2e-{device}")
-    return jobs[f"e2e-{device}"]
+    """The job that runs an Android device's flows."""
+    return load_workflow(MAIN)["jobs"][f"e2e-{device}"]
 
 
 def test_pull_requests_list_the_native_jobs_and_wait_for_them():
@@ -214,15 +181,25 @@ def test_pull_requests_list_the_native_jobs_and_wait_for_them():
         *NATIVE_JOBS,
     }
     gate = complete["steps"][-1]
-    assert gate["env"] == {"NEEDS": "${{ toJSON(needs) }}"}
+    # Codemagic's job alone may be skipped, on a fork's pull request, which has no secret for it.
+    fork = "github.event.pull_request.head.repo.full_name {} github.repository"
+    assert gate["env"] == {
+        "NEEDS": "${{ toJSON(needs) }}",
+        "IS_FORK": f"${{{{ {fork.format('!=')} }}}}",
+    }
+    assert jobs[CODEMAGIC_JOB]["if"] == fork.format("==")
 
 
-def gate_of(**results: str) -> int:
+def gate_of(*, is_fork: bool = False, **results: str) -> int:
     needs = {name.replace("_", "-"): {"result": result} for name, result in results.items()}
     gate = load_workflow(PULL_REQUEST)["jobs"]["checks-complete"]["steps"][-1]["run"]
     return subprocess.run(
         ["bash", "-e", "-c", gate],
-        env={"PATH": os.environ["PATH"], "NEEDS": json.dumps(needs)},
+        env={
+            "PATH": os.environ["PATH"],
+            "NEEDS": json.dumps(needs),
+            "IS_FORK": json.dumps(is_fork),
+        },
         capture_output=True,
         check=False,
     ).returncode
@@ -230,8 +207,7 @@ def gate_of(**results: str) -> int:
 
 def test_the_gate_passes_only_when_every_job_passed():
     assert gate_of(install="success", codemagic="success") == 0
-    # Every job but a Mac's runs on every pull request, so a skipped one means a job it waits for
-    # failed.
+    # Every job runs on every pull request, so a skipped one means a job it waits for failed.
     assert gate_of(install="success", build_vega="skipped") != 0
     assert gate_of(install="success", codemagic="skipped") != 0
     assert gate_of(install="success", build_vega="failure") != 0
@@ -241,13 +217,10 @@ def test_the_gate_passes_only_when_every_job_passed():
     assert gate_of() != 0
 
 
-@pytest.mark.parametrize("job_name", sorted(MAC_BUILD_JOBS))
-def test_the_gate_lets_a_mac_job_be_skipped_only_when_codemagic_did_its_work(job_name: str):
-    name = job_name.replace("-", "_")
-    assert gate_of(codemagic="success", **{name: "skipped"}) == 0
-    assert gate_of(codemagic="success", **{name: "failure"}) != 0
-    assert gate_of(codemagic="success", **{name: "abandoned"}) != 0
-    assert gate_of(codemagic="failure", **{name: "skipped"}) != 0
+def test_the_gate_lets_a_fork_alone_go_without_its_mac_builds():
+    assert gate_of(is_fork=True, install="success", codemagic="skipped") == 0
+    assert gate_of(is_fork=True, install="success", codemagic="failure") != 0
+    assert gate_of(is_fork=True, install="success", build_vega="skipped", codemagic="success") != 0
 
 
 def test_a_pull_request_selects_nothing_and_runs_every_check_on_every_project():
@@ -256,13 +229,7 @@ def test_a_pull_request_selects_nothing_and_runs_every_check_on_every_project():
     assert "--exclude=" not in text
     assert "raven-native-select" not in text
     jobs = load_workflow(PULL_REQUEST)["jobs"]
-    # GitHub's Mac jobs alone have a condition: what Codemagic handed over.
-    conditions = {name: jobs[name]["if"] for name in NATIVE_JOBS if "if" in jobs[name]}
-    assert conditions == {
-        APPLE_BUILD_JOB: "needs.codemagic.outputs.apple == 'true'",
-        MAC_JOB: is_handed("raven-mac"),
-        "build-wren-mac": is_handed("wren-mac"),
-    }
+    assert all("if" not in jobs[name] for name in NATIVE_JOBS)
 
 
 def earlier_download() -> dict:
@@ -271,8 +238,7 @@ def earlier_download() -> dict:
 
 
 def test_an_earlier_run_s_artifacts_each_come_down_to_a_folder_of_their_own():
-    # Every simulator build is a file of one name, and so is every remote test project.
-    assert '--dir "$RUNNER_TEMP/earlier/$artifact"' in earlier_download()["run"]
+    # Two builds can each be a file of one name.
     earlier = load_action("raven-app-build")["runs"]["steps"][0]
     artifacts = earlier["with"]["artifacts"].splitlines()
     assert artifacts
@@ -435,12 +401,10 @@ def test_every_main_push_runs_the_end_to_end_jobs_without_cancellation():
     assert set(workflow["jobs"]) == {
         "select",
         CODEMAGIC_JOB,
-        APPLE_E2E_JOB,
         *E2E_JOBS,
         "web-e2e",
         "wren-web-e2e",
         "splash-e2e",
-        "wren-desktop-e2e",
         "screen-tests",
     }
     assert all("uses" not in job for job in workflow["jobs"].values())
@@ -448,10 +412,9 @@ def test_every_main_push_runs_the_end_to_end_jobs_without_cancellation():
     assert workflow["env"]["NATIVE_BUILD_SHA"] == "${{ github.sha }}"
     assert workflow["env"]["NATIVE_SELECT_BASE"] == ""
     assert "needs" not in workflow["jobs"]["select"]
-    # Wren for Mac runs on every push, on Codemagic unless it was handed over.
-    wren = workflow["jobs"]["wren-desktop-e2e"]
-    assert wren["needs"] == ["select", CODEMAGIC_JOB]
-    assert wren["if"] == f"${{{{ !cancelled() && {is_handed('wren-mac')} }}}}"
+    # Wren for Mac's suite runs on every push, on Codemagic.
+    wren = codemagic_step(workflow["jobs"][CODEMAGIC_JOB], "wren-mac")
+    assert wren["if"] == "${{ !cancelled() }}"
     # The browser suites run here too, on every push, and Nx restores an unchanged pass. Each
     # job runs its own app's suite alone, through the one list of steps they share.
     browser_projects = {
@@ -627,18 +590,13 @@ def test_the_lookup_never_fails_the_run_and_reads_the_pull_request_s_checks(even
 @pytest.mark.parametrize(("job_name", "group"), sorted(E2E_JOBS.items()))
 def test_end_to_end_jobs_wait_only_for_the_selection(job_name: str, group: str):
     job = load_workflow(MAIN)["jobs"][job_name]
-    if job_name == "desktop-e2e":
-        # The Mac's waits to hear what Codemagic could not take too, which held the selection.
-        assert job["needs"] == ["select", CODEMAGIC_JOB]
-        assert job["if"] == f"${{{{ !cancelled() && {is_handed('raven-mac')} }}}}"
-    else:
-        assert job["needs"] == "select"
-        assert job["if"] == f"needs.select.outputs.{group}_selected == 'true'"
+    assert job["needs"] == "select"
+    assert job["if"] == f"needs.select.outputs.{group}_selected == 'true'"
     # Main builds nothing, so a group the plan says to build has no build to test.
     assert job["env"]["BUILD_MISSING"] == f"${{{{ needs.select.outputs.{group}_build }}}}"
     action = next(
         name
-        for name in ("raven-app-e2e", SUITE_ACTION, MAC_PLAYBACK_ACTION)
+        for name in ("raven-app-e2e", SUITE_ACTION)
         if any(step.get("uses") == f"./.github/actions/{name}" for step in job["steps"])
     )
     steps = load_action(action)["runs"]["steps"]
@@ -650,79 +608,6 @@ def test_end_to_end_jobs_wait_only_for_the_selection(job_name: str, group: str):
     assert checkout["with"]["ref"] == "${{ github.sha }}"
     # Main cancels nothing: every push is tested to the end.
     assert all(step.get("name") != CANCEL_STEP["name"] for step in job["steps"])
-
-
-def test_apple_s_suites_share_one_mac_and_each_runs_whatever_became_of_the_last():
-    job = load_workflow(MAIN)["jobs"][APPLE_E2E_JOB]
-    assert job["needs"] == ["select", CODEMAGIC_JOB]
-    # What Codemagic handed over, even when a suite it did run failed there.
-    assert job["if"] == "${{ !cancelled() && needs.codemagic.outputs.apple == 'true' }}"
-    checkout, cache, *steps = job["steps"]
-    assert checkout["with"] == {"ref": "${{ github.sha }}"}
-    assert cache["uses"] == NX_CACHE_ACTION
-    # A suite, then its logs, before the next suite clears them.
-    suites, logs = steps[::2], steps[1::2]
-    assert [suite["id"] for suite in suites] == APPLE_SUITES
-    for device, suite, log in zip(APPLE_DEVICES, suites, logs, strict=True):
-        facts = DEVICE_TABLE[device]
-        part = f"{facts['product']}-{facts['label']}".lower().replace(" ", "-")
-        assert suite["if"] == f"${{{{ !cancelled() && {is_handed(part)} }}}}"
-        outcome = f"steps.{suite['id']}.outcome"
-        assert log["if"] == f"always() && ({outcome} == 'failure' || {outcome} == 'cancelled')"
-        assert log["env"] == suite["env"]
-        assert log["with"] == logs[0]["with"]
-    # Every suite's own limit fits in the job's, and the job's in the six hours GitHub gives one.
-    limits = [int(suite["timeout-minutes"]) for suite in suites]
-    assert sum(limits) < int(job["timeout-minutes"]) <= 360
-
-
-def test_an_apple_suite_clears_the_one_before_it_ahead_of_its_own_server():
-    steps = load_action("raven-app-e2e")["runs"]["steps"]
-    names = [step["name"] for step in steps]
-    clear = names.index("🧹 Clear the suite before")
-    assert clear < names.index("🗄️ Start the fixture server")
-    assert steps[clear]["run"] == "bash scripts/clear_apple_suite.sh"
-
-
-@pytest.mark.parametrize(
-    ("dies_on", "is_cleared"), [("-TERM", True), ("-KILL", True), ("never", False)]
-)
-def test_clearing_a_suite_frees_the_fixture_s_port_and_drops_its_logs(
-    tmp_path: Path, dies_on: str, is_cleared: bool
-):
-    # Stand-ins for the tools, so nothing on the machine running the test is stopped: a server that
-    # listens until the signal it dies on.
-    tools = {
-        "pkill": f'echo "$*" >> "$CALLS"\n[ "$1" != {dies_on} ] || touch "$CALLS.dead"\n',
-        "lsof": '[ -e "$CALLS.dead" ] || echo 41\n',
-        "xcrun": 'echo "$*" >> "$CALLS"\n',
-        "sleep": "",
-    }
-    for name, body in tools.items():
-        (tmp_path / name).write_text(f"#!/bin/bash\n{body}")
-        (tmp_path / name).chmod(0o755)
-    logs = [tmp_path / ".maestro/tests/flow.log", tmp_path / "fixture.log"]
-    kept = tmp_path / "maestro/bin/maestro"
-    for path in (*logs, kept):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.touch()
-    calls = tmp_path / "calls"
-    result = subprocess.run(
-        ["bash", str(ROOT / "scripts/clear_apple_suite.sh")],
-        env={
-            "PATH": f"{tmp_path}:/usr/bin:/bin",
-            "HOME": str(tmp_path),
-            "RUNNER_TEMP": str(tmp_path),
-            "CALLS": str(calls),
-        },
-        capture_output=True,
-        check=False,
-    )
-    assert (result.returncode == 0) == is_cleared
-    assert "-f src/e2e/fixtureServer.ts" in calls.read_text()
-    assert ("simctl shutdown all" in calls.read_text()) == is_cleared
-    assert all(path.exists() != is_cleared for path in logs)
-    assert kept.exists()
 
 
 @pytest.mark.parametrize("job_name", [PROJECTS_JOB, *NATIVE_JOBS])
@@ -754,7 +639,7 @@ def runs_of(steps: list[dict]) -> str:
 
 
 @pytest.mark.parametrize("device", sorted(DEVICES))
-def test_each_device_is_built_by_a_job_or_a_step_named_for_it(device: str):
+def test_each_android_device_is_built_by_a_job_named_for_it(device: str):
     build = device_build(device)
     # Each build names its app, Raven or Wren, and its device, and builds as the table says.
     assert build["name"] == build_name(DEVICE_TABLE[device])
@@ -763,7 +648,7 @@ def test_each_device_is_built_by_a_job_or_a_step_named_for_it(device: str):
     assert action_step(build, "raven-app-build")["with"] == {
         "sha": NATIVE_SHA,
         "node-version": "${{ env.APP_NODE_VERSION }}",
-        "pass": step_pass(build_key(device)) if device in APPLE_DEVICES else JOB_PASS,
+        "pass": JOB_PASS,
     }
     steps = load_action("raven-app-build")["runs"]["steps"]
     assert any(
@@ -775,12 +660,11 @@ def test_each_device_is_built_by_a_job_or_a_step_named_for_it(device: str):
     assert device_flows(device)
 
 
-@pytest.mark.parametrize("device", sorted(DEVICE_TABLE))
-def test_each_device_s_flows_run_on_its_own_build_in_a_job_or_a_step_named_for_it(device: str):
+@pytest.mark.parametrize("device", sorted(ANDROID_DEVICES))
+def test_each_android_device_s_flows_run_on_its_own_build_in_a_job_named_for_it(device: str):
     jobs = load_workflow(MAIN)["jobs"]
-    built = SHARED_BUILDS.get(device, device)
-    job, build = device_flows(device), device_build(built)
     facts = DEVICE_TABLE[device]
+    job, build = device_flows(device), device_build(facts.get("sharesBuildOf", device))
     assert job["name"] == e2e_name(facts)
     group = facts["group"]
     # The job runs the device the table names, on the build its plan found.
@@ -792,16 +676,12 @@ def test_each_device_s_flows_run_on_its_own_build_in_a_job_or_a_step_named_for_i
     }
     # A device's build and its flows agree on the build that passes between them.
     assert all(job["env"][setting] == build["env"][setting] for setting in HANDOFF_SETTINGS)
-    # The Siri Remote's flow reads the test project its build packed beside the app.
-    assert (job["env"]["APP_SETUP"] == "tvos") == ("APP_TEST_PROJECT" in build["env"])
     # Every Android device's job is the same steps: the checkout, the cache, the action and the logs.
-    is_grouped = device in APPLE_DEVICES
-    assert is_grouped or job["steps"] == jobs["e2e-android-tv"]["steps"]
+    assert job["steps"] == jobs["e2e-android-tv"]["steps"]
     assert action_step(job, "raven-app-e2e")["with"] == {
-        "platform": facts["platform"] if is_grouped else "${{ env.APP_SETUP }}",
         "node-version": "${{ env.APP_NODE_VERSION }}",
         "sha": "${{ github.sha }}",
-        "pass": e2e_pass(f"e2e-{device}") if is_grouped else E2E_PASS,
+        "pass": E2E_PASS,
     }
     steps = load_action("raven-app-e2e")["runs"]["steps"]
     # Read from the run that holds it, which the token lets another run's be.
@@ -819,77 +699,6 @@ def test_each_device_s_flows_run_on_its_own_build_in_a_job_or_a_step_named_for_i
     setup = next(step for step in steps if step.get("uses") == "./.github/actions/raven-app-setup")
     assert setup["with"]["compiles"] == "false"
     assert setup["with"]["project"] == "${{ env.APP_PROJECT }}"
-    assert setup["with"]["platform"] == "${{ inputs.platform }}"
-    # No step tells the platform by a variable left empty: it is the action's input.
-    assert all("APP_BUNDLE != ''" not in step.get("if", "") for step in steps)
-    assert all("APP_DRIVER" not in step.get("if", "") for step in steps)
-
-
-@pytest.mark.parametrize(
-    ("key", "action", "handoff_action"),
-    [
-        ("desktop-native", "raven-mac-native", "actions/upload-artifact@v7"),
-        ("desktop-app", "raven-mac-app", "actions/download-artifact@v8"),
-    ],
-)
-def test_the_mac_s_builds_build_the_named_commit_and_pass_the_handoff(
-    key: str, action: str, handoff_action: str
-):
-    job = load_workflow(PULL_REQUEST)["jobs"][MAC_JOB]
-    assert job["runs-on"] == "xcode-27"
-    assert action_step(job, action)["with"] == {"sha": NATIVE_SHA, "pass": step_pass(key)}
-    # The native build uploads the handoff and the app reads this run's.
-    assert any(
-        step.get("uses") == handoff_action
-        and step["with"]["name"] == "raven-native-handoff-${{ inputs.sha }}"
-        for step in load_action(action)["runs"]["steps"]
-    )
-
-
-def test_the_mac_s_tests_run_with_its_build_and_its_suite_waits_for_main():
-    test = action_step(load_workflow(PULL_REQUEST)["jobs"][MAC_JOB], "raven-mac-playback")
-    e2e = load_workflow(MAIN)["jobs"]["desktop-e2e"]
-    assert (test["name"], e2e["name"]) == (
-        "🧪 Test Raven's player",
-        "🎬 E2E Raven Mac desktop",
-    )
-    # The tests run on the native pieces this run built.
-    assert "if" not in test
-    assert test["with"] == {
-        "target": "test:native",
-        "build-run-id": "${{ github.run_id }}",
-        "build-sha": NATIVE_SHA,
-        "pass": step_pass("desktop-test"),
-    }
-    # Main's suite reads the handoff from whichever run holds it, and builds libmpv cold when the
-    # cache has no entry, so it asks for the toolchain.
-    assert action_step(e2e, "raven-mac-playback")["with"] == {
-        "target": "e2e",
-        "builds-native": "true",
-        "build-run-id": "${{ needs.select.outputs.desktop_run }}",
-        "build-sha": "${{ needs.select.outputs.desktop_sha }}",
-        "pass": E2E_PASS,
-    }
-    steps = load_action("raven-mac-playback")["runs"]["steps"]
-    toolchain = next(
-        step for step in steps if step.get("uses") == "./.github/actions/raven-native-toolchain"
-    )
-    assert toolchain["if"] == f"{NO_PASS_GIVEN} && inputs.builds-native == 'true'"
-    download = next(step for step in steps if step.get("uses") == "actions/download-artifact@v8")
-    assert download["with"] == {
-        "name": "raven-native-handoff-${{ inputs.build-sha }}",
-        "run-id": "${{ inputs.build-run-id }}",
-        "github-token": "${{ github.token }}",
-        "path": "${{ runner.temp }}",
-    }
-    assert "bunx nx run @raven/desktop:${{ inputs.target }}" in runs_of(steps)
-    # A pull request merges long after it was built, so the handoff outlives a day.
-    upload = next(
-        step
-        for step in load_action("raven-mac-native")["runs"]["steps"]
-        if step.get("with", {}).get("name") == "raven-native-handoff-${{ inputs.sha }}"
-    )
-    assert int(upload["with"]["retention-days"]) >= 14
 
 
 def test_release_dry_runs_do_not_trigger_on_pull_requests():
@@ -906,14 +715,9 @@ def test_local_desktop_e2e_downloads_main_native_handoffs():
 
 def test_main_warms_the_compile_caches_of_every_app_a_pull_request_builds():
     envs = [device_build(device)["env"] for device in DEVICES]
-    built = {(env["APP_SETUP"], env["APP_PROJECT"]) for env in envs}
     caches = load_workflow("app-caches.yml")["jobs"]
-    legs = [
-        leg
-        for job in ("build-apple", "build-android")
-        for leg in caches[job]["strategy"]["matrix"]["platform"]
-    ]
-    assert {(leg["id"], leg["project"]) for leg in legs} == built
+    legs = caches["build-android"]["strategy"]["matrix"]["platform"]
+    assert {leg["project"] for leg in legs} == {env["APP_PROJECT"] for env in envs}
     # Each leg builds its own app, past Nx's cache, so the compile fills the caches it saves.
     assert all(leg["target"].startswith(PROJECTS[leg["project"]] + ":build:") for leg in legs)
 
@@ -924,34 +728,13 @@ def test_every_app_build_keys_its_caches_by_the_app():
     callers = [
         ACTIONS / "raven-app-build/action.yml",
         ACTIONS / "raven-app-e2e/action.yml",
-        *(
-            WORKFLOWS / name
-            for name in ("app-caches.yml", "device-release.yml", "testflight-release.yml")
-        ),
+        *(WORKFLOWS / name for name in ("app-caches.yml", "device-release.yml")),
     ]
     for path in callers:
         steps = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
         text = str(steps)
         assert "./.github/actions/raven-app-setup" in text
         assert "'project':" in text, path
-
-
-def test_every_apple_job_builds_and_tests_on_the_one_xcode():
-    # A cached result is keyed on the Xcode that made it, so one action names it for every job.
-    pinned = [
-        path.relative_to(ROOT)
-        for path in [*ACTIONS.glob("*/action.yml"), *WORKFLOWS.glob("*.yml")]
-        if "Xcode_" in path.read_text()
-    ]
-    assert pinned == [Path(".github/actions/raven-xcode/action.yml")]
-    for action in (
-        "raven-app-setup",
-        "raven-desktop-native",
-        "raven-mac-app",
-        "raven-mac-playback",
-        "wren-mac-app",
-    ):
-        assert "./.github/actions/raven-xcode" in (ACTIONS / action / "action.yml").read_text()
 
 
 def test_every_workflow_installs_the_same_node():
@@ -967,41 +750,15 @@ def test_every_workflow_installs_the_same_node():
         MAIN,
         "app-caches.yml",
         "device-release.yml",
-        "testflight-release.yml",
     }
     assert len(set(named.values())) == 1, named
 
 
-def test_a_release_builds_the_native_pieces_as_the_checks_do():
+def test_a_release_builds_windows_native_pieces_as_the_checks_do():
     release = (WORKFLOWS / "desktop-release.yml").read_text()
-    assert "./.github/actions/raven-desktop-native" in release
     assert "./.github/actions/raven-windows-mpv" in release
     windows = load_action("raven-windows-native")["runs"]["steps"]
     assert any(step.get("uses") == "./.github/actions/raven-windows-mpv" for step in windows)
-
-
-def test_every_remote_test_build_caches_what_its_pack_step_reads():
-    # A build Nx restores from its cache leaves only its outputs on disk, so a folder the pack step
-    # tars that the target does not save fails the job on every run with nothing to build.
-    script = (ROOT / "scripts/pack_apple_build.sh").read_text()
-    pack = next(line for line in script.splitlines() if line.strip().startswith("tar -czf"))
-    envs = [device_build(device)["env"] for device in DEVICES]
-    remote = [env for env in envs if env.get("APP_TEST_PROJECT")]
-    assert remote
-    for env in remote:
-        xcode = env.get("APP_XCODE_PROJECT", "Raven")
-        pods = env.get("APP_PODS_TARGET", "raven")
-        packed = pack.replace("${APP_PODS_TARGET:-raven}", pods).replace(
-            "${APP_XCODE_PROJECT:-Raven}", xcode
-        )
-        # `tar -czf <archive> <path>...`: everything after the archive is packed.
-        tarred = set(shlex.split(packed)[3:])
-        package = json.loads((ROOT / env["APP_PROJECT"] / "package.json").read_text())
-        outputs = {
-            output.removeprefix("{projectRoot}/")
-            for output in package["nx"]["targets"]["build:tvos"]["outputs"]
-        }
-        assert tarred <= outputs, (env["APP_PROJECT"], sorted(tarred - outputs))
 
 
 def test_each_device_s_flows_are_a_target_of_their_own():
@@ -1009,13 +766,12 @@ def test_each_device_s_flows_are_a_target_of_their_own():
     # every other device of its app, so two suites running one target would test one device and
     # restore the other. A simulator and an emulator each get their own name too, and their own
     # logs.
-    envs = [device_flows(device)["env"] for device in DEVICE_TABLE]
-    for setting in ("APP_FLOWS", "APP_LOGS"):
-        assert len({env[setting] for env in envs}) == len(envs), setting
-    simulators = [env["APP_SIMULATOR"] for env in envs if "APP_SIMULATOR" in env]
-    assert len(set(simulators)) == len(simulators)
-    for env in envs:
-        project, target = env["APP_FLOWS"].removeprefix("bunx nx run ").split(":", 1)
+    flows = [
+        flows_command(facts).removeprefix("bunx nx run ").split(":", 1)
+        for facts in DEVICE_TABLE.values()
+    ]
+    for project, target in flows:
+        assert flows.count([project, target]) == 1
         folder = next(folder for folder, name in PROJECTS.items() if name == project)
         package = json.loads((ROOT / folder / "package.json").read_text())
         assert target in package["scripts"]
@@ -1030,8 +786,8 @@ def test_each_android_job_boots_the_emulator_its_flows_need():
             job["env"]["APP_AVD_PROFILE"],
             job["env"]["APP_AVD_CAMERA"],
         )
-        for device in DEVICE_TABLE
-        if (job := device_flows(device))["env"]["APP_SETUP"] == "android-tv"
+        for device in ANDROID_DEVICES
+        if (job := device_flows(device))
     }
     # A phone's back camera looks into the virtual scene, where the scan flows hang a TV's QR code.
     tv = ("android-tv", "tv_1080p", "none")
@@ -1071,13 +827,10 @@ def test_each_android_job_boots_the_emulator_its_flows_need():
 def test_main_finds_a_group_only_with_every_build_its_flows_read():
     jobs = load_workflow(MAIN)["jobs"]
     expected: dict[str, set[str]] = {group: set() for group in GROUPS}
-    for device, facts in DEVICE_TABLE.items():
-        env, group = device_flows(device)["env"], facts["group"]
-        expected[group].add(env["APP_ARTIFACT"])
-        if env["APP_SETUP"] == "tvos":
-            expected[group].add(f"{env['APP_ARTIFACT']}-test-project")
-    # The Mac's suite reads the native handoff, and the Windows one the libmpv and the addon.
-    expected["desktop"] |= {"raven-native-handoff", "raven-native-win32-x64"}
+    for device in ANDROID_DEVICES:
+        expected[DEVICE_TABLE[device]["group"]].add(device_flows(device)["env"]["APP_ARTIFACT"])
+    # The Windows suite reads the libmpv and the addon. Codemagic's suites read no artifact.
+    expected["desktop"].add("raven-native-win32-x64")
     windows = action_step(load_workflow(PULL_REQUEST)["jobs"][WINDOWS_JOB], "raven-windows-native")
     assert windows["with"] == {"sha": NATIVE_SHA, "pass": step_pass("windows-native")}
     suite = action_step(jobs["windows-e2e"], SUITE_ACTION)["with"]
@@ -1143,21 +896,15 @@ def test_android_releases_ship_wrens_tv_apk_beside_its_phone_apk():
     }
 
 
-def job_suites(workflow: str) -> dict[str, dict]:
-    """Each job id the keys script names for a workflow, and what the script hashes for it."""
-    return json.loads(JOB_SUITES.read_text())[workflow]
-
-
 def remembered(jobs: dict[str, dict]) -> dict[str, dict]:
     """What each entry of the keys' script stands for: a job, or one part of a job that does its work
     in several, given as a job of that part's step alone."""
-    parts = {**JOB_PARTS, APPLE_E2E_JOB: APPLE_SUITES}
     held = {}
     for name, job in jobs.items():
-        if name not in parts:
+        if name not in JOB_PARTS:
             held[name] = job
             continue
-        held |= {key: part_job(job, key) for key in parts[name]}
+        held |= {key: part_job(job, key) for key in JOB_PARTS[name]}
     return held
 
 
@@ -1175,7 +922,9 @@ def runs_target(commands: str, projects: list[str], target: str) -> bool:
 
 
 def assert_keys_match_the_jobs(workflow: str, jobs: dict[str, dict]):
-    suites = job_suites(workflow)
+    listed = job_suites(workflow)
+    # Codemagic's parts are its own test's (test_codemagic.py).
+    suites = {name: suite for name, suite in listed.items() if "onCodemagic" not in suite}
     # The script names every job that is remembered, each by its id, and hashes the targets
     # the job's own steps run.
     assert set(suites) == set(jobs)
@@ -1223,7 +972,7 @@ def assert_the_action_skips_what_passed(job: dict, name: str, action: str, passe
         assert (
             uses.startswith("actions/checkout@")
             or uses == NX_CACHE_ACTION
-            or step.get("if", "").startswith(("failure()", "always() && (steps."))
+            or step.get("if", "").startswith("failure()")
         ), (name, step["name"])
     spec = load_action(action)
     assert spec["inputs"]["pass"]["default"] == "null", action
@@ -1246,20 +995,10 @@ def test_a_job_that_already_passed_runs_no_step():
     assert_keys_match_the_jobs(MAIN, remembered(jobs))
     for name, job in jobs.items():
         assert "select" in needs_of(job), name
-        if name == APPLE_E2E_JOB:
-            passes = [e2e_pass(suite) for suite in APPLE_SUITES]
-            assert_the_action_skips_what_passed(job, name, "raven-app-e2e", passes)
-            continue
         if name in DEVICE_E2E_JOBS:
             assert_the_action_skips_what_passed(job, name, "raven-app-e2e", [E2E_PASS])
             continue
-        uses = {step.get("uses", "") for step in job["steps"]}
-        action = (
-            MAC_PLAYBACK_ACTION
-            if f"./.github/actions/{MAC_PLAYBACK_ACTION}" in uses
-            else SUITE_ACTION
-        )
-        assert_the_action_skips_what_passed(job, name, action, [E2E_PASS])
+        assert_the_action_skips_what_passed(job, name, SUITE_ACTION, [E2E_PASS])
 
 
 def test_the_earlier_work_is_never_this_run_s_own():
@@ -1298,8 +1037,7 @@ def test_a_native_job_that_already_built_publishes_the_earlier_build_again():
             uploaded = [
                 upload["with"]["name"].removesuffix("-${{ inputs.sha }}") for upload in uploads
             ]
-            asked = earlier["with"]["artifacts"].replace(OPTIONAL_TEST_PROJECT, TEST_PROJECT)
-            assert asked.splitlines() == uploaded, action
+            assert earlier["with"]["artifacts"].splitlines() == uploaded, action
         # An upload reads the earlier run's when it was reused, and every other step is skipped.
         guard = NOT_REUSED if uploads else NO_PASS_GIVEN
         for upload in uploads:

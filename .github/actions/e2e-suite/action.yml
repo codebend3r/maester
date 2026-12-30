@@ -1,7 +1,7 @@
 name: 🎬 An end to end suite
 description: >-
-  Runs one end to end suite on main: the browser suites, Raven on Windows, Wren for Mac and the
-  screen tests. Sets up Bun, Node and ffmpeg as the suite asks, installs, fetches the native
+  Runs one end to end suite on main: the browser suites, Raven on Windows and the screen
+  tests. Sets up Bun, Node and ffmpeg as the suite asks, installs, fetches the native
   build the suite runs on, runs its command and keeps a failed run's traces. The caller checks
   out the commit and runs nx-remote-cache first.
 
@@ -86,15 +86,6 @@ runs:
     - name: 🎞️ Install test system tools
       if: fromJSON(inputs.pass).passed != true && inputs.ffmpeg == 'true' && runner.os == 'Linux'
       uses: ./.github/actions/install-ffmpeg
-
-    - name: 🎞️ Install ffmpeg on the Mac
-      if: fromJSON(inputs.pass).passed != true && inputs.ffmpeg == 'true' && runner.os == 'macOS'
-      shell: bash
-      env:
-        HOMEBREW_NO_AUTO_UPDATE: '1'
-        HOMEBREW_NO_INSTALL_CLEANUP: '1'
-        HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: '1'
-      run: brew install ffmpeg
 
     # The runner image lacks it; the test clips are encoded with libx264.
     - name: 🎞️ Install ffmpeg on Windows

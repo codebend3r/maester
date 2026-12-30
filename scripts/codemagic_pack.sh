@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-# Packs what a Codemagic build made for a pull request, a tar for each artifact GitHub's Mac job
-# would have uploaded, named for it, which scripts/codemagic.py uploads to the pull request's run.
+# Packs what a Codemagic build made for GitHub, a tar for each artifact, named for it, which
+# scripts/codemagic.py downloads and the codemagic action uploads to the run that asked.
 #
-#   bash scripts/codemagic_pack.sh device | raven-mac | wren-mac
+#   bash scripts/codemagic_pack.sh device | raven-mac | wren-mac             a pull request's build
+#   bash scripts/codemagic_pack.sh raven-mac-release | wren-mac-release | testflight     a release's
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Only a pull request's build hands anything on.
-[ "${CI_STAGE:-}" = build ] || exit 0
+# A suite hands nothing on, and neither does a build started by hand.
+case "${CI_STAGE:-}" in
+  build | release) ;;
+  *) exit 0 ;;
+esac
 
 HANDOFF=/tmp/handoff
 WORK="$(mktemp -d)"
@@ -37,8 +41,21 @@ case "$1" in
   wren-mac)
     pack wren-darwin-arm64 apps/wren/wren-desktop/out/make
     ;;
+  raven-mac-release)
+    pack raven-player-release-darwin-arm64 apps/raven/desktop/out/release
+    ;;
+  wren-mac-release)
+    version="$(jq -er .version apps/wren/wren-desktop/package.json)"
+    cp "apps/wren/wren-desktop/out/make/dmg/darwin/arm64/wren-$version-arm64.dmg" "$WORK/"
+    ditto -c -k --sequesterRsrc --keepParent \
+      apps/wren/wren-desktop/out/Wren-darwin-arm64/Wren.app "$WORK/wren-$version-arm64.zip"
+    pack wren-release-darwin-arm64 "$WORK"
+    ;;
+  testflight)
+    pack "$TESTFLIGHT_PART" "$TESTFLIGHT_FOLDER/build/testflight-$TESTFLIGHT_PLATFORM" build-number.txt
+    ;;
   *)
-    echo "Usage: codemagic_pack.sh device | raven-mac | wren-mac" >&2
+    echo "Usage: codemagic_pack.sh device | raven-mac | wren-mac | raven-mac-release | wren-mac-release | testflight" >&2
     exit 2
     ;;
 esac

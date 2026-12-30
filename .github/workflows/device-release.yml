@@ -96,11 +96,9 @@ jobs:
           tag: ${{ env.TAG }}
           folder: ${{ matrix.apk.folder }}
 
-      # The Android TV setup serves every Android build: the phone and Wren APKs build the same way.
       - name: 🧰 Set up the app build
         uses: ./.github/actions/raven-app-setup
         with:
-          platform: android-tv
           project: ${{ matrix.apk.folder }}
           node-version: ${{ env.APP_NODE_VERSION }}
 
@@ -211,11 +209,9 @@ jobs:
           tag: ${{ env.TAG }}
           folder: ${{ matrix.bundle.folder }}
 
-      # The Android TV setup serves every Android build.
       - name: 🧰 Set up the app build
         uses: ./.github/actions/raven-app-setup
         with:
-          platform: android-tv
           project: ${{ matrix.bundle.folder }}
           node-version: ${{ env.APP_NODE_VERSION }}
 

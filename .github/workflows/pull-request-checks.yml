@@ -6,13 +6,10 @@ name: 🧪 Pull request checks
 # their own, and every other job on that OS restores that install (the bun-install action; a Windows
 # job restores Bun's downloads and installs from them, since its links do not cache). Once the
 # standard checks pass, every native build starts at once, and ✅ Checks waits for them.
-# Every app is built in a job of its own on every platform but Apple's devices, whose builds share
-# one Mac, one after another, since GitHub hands out few (🍎 Build iPhone, iPad and Apple TV). No
-# build job needs another build. `test_build_jobs.py` holds the workflow to both.
-# Codemagic's Macs take every Mac build first (🪄 Mac builds on Codemagic); GitHub's Mac jobs run
-# only what Codemagic could not, and are skipped when it did it all. GitHub's Macs restore
-# the macOS install themselves, or make it when the lockfile is new. Beside them the production
-# images are built and health checked, each only when what it is built from changed since it last
+# Every app is built in a job of its own on every platform but Apple's, whose builds are the steps of
+# one job, 🪄 Mac builds on Codemagic: Codemagic's Macs do every one, and no job here runs on a Mac.
+# No build job needs another build. `test_build_jobs.py` holds the workflow to both. Beside them the
+# production images are built and health checked, each only when what it is built from changed since it last
 # passed. The two browser suites run here, as standard checks, so a pull request that breaks one
 # cannot merge.
 # A native job that already did its work on exactly what the commit holds does not do it again:
@@ -329,21 +326,21 @@ jobs:
   # another build. Each build is uploaded for main's run to test. A failing build cancels the run,
   # as a check does.
 
-  # Every Mac build, on Codemagic's Macs: this Linux job starts each one there, waits, and uploads what
-  # it made as GitHub's Mac job would have. One after another, since Codemagic's free plan runs one
-  # at a time. A part Codemagic has no minutes left for, or cannot take, is `handed` to the Mac jobs
-  # below (scripts/codemagic.py), which wait for this one and run nothing else.
+  # Every Mac build, on Codemagic's Macs: this Linux job starts each one there, waits its turn and
+  # uploads what it made, for main's suites, this Mac's own scripts and trying the pull request's app
+  # by hand. One after another; one that fails still lets the rest build and be remembered. Nothing
+  # else builds them, so a build Codemagic cannot take, out of minutes or for any other reason, fails
+  # the job (scripts/codemagic.py). A fork's pull request has no secret to start one with, so it
+  # skips the job: main's suites build its merge.
   codemagic:
     name: 🪄 Mac builds on Codemagic
     needs: [standard-checks, keys]
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     permissions: *native-permissions
     env:
       CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
-    outputs:
-      handed: ${{ steps.handed.outputs.handed }}
-      apple: ${{ steps.handed.outputs.apple }}
     steps:
       # The commit named, so the artifact names match the commit that was built.
       - &exact-checkout
@@ -411,118 +408,12 @@ jobs:
         if: always()
         run: python3 scripts/codemagic.py stop
 
-      - name: 🗺️ List what GitHub's Macs run
-        id: handed
-        if: always()
-        run: python3 scripts/codemagic.py handed
-
-      - *native-cancel
-
-  # Raven's and Wren's builds for iPhone, iPad and Apple TV, one after another on one Mac: GitHub
-  # hands out only a few at a time, so a job for each held up every other Mac job in line. Each is
-  # the Release build for the device's simulator, uploaded as an artifact for main's flows, and what
-  # a device needs is its step's `APP_*` variables. Each keeps a 🔑 key of its own, so one already
-  # made is not made again, and one that fails still lets the rest build and be remembered. A step's
-  # limit covers a cold build, and all four fit in the six hours GitHub gives a job. Only the
-  # builds Codemagic handed over run.
-  build-apple:
-    name: 🍎 Build iPhone, iPad and Apple TV
-    needs: [standard-checks, keys, codemagic]
-    if: needs.codemagic.outputs.apple == 'true'
-    runs-on: xcode-27
-    timeout-minutes: 350
-    permissions: *native-permissions
-    steps:
-      - *exact-checkout
-
-      - &nx-cache
-        name: 🗄️ Nx remote cache
-        uses: ./.github/actions/nx-remote-cache
-
-      # An iPhone build runs `prebuild:ios` first (bun runs it before `build:ios`), which
-      # regenerates ios/ and installs the pods; Nx caches only the app and the two lockfiles.
-      - name: 🎬 Build Raven iPhone
-        if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'raven-iphone') }}
-        timeout-minutes: 85
-        uses: ./.github/actions/raven-app-build
-        env:
-          APP_SETUP: ios
-          APP_PROJECT: apps/raven/app
-          APP_BUILD: bunx nx run @raven/app:build:ios --excludeTaskDependencies
-          APP_ARTIFACT: raven-app-ios-simulator
-          APP_BUNDLE: build/ios/Build/Products/Release-iphonesimulator/Raven.app
-          APP_RUNTIME: iOS
-        with:
-          sha: ${{ env.NATIVE_BUILD_SHA }}
-          node-version: ${{ env.APP_NODE_VERSION }}
-          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')['build-iphone']) }}
-
-      # An Apple TV build runs `prebuild:tvos` first, which adds the Siri Remote's XCUITest target,
-      # packed beside the app for main's flow to read; Nx caches only what the steps and that flow
-      # read: the app, the two lockfiles, the Xcode project, the remote test target and the pods'
-      # support files. Pods/ and DerivedData are left out, since they ran Nx's upload out of open
-      # files (EMFILE).
-      - name: 🎬 Build Raven Apple TV
-        if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'raven-apple-tv') }}
-        timeout-minutes: 85
-        uses: ./.github/actions/raven-app-build
-        env:
-          APP_SETUP: tvos
-          APP_PROJECT: apps/raven/app
-          APP_BUILD: bunx nx run @raven/app:build:tvos --excludeTaskDependencies
-          APP_ARTIFACT: raven-app-tvos-simulator
-          APP_BUNDLE: build/tvos/Build/Products/Release-appletvsimulator/Raven.app
-          APP_RUNTIME: tvOS
-          APP_TEST_PROJECT: 'true'
-        with:
-          sha: ${{ env.NATIVE_BUILD_SHA }}
-          node-version: ${{ env.APP_NODE_VERSION }}
-          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')['build-apple-tv']) }}
-
-      # Raven's music app, built by the device app's steps, since it builds on the same React Native.
-      - name: 🎵 Build Wren iPhone
-        if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'wren-iphone') }}
-        timeout-minutes: 85
-        uses: ./.github/actions/raven-app-build
-        env:
-          APP_SETUP: ios
-          APP_PROJECT: apps/wren/wren-app
-          APP_BUILD: bunx nx run @wren/app:build:ios --excludeTaskDependencies
-          APP_ARTIFACT: raven-music-ios-simulator
-          APP_BUNDLE: build/ios/Build/Products/Release-iphonesimulator/Wren.app
-          APP_RUNTIME: iOS
-        with:
-          sha: ${{ env.NATIVE_BUILD_SHA }}
-          node-version: ${{ env.APP_NODE_VERSION }}
-          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')['build-wren-iphone']) }}
-
-      # Wren on TV (`@wren/tv`), its own app on the same React Native.
-      - name: 🎵 Build Wren Apple TV
-        if: ${{ !cancelled() && contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'wren-apple-tv') }}
-        timeout-minutes: 85
-        uses: ./.github/actions/raven-app-build
-        env:
-          APP_SETUP: tvos
-          APP_PROJECT: apps/wren/wren-tv
-          APP_BUILD: bunx nx run @wren/tv:build:tvos --excludeTaskDependencies
-          APP_ARTIFACT: wren-tv-tvos-simulator
-          APP_BUNDLE: build/tvos/Build/Products/Release-appletvsimulator/Wren.app
-          APP_RUNTIME: tvOS
-          APP_TEST_PROJECT: 'true'
-          APP_XCODE_PROJECT: Wren
-          APP_PODS_TARGET: Wren
-        with:
-          sha: ${{ env.NATIVE_BUILD_SHA }}
-          node-version: ${{ env.APP_NODE_VERSION }}
-          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')['build-wren-apple-tv']) }}
-
       - *native-cancel
 
   # The Android builds, each in a job of its own: Linux runners are not short. What a device needs is
   # its job's `APP_*` variables; the jobs share their steps, which the first holds.
   # The build runs `prebuild:android-tv` first, which regenerates android/ with the leanback
-  # launcher, then Gradle's Release APK. Android builds on Linux (Ruling 20): GitHub's macOS arm64
-  # runners cannot run the Android emulator.
+  # launcher, then Gradle's Release APK. Android builds on Linux (Ruling 20).
   build-android-tv:
     name: 🎬 Build Raven Android TV
     needs: [standard-checks, keys]
@@ -530,15 +421,15 @@ jobs:
     timeout-minutes: 60
     permissions: *native-permissions
     env:
-      APP_SETUP: android-tv
       APP_PROJECT: apps/raven/app
       APP_BUILD: bunx nx run @raven/app:build:android-tv --excludeTaskDependencies
       APP_ARTIFACT: raven-app-android-tv
-      APP_BUNDLE: ''
     steps: &build-steps
       - *exact-checkout
 
-      - *nx-cache
+      - &nx-cache
+        name: 🗄️ Nx remote cache
+        uses: ./.github/actions/nx-remote-cache
 
       - name: 🏗️ Build and upload the app
         uses: ./.github/actions/raven-app-build
@@ -558,11 +449,9 @@ jobs:
     timeout-minutes: 60
     permissions: *native-permissions
     env:
-      APP_SETUP: android-tv
       APP_PROJECT: apps/raven/app
       APP_BUILD: bunx nx run @raven/app:build:android --excludeTaskDependencies
       APP_ARTIFACT: raven-app-android
-      APP_BUNDLE: ''
     steps: *build-steps
 
   build-wren-android:
@@ -572,11 +461,9 @@ jobs:
     timeout-minutes: 60
     permissions: *native-permissions
     env:
-      APP_SETUP: android-tv
       APP_PROJECT: apps/wren/wren-app
       APP_BUILD: bunx nx run @wren/app:build:android --excludeTaskDependencies
       APP_ARTIFACT: raven-music-android
-      APP_BUNDLE: ''
     steps: *build-steps
 
   build-wren-android-tv:
@@ -586,11 +473,9 @@ jobs:
     timeout-minutes: 60
     permissions: *native-permissions
     env:
-      APP_SETUP: android-tv
       APP_PROJECT: apps/wren/wren-tv
       APP_BUILD: bunx nx run @wren/tv:build:android-tv --excludeTaskDependencies
       APP_ARTIFACT: wren-tv-android-tv
-      APP_BUNDLE: ''
     steps: *build-steps
 
   # Raven on Fire TV's Vega OS, whose SDK Amazon supports on Linux. No emulator runs it here and no
@@ -611,66 +496,6 @@ jobs:
         with:
           sha: ${{ env.NATIVE_BUILD_SHA }}
           node-version: ${{ env.APP_NODE_VERSION }}
-          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')[github.job]) }}
-
-      - *native-cancel
-
-  # Raven for the Mac, whole: its engine (libmpv built from source and the addon), the app Forge
-  # packages with it (stage:mpv bundles both), and the player against headless libmpv. The app and
-  # the player's tests read the engine through the artifact main's suite reads too, whether this job
-  # built it or an earlier run did.
-  build-mac:
-    name: 🎬 Build Raven Mac
-    needs: [standard-checks, keys, codemagic]
-    if: contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'raven-mac')
-    # GitHub's macOS 27 image, arm64, named for its Xcode: the one that has raven-xcode's.
-    runs-on: xcode-27
-    timeout-minutes: 120
-    permissions: *native-permissions
-    steps:
-      - *exact-checkout
-
-      - *nx-cache
-
-      - name: 🔩 Build Raven's engine
-        uses: ./.github/actions/raven-mac-native
-        with:
-          sha: ${{ env.NATIVE_BUILD_SHA }}
-          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')['desktop-native']) }}
-
-      - name: 🍎 Build Raven's app
-        uses: ./.github/actions/raven-mac-app
-        with:
-          sha: ${{ env.NATIVE_BUILD_SHA }}
-          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')['desktop-app']) }}
-
-      - name: 🧪 Test Raven's player
-        uses: ./.github/actions/raven-mac-playback
-        with:
-          target: test:native
-          build-run-id: ${{ github.run_id }}
-          build-sha: ${{ env.NATIVE_BUILD_SHA }}
-          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')['desktop-test']) }}
-
-      - *native-cancel
-
-  # Wren for the Mac, which holds no native code of its own and so needs nothing of Raven's.
-  build-wren-mac:
-    name: 🎵 Build Wren Mac
-    needs: [standard-checks, keys, codemagic]
-    if: contains(fromJSON(needs.codemagic.outputs.handed || '[]'), 'wren-mac')
-    runs-on: xcode-27
-    timeout-minutes: 60
-    permissions: *native-permissions
-    steps:
-      - *exact-checkout
-
-      - *nx-cache
-
-      - name: 🍎 Build Wren's app
-        uses: ./.github/actions/wren-mac-app
-        with:
-          sha: ${{ env.NATIVE_BUILD_SHA }}
           pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')[github.job]) }}
 
       - *native-cancel
@@ -705,10 +530,9 @@ jobs:
       - *native-cancel
 
   # The "Protect main" ruleset requires this stable check name. It passes only when every job
-  # it waits for passed. GitHub's three Mac jobs alone may be skipped, when Codemagic did their
-  # work: had they been skipped because a job before them failed, that job fails this one. Any other
-  # skipped job means one it waits for failed. It looks for success alone, since GitHub has results
-  # its documentation does not list: a job no runner ever took ends as "abandoned".
+  # it waits for passed. The Mac builds alone may be skipped, and only on a fork's pull request. Any
+  # other skipped job means one it waits for failed. It looks for success alone, since GitHub has
+  # results its documentation does not list: a job no runner ever took ends as "abandoned".
   checks-complete:
     name: ✅ Checks
     needs:
@@ -718,14 +542,11 @@ jobs:
       - standard-checks
       - build-projects
       - codemagic
-      - build-apple
       - build-android-tv
       - build-android-phone
       - build-wren-android
       - build-wren-android-tv
       - build-vega
-      - build-mac
-      - build-wren-mac
       - build-windows
     if: always()
     runs-on: ubuntu-24.04
@@ -734,11 +555,12 @@ jobs:
       - name: ✅ Every check passed
         env:
           NEEDS: ${{ toJSON(needs) }}
+          IS_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
-          jq -e 'length > 0 and all(to_entries[];
+          jq -e --arg fork "$IS_FORK" 'length > 0 and all(to_entries[];
             .value.result == "success"
-            or (.value.result == "skipped" and (.key | IN("build-apple", "build-mac", "build-wren-mac"))))' <<< "$NEEDS"
+            or (.value.result == "skipped" and .key == "codemagic" and $fork == "true"))' <<< "$NEEDS"
 
   supabase:
     name: 🗄️ Supabase

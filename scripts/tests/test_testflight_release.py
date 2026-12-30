@@ -1,6 +1,6 @@
 """What `testflight-release.yml` sends to TestFlight, and how each upload reaches the friends."""
 
-from ci_workflows import ROOT, load_workflow
+from ci_workflows import ROOT, load_codemagic, load_workflow
 
 from ci_devices import builds, is_apple
 
@@ -12,10 +12,15 @@ def test_a_release_sends_every_apple_device_app_to_testflight():
     # A tag uploads once the repository says so; a run by hand names its tag and always does.
     assert job["if"] == "vars.TESTFLIGHT_UPLOAD == 'on' || github.event_name == 'workflow_dispatch'"
     legs = job["strategy"]["matrix"]["app"]
-    sent = {(leg["platform"], leg["folder"], leg["target"]) for leg in legs}
+    parts = load_codemagic()["workflows"]
+    sent = {
+        (leg["platform"], leg["folder"], env["TESTFLIGHT_PROJECT"], env["TESTFLIGHT_PLATFORM"])
+        for leg in legs
+        for env in [parts[leg["part"]]["environment"]["vars"]]
+    }
     # Every app a pull request builds for an Apple device's simulator is one a release sends.
     assert sent == {
-        (facts["platform"], facts["dir"], f"{facts['project']}:testflight:{facts['platform']}")
+        (facts["platform"], facts["dir"], facts["project"], facts["platform"])
         for facts in builds().values()
         if is_apple(facts)
     }
@@ -32,12 +37,19 @@ def test_each_testflight_upload_is_handed_to_the_friends():
     assert friends["strategy"] == upload["strategy"]
     assert friends["strategy"]["fail-fast"] == "false"
     assert friends["if"] == "${{ !cancelled() && needs.testflight.result != 'skipped' }}"
-    # The number testflight.sh leaves is the number the script is given.
-    kept = upload["steps"][-1]["with"]
+    # The number testflight.sh leaves is the number the script is given. Codemagic's part packs it
+    # under the part's own name, and the action uploads it under that and the commit's.
+    sent = next(step["with"] for step in upload["steps"] if "part" in step.get("with", {}))
+    assert (sent["part"], sent["sha"]) == (
+        "${{ matrix.app.part }}",
+        "${{ steps.commit.outputs.sha }}",
+    )
+    assert upload["outputs"] == {"sha": sent["sha"]}
     download, hand_over = friends["steps"][1:]
-    assert download["with"]["name"] == kept["name"]
-    left = "build/testflight-${{ matrix.app.platform }}/build-number.txt"
-    assert kept["path"] == "${{ matrix.app.folder }}/" + left
+    assert download["with"]["name"] == "${{ matrix.app.part }}-${{ needs.testflight.outputs.sha }}"
+    pack = (ROOT / "scripts/codemagic_pack.sh").read_text()
+    left = '"$TESTFLIGHT_FOLDER/build/testflight-$TESTFLIGHT_PLATFORM" build-number.txt'
+    assert f'pack "$TESTFLIGHT_PART" {left}' in pack
     script = (ROOT / "apps/raven/app/scripts/testflight.sh").read_text()
     assert 'OUT="build/testflight-$PLATFORM"' in script
     assert 'echo "$GITHUB_RUN_NUMBER" >"$OUT/build-number.txt"' in script

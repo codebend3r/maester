@@ -155,8 +155,7 @@
         "{workspaceRoot}/apps/raven/app/scripts/assemble_android.sh",
         "{workspaceRoot}/apps/raven/app/scripts/build_tvos.sh",
         "{workspaceRoot}/apps/wren/wren-app/plugins/withCleartextTraffic.ts",
-        "expoVariant",
-        "{workspaceRoot}/.github/actions/raven-app-setup/**/*"
+        "expoVariant"
       ]
     },
     "targets": {

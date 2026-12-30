@@ -14,10 +14,12 @@ from ci_devices import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
+JOB_SUITES = ROOT / "tooling/ci/jobSuites.json"
 WORKFLOWS = ROOT / ".github/workflows"
 ACTIONS = ROOT / ".github/actions"
 PULL_REQUEST = "pull-request-checks.yml"
-# The job that runs the Macs' work on Codemagic, in the pull request's workflow and in main's.
+# The job that runs the Macs' work on Codemagic, in the pull request's workflow and in main's. No
+# other job of either holds any of it.
 CODEMAGIC_JOB = "codemagic"
 # The job that builds every project of the workspace, which no native build waits for.
 PROJECTS_JOB = "build-projects"
@@ -25,57 +27,47 @@ PROJECTS_JOB = "build-projects"
 # answer, which the job hands its action. A job that does its work in several parts has an entry for
 # each, which that part's step names (`step_pass`).
 KEYS_JOB = "keys"
-# The action main's jobs that need no device run their suite through, and the one the Mac's
-# Playwright suite shares with its pull request's player tests.
+# The action main's jobs that need no device run their suite through.
 SUITE_ACTION = "e2e-suite"
-# Each device that builds an app of its own, and its group.
-DEVICES = {device: facts["group"] for device, facts in builds().items()}
-# The devices whose builds share one job in the pull request and whose suites share one on main, each
-# a step of its own, one after another on one Mac.
+# The devices whose builds and suites run on Codemagic's Macs.
 APPLE_DEVICES = [device for device, facts in devices().items() if is_apple(facts)]
-APPLE_BUILD_JOB = "build-apple"
-APPLE_E2E_JOB = "e2e-apple"
-# Each job that does its work in several parts: every Apple device's build, and Raven for the Mac and
-# for Windows, whose job makes its engine, the app packaged with it and, on the Mac, the player's
-# tests. Each part is named by the entry it is remembered under and the action that holds its steps.
-MAC_JOB = "build-mac"
+# Each Android device that builds an app of its own, and its group.
+DEVICES = {
+    device: facts["group"] for device, facts in builds().items() if device not in APPLE_DEVICES
+}
+# The job that does its work in several parts: Raven for Windows makes its engine and the app
+# packaged with it. Each part is named by the entry it is remembered under and the action that holds
+# its steps.
 WINDOWS_JOB = "build-windows"
 JOB_PARTS = {
-    APPLE_BUILD_JOB: {
-        build_key(device): "raven-app-build" for device in APPLE_DEVICES if device in DEVICES
-    },
-    MAC_JOB: {
-        "desktop-native": "raven-mac-native",
-        "desktop-app": "raven-mac-app",
-        "desktop-test": "raven-mac-playback",
-    },
     WINDOWS_JOB: {
         "windows-native": "raven-windows-native",
         "windows-app": "raven-windows-app",
     },
 }
-# Each pull request native job and the actions that hold its steps, in order: the one for Apple's
-# devices, a job for each other device an app is built for, for each computer, and for Raven on Fire
-# TV, which no flow on main runs, so the device table leaves it out.
+# Each native job of a pull request and the actions that hold its steps, in order: one for each Android
+# device an app is built for, for Windows, and for Raven on Fire TV, which no flow on main runs, so
+# the device table leaves it out.
 JOB_ACTIONS = {
-    **{build_key(device): ["raven-app-build"] for device in DEVICES if device not in APPLE_DEVICES},
+    **{build_key(device): ["raven-app-build"] for device in DEVICES},
     "build-vega": ["raven-vega-app"],
-    "build-wren-mac": ["wren-mac-app"],
     **{job: list(parts.values()) for job, parts in JOB_PARTS.items()},
 }
 # The native jobs a pull request lists. It selects nothing; main lists the selection alone.
 NATIVE_JOBS = sorted(JOB_ACTIONS)
-# GitHub's Mac jobs in the pull request, which run only what Codemagic handed over.
-MAC_BUILD_JOBS = {APPLE_BUILD_JOB, MAC_JOB, "build-wren-mac"}
 
 
 def load_workflow(name: str) -> dict:
     return yaml.load((WORKFLOWS / name).read_text(), Loader=yaml.BaseLoader)
 
 
-def is_handed(part: str) -> str:
-    """The condition a Mac job or its step runs on: Codemagic handed the part over."""
-    return f"contains(fromJSON(needs.{CODEMAGIC_JOB}.outputs.handed || '[]'), '{part}')"
+def job_suites(workflow: str) -> dict[str, dict]:
+    """Each job id the keys script names for a workflow, and what the script hashes for it."""
+    return json.loads(JOB_SUITES.read_text())[workflow]
+
+
+def load_codemagic() -> dict:
+    return yaml.load((ROOT / "codemagic.yaml").read_text(), Loader=yaml.SafeLoader)
 
 
 def load_action(name: str) -> dict:
@@ -109,8 +101,6 @@ def run_lines(steps: list[dict]) -> list[str]:
         uses = step.get("uses", "")
         if uses.startswith("./.github/actions/"):
             lines += run_lines(load_action(uses.rsplit("/", 1)[1])["runs"]["steps"])
-        if uses.endswith("/raven-mac-playback"):
-            lines.append(f"bunx nx run @raven/desktop:{step['with']['target']}")
         if uses.endswith(f"/{SUITE_ACTION}"):
             lines.append(step["with"]["command"])
     return lines
