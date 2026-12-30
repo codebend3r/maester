@@ -1,12 +1,12 @@
 ---
 name: run-ios-e2e
 description: >-
-  Use when running the iPhone and iPad end to end suites locally on a Mac, Raven's and Wren's: the `🎬 Build Raven iPhone`, `🎬 E2E Raven iPhone`, `🎬 E2E Raven iPad`, `🎬 E2E Raven iPad player`, `🎵 Build Wren iPhone`, `🎵 E2E Wren iPhone` and `🎵 E2E Wren iPad` steps of CI's `🍎 Build iPhone, iPad and Apple TV` and `🍎 E2E iPhone, iPad and Apple TV` jobs, or `@raven/app:e2e`: "run the iOS e2e", "run the iPhone and iPad e2e", "run the Wren iPhone e2e", "run the app e2e on the simulator", "reproduce the iPhone build and E2E jobs", "the iPad check failed, run it here", "run ci:raven:ios", "run ci:wren:ios". Covers the one command that runs all five suites, each suite's own command, what they install, their Nx caching, and what appears on screen. Not the Apple TV suites (`run-tvos-e2e`).
+  Use when running the iPhone and iPad end to end suites locally on a Mac, Raven's and Wren's: the `🎬 Build Raven iPhone`, `🎬 E2E Raven iPhone`, `🎬 E2E Raven iPad`, `🎬 E2E Raven iPad player`, `🎵 Build Wren iPhone`, `🎵 E2E Wren iPhone` and `🎵 E2E Wren iPad` steps of CI's `🪄 Mac builds on Codemagic` and `🪄 Mac E2E on Codemagic` jobs, or `@raven/app:e2e`: "run the iOS e2e", "run the iPhone and iPad e2e", "run the Wren iPhone e2e", "run the app e2e on the simulator", "reproduce the iPhone build and E2E jobs", "the iPad check failed, run it here", "run ci:raven:ios", "run ci:wren:ios". Covers the one command that runs all five suites, each suite's own command, what they install, their Nx caching, and what appears on screen. Not the Apple TV suites (`run-tvos-e2e`).
 ---
 
 # Run the iPhone and iPad end to end suites locally
 
-Five suites, on macOS with Apple silicon, each the local twin of a step of the `🍎 E2E iPhone, iPad and Apple TV` job in `.github/workflows/e2e-tests.yml`:
+Five suites, on macOS with Apple silicon, each the local twin of a step of the `🪄 Mac E2E on Codemagic` job in `.github/workflows/e2e-tests.yml`:
 
 | #   | Suite                | Root script            | CI step                    | Simulator          | Flows                                                        |
 | --- | -------------------- | ---------------------- | -------------------------- | ------------------ | ------------------------------------------------------------ |

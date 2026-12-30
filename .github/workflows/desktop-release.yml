@@ -9,8 +9,9 @@ name: 🖥️ Desktop release
 # vX.Y.Z.N build tag never builds the app.
 #
 # A run from the Actions tab is the dry run: it builds and uploads the assets as
-# an artifact, and never publishes. This workflow never runs on a pull request;
-# pull-request-checks.yml builds the app there.
+# an artifact, and never publishes. The two Mac apps are built, signed and notarized on
+# Codemagic's Macs, which hold the keys; the jobs here start them and wait. This workflow
+# never runs on a pull request; pull-request-checks.yml builds the app there.
 on:
   push:
     tags:
@@ -26,142 +27,52 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The two Mac apps' jobs share their steps; what an app needs is its `MAC_*` variables. Wren has a
+  # job of its own, so it never waits for Raven to build.
   build:
     name: 🖥️ Build Raven for macOS arm64
-    # GitHub's macOS 27 image, arm64, named for its Xcode: the one that has raven-xcode's.
-    runs-on: xcode-27
-    # Room for the libmpv source build, which runs cold whenever the Nx remote cache holds no
-    # result for its inputs.
-    timeout-minutes: 150
+    runs-on: ubuntu-24.04
+    # GitHub's longest, since a build can wait its turn behind the others Codemagic is given.
+    timeout-minutes: 360
     env:
-      # The Nx remote cache, which restores the libmpv source build a run on the same inputs
-      # already did. Without it, every run builds it from source.
-      NX_CACHE_URL: ${{ vars.NX_CACHE_URL }}
-      NX_CACHE_TOKEN: ${{ secrets.NX_CACHE_TOKEN }}
-    steps:
+      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+      MAC_FOLDER: apps/raven/desktop
+      MAC_PART: raven-mac-release
+    steps: &mac-steps
       - name: 📥 Checkout
         uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-
-      - name: 🗄️ Nx remote cache
-        uses: ./.github/actions/nx-remote-cache
 
       # Fails before the long build when the tag and the app disagree on the version.
       - name: 🏷️ Check the tag
         if: github.event_name == 'push'
         run: |
-          version=$(jq -r .version apps/raven/desktop/package.json)
+          version=$(jq -r .version "$MAC_FOLDER/package.json")
           if [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::$GITHUB_REF_NAME is not v$version, the version in apps/raven/desktop/package.json."
+            echo "::error::$GITHUB_REF_NAME is not v$version, the version in $MAC_FOLDER/package.json."
             exit 1
           fi
 
-      - name: 🔩 Build the native pieces
-        uses: ./.github/actions/raven-desktop-native
-
-      # Both only read the built resources, so Nx runs them at once. A release reads no audit
-      # from the remote cache, which a pull request's run can write, hence --skipRemoteCache.
-      - name: 🔎 Audit native resources and run the real headless libmpv tests
-        run: bunx nx run-many -p @raven/mpv -t audit:native test:native --skipRemoteCache
-
-      # Sets RAVEN_SIGN_IDENTITY and RAVEN_NOTARIZE_PROFILE when the Developer ID secrets
-      # exist: make then signs and notarizes, and audit:bundle asks Gatekeeper for its
-      # verdict. Without them (until the certificate exists, or on a fork), the app stays
-      # signed ad hoc.
-      - name: 🔏 Set up Developer ID signing and notarization
-        uses: ./.github/actions/raven-desktop-signing
+      - name: 🍎 Build on Codemagic
+        uses: ./.github/actions/codemagic
         with:
-          developer-id-p12: ${{ secrets.RAVEN_DEVELOPER_ID_P12 }}
-          developer-id-p12-password: ${{ secrets.RAVEN_DEVELOPER_ID_P12_PASSWORD }}
-          notary-key: ${{ secrets.RAVEN_NOTARY_KEY }}
-          notary-key-id: ${{ secrets.RAVEN_NOTARY_KEY_ID }}
-          notary-issuer-id: ${{ secrets.RAVEN_NOTARY_ISSUER_ID }}
+          part: ${{ env.MAC_PART }}
+          workflow: desktop-release.yml
+          sha: ${{ github.sha }}
+          tag: ${{ github.event_name == 'push' && github.ref_name || '' }}
 
-      # A release never ships an app from the remote cache, which a pull request's run can write.
-      - name: 📦 Make the app
-        run: bunx nx run @raven/desktop:make --skipRemoteCache
+      - name: 🛑 Stop the build
+        if: always()
+        run: python3 scripts/codemagic.py stop
 
-      - name: 🔎 Audit and smoke the packaged app
-        run: bunx nx run-many -p @raven/desktop -t audit:bundle smoke:packaged --parallel=1
-
-      - name: 🗂️ Gather the release assets
-        run: bunx nx run @raven/desktop:release:assets
-
-      - name: 📤 Raven release assets
-        uses: actions/upload-artifact@v7
-        with:
-          name: raven-player-release-darwin-arm64-${{ github.sha }}
-          path: apps/raven/desktop/out/release
-          if-no-files-found: error
-
-  # Wren has a job of its own, so it never waits for Raven to build.
   build-wren:
     name: 🎵 Build Wren for macOS arm64
-    runs-on: xcode-27
-    timeout-minutes: 60
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
     env:
-      NX_CACHE_URL: ${{ vars.NX_CACHE_URL }}
-      NX_CACHE_TOKEN: ${{ secrets.NX_CACHE_TOKEN }}
-    steps:
-      - name: 📥 Checkout
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-
-      - name: 🗄️ Nx remote cache
-        uses: ./.github/actions/nx-remote-cache
-
-      - name: 🏷️ Check the tag
-        if: github.event_name == 'push'
-        run: |
-          version=$(jq -r .version apps/wren/wren-desktop/package.json)
-          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::$GITHUB_REF_NAME is not v$version, the version in apps/wren/wren-desktop/package.json."
-            exit 1
-          fi
-
-      - name: 🛠️ Xcode
-        uses: ./.github/actions/raven-xcode
-
-      - name: 🍞 Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-
-      - name: 📦 Install
-        uses: ./.github/actions/bun-install
-
-      # Raven's Developer ID signs and notarizes Wren too.
-      - name: 🔏 Set up Developer ID signing and notarization
-        uses: ./.github/actions/raven-desktop-signing
-        with:
-          developer-id-p12: ${{ secrets.RAVEN_DEVELOPER_ID_P12 }}
-          developer-id-p12-password: ${{ secrets.RAVEN_DEVELOPER_ID_P12_PASSWORD }}
-          notary-key: ${{ secrets.RAVEN_NOTARY_KEY }}
-          notary-key-id: ${{ secrets.RAVEN_NOTARY_KEY_ID }}
-          notary-issuer-id: ${{ secrets.RAVEN_NOTARY_ISSUER_ID }}
-
-      # Never one the remote cache holds, as Raven's make above.
-      - name: 📦 Make the app
-        run: bunx nx run @wren/desktop:make --skipRemoteCache
-
-      - name: 🗂️ Gather the release assets
-        run: |
-          set -euo pipefail
-          version=$(jq -r .version apps/wren/wren-desktop/package.json)
-          mkdir -p release
-          cp "apps/wren/wren-desktop/out/make/dmg/darwin/arm64/wren-$version-arm64.dmg" release/
-          ditto -c -k --sequesterRsrc --keepParent \
-            apps/wren/wren-desktop/out/Wren-darwin-arm64/Wren.app \
-            "release/wren-$version-arm64.zip"
-
-      - name: 📤 Wren release assets
-        uses: actions/upload-artifact@v7
-        with:
-          name: wren-release-darwin-arm64-${{ github.sha }}
-          path: release
-          if-no-files-found: error
+      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+      MAC_FOLDER: apps/wren/wren-desktop
+      MAC_PART: wren-mac-release
+    steps: *mac-steps
 
   build-windows:
     name: 🪟 Build Raven for Windows x64

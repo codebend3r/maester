@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sees that this Mac holds the simulators the selected Xcode's SDK builds for, downloading them
-# when it does not (about 8 GB). GitHub's runners get a new Xcode before its simulators, and Xcode
-# builds an iPhone, iPad or Apple TV app for no platform whose own are missing.
+# when it does not (about 8 GB). A new Xcode can come without its simulators, and Xcode builds an
+# iPhone, iPad or Apple TV app for no platform whose own are missing.
 #
 #   bash scripts/ensure_apple_platform.sh iOS           downloads what is missing
 #   bash scripts/ensure_apple_platform.sh tvOS --check  only says: exits 1 when they are missing

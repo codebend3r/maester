@@ -119,7 +119,7 @@ while true; do
 done
 ```
 
-Tell the user about every event as it arrives, with a table of passed, running, queued and failed jobs every few events. The longest job is `🍎 E2E iPhone, iPad and Apple TV`: seven suites one after another on one Mac, up to a few hours. Its steps show which suite it is on (`gh run view <run id> --json jobs --jq '.jobs[] | select(.name | startswith("🍎")) | .steps[] | [.name, .status, .conclusion] | @tsv'`).
+Tell the user about every event as it arrives, with a table of passed, running, queued and failed jobs every few events. The longest job is `🪄 Mac E2E on Codemagic`: every Mac suite, nine of them, one after another on Codemagic's Macs, up to a few hours. Its steps show which suite it is on (`gh run view <run id> --json jobs --jq '.jobs[] | select(.name | startswith("🪄")) | .steps[] | [.name, .status, .conclusion] | @tsv'`).
 
 A `Monitor` expires after 30 minutes: arm it again while the run is unfinished. After a rerun, `gh run view` answers with the old attempt for a few seconds, so a watch armed at once reports the old results and exits. Make the watch wait for the new attempt, `[ "$(jq -r .attempt <<<"$s")" -ge <n> ] || { sleep 30; continue; }` with `attempt` added to `--json`, and trust a job's result only when its `startedAt` is later than the rerun.
 
@@ -144,9 +144,9 @@ Maestro's artifacts hold a screenshot and the view hierarchy of each failed step
 | `cancelled` with no runner name and no steps, about 15 minutes after it queued      | Never ran       | Rerun; it does not count as the flake's one rerun    |
 | `cancelled` at the job's `timeout-minutes`, with no flow reported failed            | Slow or hung    | Rerun once; a second timeout is real                 |
 
-A job that never ran has no log (`BlobNotFound`); `gh api repos/codebend3r/maester/actions/jobs/<job id> --jq '{runner_name,steps:(.steps|length)}'` shows the empty runner and zero steps. GitHub hands out few `xcode-27` runners at a time, so the last macOS jobs in line get cancelled in the queue. Rerun them once the run has ended, and when they are cancelled the same way again, wait 20 minutes with a `ScheduleWakeup` and rerun, for as long as it takes: nothing has been tested yet, so there is nothing to fix.
+A job that never ran has no log (`BlobNotFound`); `gh api repos/codebend3r/maester/actions/jobs/<job id> --jq '{runner_name,steps:(.steps|length)}'` shows the empty runner and zero steps. Rerun it once the run has ended, and when it is cancelled the same way again, wait 20 minutes with a `ScheduleWakeup` and rerun, for as long as it takes: nothing has been tested yet, so there is nothing to fix.
 
-Rerunning `🍎 E2E iPhone, iPad and Apple TV` runs every suite in it that has yet to pass on this commit; see the selection's `passes` for the ones it skips.
+`🪄 Mac E2E on Codemagic` fails with the suite and the reason in its annotations. "No build minutes left" is not a test: nothing runs until billing is on in Codemagic or the 1st comes, so tell the user. "Ran out of time" means rerun it. Rerunning it runs every suite in it that has yet to pass on this commit; see the selection's `passes` for the ones it skips.
 
 `gh run rerun <run id> --failed` reruns the cancelled jobs too, works only once the whole run has completed, and sometimes answers `HTTP 502`: check that `gh run view <run id> --json attempt` went up, and send it again when it did not.
 

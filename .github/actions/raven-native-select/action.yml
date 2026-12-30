@@ -56,13 +56,13 @@ outputs:
     description: '`true` when the commit affects the desktop.'
     value: ${{ steps.plan.outputs.desktop_selected }}
   desktop_build:
-    description: "`true` to build the desktop's native pieces in this run."
+    description: '`true` to build the Windows native pieces in this run.'
     value: ${{ steps.plan.outputs.desktop_build }}
   desktop_run:
-    description: The run that holds the Mac's native pieces.
+    description: The run that holds the Windows native pieces.
     value: ${{ steps.plan.outputs.desktop_run }}
   desktop_sha:
-    description: The commit the Mac's native pieces are named for.
+    description: The commit the Windows native pieces are named for.
     value: ${{ steps.plan.outputs.desktop_sha }}
 
 runs:

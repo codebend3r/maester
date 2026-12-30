@@ -12,12 +12,12 @@ import { createTaskGraph } from 'nx/src/tasks-runner/create-task-graph'
 
 /**
  * The key each job of a workflow is remembered under once it passes, so a job that already
- * passed on exactly what this commit holds does not do its work again. The jobs for Apple's devices
- * have a key for each device's build or suite, and Raven's Mac and Windows jobs one for each of
- * their parts, the engine, the app and the player's tests, so one can be skipped while the others
- * run. The workflow's own lookup job runs it with the workflow's file
- * name (the job-passes action), which prints one `<job> <key>` line per job and asks the Nx remote
- * cache whether an entry sits under each.
+ * passed on exactly what this commit holds does not do its work again. Codemagic's parts have
+ * a key for each device's build or suite, and Raven's Mac and Windows builds one for each of
+ * their own parts, the engine, the app and the player's tests, so one can be skipped while the
+ * others run. The workflow's own lookup job runs it with the workflow's file name (the
+ * job-passes action), which prints one `<job> <key>` line per job and asks the Nx remote cache
+ * whether an entry sits under each.
  *
  * A job's key is a fingerprint of everything its result depends on: the Nx hash of every
  * task it runs, the tasks they build on included, and the CI files that set the job up. A
@@ -29,9 +29,10 @@ import { createTaskGraph } from 'nx/src/tasks-runner/create-task-graph'
 
 /**
  * What a job runs: the Nx targets its steps run, and the projects it runs them on. A job
- * that names no project runs them on every project that has them, as `nx run-many -t` does.
+ * that names no project runs them on every project that has them, as `nx run-many -t` does. One
+ * with `onCodemagic` is a part Codemagic's Macs run.
  */
-type Suite = { projects?: string[]; targets: string[] }
+type Suite = { projects?: string[]; targets: string[]; onCodemagic?: true }
 
 // Each workflow's file name, and each of its job ids, or the parts of a job that has several, with what it runs.
 type Workflows = Record<string, Record<string, Suite>>
@@ -51,7 +52,8 @@ const isSuite = (value: unknown): value is Suite =>
   isObject(value) &&
   'targets' in value &&
   isNames(value.targets) &&
-  (!('projects' in value) || isNames(value.projects))
+  (!('projects' in value) || isNames(value.projects)) &&
+  (!('onCodemagic' in value) || value.onCodemagic === true)
 
 const isWorkflows = (value: unknown): value is Workflows =>
   isObject(value) &&
@@ -112,23 +114,41 @@ const taskHashes = async ({ suite, projectGraph, nxJson }: TaskHashesProps): Pro
     .toSorted()
 }
 
-type CiFilesHashProps = { workflow: string }
-
 /**
- * git's own hash of each CI file a job's result depends on beside its Nx inputs, one line
- * per file: the workflow, every action and what Codemagic runs.
+ * What sets a part up on Codemagic. No workflow and no other action is among them, so a change to an
+ * Android job spends none of the Macs' minutes.
  */
-const ciFilesHash = ({ workflow }: CiFilesHashProps): string => {
-  const files = [`.github/workflows/${workflow}`, '.github/actions', 'codemagic.yaml']
+const CODEMAGIC_FILES = [
+  'codemagic.yaml',
+  'scripts/*.sh',
+  'scripts/ci_devices.py',
+  'tooling/ci/devices.json',
+  '.github/actions/nx-remote-cache',
+  '.github/actions/raven-maestro',
+  '.github/actions/raven-native-toolchain',
+] as const
+
+type CiFilesHashProps = { files: readonly string[] }
+
+// git's own hash of each CI file a job's result depends on beside its Nx inputs, one line per file.
+const ciFilesHash = ({ files }: CiFilesHashProps): string => {
   const listed = Bun.spawnSync(['git', 'ls-files', '-s', '--', ...files])
   const lines = listed.stdout.toString().trim()
   if (listed.exitCode !== 0 || lines === '') throw new Error('git listed no CI files')
   return lines
 }
 
-type KeyOfProps = Graphs & { job: string; suite: Suite; ci: string }
+type KeyOfProps = Graphs & { job: string; suite: Suite; workflow: string }
 
-const keyOf = async ({ job, suite, ci, projectGraph, nxJson }: KeyOfProps): Promise<string> => {
+const keyOf = async ({
+  job,
+  suite,
+  workflow,
+  projectGraph,
+  nxJson,
+}: KeyOfProps): Promise<string> => {
+  const githubFiles = [`.github/workflows/${workflow}`, '.github/actions']
+  const ci = ciFilesHash({ files: suite.onCodemagic ? CODEMAGIC_FILES : githubFiles })
   const hashes = await taskHashes({ suite, projectGraph, nxJson })
   const digest = createHash('sha256')
     .update([job, ci, ...hashes].join('\n'))
@@ -145,10 +165,9 @@ const main = async (): Promise<void> => {
   if (!jobs) throw new Error(`name a workflow: ${Object.keys(workflows).join(' or ')}`)
   const projectGraph = await createProjectGraphAsync()
   const nxJson = readNxJson() ?? {}
-  const ci = ciFilesHash({ workflow })
   const lines = await Promise.all(
     Object.entries(jobs).map(async ([job, suite]) => {
-      const key = await keyOf({ job, suite, ci, projectGraph, nxJson })
+      const key = await keyOf({ job, suite, workflow, projectGraph, nxJson })
       return `${job} ${key}`
     }),
   )

@@ -16,13 +16,13 @@ Read on 2026-12-26 from the suites themselves. A new end to end test, or a new a
 | App | Suite | Driven by | Runs in CI, on main once a pull request merges |
 | --- | --- | --- | --- |
 | Web | `apps/raven/web/e2e`, every `*.e2e.ts` | Playwright in Google Chrome, against `@raven/server`'s fixture | 🌐 E2E Raven web, which a pull request runs too |
-| Raven macOS | `apps/raven/desktop/e2e`, all but `windowsChrome.e2e.ts` | Playwright driving Electron, against a stand-in server | 🎬 E2E Raven Mac desktop |
+| Raven macOS | `apps/raven/desktop/e2e`, all but `windowsChrome.e2e.ts` | Playwright driving Electron, against a stand-in server | 🎬 E2E Raven Mac desktop, a step of 🪄 Mac E2E on Codemagic |
 | Raven Windows | `apps/raven/desktop/e2e`, all but `hardened.e2e.ts` | Playwright driving Electron, against a stand-in server | 🎬 E2E Raven Windows desktop |
-| iPhone | `apps/raven/app/e2e`, the flows not tagged `dpad` | Maestro on an iPhone simulator | 🎬 E2E Raven iPhone, a step of 🍎 E2E iPhone, iPad and Apple TV |
-| iPad | `apps/raven/app/e2e`, the flows not tagged `dpad`, as on the iPhone | Maestro on an iPad simulator | 🎬 E2E Raven iPad and 🎬 E2E Raven iPad player, steps of 🍎 E2E iPhone, iPad and Apple TV |
+| iPhone | `apps/raven/app/e2e`, the flows not tagged `dpad` | Maestro on an iPhone simulator | 🎬 E2E Raven iPhone, a step of 🪄 Mac E2E on Codemagic |
+| iPad | `apps/raven/app/e2e`, the flows not tagged `dpad`, as on the iPhone | Maestro on an iPad simulator | 🎬 E2E Raven iPad and 🎬 E2E Raven iPad player, steps of 🪄 Mac E2E on Codemagic |
 | Android phone | `apps/raven/app/e2e`, the flows tagged `touch` | Maestro on an Android phone emulator | 🎬 E2E Raven Android phone and 🎬 E2E Raven Android phone player |
 | Android TV | `apps/raven/app/e2e`, the flows not tagged `touch` | Maestro on an Android TV emulator, with the remote's keys | 🎬 E2E Raven Android TV and 🎬 E2E Raven Android TV player |
-| Apple TV | `apps/raven/app/tvos-e2e` | XCUITest pressing the Siri Remote | 🎬 E2E Raven Apple TV, a step of 🍎 E2E iPhone, iPad and Apple TV |
+| Apple TV | `apps/raven/app/tvos-e2e` | XCUITest pressing the Siri Remote | 🎬 E2E Raven Apple TV, a step of 🪄 Mac E2E on Codemagic |
 | Vega OS | `apps/raven/vega/device/e2e` | Appium's Vega driver and WebdriverIO under bun's test runner, on the Vega Virtual Device, against `@raven/server`'s fixture | None: CI builds the app but has no Vega Virtual Device, so `bunx nx run @raven/vega:e2e` runs only on a Mac that has one |
 
 Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch` or `dpad`, so the iPhone, the iPad and the Android phone run the same flows, and Android TV runs the `dpad` ones. `signIn.yaml` has none and every other flow starts with it. A flow that plays video is tagged `player` too, which puts it in the player suite of an iPad and of each Android device.

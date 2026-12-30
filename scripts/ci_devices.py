@@ -1,8 +1,8 @@
 """The device jobs' one table, `tooling/ci/devices.json`, and everything made from it.
 
     python3 scripts/ci_devices.py env <device>   the shell variables ci_device.sh runs a job with
-    python3 scripts/ci_devices.py build-env <script>  the `APP_*` variables its build has on GitHub,
-                                                 by its root script, for codemagic_pack.sh
+    python3 scripts/ci_devices.py build-env <script>  its build's `APP_*` variables, by its root
+                                                 script, for codemagic_pack.sh
     python3 scripts/ci_devices.py write          rewrites what the table makes: each device's
                                                  suites in tooling/ci/jobSuites.json, its `ci:*`
                                                  root script and docs/ci-commands.md's device table
@@ -16,7 +16,7 @@ import shlex
 import subprocess
 import sys
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import Any, Literal, TypedDict
 
 ROOT = Path(__file__).resolve().parents[1]
 DEVICES_FILE = ROOT / "tooling/ci/devices.json"
@@ -60,8 +60,8 @@ class Device(TypedDict, total=False):
 
 # Each group's emoji: Raven's jobs wear the clapperboard, Wren's its musical note.
 EMOJI = {"app": "🎬", "music": "🎵"}
-# Each platform's simulator SDK and runtime; Android has neither.
-APPLE = {"ios": ("iphonesimulator", "iOS"), "tvos": ("appletvsimulator", "tvOS")}
+# The platforms whose builds and suites run on Codemagic's Macs.
+APPLE = {"ios", "tvos"}
 # The steps each platform's driver runs, in order, and what it needs beyond the core tools.
 STEPS = {
     "ios": ("tools", "simulator", "build", "pods", "install", "e2e"),
@@ -73,7 +73,6 @@ NEEDS = {
     "tvos": "macOS and Xcode",
     "android-tv": "The Android SDK and its emulator",
 }
-SIMULATOR_TYPE = "com.apple.CoreSimulator.SimDeviceType."
 
 
 def devices() -> dict[str, Device]:
@@ -86,13 +85,12 @@ def builds() -> dict[str, Device]:
 
 
 def build_key(key: str) -> str:
-    """What a device's build is remembered under once it passes, and the id of the job that makes it,
-    unless Apple's one job does."""
+    """What a device's build is remembered under once it passes, and an Android one's job id."""
     return f"build-{key}"
 
 
 def e2e_job(key: str) -> str:
-    """The same for a device's suite: its key, and its job's id or its step's in Apple's one job."""
+    """The same for a device's suite."""
     return f"e2e-{key}"
 
 
@@ -117,17 +115,16 @@ def is_apple(device: Device) -> bool:
 
 
 def build_env(device: Device) -> dict[str, str]:
-    """A build's `APP_*` variables in pull-request-checks.yml, its job's or its step's."""
+    """A build's `APP_*` variables: an Android job's in pull-request-checks.yml, and what
+    pack_apple_build.sh reads of an Apple device's."""
     env = {
-        "APP_SETUP": device["platform"],
         "APP_PROJECT": device["dir"],
         "APP_BUILD": build_command(device),
         "APP_ARTIFACT": device["artifact"],
-        "APP_BUNDLE": device.get("bundle", ""),
     }
     if not is_apple(device):
         return env
-    env["APP_RUNTIME"] = APPLE[device["platform"]][1]
+    env["APP_BUNDLE"] = device["bundle"]
     if device["platform"] == "tvos":
         env["APP_TEST_PROJECT"] = "true"
     if device.get("xcodeProject", "Raven") != "Raven":
@@ -138,26 +135,12 @@ def build_env(device: Device) -> dict[str, str]:
 
 
 def e2e_env(device: Device) -> dict[str, str]:
-    """A suite's `APP_*` variables in e2e-tests.yml, its job's or its step's, beside the plan's `BUILD_*`."""
-    env = {
-        "APP_SETUP": device["platform"],
+    """An Android suite's `APP_*` variables in e2e-tests.yml, beside the plan's `BUILD_*`."""
+    return {
         "APP_PROJECT": device["dir"],
         "APP_ARTIFACT": device["artifact"],
-        "APP_BUNDLE": device.get("bundle", ""),
         "APP_FLOWS": flows_command(device),
         "APP_LOGS": device["logs"],
-    }
-    if is_apple(device):
-        sdk, runtime = APPLE[device["platform"]]
-        return {
-            **env,
-            "APP_SIMULATOR": device["simulator"],
-            "APP_SDK": sdk,
-            "APP_RUNTIME": runtime,
-            "APP_DEVICE_TYPE": SIMULATOR_TYPE + device["deviceType"],
-        }
-    return {
-        **env,
         "APP_AVD_TARGET": device["avdTarget"],
         "APP_AVD_PROFILE": device["avdProfile"],
         "APP_AVD_CAMERA": device["avdCamera"],
@@ -205,17 +188,19 @@ def exported_build_env(script: str) -> str:
     )
 
 
+def suite(device: Device, target: str) -> dict[str, Any]:
+    """What a device's build or suite runs, and whether Codemagic's Macs run it."""
+    made = {"projects": [device["project"]], "targets": [target]}
+    return {**made, "onCodemagic": True} if is_apple(device) else made
+
+
 def job_suites(current: dict[str, dict]) -> dict[str, dict]:
     """jobSuites.json with each device's suites first, as the table orders them, then the rest."""
     table = devices()
     made = {
-        MAIN: {
-            e2e_job(key): {"projects": [device["project"]], "targets": [device["e2eTarget"]]}
-            for key, device in table.items()
-        },
+        MAIN: {e2e_job(key): suite(device, device["e2eTarget"]) for key, device in table.items()},
         PULL_REQUEST: {
-            build_key(key): {"projects": [device["project"]], "targets": [device["buildTarget"]]}
-            for key, device in builds().items()
+            build_key(key): suite(device, device["buildTarget"]) for key, device in builds().items()
         },
     }
     return {

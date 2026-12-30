@@ -7,10 +7,13 @@ name: ✈️ TestFlight releases
 # beta review, and they get it when Apple approves it. Only three-number tags run it: a vX.Y.Z.N
 # build tag never does.
 #
-# A tag uploads nothing until the repository variable TESTFLIGHT_UPLOAD is `on`, since it needs
-# three secrets: ASC_KEY, the text of an App Store Connect API key's .p8, ASC_KEY_ID, its id, and
-# ASC_KEY_ISSUER_ID, its issuer. The key needs the Admin role, which cloud signing asks for, so the
-# notarization key (RAVEN_NOTARY_KEY) does not stand in for it.
+# Codemagic's Macs build and upload each app; the jobs here start them and wait.
+#
+# A tag uploads nothing until the repository variable TESTFLIGHT_UPLOAD is `on`, since it needs an
+# App Store Connect API key: ASC_KEY, the text of its .p8, ASC_KEY_ID, its id, and ASC_KEY_ISSUER_ID,
+# its issuer. Codemagic's variable group app-store-connect holds the three for the upload, and
+# this repository's secrets hold them for the hand-over. The key needs the Admin role, which cloud
+# signing asks for, so the notarization key (RAVEN_NOTARY_KEY) does not stand in for it.
 #
 # A run from the Actions tab names a tag and uploads that tag's apps, whatever the variable says:
 # `gh workflow run testflight-release.yml -f tag=v0.13.0`. The tag must hold this workflow, since
@@ -36,17 +39,19 @@ concurrency:
 
 env:
   TAG: ${{ inputs.tag || github.ref_name }}
-  # `test_native_ci.py` holds every workflow's APP_NODE_VERSION to the same version.
-  APP_NODE_VERSION: 24.21.0
-  NX_CACHE_URL: ${{ vars.NX_CACHE_URL }}
-  NX_CACHE_TOKEN: ${{ secrets.NX_CACHE_TOKEN }}
 
 jobs:
   testflight:
     name: ${{ matrix.app.emoji }} Send ${{ matrix.app.name }}
     if: vars.TESTFLIGHT_UPLOAD == 'on' || github.event_name == 'workflow_dispatch'
-    runs-on: xcode-27
-    timeout-minutes: 120
+    runs-on: ubuntu-24.04
+    # GitHub's longest, since a build can wait its turn behind the others Codemagic is given.
+    timeout-minutes: 360
+    env:
+      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+    # The tag's commit, which every app is built from, so whichever leg writes it last changes nothing.
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
     strategy:
       # One app failing still sends the others, and a re-run of it sends no other app again.
       fail-fast: false
@@ -57,33 +62,34 @@ jobs:
             bundle: tv.maester.raven
             platform: ios
             folder: apps/raven/app
-            target: '@raven/app:testflight:ios'
+            part: raven-iphone-testflight
           - name: Raven for Apple TV
             emoji: 🎬
             bundle: tv.maester.raven
             platform: tvos
             folder: apps/raven/app
-            target: '@raven/app:testflight:tvos'
+            part: raven-apple-tv-testflight
           - name: Wren for iPhone and iPad
             emoji: 🎵
             bundle: tv.maester.wren
             platform: ios
             folder: apps/wren/wren-app
-            target: '@wren/app:testflight:ios'
+            part: wren-iphone-testflight
           - name: Wren for Apple TV
             emoji: 🎵
             bundle: tv.maester.wren
             platform: tvos
             folder: apps/wren/wren-tv
-            target: '@wren/tv:testflight:tvos'
+            part: wren-apple-tv-testflight
     steps:
       - name: 📥 Checkout the tag
         uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
 
-      - name: 🗄️ Nx remote cache
-        uses: ./.github/actions/nx-remote-cache
+      - name: 📌 Name the commit
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: 🏷️ Check the tag
         uses: ./.github/actions/check-release-tag
@@ -91,51 +97,18 @@ jobs:
           tag: ${{ env.TAG }}
           folder: ${{ matrix.app.folder }}
 
-      # Writes the end to end build's environment, the development variant and the fixture server's
-      # address, which the script below sets to the release's own.
-      - name: 🧰 Set up the app build
-        uses: ./.github/actions/raven-app-setup
+      # Its artifact is the build number, which the job below hands to the friends.
+      - name: ✈️ Build and upload on Codemagic
+        uses: ./.github/actions/codemagic
         with:
-          platform: ${{ matrix.app.platform }}
-          project: ${{ matrix.app.folder }}
-          node-version: ${{ env.APP_NODE_VERSION }}
+          part: ${{ matrix.app.part }}
+          workflow: testflight-release.yml
+          sha: ${{ steps.commit.outputs.sha }}
+          tag: ${{ env.TAG }}
 
-      - name: 📱 Apple's platform
-        run: bash scripts/ensure_apple_platform.sh ${{ matrix.app.platform }}
-
-      # The key goes to the runner's temporary folder, which is wiped with the job, under the file
-      # name xcodebuild's key id is read from.
-      - name: 🔑 App Store Connect key
-        env:
-          ASC_KEY: ${{ secrets.ASC_KEY }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_KEY_ISSUER_ID: ${{ secrets.ASC_KEY_ISSUER_ID }}
-        run: |
-          if [ -z "$ASC_KEY" ] || [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_KEY_ISSUER_ID" ]; then
-            echo "::error::Set the ASC_KEY, ASC_KEY_ID and ASC_KEY_ISSUER_ID secrets first."
-            exit 1
-          fi
-          key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
-          (umask 077 && printf '%s\n' "$ASC_KEY" > "$key")
-          {
-            echo "ASC_KEY_PATH=$key"
-            echo "ASC_KEY_ISSUER_ID=$ASC_KEY_ISSUER_ID"
-          } >> "$GITHUB_ENV"
-
-      # No certificate is imported: the export signs with the one Apple holds for the team.
-      - name: ✈️ Build and upload to TestFlight
-        env:
-          APPLE_TEAM_ID: VF8PR3CHKX
-        run: bunx nx run ${{ matrix.app.target }} --excludeTaskDependencies
-
-      # For the job below, which a re-run of its own reads it from again.
-      - name: 🔢 Keep the build number
-        uses: actions/upload-artifact@v7
-        with:
-          name: testflight-${{ matrix.app.bundle }}-${{ matrix.app.platform }}
-          path: ${{ matrix.app.folder }}/build/testflight-${{ matrix.app.platform }}/build-number.txt
-          if-no-files-found: error
-          overwrite: true
+      - name: 🛑 Stop the build
+        if: always()
+        run: python3 scripts/codemagic.py stop
 
   friends:
     name: ${{ matrix.app.emoji }} Give friends ${{ matrix.app.name }}
@@ -156,7 +129,7 @@ jobs:
       - name: 🔢 The build number
         uses: actions/download-artifact@v8
         with:
-          name: testflight-${{ matrix.app.bundle }}-${{ matrix.app.platform }}
+          name: ${{ matrix.app.part }}-${{ needs.testflight.outputs.sha }}
 
       - name: 🤝 Hand the build to the Friends group
         env:

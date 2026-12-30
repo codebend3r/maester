@@ -2,19 +2,23 @@
   "e2e-tests.yml": {
     "e2e-iphone": {
       "projects": ["@raven/app"],
-      "targets": ["e2e"]
+      "targets": ["e2e"],
+      "onCodemagic": true
     },
     "e2e-ipad": {
       "projects": ["@raven/app"],
-      "targets": ["e2e:ipad"]
+      "targets": ["e2e:ipad"],
+      "onCodemagic": true
     },
     "e2e-ipad-player": {
       "projects": ["@raven/app"],
-      "targets": ["e2e:ipad:player"]
+      "targets": ["e2e:ipad:player"],
+      "onCodemagic": true
     },
     "e2e-apple-tv": {
       "projects": ["@raven/app"],
-      "targets": ["e2e:tvos"]
+      "targets": ["e2e:tvos"],
+      "onCodemagic": true
     },
     "e2e-android-tv": {
       "projects": ["@raven/app"],
@@ -34,11 +38,13 @@
     },
     "e2e-wren-iphone": {
       "projects": ["@wren/app"],
-      "targets": ["e2e"]
+      "targets": ["e2e"],
+      "onCodemagic": true
     },
     "e2e-wren-ipad": {
       "projects": ["@wren/app"],
-      "targets": ["e2e:ipad"]
+      "targets": ["e2e:ipad"],
+      "onCodemagic": true
     },
     "e2e-wren-android": {
       "projects": ["@wren/app"],
@@ -46,7 +52,8 @@
     },
     "e2e-wren-apple-tv": {
       "projects": ["@wren/tv"],
-      "targets": ["e2e:tvos"]
+      "targets": ["e2e:tvos"],
+      "onCodemagic": true
     },
     "e2e-wren-android-tv": {
       "projects": ["@wren/tv"],
@@ -54,7 +61,8 @@
     },
     "desktop-e2e": {
       "projects": ["@raven/desktop"],
-      "targets": ["e2e"]
+      "targets": ["e2e"],
+      "onCodemagic": true
     },
     "windows-e2e": {
       "projects": ["@raven/desktop"],
@@ -62,7 +70,8 @@
     },
     "wren-desktop-e2e": {
       "projects": ["@wren/desktop"],
-      "targets": ["e2e"]
+      "targets": ["e2e"],
+      "onCodemagic": true
     },
     "web-e2e": {
       "projects": ["@raven/web"],
@@ -83,11 +92,13 @@
   "pull-request-checks.yml": {
     "build-iphone": {
       "projects": ["@raven/app"],
-      "targets": ["build:ios"]
+      "targets": ["build:ios"],
+      "onCodemagic": true
     },
     "build-apple-tv": {
       "projects": ["@raven/app"],
-      "targets": ["build:tvos"]
+      "targets": ["build:tvos"],
+      "onCodemagic": true
     },
     "build-android-tv": {
       "projects": ["@raven/app"],
@@ -99,7 +110,8 @@
     },
     "build-wren-iphone": {
       "projects": ["@wren/app"],
-      "targets": ["build:ios"]
+      "targets": ["build:ios"],
+      "onCodemagic": true
     },
     "build-wren-android": {
       "projects": ["@wren/app"],
@@ -107,7 +119,8 @@
     },
     "build-wren-apple-tv": {
       "projects": ["@wren/tv"],
-      "targets": ["build:tvos"]
+      "targets": ["build:tvos"],
+      "onCodemagic": true
     },
     "build-wren-android-tv": {
       "projects": ["@wren/tv"],
@@ -127,19 +140,23 @@
     },
     "desktop-native": {
       "projects": ["@raven/mpv"],
-      "targets": ["fetch:libmpv", "build:native", "audit:native", "test:native"]
+      "targets": ["fetch:libmpv", "build:native", "audit:native", "test:native"],
+      "onCodemagic": true
     },
     "desktop-app": {
       "projects": ["@raven/desktop"],
-      "targets": ["build", "make", "audit:bundle", "smoke:packaged"]
+      "targets": ["build", "make", "audit:bundle", "smoke:packaged"],
+      "onCodemagic": true
     },
     "desktop-test": {
       "projects": ["@raven/desktop"],
-      "targets": ["test:native"]
+      "targets": ["test:native"],
+      "onCodemagic": true
     },
     "build-wren-mac": {
       "projects": ["@wren/desktop"],
-      "targets": ["make"]
+      "targets": ["make"],
+      "onCodemagic": true
     }
   }
 }

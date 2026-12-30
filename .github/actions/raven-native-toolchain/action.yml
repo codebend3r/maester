@@ -1,11 +1,11 @@
 name: 🛠️ raven native toolchain
 description: >-
   Installs what building Raven's native pieces from source takes on a macOS arm64 runner: the
-  Metal toolchain, cmake, ninja, meson and pkgconf. Select Xcode first (raven-xcode).
+  Metal toolchain, cmake, ninja, meson and pkgconf. Needs Xcode selected.
 
-# Shared by the raven-desktop-native action, which builds libmpv and MoltenVK, and by the raven-mac-playback
-# action when its check depends on that build. Nx restores the build from the remote cache, but a
-# cache that is down or has no entry builds it cold, and a cold build fails without these.
+# Codemagic's Macs alone run it, through scripts/codemagic_setup.sh, before Raven's engine. Nx
+# restores the engine from the remote cache, but a cache that is down or has no entry builds it cold,
+# and a cold build fails without these.
 runs:
   using: composite
   steps:

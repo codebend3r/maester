@@ -6,7 +6,8 @@
 #
 # Prints, as lines for GITHUB_OUTPUT: `run_id` and `sha` (the run and the head commit), and
 # `app`, `music` or `desktop` as `true` for each group whose every build the end to end jobs read
-# is in that run and has not expired. It prints nothing for a push with no pull request, a manual
+# is in that run and has not expired: Android's and Windows's, since Codemagic's Macs make Apple's
+# again out of Nx's cache. It prints nothing for a push with no pull request, a manual
 # run, or a lookup that fails, so the caller builds what it tests; it never fails the run. What it
 # found, and why it found nothing, go to stderr as notices.
 #
@@ -52,13 +53,13 @@ has() {
 
 echo "run_id=$run"
 echo "sha=$head"
-if has raven-app-ios-simulator raven-app-tvos-simulator raven-app-tvos-simulator-test-project raven-app-android-tv raven-app-android; then
+if has raven-app-android-tv raven-app-android; then
   echo app=true
 fi
-if has raven-music-ios-simulator raven-music-android wren-tv-tvos-simulator wren-tv-tvos-simulator-test-project wren-tv-android-tv; then
+if has raven-music-android wren-tv-android-tv; then
   echo music=true
 fi
-if has raven-native-handoff raven-native-win32-x64; then
+if has raven-native-win32-x64; then
   echo desktop=true
 fi
 
