@@ -26,6 +26,9 @@ x-raven: &raven
     - .env
   volumes:
     - /volume1/docker/raven/data:/config
+    # The NVMe drive that holds the index: data/raven.db is a link to it, so it
+    # is at the same path here (docs/vhagar.md, "The index on its own drive").
+    - /mnt/raven-db:/mnt/raven-db
     # One file per secret, named after its variable (docs/vhagar.md, "Secrets"),
     # so no key or password shows in the container's settings.
     - /volume1/docker/raven/secrets:/run/secrets:ro

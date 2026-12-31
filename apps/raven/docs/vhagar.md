@@ -27,13 +27,33 @@ A run cut short mid-drain (a reboot) finishes the drain on its next run. A live 
 
 A migration runs as the new instance starts, while the old one still serves on the schema it knew, so a migration must leave the tables the previous release reads working: add columns and tables, and remove what the previous release reads only in a later release.
 
+## The index on its own drive
+
+The index, `raven.db`, is on an NVMe drive in Vhagar's M.2 slot, since its reads waited on the hard disks whenever it was not in memory. `data/raven.db` is a link to `/mnt/raven-db/raven.db`, and the compose file binds `/mnt/raven-db` at the same path, so the link reads the same inside a slot and outside. Everything else in `data/` stays on the hard disks. A NAS whose `data/raven.db` is a plain file, such as Meleys, skips all of this.
+
+- **The mount.** The drive is an ext4 one labelled `raven-db`, made by hand, since DSM offers no volume on it. Never make a storage pool or an SSD cache on it in Storage Manager: that erases it. `update.sh` mounts it, so after a reboot Raven is back within five minutes.
+- **A missing drive.** The folder under the mount can hold nothing, so Raven fails to start rather than start an empty index, and `update.log` says why.
+- **Backups.** The drive has no RAID behind it. `update.sh` copies the index to `timed-backups/` on the hard disks every six hours and keeps 28 copies, a week of them, beside the copy each release makes in `backups/`. If the drive dies, up to six hours of plays, progress and favourites go with it.
+
+To put a copy back, on either NAS, pause the DSM task and stop both slots first (`docker compose stop raven-blue raven-green`). Then, in `/volume1/docker/raven`:
+
+```bash
+copy=timed-backups/raven-<time>.db    # or backups/<time>/raven.db
+index=/mnt/raven-db/raven.db          # data/raven.db on Meleys, or to go on without the drive
+rm -f "$index" "$index-wal" "$index-shm"
+cp "$copy" "$index"
+chown 1026:100 "$index"
+```
+
+Start the live slot and resume the task. With `index=data/raven.db`, the `rm` takes the link away and the index is a plain file on the hard disks again.
+
 ## Secrets
 
 Container Manager and `docker inspect` show every environment variable a container has, and each ffmpeg Raven starts inherits them, so a key or password never goes in `.env` on a NAS. It goes in `/volume1/docker/raven/secrets/`, one file per variable, named after it and holding only its value: `secrets/ADMIN_PASSWORD`, `secrets/TMDB_API_TOKEN`. The compose file binds the folder read-only at `/run/secrets`, and the server lays each file over the variable of its name as it starts (`withSecretFiles` in `@shared/server`; `SECRETS_DIR` moves the folder), without putting it in its environment. `update.sh` makes the folder, owned by `crivas` and closed to everyone else; keep each file `600`. A folder or file Raven cannot read stops it from starting.
 
 The secrets are `ADMIN_PASSWORD`, `LIBRARY_PIN`, `RAVEN_PROXY_SECRET`, `RAVEN_MEDIA_SECRET`, `RAVEN_SCAN_API_KEY`, `ANTHROPIC_API_KEY`, `TMDB_API_TOKEN`, `OMDB_API_KEY`, `MDBLIST_API_KEY`, `FANARTTV_API_KEY`, `THEAUDIODB_API_KEY`, `LASTFM_API_KEY`, `LASTFM_API_SECRET` and each `SONARR_*_API_KEY` and `RADARR_*_API_KEY`. What is not secret (origins, limits, languages, the Supabase URL and its publishable key) stays in `.env`, where it is easy to read.
 
-To go back to an earlier build, set `image:` (in the compose file's `x-raven` block) to `ghcr.io/codebend3r/raven:<commit>` and run `update.sh`, which releases it as it would a new one; put `latest` back to follow `main` again. A backup's files go back into `data/` with both slots stopped.
+To go back to an earlier build, set `image:` (in the compose file's `x-raven` block) to `ghcr.io/codebend3r/raven:<commit>` and run `update.sh`, which releases it as it would a new one; put `latest` back to follow `main` again. A copy of the index from before the build goes back as "The index on its own drive" says.
 
 Without GitHub, the image can still be built on a Mac and loaded on Vhagar. Vhagar's docker has no buildx, which the Dockerfile needs. From the repo root:
 
