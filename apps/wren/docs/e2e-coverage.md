@@ -17,9 +17,11 @@ Every suite opens on `@raven/server`'s `serve:fixture`, whose open music library
 
 The phone and tablet flows last ran on 2026-12-24, from the working tree of the branch that changed `downloadAlbum.yaml`, on hidden simulators and an emulator on a Mac. Those are local passes, not CI's. The seven flows there were then all passed on the iPhone, the iPad and the Android phone, there `scanTvCode.yaml` only on a rerun with an older Wren on the emulator switched off. The web, the Mac and both TVs were not part of that run.
 
-| App | Suite | Driven by | Runs in CI, on main once a pull request merges |
+**These suites are off in CI for now**: their jobs run only while the repository variable `WREN_E2E` is `on` ([how](../../../docs/ci-jobs.md#wrens-end-to-end-suites)). Each still runs locally by its `bun` command.
+
+| App | Suite | Driven by | Its job in CI |
 | --- | --- | --- | --- |
-| Web | `apps/wren/wren-web/e2e`, every `*.e2e.ts` | Playwright in Google Chrome, wide and at phone width | 🎵 E2E Wren web, which a pull request runs too |
+| Web | `apps/wren/wren-web/e2e`, every `*.e2e.ts` | Playwright in Google Chrome, wide and at phone width | 🎵 E2E Wren web |
 | iPhone | `apps/wren/wren-app/e2e`, all eight flows | Maestro on an iPhone simulator | 🎵 E2E Wren iPhone |
 | iPad | The iPhone's eight flows (`e2e:ipad` runs `e2e`) | Maestro on an iPad simulator, by the tablet's sidebar and player bar | 🎵 E2E Wren iPad |
 | Android phone | The iPhone's eight flows | Maestro on an Android phone emulator, whose camera faces a TV's QR code on its virtual scene | 🎵 E2E Wren Android |

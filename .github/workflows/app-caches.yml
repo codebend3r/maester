@@ -7,7 +7,8 @@ name: 🗃️ App build caches
 # jobs in pull-request-checks.yml only restore. The two set up through the same actions,
 # raven-app-setup and raven-android-avd, so the caches match. It runs when what the native projects or
 # those actions are made from changes, weekly so the compile caches follow the sources and are never
-# evicted for going unused, and by hand. Codemagic and mac-part.yml keep Apple's.
+# evicted for going unused, and by hand. raven-apple-build
+# keeps Apple's.
 on:
   push:
     branches: [main]

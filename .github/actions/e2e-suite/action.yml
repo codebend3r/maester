@@ -1,7 +1,7 @@
 name: 🎬 An end to end suite
 description: >-
-  Runs one end to end suite on main: the browser suites, Raven on Windows and the screen
-  tests. Sets up Bun, Node and ffmpeg as the suite asks, installs, fetches the native
+  Runs one end to end suite on main: the browser suites, Raven on Windows, Wren for Mac and the
+  screen tests. Sets up Bun, Node and ffmpeg as the suite asks, installs, fetches the native
   build the suite runs on, runs its command and keeps a failed run's traces. The caller checks
   out the commit and runs nx-remote-cache first.
 
@@ -29,12 +29,14 @@ inputs:
     description: The Node to set up, for a suite that runs on it; none when empty.
     required: false
     default: ''
-  native-artifact:
-    description: A native build to download from the run that holds it; none when empty.
+  builds:
+    description: >-
+      JSON, the selection's `builds`: the `run` that holds them, their `sha` and their `names`. Only a
+      suite with a `native-artifact` reads it.
     required: false
-    default: ''
-  native-run:
-    description: The run that holds the native build.
+    default: '{}'
+  native-artifact:
+    description: The native build the suite runs on, without its commit; none when empty.
     required: false
     default: ''
   native-path:
@@ -60,13 +62,13 @@ runs:
         PASS_KEY: ${{ fromJSON(inputs.pass).key }}
       run: echo "::notice title=Already passed::Passed before on these inputs ($PASS_KEY); nothing runs again."
 
-    # The plan asks to test a group the merged pull request left no build of, and main
-    # builds nothing, so say so rather than fail on a missing artifact.
+    # Main builds nothing, so a suite whose build the merged pull request did not leave says so and
+    # fails before it sets anything up.
     - name: 🚫 No pull request build
-      if: fromJSON(inputs.pass).passed != true && env.BUILD_MISSING == 'true'
+      if: fromJSON(inputs.pass).passed != true && inputs.native-artifact != '' && !contains(fromJSON(inputs.builds).names, inputs.native-artifact)
       shell: bash
       run: |
-        echo "::error::No build of this group from the merged pull request (none, or expired). Open a pull request so its checks build it."
+        echo "::error::The merged pull request left no ${{ inputs.native-artifact }} to test (never built, or expired), and a suite never builds one. Open a pull request so its checks build it."
         exit 1
 
     # Bun's version comes from `packageManager` in package.json.
@@ -87,6 +89,15 @@ runs:
       if: fromJSON(inputs.pass).passed != true && inputs.ffmpeg == 'true' && runner.os == 'Linux'
       uses: ./.github/actions/install-ffmpeg
 
+    - name: 🎞️ Install ffmpeg on the Mac
+      if: fromJSON(inputs.pass).passed != true && inputs.ffmpeg == 'true' && runner.os == 'macOS'
+      shell: bash
+      env:
+        HOMEBREW_NO_AUTO_UPDATE: '1'
+        HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: '1'
+      run: brew install ffmpeg
+
     # The runner image lacks it; the test clips are encoded with libx264.
     - name: 🎞️ Install ffmpeg on Windows
       if: fromJSON(inputs.pass).passed != true && inputs.ffmpeg == 'true' && runner.os == 'Windows'
@@ -103,8 +114,8 @@ runs:
       if: fromJSON(inputs.pass).passed != true && inputs.native-artifact != ''
       uses: actions/download-artifact@v8
       with:
-        name: ${{ inputs.native-artifact }}
-        run-id: ${{ inputs.native-run }}
+        name: ${{ inputs.native-artifact }}-${{ fromJSON(inputs.builds).sha }}
+        run-id: ${{ fromJSON(inputs.builds).run }}
         github-token: ${{ github.token }}
         path: ${{ inputs.native-path }}
 

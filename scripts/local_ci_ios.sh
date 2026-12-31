@@ -57,8 +57,16 @@ step_install() {
   xcrun simctl install "$SIM_DEVICE" "$APP"
 }
 
-# Named by its id, so the flows run on this simulator even with another one booted.
-run_flows() { bunx nx run "$E2E_TARGET" "$@" -- --device "$SIM_DEVICE"; }
+# Named by its id, so the flows run on this simulator even with another one booted. A CI Mac boots
+# this one alone and makes it afresh, under a new id each time: the id is part of what Nx remembers a
+# pass by, so naming it there would leave a pass no later run could restore.
+run_flows() {
+  if [ "${GITHUB_ACTIONS:-}" = true ]; then
+    bunx nx run "$E2E_TARGET" "$@"
+    return
+  fi
+  bunx nx run "$E2E_TARGET" "$@" -- --device "$SIM_DEVICE"
+}
 
 # The simulator's id is part of what Nx remembers the pass by, so it is looked up first, in a
 # subshell too: a Mac without the tools or the runtime yet has no pass, rather than a failed job.

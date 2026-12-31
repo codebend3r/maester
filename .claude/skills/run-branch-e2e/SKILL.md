@@ -68,7 +68,7 @@ When either is missing, add it as one commit of its own on top of the branch, `M
   - `push)`: the merged pull request lookup as it was (`number`, `head` from `commits/$SHA/pulls`)
   - `workflow_dispatch)`: `number` from the open pull request that names `$SHA` (`map(select(.state == "open")) | .[0].number // empty`), `nothing` when there is none, and `head="$SHA"`
   - `*)`: `nothing "Not a push to main or a manual run"`
-- `scripts/tests/test_native_ci.py`: the workflow's `on` now equals `{"push": {"branches": ["main"]}, "workflow_dispatch": ""}`
+- `scripts/tests/test_e2e_ci.py`: the workflow's `on` now equals `{"push": {"branches": ["main"]}, "workflow_dispatch": ""}`
 
 The selection (`scripts/select_native_checks.py`) already plans every group on a manual run, so every suite runs, not only the ones the branch affects. Run `bunx nx run-many -t test lint:py format:check -p scripts` before pushing; the pre-push hook runs the rest. Never skip the hooks.
 
@@ -119,7 +119,7 @@ while true; do
 done
 ```
 
-Tell the user about every event as it arrives, with a table of passed, running, queued and failed jobs every few events. Each Mac suite is a job of its own that waits for the first free Mac, Codemagic's or GitHub's, so up to six run at a time; its notice links to where it runs.
+Tell the user about every event as it arrives, with a table of passed, running, queued and failed jobs every few events. Every suite is a job of its own and they all start at once, but GitHub hands out only a few Macs at a time, so some Mac suites wait in its line. Wren's suites are skipped while the repository variable `WREN_E2E` is off (`docs/ci-jobs.md`).
 
 A `Monitor` expires after 30 minutes: arm it again while the run is unfinished. After a rerun, `gh run view` answers with the old attempt for a few seconds, so a watch armed at once reports the old results and exits. Make the watch wait for the new attempt, `[ "$(jq -r .attempt <<<"$s")" -ge <n> ] || { sleep 30; continue; }` with `attempt` added to `--json`, and trust a job's result only when its `startedAt` is later than the rerun.
 
@@ -170,7 +170,7 @@ git rebase --onto "<temporary commit>^" "<temporary commit>"
 git push --force-with-lease origin "HEAD:refs/heads/$branch"
 ```
 
-When the trigger was put in the branch's own commit instead (no separate temporary commit), undo the three edits of section 2 by hand and amend. Either way, check `git diff origin/main -- .github/workflows/e2e-tests.yml scripts/find_pr_builds.sh scripts/tests/test_native_ci.py` shows none of the trigger's edits, update the pull request body if it mentions the manual run (the `pr-format` skill), and watch the new head's pull request checks to green.
+When the trigger was put in the branch's own commit instead (no separate temporary commit), undo the three edits of section 2 by hand and amend. Either way, check `git diff origin/main -- .github/workflows/e2e-tests.yml scripts/find_pr_builds.sh scripts/tests/test_e2e_ci.py` shows none of the trigger's edits, update the pull request body if it mentions the manual run (the `pr-format` skill), and watch the new head's pull request checks to green.
 
 ## 8. Merge, when the argument said yes
 

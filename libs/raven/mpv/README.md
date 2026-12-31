@@ -87,7 +87,7 @@ when the system's `xcode-select` points to Command Line Tools.
 macOS arm64, Xcode with its Metal Toolchain, cmake, ninja, meson, pkgconf, Python 3,
 make, patch and the normal Apple command-line tools. They never install tools or
 change `xcode-select`. Supply `DEVELOPER_DIR` explicitly when necessary. CI uses
-the Xcode `codemagic.yaml` names on a Codemagic Mac and may install Apple's Metal
+the Xcode `raven-xcode` selects on a GitHub Mac and may install Apple's Metal
 component on that disposable Mac only. No local system installation is implied.
 
 `fetch:libmpv` is a cached Nx target (about 7 minutes cold), keyed on the source lock, the

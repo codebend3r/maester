@@ -3,7 +3,7 @@ description: >-
   Installs what building Raven's native pieces from source takes on a macOS arm64 runner: the
   Metal toolchain, cmake, ninja, meson and pkgconf. Needs Xcode selected.
 
-# CI's Macs alone run it, through scripts/mac_setup.sh, before Raven's engine. Nx
+# raven-desktop-native runs it before it builds Raven's engine. Nx
 # restores the engine from the remote cache, but a cache that is down or has no entry builds it cold,
 # and a cold build fails without these.
 runs:

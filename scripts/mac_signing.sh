@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Sets a Codemagic Mac up to sign and notarize a release: imports the Developer ID Application
+# Sets a CI Mac up to sign and notarize a release: imports the Developer ID Application
 # certificate into a throwaway keychain, stores the App Store Connect API key as a notarytool
 # profile, and sets RAVEN_SIGN_IDENTITY and RAVEN_NOTARIZE_PROFILE for the later steps, which the
 # desktop apps' forge.config.ts read.
 #
-# It reads the variable group mac-signing, which scripts/macs.py asks for on a release alone.
-# Without it a release would go out signed ad hoc, which Gatekeeper refuses, so it fails instead.
+# desktop-release.yml alone hands it the repository's signing secrets. Without them a release would
+# go out signed ad hoc, which Gatekeeper refuses, so it fails instead.
 set -euo pipefail
 
-: "${CM_ENV:?Runs on a Codemagic Mac alone}"
+: "${GITHUB_ENV:?Runs on a CI Mac alone}"
 : "${RAVEN_DEVELOPER_ID_P12:?The Developer ID certificate and its key, a base64 .p12}"
 : "${RAVEN_DEVELOPER_ID_P12_PASSWORD:?The password of the .p12}"
 : "${RAVEN_NOTARY_KEY:?The App Store Connect API key, the text of the .p8}"
@@ -43,4 +43,4 @@ xcrun notarytool store-credentials raven-notary --key "$folder/notary-key.p8" \
 {
   echo "RAVEN_SIGN_IDENTITY=$identity"
   echo "RAVEN_NOTARIZE_PROFILE=raven-notary"
-} >> "$CM_ENV"
+} >> "$GITHUB_ENV"

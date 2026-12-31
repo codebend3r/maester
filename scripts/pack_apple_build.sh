@@ -3,7 +3,7 @@
 #
 #   APP_PROJECT=... APP_BUNDLE=... bash scripts/pack_apple_build.sh <folder>
 #
-# A Mac's build runs it (mac_pack.sh).
+# raven-apple-build runs it, and unpack_apple_build.sh puts back what it packs.
 set -euo pipefail
 
 out="$(cd "$1" && pwd)"

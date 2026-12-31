@@ -5,7 +5,7 @@ description: Use when asked to re-run the failed or cancelled GitHub Actions job
 
 # Re-run main's failed jobs
 
-Main's workflows run on every merge: `🚀 Main smoke test and release` (`main-smoke-test.yml`), `🎬 E2E Tests` (`e2e-tests.yml`) and `🗃️ App build caches` (`app-caches.yml`). E2E Tests has been the usual red one, and often not because of a test: every Mac suite is a Linux job that waits for the first free Mac, Codemagic's or GitHub's (`docs/ci-jobs.md`, "The Macs"), and fails when its own time runs out in both lines. That suite never ran, so re-running its job is the fix.
+Main's workflows run on every merge: `🚀 Main smoke test and release` (`main-smoke-test.yml`), `🎬 E2E Tests` (`e2e-tests.yml`) and `🗃️ App build caches` (`app-caches.yml`). E2E Tests has been the usual red one, and often not because of a test: GitHub hands out only a few Macs at a time (`docs/ci-jobs.md`, "The Macs"), and a job it finds none for ends cancelled. That suite never ran, so re-running its job is the fix.
 
 This skill touches main's runs only. For a PR's checks, use `fix-ci-until-green`.
 
@@ -29,7 +29,7 @@ gh run view <id> | sed -n '/ANNOTATIONS/,$p' | head -30
 
 Stop if `headBranch` is not `main`. Then sort the jobs:
 
-- **A Mac suite failed** (`🎬 E2E Raven iPhone` and the like): its annotation says why. "Ran out of time" means re-run now. "Left no ... to test" means the merged pull request has no build, or it expired; re-running cannot help, since no suite builds an app, so tell the user. Anything else is the suite's own failure; the annotation links to its log on Codemagic or GitHub.
+- **A Mac suite failed** (`🎬 E2E Raven iPhone` and the like): read its annotation. "Left no ... to test" means the merged pull request has no build, or it expired; re-running cannot help, since no suite builds an app, so tell the user. Anything else is the suite's own failure, in its log.
 - **Cancelled, with the "not acquired by Runner" annotation:** the runner never came. Re-run.
 - **Cancelled, with no such annotation:** collateral from another job's failure (a failing native job cancels the rest). Find the job that actually failed.
 - **Failed:** read `gh run view <id> --log-failed | grep -iE "error|fail" | tail -40` before re-running. A flaky flow (emulator focus, an adb daemon that did not start) is worth one re-run; a real assertion or build error is a bug to report, and re-running it only burns minutes.

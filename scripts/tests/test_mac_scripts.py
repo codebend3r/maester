@@ -1,15 +1,12 @@
-"""What a CI Mac runs: codemagic.yaml's scripts on a GitHub Mac, and the build a suite is given."""
+"""What a CI Mac runs around an app's own steps: the build a suite is given, and a release's keys."""
 
-import json
 import os
 import subprocess
 import tarfile
 from pathlib import Path
 
 import pytest
-from ci_workflows import ROOT, load_codemagic
-
-SHA = "b" * 40
+from ci_workflows import ROOT
 
 
 def command(folder: Path, name: str, body: str) -> None:
@@ -39,117 +36,28 @@ def run(root: Path, script: str, *arguments: str, **env: str) -> subprocess.Comp
 
 
 @pytest.fixture
-def github_mac(tmp_path: Path):
-    """A checkout whose `yq` answers with the workflow it is handed, as yq prints codemagic.yaml's."""
-
-    def make(flow: dict) -> Path:
-        root = checkout(tmp_path, "github_mac.sh")
-        (root / "bin").mkdir()
-        (root / "flow.json").write_text(json.dumps(flow))
-        command(root / "bin", "yq", f'cat "{root}/flow.json"')
-        return root
-
-    return make
-
-
-def test_a_github_mac_runs_each_script_in_order_with_the_workflow_s_variables(github_mac):
-    variables = load_codemagic()["workflows"]["build-raven-iphone"]["environment"]["vars"]
-    root = github_mac(
-        {
-            "environment": {"vars": variables},
-            "scripts": [
-                {"name": "One", "script": 'echo "LEFT=by the first=one" >> "$CM_ENV"\n'},
-                {"name": "Two", "script": 'echo "$LEFT|$CI_SCRIPT|$DEVELOPER_DIR|$CCACHE_BASEDIR"'},
-                {"name": "Three", "script": 'echo "$CCACHE_DIR|$CI_SHA"'},
-            ],
-        }
-    )
-    done = run(root, "github_mac.sh", "build-raven-iphone", CI_SHA=SHA)
-    assert done.returncode == 0, done.stderr
-    lines = [line for line in done.stdout.splitlines() if line != "::endgroup::"]
-    assert lines == [
-        "::group::One",
-        "::group::Two",
-        "by the first=one|ci:raven:ios|/Applications/Xcode_27.3.app/Contents/Developer|"
-        f"{root.resolve()}",
-        "::group::Three",
-        f"{os.environ['HOME']}/Library/Caches/ccache|{SHA}",
-    ]
-
-
-def test_a_github_mac_stops_at_the_script_that_fails_and_names_it(github_mac):
-    root = github_mac(
-        {
-            "environment": {"vars": {}},
-            "scripts": [
-                {"name": "Broken", "script": "exit 3"},
-                {"name": "After", "script": "echo ran"},
-            ],
-        }
-    )
-    done = run(root, "github_mac.sh", "build-raven-iphone")
-    assert done.returncode == 1
-    assert "::error title=build-raven-iphone::Broken" in done.stdout
-    assert "ran" not in done.stdout
-
-
-def test_a_workflow_codemagic_yaml_does_not_have_fails(github_mac):
-    root = github_mac({})
-    command(root / "bin", "yq", "echo null")
-    assert run(root, "github_mac.sh", "build-nothing").returncode == 2
-
-
-@pytest.fixture
 def suite(tmp_path: Path) -> Path:
-    """A checkout, and an Apple TV's build as the pull request's run and the cache each hold it."""
-    root = checkout(tmp_path, "take_build.sh", "ci_devices.py")
+    """A checkout, and an Apple TV's build as the pull request's run holds it, in `held`."""
+    root = checkout(tmp_path, "unpack_apple_build.sh", "ci_devices.py")
     (root / "tooling/ci").mkdir(parents=True)
     devices = (ROOT / "tooling/ci/devices.json").read_text()
     (root / "tooling/ci/devices.json").write_text(devices)
     (root / "apps/raven/app").mkdir(parents=True)
-    held = root / "held"
     made = root / "made/ios"
     made.mkdir(parents=True)
     (made / "Podfile.lock").write_text("pods")
-    app, project = held / "raven-app-tvos-simulator", held / "raven-app-tvos-simulator-test-project"
-    app.mkdir(parents=True)
-    project.mkdir()
-    (app / "simulator-app.zip").write_text("the app")
-    with tarfile.open(project / "remote-test-project.tgz", "w:gz") as tar:
+    held = root / "held"
+    held.mkdir()
+    (held / "simulator-app.zip").write_text("the app")
+    with tarfile.open(held / "remote-test-project.tgz", "w:gz") as tar:
         tar.add(made, arcname="ios")
-    for folder in (app, project):
-        with tarfile.open(held / f"copy-{folder.name}", "w") as tar:
-            tar.add(folder, arcname=".")
-    bin_dir = root / "bin"
-    bin_dir.mkdir()
-    # The last argument is the folder or the address; `gh` names the artifact with its commit.
-    command(
-        bin_dir,
-        "gh",
-        'while [ $# -gt 0 ]; do case "$1" in --name) name="$2" ;; --dir) dir="$2" ;; esac; shift; done\n'
-        f'cp "{held}/${{name%-{SHA}}}"/* "$dir/"\n',
-    )
-    command(
-        bin_dir,
-        "curl",
-        'for last; do :; done\nwhile [ "$1" != --output ]; do shift; done\n'
-        f'cp "{held}/${{last##*/}}" "$2"\n',
-    )
-    command(bin_dir, "ditto", 'cp "$3" "$4/Raven.app"\n')
+    (root / "bin").mkdir()
+    command(root / "bin", "ditto", 'cp "$3" "$4/Raven.app"\n')
     return root
 
 
-@pytest.mark.parametrize(
-    "mac",
-    [
-        {"GH_TOKEN": "t", "CI_BUILD_RUN": "7", "GITHUB_REPOSITORY": "o/r"},
-        {"NX_CACHE_URL": "https://cache", "NX_CACHE_TOKEN": "t", "CI_BUILD_COPY": "copy"},
-    ],
-    ids=["github", "codemagic"],
-)
-def test_a_suite_puts_the_build_back_where_the_build_left_it(suite: Path, mac: dict[str, str]):
-    given = {"CI_SCRIPT": "ci:raven:tvos", "CI_BUILD_SHA": SHA, **mac}
-    done = run(suite, "take_build.sh", "device", **given)
+def test_a_suite_puts_the_build_back_where_the_build_left_it(suite: Path):
+    done = run(suite, "unpack_apple_build.sh", str(suite / "held"), CI_SCRIPT="ci:raven:tvos")
     assert done.returncode == 0, done.stderr
     app = suite / "apps/raven/app"
     products = app / "build/tvos/Build/Products/Release-appletvsimulator"
@@ -157,7 +65,28 @@ def test_a_suite_puts_the_build_back_where_the_build_left_it(suite: Path, mac: d
     assert (app / "ios/Podfile.lock").read_text() == "pods"
 
 
-def test_a_suite_given_no_build_fails(suite: Path):
-    done = run(suite, "take_build.sh", "device", CI_SCRIPT="ci:raven:tvos")
-    assert done.returncode == 1
-    assert "No build to test" in done.stderr
+def test_a_suite_whose_test_project_is_missing_fails(suite: Path):
+    (suite / "held/remote-test-project.tgz").unlink()
+    done = run(suite, "unpack_apple_build.sh", str(suite / "held"), CI_SCRIPT="ci:raven:tvos")
+    assert done.returncode != 0
+
+
+KEYS = {
+    "RAVEN_DEVELOPER_ID_P12": "p12",
+    "RAVEN_DEVELOPER_ID_P12_PASSWORD": "password",
+    "RAVEN_NOTARY_KEY": "key",
+    "RAVEN_NOTARY_KEY_ID": "id",
+    "RAVEN_NOTARY_ISSUER_ID": "issuer",
+}
+
+
+@pytest.mark.parametrize("missing", sorted(KEYS))
+def test_a_release_without_every_key_fails_before_it_signs(tmp_path: Path, missing: str):
+    # Signed ad hoc, it would go out and Gatekeeper would refuse it. A secret GitHub does not have
+    # comes through empty.
+    root = checkout(tmp_path, "mac_signing.sh")
+    env = {**KEYS, missing: "", "GITHUB_ENV": str(tmp_path / "env"), "HOME": str(tmp_path)}
+    done = run(root, "mac_signing.sh", **env)
+    assert done.returncode != 0
+    assert missing in done.stderr
+    assert not (tmp_path / "env").exists()

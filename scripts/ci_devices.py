@@ -2,13 +2,13 @@
 
     python3 scripts/ci_devices.py env <device>   the shell variables ci_device.sh runs a job with
     python3 scripts/ci_devices.py build-env <script>  its build's `APP_*` variables, by its root
-                                                 script, for mac_pack.sh
+                                                 script, for pack_apple_build.sh
     python3 scripts/ci_devices.py write          rewrites what the table makes: each device's
                                                  suites in tooling/ci/jobSuites.json, its `ci:*`
                                                  root script and docs/ci-commands.md's device table
 
 `tests/test_ci_devices.py` fails when a written file is not what `write` makes, and
-`tests/test_native_ci.py` holds the workflows' device jobs to the table.
+`tests/test_native_ci.py` and `tests/test_e2e_ci.py` hold the workflows' device jobs to the table.
 """
 
 import json
@@ -85,7 +85,7 @@ def builds() -> dict[str, Device]:
 
 
 def build_key(key: str) -> str:
-    """What a device's build is remembered under once it passes, and an Android one's job id."""
+    """The job that makes a device's build, and what the build is remembered under once it passes."""
     return f"build-{key}"
 
 
@@ -116,7 +116,7 @@ def is_apple(device: Device) -> bool:
 
 def build_env(device: Device) -> dict[str, str]:
     """A build's `APP_*` variables: an Android job's in pull-request-checks.yml, and what
-    pack_apple_build.sh reads of an Apple device's."""
+    pack_apple_build.sh and unpack_apple_build.sh read of an Apple device's."""
     env = {
         "APP_PROJECT": device["dir"],
         "APP_BUILD": build_command(device),
@@ -135,7 +135,7 @@ def build_env(device: Device) -> dict[str, str]:
 
 
 def e2e_env(device: Device) -> dict[str, str]:
-    """An Android suite's `APP_*` variables in e2e-tests.yml, beside the plan's `BUILD_*`."""
+    """An Android suite's `APP_*` variables in e2e-tests.yml, beside the selection's `BUILD_*`."""
     return {
         "APP_PROJECT": device["dir"],
         "APP_ARTIFACT": device["artifact"],

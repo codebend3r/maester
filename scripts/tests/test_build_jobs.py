@@ -1,5 +1,5 @@
-"""Every app is built by a job of its own; no build job waits for another, no suite builds an app, one
-workflow alone has a job on a GitHub Mac, and Nx keeps every build."""
+"""Every app is built by a job of its own; no build job waits for another, no suite builds an app,
+and Nx keeps every build and every end to end suite's pass."""
 
 import json
 import re
@@ -10,15 +10,13 @@ from ci_workflows import (
     ACTIONS,
     JOB_ACTIONS,
     KEYS_JOB,
-    MAC_JOBS,
-    MAC_WORKFLOW,
+    MAC_RUNNER,
     NATIVE_JOBS,
     PROJECTS_JOB,
     PULL_REQUEST,
     ROOT,
     WORKFLOWS,
     load_action,
-    load_codemagic,
     load_workflow,
     needs_of,
     nx_commands,
@@ -26,22 +24,14 @@ from ci_workflows import (
 )
 
 
-def runners_of(job: dict) -> list[str]:
-    """Every runner a job can land on, its matrix's included."""
-    runs_on = job.get("runs-on", [])
-    labels = runs_on if isinstance(runs_on, list) else [runs_on]
-    return [*labels, *re.findall(r"'(?:os|runner|runs-on)': '([^']+)'", str(job.get("strategy")))]
-
-
 @pytest.mark.parametrize("name", sorted(path.name for path in WORKFLOWS.glob("*.yml")))
-def test_only_a_mac_part_runs_on_a_mac_of_github_s(name: str):
-    # A job in GitHub's line for a Mac cannot be canceled apart from its run, so the one that can
-    # stand there is a run of its own. A job that names its runner in an expression could reach a
-    # Mac unseen, so none does.
+def test_every_mac_job_runs_on_the_one_image_with_our_xcode(name: str):
+    # The Xcode's version is part of every Apple build's Nx key, so an image without it would build
+    # and test everything again.
     for job_name, job in load_workflow(name)["jobs"].items():
-        for runner in runners_of(job):
-            is_mac = bool(re.search(r"mac|xcode|\$\{\{", runner, re.IGNORECASE))
-            assert is_mac == (name == MAC_WORKFLOW), (job_name, runner)
+        runners = re.findall(r"[\w.-]*(?:mac|xcode)[\w.-]*", str(job.get("runs-on")), re.IGNORECASE)
+        runners = [runner for runner in runners if "e2e" not in runner]
+        assert set(runners) <= {MAC_RUNNER}, job_name
 
 
 def test_every_app_is_built_by_a_job_of_its_own():
@@ -64,8 +54,6 @@ def test_no_build_waits_for_another_build():
     for name in NATIVE_JOBS:
         installs = {"install-windows"} if "windows" in jobs[name]["runs-on"] else set()
         assert set(needs_of(jobs[name])) == before | installs, name
-    for name in MAC_JOBS[PULL_REQUEST]:
-        assert set(needs_of(jobs[name])) == before, name
     assert needs_of(jobs[PROJECTS_JOB]) == ["install"]
     assert all(check["target"] != "build" for check in standard_checks())
 
@@ -133,6 +121,11 @@ UNCACHED_CI_TARGETS = {
     "@raven/app:play:android-tv",
     "@wren/app:play:android",
     "@wren/tv:play:android-tv",
+    # Uploads to TestFlight.
+    "@raven/app:testflight:ios",
+    "@raven/app:testflight:tvos",
+    "@wren/app:testflight:ios",
+    "@wren/tv:testflight:tvos",
     # Checks of the packaged app itself, out of the zip the cached make left. A release's files are
     # copied beside the native source bundle no task outputs.
     "@raven/desktop:audit:bundle",
@@ -156,8 +149,8 @@ UNCACHED_CI_TARGETS = {
 
 
 def ci_nx_targets() -> set[str]:
-    """Every `<project>:<target>` a workflow, an action or a Mac runs, through a root script too."""
-    files = [*WORKFLOWS.glob("*.yml"), *ACTIONS.glob("*/action.yml"), ROOT / "codemagic.yaml"]
+    """Every `<project>:<target>` a workflow or an action runs, through a root script too."""
+    files = [*WORKFLOWS.glob("*.yml"), *ACTIONS.glob("*/action.yml")]
     text = "\n".join(path.read_text() for path in files)
     scripts = json.loads((ROOT / "package.json").read_text())["scripts"]
     run_scripts = [scripts.get(name, "") for name in re.findall(r"bun run ([\w:-]+)", text)]
@@ -221,20 +214,37 @@ def test_every_build_command_is_cached():
     assert uncached == set()
 
 
+def e2e_targets() -> set[tuple[str, str]]:
+    """Every end to end suite of every project, whoever runs it. The steps inside one (the reverse
+    tunnel, the camera's scene, the flows alone) are no suite: Nx is given only the whole."""
+    inner = re.compile(r"e2e:(reverse|camera)$|e2e.*:flows$")
+    return {
+        (name, target)
+        for name, package in nx_packages().items()
+        for target in package.get("scripts", {})
+        if re.match(r"e2e(:|$)", target) and not inner.search(target)
+    }
+
+
+def test_nx_caches_every_end_to_end_suite():
+    packages = nx_packages()
+    suites = e2e_targets()
+    # Raven's and Wren's, turned off in CI or not.
+    assert {("@raven/app", "e2e"), ("@wren/app", "e2e"), ("@raven/web", "e2e:browser")} <= suites
+    for project, target in sorted(suites):
+        assert target in packages[project]["nx"]["includedScripts"], (project, target)
+        assert is_cached(packages[project], target), (project, target)
+
+
 def release_runs(command: str) -> list[str]:
-    """Every line of a release, on Windows or on Codemagic's Macs, that runs the command."""
-    codemagic = load_codemagic()["workflows"]
-    lines = [
+    """Every step of a desktop release that runs the command."""
+    runs = [
         step["run"]
         for job in load_workflow("desktop-release.yml")["jobs"].values()
         for step in job["steps"]
         if "run" in step
-    ] + [
-        step["script"]
-        for name in ("raven-mac-release", "wren-mac-release")
-        for step in codemagic[name]["scripts"]
     ]
-    return [line for line in lines if command in line]
+    return [run for run in runs if command in run]
 
 
 def test_a_release_audits_its_native_pieces_past_the_remote_cache():

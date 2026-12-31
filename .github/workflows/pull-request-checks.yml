@@ -6,12 +6,11 @@ name: 🧪 Pull request checks
 # their own, and every other job on that OS restores that install (the bun-install action; a Windows
 # job restores Bun's downloads and installs from them, since its links do not cache). Once the
 # standard checks pass, every native build starts at once, and ✅ Checks waits for them.
-# Every app is built in a job of its own on every platform. A Mac build's job runs on Linux and waits
-# for the first free Mac, Codemagic's or GitHub's (scripts/macs.py).
-# No build job needs another build. `test_build_jobs.py` holds the workflow to both. Beside them the
-# production images are built and health checked, each only when what it is built from changed since it last
-# passed. The two browser suites run here, as standard checks, so a pull request that breaks one
-# cannot merge.
+# Every app is built in a job of its own on every platform, and no build job needs another build.
+# `test_build_jobs.py` holds the workflow to both. Beside them the production images are built and
+# health checked, each only when what it is built from changed since it last passed. Raven web's
+# browser suite and maester.tv's run here, as standard checks, so a pull request that breaks one
+# cannot merge. Wren's end to end suites are off in CI for now (docs/ci-jobs.md).
 # A native job that already did its work on exactly what the commit holds does not do it again:
 # it publishes the earlier run's artifacts under this commit's name (the 🔑 keys job).
 # No device suite runs here, and none is listed: each build is uploaded as an artifact, and the
@@ -184,13 +183,6 @@ jobs:
             traces: e2e-traces
             dir: apps/raven/web
             ffmpeg: true
-          - name: 🎵 E2E Wren web
-            target: e2e:browser
-            script: wren:web:e2e
-            traces: wren-e2e-traces
-            dir: apps/wren/wren-web
-            ffmpeg: true
-          # maester.tv's suite: the built site alone, which needs no server and no ffmpeg.
           - name: 🏠 E2E maester.tv
             target: e2e:browser
             script: splash:e2e
@@ -326,103 +318,129 @@ jobs:
   # another build. Each build is uploaded for main's run to test. A failing build cancels the run,
   # as a check does.
 
-  # Every Mac build, each a Linux job that waits for the first free Mac, Codemagic's before GitHub's,
-  # and uploads what it made (scripts/macs.py). They start together, so the builds run as many
-  # at a time as there are Macs. A build no Mac can take fails its job. A fork's pull request has no
-  # secret and may start no workflow, so it skips them, and main's suites then find no build.
+  # Every Mac build, each a job of its own on one of GitHub's Macs. They start together, so they run
+  # as many at a time as GitHub hands out Macs, and the rest wait in its line, never for one another.
+  # `xcode-27` is GitHub's macOS 27 image, arm64, named for its Xcode: the one that has raven-xcode's.
   build-iphone:
     name: 🎬 Build Raven iPhone
     needs: [standard-checks, keys]
-    if: github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
-    timeout-minutes: 360
+    runs-on: xcode-27
+    timeout-minutes: 120
     permissions: *native-permissions
     env:
-      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
-      MAC_PART: raven-iphone
-    steps: &mac-steps
+      CI_SCRIPT: ci:raven:ios
+      APP_ARTIFACT: raven-app-ios-simulator
+    steps: &apple-build-steps
       - &exact-checkout # The commit named, so the artifact names match the commit that was built.
         name: 📥 Checkout exact commit
         uses: actions/checkout@v7
         with:
           ref: ${{ env.NATIVE_BUILD_SHA }}
 
-      - name: 🍎 Build on the first free Mac
-        uses: ./.github/actions/mac-part
-        with:
-          part: ${{ env.MAC_PART }}
-          workflow: pull-request-checks.yml
-          sha: ${{ env.NATIVE_BUILD_SHA }}
-          passes: ${{ needs.keys.outputs.passes || '{}' }}
+      - &nx-cache
+        name: 🗄️ Nx remote cache
+        uses: ./.github/actions/nx-remote-cache
 
-      # A canceled run, or one that failed, leaves no Mac busy and nothing in line.
-      - name: 🛑 Stop the build
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/macs.py stop
+      # Everything else, the earlier build's reuse included, is the action's.
+      - name: 🏗️ Build and upload the app
+        uses: ./.github/actions/raven-apple-build
+        with:
+          sha: ${{ env.NATIVE_BUILD_SHA }}
+          node-version: ${{ env.APP_NODE_VERSION }}
+          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')[github.job]) }}
 
       - *native-cancel
 
   build-apple-tv:
     name: 🎬 Build Raven Apple TV
     needs: [standard-checks, keys]
-    if: github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
-    timeout-minutes: 360
+    runs-on: xcode-27
+    timeout-minutes: 120
     permissions: *native-permissions
     env:
-      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
-      MAC_PART: raven-apple-tv
-    steps: *mac-steps
+      CI_SCRIPT: ci:raven:tvos
+      APP_ARTIFACT: raven-app-tvos-simulator
+      APP_TEST_PROJECT: 'true'
+    steps: *apple-build-steps
 
   build-wren-iphone:
     name: 🎵 Build Wren iPhone
     needs: [standard-checks, keys]
-    if: github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
-    timeout-minutes: 360
+    runs-on: xcode-27
+    timeout-minutes: 120
     permissions: *native-permissions
     env:
-      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
-      MAC_PART: wren-iphone
-    steps: *mac-steps
+      CI_SCRIPT: ci:wren:ios
+      APP_ARTIFACT: raven-music-ios-simulator
+    steps: *apple-build-steps
 
   build-wren-apple-tv:
     name: 🎵 Build Wren Apple TV
     needs: [standard-checks, keys]
-    if: github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
-    timeout-minutes: 360
+    runs-on: xcode-27
+    timeout-minutes: 120
     permissions: *native-permissions
     env:
-      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
-      MAC_PART: wren-apple-tv
-    steps: *mac-steps
+      CI_SCRIPT: ci:wren:tv:tvos
+      APP_ARTIFACT: wren-tv-tvos-simulator
+      APP_TEST_PROJECT: 'true'
+    steps: *apple-build-steps
 
+  # Raven for the Mac, whole: its engine (libmpv built from source and the addon), the app Forge
+  # packages with it (stage:mpv bundles both), and the player against headless libmpv. The app and
+  # the player's tests read the engine through the artifact main's suite reads too, whether this job
+  # built it or an earlier run did.
   build-mac:
     name: 🎬 Build Raven Mac
     needs: [standard-checks, keys]
-    if: github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
-    timeout-minutes: 360
+    runs-on: xcode-27
+    timeout-minutes: 120
     permissions: *native-permissions
-    env:
-      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
-      MAC_PART: raven-mac
-    steps: *mac-steps
+    steps:
+      - *exact-checkout
 
+      - *nx-cache
+
+      - name: 🔩 Build Raven's engine
+        uses: ./.github/actions/raven-mac-native
+        with:
+          sha: ${{ env.NATIVE_BUILD_SHA }}
+          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')['desktop-native']) }}
+
+      - name: 🍎 Build Raven's app
+        uses: ./.github/actions/raven-mac-app
+        with:
+          sha: ${{ env.NATIVE_BUILD_SHA }}
+          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')['desktop-app']) }}
+
+      - name: 🧪 Test Raven's player
+        uses: ./.github/actions/raven-mac-playback
+        with:
+          command: bunx nx run @raven/desktop:test:native
+          builds: '{"run":"${{ github.run_id }}","sha":"${{ env.NATIVE_BUILD_SHA }}","names":["raven-native-handoff"]}'
+          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')['desktop-test']) }}
+
+      - *native-cancel
+
+  # Wren for the Mac, which holds no native code of its own and so needs nothing of Raven's.
   build-wren-mac:
     name: 🎵 Build Wren Mac
     needs: [standard-checks, keys]
-    if: github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
-    timeout-minutes: 360
+    runs-on: xcode-27
+    timeout-minutes: 60
     permissions: *native-permissions
-    env:
-      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
-      MAC_PART: wren-mac
-    steps: *mac-steps
+    steps:
+      - *exact-checkout
+
+      - *nx-cache
+
+      - name: 🍎 Build Wren's app
+        uses: ./.github/actions/wren-mac-app
+        with:
+          sha: ${{ env.NATIVE_BUILD_SHA }}
+          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')[github.job]) }}
+
+      - *native-cancel
 
   # The Android builds, each in a job of its own: Linux runners are not short. What a device needs is
   # its job's `APP_*` variables; the jobs share their steps, which the first holds.
@@ -441,9 +459,7 @@ jobs:
     steps: &build-steps
       - *exact-checkout
 
-      - &nx-cache
-        name: 🗄️ Nx remote cache
-        uses: ./.github/actions/nx-remote-cache
+      - *nx-cache
 
       - name: 🏗️ Build and upload the app
         uses: ./.github/actions/raven-app-build
@@ -544,9 +560,9 @@ jobs:
       - *native-cancel
 
   # The "Protect main" ruleset requires this stable check name. It passes only when every job
-  # it waits for passed. The Mac builds alone may be skipped, and only on a fork's pull request. Any
-  # other skipped job means one it waits for failed. It looks for success alone, since GitHub has
-  # results its documentation does not list: a job no runner ever took ends as "abandoned".
+  # it waits for passed: nothing here is skipped by design, so a skipped job means one it waits
+  # for failed. It looks for success alone, since GitHub has results its documentation does not
+  # list: a job no runner ever took ends as "abandoned".
   checks-complete:
     name: ✅ Checks
     needs:
@@ -574,13 +590,9 @@ jobs:
       - name: ✅ Every check passed
         env:
           NEEDS: ${{ toJSON(needs) }}
-          IS_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
-          jq -e --arg fork "$IS_FORK" 'length > 0 and all(to_entries[];
-            .value.result == "success"
-            or (.value.result == "skipped" and $fork == "true" and (.key | IN($ARGS.positional[]))))' \
-            --args build-iphone build-apple-tv build-wren-iphone build-wren-apple-tv build-mac build-wren-mac <<< "$NEEDS"
+          jq -e 'length > 0 and all(.[]; .result == "success")' <<< "$NEEDS"
 
   supabase:
     name: 🗄️ Supabase

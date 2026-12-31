@@ -1,0 +1,112 @@
+name: 🎬 End to end on an Apple device's build
+description: >-
+  Runs an Apple device's flows on the build its pull request uploaded, against a real, accountless
+  Raven server: Maestro on an iPhone or iPad simulator, the Siri Remote's XCUITest on an Apple TV's.
+  The caller checks out the commit first and names the device in its job's variables.
+
+# Shared by every Apple device's end to end job in e2e-tests.yml, as raven-app-e2e is by Android's.
+# It compiles no app. What a device needs is its `ci:*` root script (CI_SCRIPT), the one a Mac at a
+# desk runs, and its build's artifact (APP_ARTIFACT, and APP_TEST_PROJECT for an Apple TV's), which
+# tooling/ci/devices.json names. A job with nothing for a Mac to do, one that already passed or that
+# has no build, lands on a Linux runner, where only the first two steps here run.
+inputs:
+  node-version:
+    description: The Node the app's tooling runs on, at least 22.18 (babel.config.ts)
+    required: true
+  sha:
+    description: The commit under test, which a pass is remembered under.
+    required: true
+  builds:
+    description: >-
+      JSON, the selection's `builds`: the `run` that holds them, their `sha` and their `names`.
+    required: true
+  pass:
+    description: >-
+      JSON, this job's entry in the selection's `passes`: its `key`, and whether the job
+      already `passed` on exactly these inputs, which skips every step here.
+    required: false
+    default: 'null'
+
+runs:
+  using: composite
+  steps:
+    - name: ⚡ Already passed
+      if: fromJSON(inputs.pass).passed == true
+      shell: bash
+      env:
+        PASS_KEY: ${{ fromJSON(inputs.pass).key }}
+      run: echo "::notice title=Already passed::Passed before on these inputs ($PASS_KEY); nothing runs again."
+
+    - name: 🚫 No pull request build
+      if: fromJSON(inputs.pass).passed != true && !contains(fromJSON(inputs.builds).names, env.APP_ARTIFACT)
+      shell: bash
+      run: |
+        echo "::error::The merged pull request left no $APP_ARTIFACT to test (never built, or expired), and a suite never builds one. Open a pull request so its checks build it."
+        exit 1
+
+    # The token lets it read another run's artifact, the pull request's.
+    - name: 📥 The build
+      if: fromJSON(inputs.pass).passed != true
+      uses: actions/download-artifact@v8
+      with:
+        name: ${{ env.APP_ARTIFACT }}-${{ fromJSON(inputs.builds).sha }}
+        run-id: ${{ fromJSON(inputs.builds).run }}
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/build
+
+    - name: 📥 The Siri Remote's test project
+      if: fromJSON(inputs.pass).passed != true && env.APP_TEST_PROJECT == 'true'
+      uses: actions/download-artifact@v8
+      with:
+        name: ${{ env.APP_ARTIFACT }}-test-project-${{ fromJSON(inputs.builds).sha }}
+        run-id: ${{ fromJSON(inputs.builds).run }}
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/build
+
+    - name: 📂 Put the build back
+      if: fromJSON(inputs.pass).passed != true
+      shell: bash
+      run: bash scripts/unpack_apple_build.sh "$RUNNER_TEMP/build"
+
+    - name: 🧰 Set up the Mac
+      if: fromJSON(inputs.pass).passed != true
+      uses: ./.github/actions/raven-apple-setup
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: 🎭 Install Maestro
+      if: fromJSON(inputs.pass).passed != true
+      uses: ./.github/actions/raven-maestro
+
+    - name: 🧱 Install the tools and build the libraries
+      if: fromJSON(inputs.pass).passed != true
+      shell: bash
+      run: |
+        bun "$CI_SCRIPT" tools
+        bun ci:app libraries
+
+    # A new simulator's first boot works on for minutes, which stalled it under the first flow.
+    - name: 📱 Boot the simulator
+      if: fromJSON(inputs.pass).passed != true
+      shell: bash
+      run: |
+        bun "$CI_SCRIPT" simulator
+        bash scripts/settle_simulator.sh "$(xcrun simctl list -j devices booted | jq -r '[.devices[][].udid][0]')"
+
+    # Starts the fixture server, installs the build and runs the flows, once more when Maestro
+    # itself died under them. The fixture server logs under TMPDIR, which the job's upload reads.
+    - name: 🎬 Flows
+      if: fromJSON(inputs.pass).passed != true
+      shell: bash
+      env:
+        TMPDIR: /tmp
+      run: bash scripts/mac_flows.sh
+
+    # The last step, so only flows whose every step passed are remembered: the next run that
+    # makes the same key skips them. A job with no key remembers nothing.
+    - name: ⚡ Remember the pass
+      if: fromJSON(inputs.pass).passed != true && fromJSON(inputs.pass).key
+      uses: ./.github/actions/remember-pass
+      with:
+        key: ${{ fromJSON(inputs.pass).key }}
+        sha: ${{ inputs.sha }}

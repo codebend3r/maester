@@ -1,0 +1,133 @@
+name: 🏗️ Build an Apple device app
+description: >-
+  Builds Raven's device app or Wren for one Apple device, the Release build for its simulator, and
+  uploads it as an artifact named for the commit. The caller checks out that commit first and names
+  the device in its job's variables.
+
+# Shared by every build of an Apple device, 🎬 Raven's and 🎵 Wren's, in pull-request-checks.yml: one
+# list of steps. What a device needs is its `ci:*` root script (CI_SCRIPT), the one a Mac at a desk
+# runs, and its artifact (APP_ARTIFACT), which tooling/ci/devices.json names; an Apple TV's uploads
+# its test project beside the app (APP_TEST_PROJECT). A composite action reads no secrets: the job's
+# nx-remote-cache step points Nx at the cache for every step here.
+#
+# A build an earlier run already made on exactly these inputs is not made again (earlier-work): the
+# steps here skip the work and upload that run's artifacts again under this commit's name, so main's
+# flows find them as they find any build.
+inputs:
+  sha:
+    description: The commit that was checked out, which the artifacts are named for.
+    required: true
+  node-version:
+    description: The Node the app's setup installs.
+    required: true
+  pass:
+    description: >-
+      JSON, this job's entry in the keys job's `passes`: its `key`, and the `run` and `sha` of
+      the build an earlier run made when it `passed`.
+    required: false
+    default: 'null'
+
+runs:
+  using: composite
+  steps:
+    - name: ♻️ Reuse an earlier run's work
+      id: earlier
+      uses: ./.github/actions/earlier-work
+      with:
+        pass: ${{ inputs.pass }}
+        artifacts: |
+          ${{ env.APP_ARTIFACT }}
+          ${{ env.APP_TEST_PROJECT == 'true' && format('{0}-test-project', env.APP_ARTIFACT) || '' }}
+
+    - name: 🧰 Set up the Mac
+      if: steps.earlier.outputs.reused != 'true'
+      uses: ./.github/actions/raven-apple-setup
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    # The device's own `tools` step wants it, and would install Homebrew's.
+    - name: 🎭 Install Maestro
+      if: steps.earlier.outputs.reused != 'true'
+      uses: ./.github/actions/raven-maestro
+
+    # A pull request's own, kept small below: four apps' whole caches would push Android's out of the
+    # 10 GB GitHub keeps for the repository.
+    - name: 🗃️ ccache
+      if: steps.earlier.outputs.reused != 'true'
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/Library/Caches/ccache
+        key: mac-ccache-${{ github.job }}-${{ github.run_id }}
+        restore-keys: mac-ccache-${{ github.job }}-
+
+    - name: 🧱 Install the tools and build the libraries
+      if: steps.earlier.outputs.reused != 'true'
+      shell: bash
+      run: |
+        bun "$CI_SCRIPT" tools
+        bun ci:app libraries
+
+    # Regenerates ios/, installs the pods and builds, or restores the build from the Nx remote cache.
+    # The second step is here because `expo prebuild` exits 0 when `pod install` fails.
+    - name: 🏗️ Build
+      if: steps.earlier.outputs.reused != 'true'
+      shell: bash
+      run: |
+        bun "$CI_SCRIPT" build
+        bun "$CI_SCRIPT" pods
+
+    - name: 📦 Pack the build
+      if: steps.earlier.outputs.reused != 'true'
+      shell: bash
+      run: |
+        eval "$(python3 scripts/ci_devices.py build-env "$CI_SCRIPT")"
+        mkdir -p "$RUNNER_TEMP/packed"
+        bash scripts/pack_apple_build.sh "$RUNNER_TEMP/packed"
+
+    # For main's flows and for trying the pull request's app by hand, on a simulator.
+    - name: 📤 The build
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.APP_ARTIFACT }}-${{ inputs.sha }}
+        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/{1}', runner.temp, env.APP_ARTIFACT) || format('{0}/packed/simulator-app.zip', runner.temp) }}
+        if-no-files-found: error
+        # A re-run of a job whose later step failed replaces what its first attempt left.
+        overwrite: true
+
+    - name: 📤 The Siri Remote's test project
+      if: env.APP_TEST_PROJECT == 'true'
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.APP_ARTIFACT }}-test-project-${{ inputs.sha }}
+        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/{1}-test-project', runner.temp, env.APP_ARTIFACT) || format('{0}/packed/remote-test-project.tgz', runner.temp) }}
+        if-no-files-found: error
+        overwrite: true
+
+    - name: 🗃️ Trim ccache
+      if: steps.earlier.outputs.reused != 'true'
+      shell: bash
+      run: |
+        ccache --show-stats
+        CCACHE_MAXSIZE=500M ccache --cleanup
+
+    - name: 🗃️ Save ccache
+      if: steps.earlier.outputs.reused != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ~/Library/Caches/ccache
+        key: mac-ccache-${{ github.job }}-${{ github.run_id }}
+
+    - name: 🧹 Delete superseded caches
+      if: steps.earlier.outputs.reused != 'true'
+      uses: ./.github/actions/delete-superseded-caches
+      with:
+        keep: mac-ccache-${{ github.job }}- mac-ccache-${{ github.job }}-${{ github.run_id }}
+
+    # The last step, so only a build whose every step passed is remembered, under this run
+    # and the commit its artifacts are named for. A build with no key remembers nothing.
+    - name: ⚡ Remember the build
+      if: steps.earlier.outputs.reused != 'true' && fromJSON(inputs.pass).key
+      uses: ./.github/actions/remember-pass
+      with:
+        key: ${{ fromJSON(inputs.pass).key }}
+        sha: ${{ inputs.sha }}

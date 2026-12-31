@@ -9,7 +9,8 @@ description: >-
 # node_modules holds each OS's own binaries (oxlint, esbuild, rollup, better-sqlite3, Nx), so the
 # key names the OS and the architecture, and a Linux install never lands on macOS or Windows.
 # pull-request-checks.yml installs once for Linux and once for Windows in a job of its own, and
-# every other job on that OS restores that one. Where no job installs first, each job
+# every other job on that OS restores that one. A Mac has no install job there, since a job of its
+# own would wait in line for a Mac before any build could. Where no job installs first, each job
 # that misses installs for itself, and the runs after restore what the first of them saved. A cache
 # hit skips lefthook's postinstall, which CI never needs. A job whose steps are several actions
 # installs once: the first leaves a mark the rest skip on.

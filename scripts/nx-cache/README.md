@@ -23,7 +23,7 @@ ISP makes CI slower, not red. The job's log then carries a warning naming the an
 
 Local runs leave it alone and cache in `.nx/cache`, unless their environment carries the two
 variables above. A Mac given both can fill it before a push. An Apple build's key names its Xcode's
-version, so the Mac needs the one `codemagic.yaml` names.
+version, so the Mac needs the one the `raven-xcode` action selects.
 
 ## The job passes
 
