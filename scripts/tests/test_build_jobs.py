@@ -29,7 +29,9 @@ def test_every_mac_job_runs_on_the_one_image_with_our_xcode(name: str):
     # The Xcode's version is part of every Apple build's Nx key, so an image without it would build
     # and test everything again.
     for job_name, job in load_workflow(name)["jobs"].items():
-        runners = re.findall(r"[\w.-]*(?:mac|xcode)[\w.-]*", str(job.get("runs-on")), re.IGNORECASE)
+        # A repository variable's name is no runner's.
+        runs_on = re.sub(r"\bvars\.\w+", "", str(job.get("runs-on")))
+        runners = re.findall(r"[\w.-]*(?:mac|xcode)[\w.-]*", runs_on, re.IGNORECASE)
         runners = [runner for runner in runners if "e2e" not in runner]
         assert set(runners) <= {MAC_RUNNER}, job_name
 

@@ -1,0 +1,49 @@
+name: ☁️ An Apple device's flows on Xcode Cloud
+description: >-
+  Starts the job's suite on an Xcode Cloud Mac from a Linux runner and waits for it. The job's token
+  needs to write contents, for the branch Xcode Cloud builds (tooling/ci/xcode-cloud/README.md).
+
+inputs:
+  sha:
+    description: The commit under test.
+    required: true
+  asc-key:
+    description: The App Store Connect API key's .p8 text, which starts the build.
+    required: true
+  asc-key-id:
+    description: That key's id.
+    required: true
+  asc-key-issuer-id:
+    description: That key's issuer.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # Xcode Cloud builds a branch, never a commit, and hands its scripts no parameter, so the suite and
+    # this run are the branch's name. The job's own token pushes it, which starts no other workflow.
+    - name: ☁️ Push the branch Xcode Cloud builds
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        SHA: ${{ inputs.sha }}
+      run: |
+        branch="xcode-cloud/$GITHUB_JOB/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+        gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/heads/$branch" -f "sha=$SHA" --silent
+        echo "XCODE_CLOUD_BRANCH=$branch" >> "$GITHUB_ENV"
+
+    - name: ☁️ Flows on Xcode Cloud
+      shell: bash
+      env:
+        ASC_KEY: ${{ inputs.asc-key }}
+        ASC_KEY_ID: ${{ inputs.asc-key-id }}
+        ASC_KEY_ISSUER_ID: ${{ inputs.asc-key-issuer-id }}
+        SHA: ${{ inputs.sha }}
+      run: python3 scripts/xcode_cloud.py "$XCODE_CLOUD_BRANCH" "$SHA" /tmp/xcode-cloud
+
+    - name: ☁️ Delete the branch
+      if: always() && env.XCODE_CLOUD_BRANCH != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$XCODE_CLOUD_BRANCH" --silent

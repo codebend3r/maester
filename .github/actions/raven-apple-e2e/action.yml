@@ -8,7 +8,8 @@ description: >-
 # It compiles no app. What a device needs is its `ci:*` root script (CI_SCRIPT), the one a Mac at a
 # desk runs, and its build's artifact (APP_ARTIFACT, and APP_TEST_PROJECT for an Apple TV's), which
 # tooling/ci/devices.json names. A job with nothing for a Mac to do, one that already passed or that
-# has no build, lands on a Linux runner, where only the first two steps here run.
+# has no build, lands on a Linux runner, where only the first two steps here run. One with flows to
+# run is on Linux only when they run on Xcode Cloud, which it starts and waits for.
 inputs:
   node-version:
     description: The Node the app's tooling runs on, at least 22.18 (babel.config.ts)
@@ -26,6 +27,15 @@ inputs:
       already `passed` on exactly these inputs, which skips every step here.
     required: false
     default: 'null'
+  asc-key:
+    description: The App Store Connect API key's .p8 text, which starts a build on Xcode Cloud.
+    required: false
+  asc-key-id:
+    description: That key's id.
+    required: false
+  asc-key-issuer-id:
+    description: That key's issuer.
+    required: false
 
 runs:
   using: composite
@@ -44,63 +54,21 @@ runs:
         echo "::error::The merged pull request left no $APP_ARTIFACT to test (never built, or expired), and a suite never builds one. Open a pull request so its checks build it."
         exit 1
 
-    # The token lets it read another run's artifact, the pull request's.
-    - name: 📥 The build
-      if: fromJSON(inputs.pass).passed != true
-      uses: actions/download-artifact@v8
-      with:
-        name: ${{ env.APP_ARTIFACT }}-${{ fromJSON(inputs.builds).sha }}
-        run-id: ${{ fromJSON(inputs.builds).run }}
-        github-token: ${{ github.token }}
-        path: ${{ runner.temp }}/build
-
-    - name: 📥 The Siri Remote's test project
-      if: fromJSON(inputs.pass).passed != true && env.APP_TEST_PROJECT == 'true'
-      uses: actions/download-artifact@v8
-      with:
-        name: ${{ env.APP_ARTIFACT }}-test-project-${{ fromJSON(inputs.builds).sha }}
-        run-id: ${{ fromJSON(inputs.builds).run }}
-        github-token: ${{ github.token }}
-        path: ${{ runner.temp }}/build
-
-    - name: 📂 Put the build back
-      if: fromJSON(inputs.pass).passed != true
-      shell: bash
-      run: bash scripts/unpack_apple_build.sh "$RUNNER_TEMP/build"
-
-    - name: 🧰 Set up the Mac
-      if: fromJSON(inputs.pass).passed != true
-      uses: ./.github/actions/raven-apple-setup
+    - name: 🎬 Flows on this Mac
+      if: fromJSON(inputs.pass).passed != true && runner.os == 'macOS'
+      uses: ./.github/actions/raven-apple-flows
       with:
         node-version: ${{ inputs.node-version }}
+        builds: ${{ inputs.builds }}
 
-    - name: 🎭 Install Maestro
-      if: fromJSON(inputs.pass).passed != true
-      uses: ./.github/actions/raven-maestro
-
-    - name: 🧱 Install the tools and build the libraries
-      if: fromJSON(inputs.pass).passed != true
-      shell: bash
-      run: |
-        bun "$CI_SCRIPT" tools
-        bun ci:app libraries
-
-    # A new simulator's first boot works on for minutes, which stalled it under the first flow.
-    - name: 📱 Boot the simulator
-      if: fromJSON(inputs.pass).passed != true
-      shell: bash
-      run: |
-        bun "$CI_SCRIPT" simulator
-        bash scripts/settle_simulator.sh "$(xcrun simctl list -j devices booted | jq -r '[.devices[][].udid][0]')"
-
-    # Starts the fixture server, installs the build and runs the flows, once more when Maestro
-    # itself died under them. The fixture server logs under TMPDIR, which the job's upload reads.
-    - name: 🎬 Flows
-      if: fromJSON(inputs.pass).passed != true
-      shell: bash
-      env:
-        TMPDIR: /tmp
-      run: bash scripts/mac_flows.sh
+    - name: ☁️ Flows on Xcode Cloud
+      if: fromJSON(inputs.pass).passed != true && runner.os == 'Linux'
+      uses: ./.github/actions/raven-xcode-cloud
+      with:
+        sha: ${{ inputs.sha }}
+        asc-key: ${{ inputs.asc-key }}
+        asc-key-id: ${{ inputs.asc-key-id }}
+        asc-key-issuer-id: ${{ inputs.asc-key-issuer-id }}
 
     # The last step, so only flows whose every step passed are remembered: the next run that
     # makes the same key skips them. A job with no key remembers nothing.

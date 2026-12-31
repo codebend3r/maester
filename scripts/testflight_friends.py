@@ -7,23 +7,19 @@ under. Waits for Apple to process the build, adds it to the app's Friends group,
 tell the testers, and submits it for beta review unless Apple asks for none. The testers get it
 once Apple approves it. A run can be repeated: a build already submitted is not submitted again.
 
-It reads ASC_KEY (the text of an App Store Connect API key's .p8), ASC_KEY_ID and
-ASC_KEY_ISSUER_ID, the secrets `testflight-release.yml` uploads with.
+It reads the App Store Connect API key `app_store_connect.py` names.
 """
 
-import os
 import sys
-import time
 from typing import NamedTuple
 
-from app_store_connect import AppleError, AppleUnavailable, Call, connect, get
+from app_store_connect import AppleError, Call, connect_from_environment, get, poll
 
 GROUP = "Friends"
 PLATFORMS = {"ios": "IOS", "tvos": "TV_OS"}
 
 # Apple takes 5 to 30 minutes to process an upload, and now and then far longer.
 PROCESSING_LIMIT = 90 * 60
-POLL_EVERY = 30
 
 PROCESSING = "PROCESSING"
 VALID = "VALID"
@@ -87,17 +83,10 @@ def processed(call: Call, *, app: str, platform: str, build: str) -> Build | Non
 
 
 def wait_until_processed(call: Call, *, app: str, platform: str, build: str) -> Build:
-    for _ in range(PROCESSING_LIMIT // POLL_EVERY):
-        try:
-            found = processed(call, app=app, platform=platform, build=build)
-        except AppleUnavailable as error:
-            print(f"Trying again: {error}", flush=True)
-            found = None
-        if found:
-            return found
-        time.sleep(POLL_EVERY)
-    raise AppleError(
-        f"Apple had not processed build {build} after {PROCESSING_LIMIT // 60} minutes"
+    return poll(
+        lambda: processed(call, app=app, platform=platform, build=build),
+        limit=PROCESSING_LIMIT,
+        failure=f"Apple had not processed build {build}",
     )
 
 
@@ -143,11 +132,7 @@ def main(args: list[str]) -> None:
     if len(args) != 3 or args[1] not in PLATFORMS:
         sys.exit("Usage: testflight_friends.py <bundle id> <ios|tvos> <build number>")
     bundle, platform, build = args
-    names = ("ASC_KEY", "ASC_KEY_ID", "ASC_KEY_ISSUER_ID")
-    if missing := [name for name in names if not os.environ.get(name)]:
-        sys.exit(f"Set {', '.join(missing)} first.")
-    key, key_id, issuer = (os.environ[name] for name in names)
-    call = connect(key=key, key_id=key_id, issuer=issuer)
+    call = connect_from_environment()
     try:
         state = hand_over(call, bundle=bundle, platform=platform, build=build)
     except AppleError as error:

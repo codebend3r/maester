@@ -1,0 +1,261 @@
+/* The history takes the page's place; a past run is drawn by the page itself. */
+main[data-view='history'] > :not(.top, #past),
+main:not([data-view='history']) > #past {
+  display: none;
+}
+.past {
+  display: grid;
+  gap: clamp(2rem, 3vw, 3rem);
+}
+.past > header {
+  display: grid;
+  gap: 0.75rem;
+}
+.past > header p {
+  color: var(--soft);
+  font-size: clamp(1.1rem, 1.4vw, 1.4rem);
+}
+.day {
+  display: grid;
+  gap: 1rem;
+}
+.day ol {
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+.run {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr) minmax(0, 24rem) 5.5rem;
+  grid-template-areas: 'at what track took';
+  gap: 0.35rem 1.5rem;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  border-radius: 0.9rem;
+  background: var(--wash);
+  text-decoration: none;
+}
+.run:hover {
+  outline: 2px solid var(--fill);
+  outline-offset: 2px;
+}
+.run time {
+  grid-area: at;
+  color: var(--soft);
+}
+.run .what {
+  grid-area: what;
+  display: grid;
+  gap: 0.1rem;
+  overflow-wrap: anywhere;
+}
+.run .what b {
+  color: var(--ink);
+}
+.run .what span {
+  color: var(--soft);
+  font-size: 0.925rem;
+}
+.run .track {
+  grid-area: track;
+}
+.run .took {
+  grid-area: took;
+  justify-self: end;
+  color: var(--soft);
+  white-space: nowrap;
+}
+@media (max-width: 64rem) {
+  .run {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'at took' 'what what' 'track track';
+  }
+}
+.where {
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+.where b {
+  color: var(--ink);
+  font-size: 1.15rem;
+}
+.queue {
+  display: grid;
+  gap: 1rem;
+}
+.queue ol {
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+.queue li {
+  display: grid;
+  grid-template-columns: 1.2rem minmax(0, 1fr) auto;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  padding: 0.8rem 1.1rem;
+  border-radius: 0.9rem;
+  background: var(--wash);
+}
+.queue li > b {
+  color: var(--ink);
+}
+.queue .headed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
+}
+.queue .what {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) max-content;
+  gap: 0.1rem 1.25rem;
+  align-items: baseline;
+}
+.queue .none {
+  color: var(--soft);
+}
+.controls {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  gap: 0.5rem;
+}
+.row {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 0.4rem;
+  justify-content: start;
+}
+.act {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  border: 0;
+  border-radius: 0.6rem;
+  padding: 0.45rem 0.9rem;
+  background: var(--well);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.925rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.act:hover {
+  background: var(--line);
+}
+.act svg {
+  width: 1rem;
+  height: 1rem;
+  fill: currentColor;
+}
+.act:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.act.lead {
+  background: var(--fill);
+  color: #17231f;
+}
+.act.lead:hover {
+  background: color-mix(in srgb, var(--fill) 85%, var(--text));
+}
+.act.sure {
+  background: var(--bad-fill);
+  color: #fff;
+}
+#wrong {
+  padding: 0.8rem 1.1rem;
+  border-radius: 0.6rem;
+  background: var(--bad-wash);
+  color: var(--bad-ink);
+  font-weight: 600;
+}
+#add {
+  margin: auto;
+  width: min(36rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  border: 0;
+  border-radius: 1.1rem;
+  background: var(--page);
+  color: var(--text);
+  overflow-y: auto;
+}
+#add::backdrop {
+  background: #0b1210;
+  opacity: 0.55;
+}
+#add form {
+  display: grid;
+  gap: 1.5rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+#add fieldset {
+  display: grid;
+  gap: 0.6rem;
+  border: 0;
+}
+#add legend {
+  font-weight: 600;
+  padding-bottom: 0.6rem;
+}
+#add .choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr));
+  gap: 0.35rem 1rem;
+}
+#add label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+#add input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--good-fill);
+  position: relative;
+  top: 0.2rem;
+}
+#add small {
+  display: block;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.queue span {
+  overflow-wrap: anywhere;
+  color: var(--soft);
+}
+.queue span b {
+  color: var(--text);
+}
+@media (max-width: 64rem) {
+  .queue li {
+    grid-template-columns: 1.2rem minmax(0, 1fr);
+  }
+  .queue li .controls {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 40rem) {
+  .queue li .controls {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .queue li .act {
+    grid-column: span 3;
+  }
+  .queue li .act:nth-child(n + 3),
+  .queue .paused .act {
+    grid-column: span 2;
+  }
+  .queue .paused .act:first-child {
+    grid-column: 1/-1;
+  }
+}

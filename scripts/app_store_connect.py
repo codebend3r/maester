@@ -3,7 +3,9 @@
 import base64
 import http.client
 import json
+import os
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.error
@@ -16,6 +18,7 @@ API = "https://api.appstoreconnect.apple.com/v1"
 # Apple refuses a token that lives over 20 minutes, so each request signs its own.
 TOKEN_LIFE = 10 * 60
 REQUEST_LIMIT = 60
+POLL_EVERY = 30
 
 # One App Store Connect call: the method, the path after `/v1/`, and the body it sends.
 Call = Callable[[str, str, dict[str, Any] | None], dict[str, Any]]
@@ -93,5 +96,29 @@ def connect(*, key: str, key_id: str, issuer: str) -> Call:
     return call
 
 
+def connect_from_environment() -> Call:
+    """Connects with the secrets `testflight-release.yml` uploads with: ASC_KEY (the text of an API
+    key's .p8), ASC_KEY_ID and ASC_KEY_ISSUER_ID."""
+    names = ("ASC_KEY", "ASC_KEY_ID", "ASC_KEY_ISSUER_ID")
+    if missing := [name for name in names if not os.environ.get(name)]:
+        sys.exit(f"Set {', '.join(missing)} first.")
+    key, key_id, issuer = (os.environ[name] for name in names)
+    return connect(key=key, key_id=key_id, issuer=issuer)
+
+
 def get(call: Call, path: str, params: dict[str, str]) -> dict[str, Any]:
     return call("GET", f"{path}?{urllib.parse.urlencode(params)}", None)
+
+
+def poll[Answer](ask: Callable[[], Answer | None], *, limit: int, failure: str) -> Answer:
+    """What Apple answers once it has an answer, or `failure` after `limit` seconds without one."""
+    for _ in range(limit // POLL_EVERY):
+        try:
+            answer = ask()
+        except AppleUnavailable as error:
+            print(f"Trying again: {error}", flush=True)
+            answer = None
+        if answer is not None:
+            return answer
+        time.sleep(POLL_EVERY)
+    raise AppleError(f"{failure} after {limit // 60} minutes")

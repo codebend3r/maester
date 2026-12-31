@@ -1,0 +1,146 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		4D4300000000000000000001 /* MaesterCloud.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4300000000000000000002 /* MaesterCloud.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		4D4300000000000000000002 /* MaesterCloud.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MaesterCloud.swift; sourceTree = "<group>"; };
+		4D4300000000000000000003 /* MaesterCloud.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = MaesterCloud.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		4D4300000000000000000004 = {
+			isa = PBXGroup;
+			children = (
+				4D4300000000000000000005 /* Sources */,
+				4D4300000000000000000006 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		4D4300000000000000000005 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				4D4300000000000000000002 /* MaesterCloud.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		4D4300000000000000000006 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4D4300000000000000000003 /* MaesterCloud.framework */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4D4300000000000000000007 /* MaesterCloud */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4D4300000000000000000008 /* Build configuration list for PBXNativeTarget "MaesterCloud" */;
+			buildPhases = (
+				4D4300000000000000000009 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MaesterCloud;
+			productName = MaesterCloud;
+			productReference = 4D4300000000000000000003 /* MaesterCloud.framework */;
+			productType = "com.apple.product-type.framework";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4D430000000000000000000A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2700;
+			};
+			buildConfigurationList = 4D430000000000000000000B /* Build configuration list for PBXProject "MaesterCloud" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 4D4300000000000000000004;
+			productRefGroup = 4D4300000000000000000006 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4D4300000000000000000007 /* MaesterCloud */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4D4300000000000000000009 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4D4300000000000000000001 /* MaesterCloud.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		4D430000000000000000000C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = tv.maester.cloud;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator appletvos appletvsimulator";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2,3";
+				TVOS_DEPLOYMENT_TARGET = 18.0;
+			};
+			name = Release;
+		};
+		4D430000000000000000000D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4D4300000000000000000008 /* Build configuration list for PBXNativeTarget "MaesterCloud" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D430000000000000000000C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4D430000000000000000000B /* Build configuration list for PBXProject "MaesterCloud" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D430000000000000000000D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 4D430000000000000000000A /* Project object */;
+}

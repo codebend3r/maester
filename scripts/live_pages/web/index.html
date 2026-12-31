@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Maester</title>
+    <link rel="icon" href="../../../apps/raven/web/public/favicon.svg" />
+    <link rel="stylesheet" href="./base.css" />
+    <link rel="stylesheet" href="./runs.css" />
+    <link rel="stylesheet" href="./shelves.css" />
+    <link rel="stylesheet" href="./sheet.css" />
+    <link rel="stylesheet" href="./devices.css" />
+    <link rel="stylesheet" href="./reports.css" />
+    <link rel="stylesheet" href="./narrow.css" />
+    <script>
+      // Before the first paint, so the page never flashes the other theme.
+      try {
+        const t = localStorage.getItem('theme')
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <linearGradient id="beam">
+          <stop offset="0" stop-color="#e3b45f" stop-opacity="0" />
+          <stop offset=".5" stop-color="#f4d38f" stop-opacity=".75" />
+          <stop offset="1" stop-color="#e3b45f" stop-opacity="0" />
+        </linearGradient>
+        <symbol id="nx-logo" viewBox="0 0 24 24">
+          <path
+            fill="currentColor"
+            d="M11.987 14.138l-3.132 4.923-5.193-8.427-.012 8.822H0V4.544h3.691l5.247 8.833.005-3.998 3.044 4.759zm.601-5.761c.024-.048 0-3.784.008-3.833h-3.65c.002.059-.005 3.776-.003 3.833h3.645zm5.634 4.134a2.061 2.061 0 0 0-1.969 1.336 1.963 1.963 0 0 1 2.343-.739c.396.161.917.422 1.33.283a2.1 2.1 0 0 0-1.704-.88zm3.39 1.061c-.375-.13-.8-.277-1.109-.681-.06-.08-.116-.17-.176-.265a2.143 2.143 0 0 0-.533-.642c-.294-.216-.68-.322-1.18-.322a2.482 2.482 0 0 0-2.294 1.536 2.325 2.325 0 0 1 4.002.388.75.75 0 0 0 .836.334c.493-.105.46.36 1.203.518v-.133c-.003-.446-.246-.55-.75-.733zm2.024 1.266a.723.723 0 0 0 .347-.638c-.01-2.957-2.41-5.487-5.37-5.487a5.364 5.364 0 0 0-4.487 2.418c-.01-.026-1.522-2.39-1.538-2.418H8.943l3.463 5.423-3.379 5.32h3.54l1.54-2.366 1.568 2.366h3.541l-3.21-5.052a.7.7 0 0 1-.084-.32 2.69 2.69 0 0 1 2.69-2.691h.001c1.488 0 1.736.89 2.057 1.308.634.826 1.9.464 1.9 1.541a.707.707 0 0 0 1.066.596zm.35.133c-.173.372-.56.338-.755.639-.176.271.114.412.114.412s.337.156.538-.311c.104-.231.14-.488.103-.74z"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <main>
+      <div class="top">
+        <div class="bar">
+          <nav class="bar" id="ways" aria-label="Runs"></nav>
+          <p id="fresh" role="status"></p>
+        </div>
+        <fieldset class="theme" aria-label="Theme">
+          <label
+            ><input type="radio" name="theme" value="system" checked /><span>System</span></label
+          ><label><input type="radio" name="theme" value="light" /><span>Light</span></label
+          ><label><input type="radio" name="theme" value="dark" /><span>Dark</span></label>
+        </fieldset>
+      </div>
+      <header class="hero" id="hero">
+        <div class="words">
+          <div class="now">
+            <p class="where" id="where" hidden></p>
+            <h1 id="headline">Getting the latest</h1>
+            <p class="step" id="step"></p>
+          </div>
+          <div class="total">
+            <ol class="track" id="track" aria-hidden="true"></ol>
+            <ul class="tally" id="tally"></ul>
+            <p class="nx" id="nx"></p>
+          </div>
+          <div class="controls" id="controls" hidden></div>
+        </div>
+        <div class="art" id="art" aria-hidden="true"></div>
+      </header>
+      <p id="wrong" role="alert" hidden></p>
+      <div id="queue" hidden></div>
+      <div id="past"></div>
+      <div id="shelves"></div>
+      <div id="trouble"></div>
+      <div id="github"></div>
+    </main>
+    <dialog id="add" aria-labelledby="add-title">
+      <form method="dialog">
+        <h2 id="add-title">Start a run</h2>
+        <fieldset>
+          <legend>Branch and worktree</legend>
+          <div class="choices" id="add-where"></div>
+        </fieldset>
+        <fieldset>
+          <legend id="add-things"></legend>
+          <div class="choices" id="add-suites"></div>
+        </fieldset>
+        <p id="add-replay"></p>
+        <div class="row">
+          <button class="act lead passed" type="submit" value="start">Add to the line</button
+          ><button class="act" type="submit" value="no">Close</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="sheet" aria-labelledby="sheet-title">
+      <div class="inside">
+        <div class="sheet-top">
+          <h2 id="sheet-title"></h2>
+          <button class="close" id="close" type="button">Close</button>
+        </div>
+        <div class="sum" id="sheet-sum"></div>
+        <div id="sheet-now"></div>
+        <div class="packs" id="sheet-list"></div>
+      </div>
+    </dialog>
+    <script type="module" src="./page.ts"></script>
+  </body>
+</html>

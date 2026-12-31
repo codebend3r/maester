@@ -1,0 +1,229 @@
+@font-face {
+  font-family: 'Young Serif';
+  src: url('../../../apps/wren/wren-app/design/redesign/brand/fonts/YoungSerif-Regular.woff2')
+    format('woff2');
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  font-weight: 400;
+  src: url('../../../apps/wren/wren-app/design/redesign/brand/fonts/InstrumentSans-Regular.woff2')
+    format('woff2');
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  font-weight: 600;
+  src: url('../../../apps/wren/wren-app/design/redesign/brand/fonts/InstrumentSans-SemiBold.woff2')
+    format('woff2');
+}
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f3f6f4, #15201e);
+  --panel: light-dark(#ffffff, #1c2b28);
+  --well: light-dark(#e3eae6, #0f1816);
+  --shell: light-dark(#cfd9d4, #2c3e3a);
+  --edge: light-dark(#8a9d95, #5d736c);
+  --text: light-dark(#17231f, #e6e1d6);
+  --soft: light-dark(#4d6159, #9db0a8);
+  --line: light-dark(#d3ddd8, #2c3e3a);
+  /* One colour a status, the same on every device, count, bar and check: ink for words, fill for shapes, wash for grounds. */
+  --wait-ink: var(--soft);
+  --wait-fill: light-dark(#b3c1bb, #465a54);
+  --wait-wash: light-dark(#eaf0ed, #1a2724);
+  --run-ink: light-dark(#8a5300, #f0c274);
+  --run-fill: light-dark(#eba52f, #e3b45f);
+  --run-wash: light-dark(#fdf0d6, #3a3220);
+  --good-ink: light-dark(#19693c, #8fcf9f);
+  --good-fill: light-dark(#2f9a5c, #4fae74);
+  --good-wash: light-dark(#dff3e6, #1c3a2b);
+  --kept-ink: light-dark(#0f5f86, #86c5e6);
+  --kept-fill: light-dark(#2b8fc0, #4298c4);
+  --kept-wash: light-dark(#dceff8, #17354a);
+  --twice-ink: light-dark(#6a3fa0, #c5a6ee);
+  --twice-fill: light-dark(#8a5cc4, #9a74cf);
+  --twice-wash: light-dark(#efe6fa, #33284a);
+  --bad-ink: light-dark(#b01c28, #f5959b);
+  --bad-fill: light-dark(#d23440, #d8414a);
+  --bad-wash: light-dark(#fde5e6, #45201f);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+.waiting,
+.canceled,
+.skipped,
+.ended,
+.pending,
+.skipping,
+.cancel {
+  --ink: var(--wait-ink);
+  --fill: var(--wait-fill);
+  --wash: var(--wait-wash);
+}
+.running {
+  --ink: var(--run-ink);
+  --fill: var(--run-fill);
+  --wash: var(--run-wash);
+}
+.passed,
+.pass {
+  --ink: var(--good-ink);
+  --fill: var(--good-fill);
+  --wash: var(--good-wash);
+}
+.restored {
+  --ink: var(--kept-ink);
+  --fill: var(--kept-fill);
+  --wash: var(--kept-wash);
+}
+.flaky,
+.paused {
+  --ink: var(--twice-ink);
+  --fill: var(--twice-fill);
+  --wash: var(--twice-wash);
+}
+.failed,
+.stopped,
+.fail {
+  --ink: var(--bad-ink);
+  --fill: var(--bad-fill);
+  --wash: var(--bad-wash);
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+body {
+  background: var(--page);
+  color: var(--text);
+  font:
+    400 1rem/1.5 'Instrument Sans',
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+main {
+  display: grid;
+  gap: clamp(2rem, 3vw, 3.25rem);
+  padding: clamp(1.1rem, 2.4vw, 2.75rem) clamp(1.1rem, 3vw, 4rem) 3rem;
+}
+h1,
+h2 {
+  font-family: 'Young Serif', Georgia, serif;
+  font-weight: 400;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(2.1rem, 4vw, 4.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+h2 {
+  font-size: 1.45rem;
+  line-height: 1.2;
+}
+b {
+  font-weight: 600;
+}
+time {
+  white-space: nowrap;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+:focus-visible {
+  outline: 2px solid var(--run-fill);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+.top {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem;
+  align-items: center;
+}
+#fresh {
+  color: var(--soft);
+  font-size: 0.925rem;
+}
+#fresh.stale {
+  color: var(--bad-ink);
+  font-weight: 600;
+}
+.theme {
+  display: grid;
+  grid-auto-flow: column;
+  border: 0;
+  padding: 0.2rem;
+  background: var(--well);
+  border-radius: 0.6rem;
+}
+.theme label {
+  display: grid;
+  cursor: pointer;
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+.theme input {
+  grid-area: 1/1;
+  appearance: none;
+  border-radius: 0.45rem;
+}
+.theme span {
+  grid-area: 1/1;
+  padding: 0.3rem 0.8rem;
+  border-radius: 0.45rem;
+}
+.theme input:checked + span {
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 600;
+}
+.theme input:focus-visible + span {
+  outline: 2px solid var(--run-fill);
+  outline-offset: 1px;
+}
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  grid-template-areas: 'words art';
+  gap: clamp(1.5rem, 4vw, 5rem);
+  align-items: center;
+  padding: clamp(1.25rem, 3vw, 3.25rem);
+  border-radius: 1.25rem;
+  background: var(--wash);
+  transition: background 0.8s;
+}
+.words {
+  grid-area: words;
+  display: grid;
+  gap: clamp(1.5rem, 2.5vw, 2.5rem);
+}
+.now {
+  display: grid;
+  gap: 0.75rem;
+}
+.bar {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: start;
+}
+.go {
+  display: block;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.6rem;
+  background: var(--well);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.go:hover {
+  background: var(--line);
+}

@@ -1,0 +1,16 @@
+{
+  // The page's own: Bun reads the @/ alias from it when it bundles the page.
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "paths": {
+      "@/*": ["./*"],
+      // The products' own icons, which the page draws on their devices.
+      "@apps/*": ["../../../apps/*"],
+      // Only the files that import nothing: the package's index reaches its own @/ alias, which here is this folder.
+      "@shared/http/guards": ["../../../libs/shared/http/src/guards.ts"],
+      "@shared/http/http": ["../../../libs/shared/http/src/http.ts"]
+    }
+  },
+  "include": ["*.ts"]
+}

@@ -27,6 +27,14 @@ export default {
         'tooling/ci/hasPass.ts',
       ],
     },
+    scripts: {
+      entry: [
+        // Playwright loads it by path, when the end to end queue names it in PW_TEST_REPORTER.
+        'live_pages/playwrightReporter.ts',
+        // The live pages' script, which their index.html loads.
+        'live_pages/web/page.ts',
+      ],
+    },
     'apps/raven/app': {
       /**
        * expo-router reads each route under app/ by its path, which no import

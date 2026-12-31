@@ -125,7 +125,7 @@ Nothing else about them changes: the tests, their Nx targets, their caching and 
 
 ## The Macs
 
-Every Mac job runs on GitHub's macOS 27 image, `xcode-27`, and on no other.
+Every Mac job runs on GitHub's macOS 27 image, `xcode-27`. Raven's iPhone and iPad suites can run on Xcode Cloud instead (below).
 
 | Workflow | Jobs | Its steps |
 | --- | --- | --- |
@@ -141,6 +141,14 @@ Every Mac job runs on GitHub's macOS 27 image, `xcode-27`, and on no other.
 - **Maestro's own failures.** An iPhone's or iPad's flows run once more when Maestro itself died under them (`scripts/mac_flows.sh`). Any other failure is the commit's.
 - **What makes a Mac job run again.** Its 🔑 key counts its Nx inputs, its workflow file and what sets a Mac up (`MAC_FILES` in `tooling/ci/jobKeys.ts`), so a change to an action that only Linux or Windows uses runs no Mac job again.
 - **Release keys.** `desktop-release.yml` hands `scripts/mac_signing.sh` the secrets `RAVEN_DEVELOPER_ID_P12` (the `.p12`, base64), `RAVEN_DEVELOPER_ID_P12_PASSWORD`, `RAVEN_NOTARY_KEY` (the `.p8`'s text), `RAVEN_NOTARY_KEY_ID` and `RAVEN_NOTARY_ISSUER_ID`. `testflight-release.yml` reads `ASC_KEY` (the `.p8`'s text), `ASC_KEY_ID` and `ASC_KEY_ISSUER_ID`. Without them a release fails before it builds an app.
+
+### Xcode Cloud
+
+Raven's iPhone suite and its two iPad ones, the longest there are, can run on Apple's Macs, which start in seconds and leave GitHub's free for the rest. The repository variable `XCODE_CLOUD_E2E` lists the job ids that do, as JSON: `["e2e-iphone", "e2e-ipad", "e2e-ipad-player"]`. A suite it leaves out runs on GitHub's Macs, and with no variable all three do, from the next run.
+
+- **What happens.** The job takes a Linux runner, pushes a branch named `xcode-cloud/<job id>/<run>` at the commit under test, starts a build of it (`scripts/xcode_cloud.py`), waits, and deletes the branch. The job's name, its 🔑 pass and its result are the same on either Mac.
+- **What the Mac runs.** `tooling/ci/xcode-cloud/ci_scripts/ci_pre_xcodebuild.sh`, which reads the suite from the branch's name and runs its `ci:*` root script. It takes the app from the Nx remote cache, or compiles it.
+- **Setup and limits.** `tooling/ci/xcode-cloud/README.md`. The job needs the `ASC_KEY` secrets TestFlight's releases use.
 
 ## What is not cached, and why
 

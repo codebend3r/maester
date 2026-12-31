@@ -1,0 +1,158 @@
+#sheet {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(46rem, 100%);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  border: 0;
+  background: var(--page);
+  color: var(--text);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* Only the open drawer scrolls. The page keeps the width its scrollbar took, so nothing shifts. */
+html:has(#sheet[open]) {
+  overflow: hidden;
+}
+html:has(#sheet[open]) body {
+  padding-right: var(--bar, 0);
+}
+#sheet::backdrop {
+  background: #0b1210;
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #sheet[open] {
+    animation: slide 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes slide {
+    from {
+      transform: translateX(3rem);
+    }
+  }
+}
+.inside {
+  display: grid;
+  gap: 1.75rem;
+  padding: 0 clamp(1.1rem, 3vw, 2.25rem) 2.5rem;
+}
+.sheet-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 1.25rem 0 1rem;
+  background: var(--page);
+}
+.sheet-top h2 {
+  font-size: 1.75rem;
+}
+.close {
+  border: 0;
+  border-radius: 0.5rem;
+  padding: 0.45rem 0.9rem;
+  background: var(--well);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.close:hover {
+  background: var(--line);
+}
+.sum {
+  display: grid;
+  gap: 0.9rem;
+}
+.sum > p {
+  color: var(--soft);
+}
+.sum .track {
+  gap: 2px;
+}
+.nowt {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: 0.9rem;
+  background: var(--wash);
+}
+.nowt h3,
+.pack h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.nowt h3 {
+  color: var(--ink);
+}
+.nowt b {
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+.nowt p {
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+.packs {
+  display: grid;
+  gap: 1.75rem;
+}
+.pack {
+  display: grid;
+  gap: 0.5rem;
+}
+.pack h3 {
+  color: var(--soft);
+}
+.pack ul {
+  list-style: none;
+  display: grid;
+}
+.pack li {
+  display: grid;
+  grid-template-columns: 0.7rem 1.6rem minmax(0, 1fr) auto;
+  grid-template-areas: 'dot number name took' '. . note note';
+  gap: 0.15rem 0.75rem;
+  align-items: baseline;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+.pack li::before {
+  content: '';
+  grid-area: dot;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 0.2rem;
+  background: var(--fill);
+}
+.pack .number {
+  grid-area: number;
+  justify-self: end;
+  color: var(--soft);
+  font-size: 0.925rem;
+}
+.pack .name {
+  grid-area: name;
+}
+.pack .waiting .name {
+  color: var(--soft);
+}
+.pack .took {
+  grid-area: took;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.925rem;
+}
+.pack .waiting .took {
+  font-weight: 400;
+}
+.pack .note {
+  grid-area: note;
+  color: var(--ink);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}

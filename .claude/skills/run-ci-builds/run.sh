@@ -51,6 +51,12 @@ for name in "$@"; do
   }
 done
 
+# The builds take every core, so a Mac runs one checkout's at a time. This joins the line of every
+# worktree's runs, which opens the live page and comes back here when its turn has come.
+if [ "$(uname)" = Darwin ] && [ -z "${LIVE_PAGES_TURN:-}" ]; then
+  exec python3 scripts/live_pages/builds_queue.py "$@"
+fi
+
 is_wanted() {
   [ $# -gt 1 ] || return 0
   local build="$1" name
@@ -69,6 +75,10 @@ export ORG_GRADLE_PROJECT_reactNativeArchitectures=x86_64
 
 LOGS="$(mktemp -d "${TMPDIR:-/tmp}/ci-builds.XXXXXX")"
 echo "Logs: $LOGS"
+# One line per finished build, which the live page reads: number, name, state, seconds, log, cache.
+RESULTS_FILE="$LOGS/results"
+: > "$RESULTS_FILE"
+echo "$$" > "$LOGS/pid"
 
 # A device's `build` step skips the libraries it bundles, so they are installed and built once.
 for step in install libraries; do
@@ -111,16 +121,17 @@ for build in "${BUILDS[@]}"; do
   # Unquoted on purpose: each word of the command is an argument of its own.
   # shellcheck disable=SC2086
   if $command > "$log" 2>&1; then
-    result=built
+    result=built state=passed
   else
-    result=FAILED
+    result=FAILED state=failed
     failed=1
     tail -n 25 "$log"
   fi
-  took=$((SECONDS - started))
-  row="$(printf '%-30s %-7s %-5s %3dm %02ds  %s' "$build" "$result" "$(cache_of "$log")" $((took / 60)) $((took % 60)) "$log")"
+  took=$((SECONDS - started)) cache="$(cache_of "$log")"
+  row="$(printf '%-30s %-7s %-5s %3dm %02ds  %s' "$build" "$result" "$cache" $((took / 60)) $((took % 60)) "$log")"
   echo "           $row"
   rows+=("$row")
+  echo "${#rows[@]}|$name|$state|$took|$log|$cache" >> "$RESULTS_FILE"
 done
 
 printf '\n%-30s %-7s %-5s %8s  %s\n' Build Result Cache Time Log

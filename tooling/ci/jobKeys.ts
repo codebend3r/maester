@@ -124,6 +124,7 @@ const MAC_FILES = [
   ':(exclude).github/actions/raven-app-*',
   ':(exclude).github/actions/raven-vega-app',
   ':(exclude).github/actions/raven-windows-*',
+  ':(exclude).github/actions/raven-xcode-cloud',
   'scripts/*.sh',
   'scripts/ci_devices.py',
   'tooling/ci/devices.json',
