@@ -26,6 +26,7 @@ import {
   type StoredMarkers,
 } from '@/markers/markerRows'
 import { namedAs } from '@/media/namedAs'
+import { forgetLoudness } from '@/music/loudnessJobs'
 import type { IndexedFile, Reconciled } from '@/scanner/reconcile'
 import type { FoundFile } from '@/scanner/walk'
 import { enumColumn } from '@/db/enumColumn'
@@ -244,7 +245,7 @@ export class MediaIndex {
    * The file was replaced on disk: forget what the old one held so it gets
    * probed again, its chapters, the markers they or a detector gave it and
    * its fingerprint included, and detection runs again. An admin's own
-   * markers stay.
+   * markers stay. A track's gain goes too, and is measured again.
    */
   private markChanged({ id, size, mtimeMs, at = new Date() }: MediaIndexMarkChangedProps): void {
     this.db
@@ -255,6 +256,7 @@ export class MediaIndex {
       )
       .run(size, Math.round(mtimeMs), MARKER_STATES.pending, at.toISOString(), id)
     forgetDetectedMarkers({ db: this.db, mediaId: id })
+    forgetLoudness({ db: this.db, mediaId: id })
     this.db.prepare('DELETE FROM media_fingerprints WHERE media_id = ?').run(id)
   }
 

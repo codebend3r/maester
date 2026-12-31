@@ -189,6 +189,11 @@ describe('the JSON API across origins', () => {
     expect(isServerId(health.serverId)).toBe(true)
     expect(config.serverId).toBe(health.serverId)
   })
+
+  it('says ffmpeg is there and never which version', async () => {
+    const health = await app().inject({ url: ROUTES.health.path })
+    expect(health.json()).toMatchObject({ ffmpeg: 'available' })
+  })
 })
 
 describe('the server id', () => {

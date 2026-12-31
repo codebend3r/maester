@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { LIBRARY_KINDS } from '@raven/core'
+import type Sqlite from 'better-sqlite3'
 import { DatabaseService } from '@/db/database'
 import {
   LOUDNESS_STATES,
@@ -20,7 +21,7 @@ type GainRow = { gain: number; peak: number | null; duration: number }
 /**
  * A music library's track whose gain did not come from its tags, read, and
  * never measured or measured by an older scan. One that failed with this
- * scan waits for its file to change, which files it again as pending.
+ * scan waits for a full scan to read its file again, which files it as pending.
  */
 const DUE = `FROM tracks t
                JOIN media m ON m.id = t.media_id
@@ -41,6 +42,24 @@ const GAINLESS_ALBUMS = `SELECT a.id AS album_id FROM albums a
                             AND EXISTS (SELECT 1 FROM tracks t JOIN media m ON m.id = t.media_id
                                          WHERE t.album_id = a.id AND t.replaygain_gain IS NOT NULL
                                            AND m.duration > 0)`
+
+/**
+ * Leaves alone a track whose file was replaced since the scan began on it: what was read is the old
+ * file's, and the new one is pending until it is measured.
+ */
+const STILL_THE_SAME_FILE =
+  'EXISTS (SELECT 1 FROM media m WHERE m.id = tracks.media_id AND m.probed = 1)'
+
+type ForgetLoudnessProps = { db: Sqlite.Database; mediaId: number }
+
+// Drops a track's gain, the tags' or the scan's, for a file replaced on disk, so the new one is measured.
+export const forgetLoudness = ({ db, mediaId }: ForgetLoudnessProps): void => {
+  db.prepare(
+    `UPDATE tracks SET replaygain_gain = NULL, replaygain_peak = NULL, replaygain_source = NULL,
+                       loudness_state = ?
+      WHERE media_id = ?`,
+  ).run(LOUDNESS_STATES.pending, mediaId)
+}
 
 const DUE_PARAMS = {
   music: LIBRARY_KINDS.music,
@@ -88,7 +107,7 @@ export class LoudnessJobs {
       .prepare(
         `UPDATE tracks SET replaygain_gain = @gain, replaygain_peak = @peak, replaygain_source = @scan,
                            loudness_state = @done, loudness_version = @version
-          WHERE media_id = @mediaId`,
+          WHERE media_id = @mediaId AND ${STILL_THE_SAME_FILE}`,
       )
       .run({
         mediaId,
@@ -100,10 +119,13 @@ export class LoudnessJobs {
       })
   }
 
-  // A track the scan could not measure, which is not tried again by this scan.
+  // A track the scan could not measure, which waits for its file to be read again.
   failed(mediaId: number): void {
     this.db
-      .prepare('UPDATE tracks SET loudness_state = ?, loudness_version = ? WHERE media_id = ?')
+      .prepare(
+        `UPDATE tracks SET loudness_state = ?, loudness_version = ?
+          WHERE media_id = ? AND ${STILL_THE_SAME_FILE}`,
+      )
       .run(LOUDNESS_STATES.failed, LOUDNESS_VERSION, mediaId)
   }
 

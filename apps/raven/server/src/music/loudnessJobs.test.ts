@@ -7,6 +7,7 @@ import { REPLAYGAIN_SOURCES, albumGainOf, integratedOf } from '@/music/loudness'
 import { LoudnessJobs } from '@/music/loudnessJobs'
 import { MusicRepository } from '@/music/musicRepository'
 import { testDatabase } from '@/test/database'
+import { replaceFile } from '@/test/replacedFile'
 import { pictureVersionsOf } from '@/test/repositories'
 
 const NO_GAIN: AudioTags['replayGain'] = {
@@ -54,6 +55,23 @@ describe('LoudnessJobs', () => {
     replayGain?: AudioTags['replayGain']
   }
 
+  type FileProps = Pick<AddProps, 'libraryId' | 'path'> & {
+    mediaId: number
+    album: string
+    replayGain: AudioTags['replayGain']
+  }
+
+  // Files a track from its tags, as a scan does each time it reads the file.
+  const file = ({ mediaId, libraryId, path, album, replayGain }: FileProps): void =>
+    new MusicRepository(database.get(), pictureVersionsOf(database.get())).record({
+      mediaId,
+      libraryId,
+      path,
+      tags: { ...TAGS, album, replayGain },
+      format: { sampleRate: 44100, bitDepth: 16, isLossless: true },
+      folderCover: null,
+    })
+
   const add = ({
     libraryId,
     kind,
@@ -86,14 +104,7 @@ describe('LoudnessJobs', () => {
       tracks: { audio: [], subtitles: [], defaultAudio: null, frameRate: null },
       chapters: [],
     })
-    new MusicRepository(database.get(), pictureVersionsOf(database.get())).record({
-      mediaId: id,
-      libraryId,
-      path,
-      tags: { ...TAGS, album, replayGain },
-      format: { sampleRate: 44100, bitDepth: 16, isLossless: true },
-      folderCover: null,
-    })
+    file({ mediaId: id, libraryId, path, album, replayGain })
     return id
   }
 
@@ -229,5 +240,43 @@ describe('LoudnessJobs', () => {
     tracks.forEach((mediaId) => jobs().failed(mediaId))
 
     expect(jobs().albumsDue()).not.toContain(albumId)
+  })
+
+  it('tries a track that failed again once a scan reads its file again', () => {
+    const [first = -1, second = -1] = addToAlbum({ album: 'Think Tank' })
+    const albumId = albumIdOf(first)
+    jobs().failed(first)
+    jobs().measured({ mediaId: second, measured: { gain: -7, peak: 0.6 } })
+    expect(jobs().tracksDue(albumId)).toEqual([])
+    ;[first, second].forEach((mediaId, at) =>
+      file({
+        mediaId,
+        libraryId: state.music,
+        path: `/music/Blur/Think Tank/0${at + 1}.flac`,
+        album: 'Think Tank',
+        replayGain: NO_GAIN,
+      }),
+    )
+    expect(
+      jobs()
+        .tracksDue(albumId)
+        .map(({ mediaId }) => mediaId),
+    ).toEqual([first])
+  })
+
+  it('drops what it read of a file replaced meanwhile', () => {
+    const [first = -1, second = -1] = addToAlbum({ album: 'The Magic Whip' })
+    const albumId = albumIdOf(first)
+    const index = new MediaIndex(database.get())
+    ;[first, second].forEach((id) => replaceFile({ index, id, size: 2, mtimeMs: 2 }))
+    jobs().measured({ mediaId: first, measured: { gain: -7, peak: 0.6 } })
+    jobs().failed(second)
+    // Read again, as the scan that saw them replaced goes on to do.
+    database.get().db.prepare('UPDATE media SET probed = 1 WHERE id IN (?, ?)').run(first, second)
+    expect(
+      jobs()
+        .tracksDue(albumId)
+        .map(({ mediaId }) => mediaId),
+    ).toEqual([first, second])
   })
 })

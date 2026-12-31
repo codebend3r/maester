@@ -113,18 +113,7 @@ const STRICTLY_LIMITED = Symbol('STRICTLY_LIMITED')
 // Marks a route that checks or hands out a secret, so it is counted in the `strict` tier.
 export const StrictlyLimited = () => SetMetadata(STRICTLY_LIMITED, true)
 
-const UNMETERED = Symbol('UNMETERED')
-
-/**
- * Marks a read whose time is never counted (`RequestCosts`): the event stream, which costs nothing
- * to hold and which a client past its budget must still be able to open again.
- */
-export const Unmetered = () => SetMetadata(UNMETERED, true)
-
 const decorators = new Reflector()
-
-export const isUnmetered = (targets: MarkTargets): boolean =>
-  !!decorators.getAllAndOverride(UNMETERED, targets)
 
 /**
  * A route's tier: `strict` when marked `StrictlyLimited`, `media` on the
