@@ -15,7 +15,7 @@ import {
   ITEM_IMAGE_LARGE_WIDTHS,
   BUG_REPORT_STATUSES,
   CDN_BACKDROP_WIDTHS,
-  CDN_POSTER_WIDTHS,
+  CDN_LARGE_POSTER_WIDTHS,
   DEFAULT_SAGA_BACKDROP,
   ENCODER_KINDS,
   HEALTH_STATUSES,
@@ -753,31 +753,37 @@ describe('the metadata calls', () => {
     expect(client.candidatePosterUrl('/abc.jpg')).toBe('http://nas:8484/api/images/poster/abc.jpg')
   })
 
-  it('lists a TMDB poster at each width, the middle as its src and the widest at its own URL', () => {
+  it("lists TMDB's posters and backdrops at each width, their src the address every server has", () => {
     const { client } = clientReturning(respond({}))
-    expect(client.tmdbPosterSources('/abc.jpg').srcSet).toContain(
-      `${client.candidatePosterUrl('/abc.jpg')} 500w`,
-    )
     expect(client.tmdbPosterSources('/abc.jpg')).toEqual({
-      src: 'http://nas:8484/api/images/poster/abc.jpg?w=342',
+      src: client.candidatePosterUrl('/abc.jpg') ?? '',
       srcSet: [
         'http://nas:8484/api/images/poster/abc.jpg?w=185 185w',
         'http://nas:8484/api/images/poster/abc.jpg?w=342 342w',
         'http://nas:8484/api/images/poster/abc.jpg 500w',
+        'http://nas:8484/api/images/poster/abc.jpg?w=780 780w',
+      ].join(', '),
+    })
+    expect(client.tmdbBackdropSources('/abc.jpg')).toEqual({
+      src: 'http://nas:8484/api/images/backdrop/abc.jpg',
+      srcSet: [
+        'http://nas:8484/api/images/backdrop/abc.jpg?w=780 780w',
+        'http://nas:8484/api/images/backdrop/abc.jpg 1280w',
+        'http://nas:8484/api/images/backdrop/abc.jpg?w=1920 1920w',
       ].join(', '),
     })
   })
 
-  it("lists a poster at each of its widths, the widest at the poster's own URL", () => {
+  it("lists a picture at each of its widths, its own at the picture's own URL", () => {
     const { client } = clientReturning(respond({}))
-    expect(client.posterSrcSet({ id: 2, version: 'abc' })).toBe(
+    expect(client.itemImageSrcSet({ id: 2, kind: ITEM_IMAGE_KINDS.poster, version: 'abc' })).toBe(
       [
         'http://nas:8484/api/pictures/items/2/poster/abc?w=185 185w',
         'http://nas:8484/api/pictures/items/2/poster/abc?w=342 342w',
         'http://nas:8484/api/pictures/items/2/poster/abc 500w',
+        'http://nas:8484/api/pictures/items/2/poster/abc?w=780 780w',
       ].join(', '),
     )
-    expect(client.posterSrcSet({ id: 2, version: null })).toBeNull()
     expect(client.itemImageSrcSet({ id: 2, kind: ITEM_IMAGE_KINDS.backdrop, version: 'abc' })).toBe(
       [
         'http://nas:8484/api/pictures/items/2/backdrop/abc?w=780 780w',
@@ -813,13 +819,15 @@ describe('the metadata calls', () => {
       expect(client.candidatePosterUrl('/abc.jpg')).toBe('/api/images/poster/abc.jpg')
     })
 
-    it('lists a poster at each of its finer widths, the widest at its own URL', () => {
+    it('lists a poster at each of its finer widths, one past its own read from the large copy', () => {
       const path = '/api/pictures/items/2/poster/abc'
-      expect(client.posterWidths()).toEqual(CDN_POSTER_WIDTHS)
-      expect(client.posterSrcSet({ id: 2, version: 'abc' })).toBe(
-        CDN_POSTER_WIDTHS.map(
-          (width) => `${at(width === POSTER_OWN_WIDTH ? { path } : { path, width })} ${width}w`,
-        ).join(', '),
+      const large = `${path}?w=${ITEM_IMAGE_LARGE_WIDTHS.poster}`
+      const sourceOf = (width: number): AtProps => {
+        if (width === POSTER_OWN_WIDTH) return { path }
+        return { path: width > POSTER_OWN_WIDTH ? large : path, width }
+      }
+      expect(client.itemImageSrcSet({ id: 2, kind: ITEM_IMAGE_KINDS.poster, version: 'abc' })).toBe(
+        CDN_LARGE_POSTER_WIDTHS.map((width) => `${at(sourceOf(width))} ${width}w`).join(', '),
       )
     })
 
@@ -859,7 +867,6 @@ describe('the metadata calls', () => {
       expect(client.itemImageUrl({ id: 2, kind: 'poster', version: 'abc' })).toStartWith(
         '/.netlify/images?',
       )
-      expect(client.posterWidths()).toEqual(CDN_POSTER_WIDTHS)
     })
 
     it('calls another server at its origin once the getter names it, its pictures straight from it', async () => {
@@ -870,7 +877,6 @@ describe('the metadata calls', () => {
       expect(client.itemImageUrl({ id: 2, kind: 'poster', version: 'abc' })).toBe(
         'https://meleys.example:8443/api/pictures/items/2/poster/abc',
       )
-      expect(client.posterWidths()).not.toEqual(CDN_POSTER_WIDTHS)
       expect(
         client.itemImageSrcSet({ id: 3, kind: ITEM_IMAGE_KINDS.backdrop, version: 'def' }),
       ).toStartWith('https://meleys.example:8443/api/pictures/items/3/backdrop/def?w=780 780w')

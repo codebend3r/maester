@@ -1,13 +1,21 @@
 import { STUDIO_ART_KINDS } from '@raven/core'
-import { Image, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
+import { Photo } from '@/layouts/Artwork'
+import { PICTURE_RATIOS, coverWidthOf } from '@/layouts/backdropFit'
 import type { StudioBehind } from '@/queries/studioCards'
 
 const FADE_IDS = { down: 'studio-fade-down', across: 'studio-fade-across' } as const
 
 // How far the fade goes past the picture's edges, so a height that is no whole pixel leaves no row of it bare.
 const FADE_OVER = 1
+
+// The shape of the pictures each kind of art stands in.
+const ART_RATIOS = {
+  [STUDIO_ART_KINDS.backdrop]: PICTURE_RATIOS.backdrop,
+  [STUDIO_ART_KINDS.posters]: PICTURE_RATIOS.poster,
+} as const satisfies Record<StudioBehind['kind'], number>
 
 type StudioArtProps = {
   behind: StudioBehind
@@ -29,6 +37,8 @@ type StudioArtProps = {
 export const StudioArt = ({ behind, ground, width, height, most, share }: StudioArtProps) => {
   const pictures = behind.pictures.slice(0, most)
   const room = behind.kind === STUDIO_ART_KINDS.posters ? width * share : width
+  const panel = { width: room / pictures.length, height }
+  const drawnWidth = coverWidthOf({ ...panel, ratio: ART_RATIOS[behind.kind] })
   const fade = { width: width + FADE_OVER, height: height + FADE_OVER }
   return (
     pictures.length > 0 && (
@@ -39,12 +49,7 @@ export const StudioArt = ({ behind, ground, width, height, most, share }: Studio
         style={[styles.art, { width, height }]}
       >
         {pictures.map((picture) => (
-          <Image
-            key={picture.uri}
-            resizeMode="cover"
-            source={picture}
-            style={{ width: room / pictures.length, height }}
-          />
+          <Photo key={picture.uri} drawnWidth={drawnWidth} picture={picture} style={panel} />
         ))}
         <Svg {...fade} style={styles.fade}>
           <Defs>

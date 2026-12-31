@@ -65,9 +65,6 @@ describe("an album's covers", () => {
     )
     expect(client.albumCoverUrl({ albumId: 7, coverVersion: null, isLarge: true })).toBeNull()
     expect(client.albumCoverSrcSet(cover)).toBe(
-      [`${path}?w=185 185w`, `${path}?w=342 342w`, `${path} 500w`].join(', '),
-    )
-    expect(client.albumCoverSrcSet({ ...cover, isLarge: true })).toBe(
       [
         `${path}?w=185 185w`,
         `${path}?w=342 342w`,
@@ -126,7 +123,7 @@ describe("an album's covers", () => {
     )
   })
 
-  it("lists a large album cover through an image CDN at finer widths up to its large one, the poster's own at its own URL", () => {
+  it("lists an album cover through an image CDN at finer widths up to its large one, the poster's own at its own URL", () => {
     const client = createApiClient({
       fetch: async () => respond({}),
       pictureCdn: '/.netlify/images',
@@ -140,7 +137,7 @@ describe("an album's covers", () => {
       if (width === POSTER_OWN_WIDTH) return { path }
       return { path: width > POSTER_OWN_WIDTH ? large : path, width }
     }
-    expect(client.albumCoverSrcSet({ albumId: 7, coverVersion: 'v1', isLarge: true })).toBe(
+    expect(client.albumCoverSrcSet({ albumId: 7, coverVersion: 'v1' })).toBe(
       CDN_ALBUM_COVER_WIDTHS.map((width) => `${at(sourceOf(width))} ${width}w`).join(', '),
     )
     expect(client.albumCoverUrl({ albumId: 7, coverVersion: 'v1', isLarge: true })).toBe(

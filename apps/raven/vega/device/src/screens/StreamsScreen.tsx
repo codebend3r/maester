@@ -20,7 +20,12 @@ const StreamPicture = ({ card }: StreamPictureProps) => {
   return (
     <View style={styles.picture}>
       {picture !== null && !hasFailed && (
-        <ServerImage uri={picture} style={styles.image} onError={() => setHasFailed(true)} />
+        <ServerImage
+          drawnWidth={STREAMING.picture.width}
+          uri={picture}
+          style={styles.image}
+          onError={() => setHasFailed(true)}
+        />
       )}
     </View>
   )

@@ -8,7 +8,7 @@ import {
   Query,
   Res,
 } from '@nestjs/common'
-import { PICTURE_PARAMS, PICTURE_PATHS, isItemImageKind } from '@raven/core'
+import { ITEM_IMAGE_KINDS, PICTURE_PARAMS, PICTURE_PATHS, isItemImageKind } from '@raven/core'
 import { sameSecret } from '@shared/server'
 import type { FastifyReply } from 'fastify'
 import { OpenToAnyone } from '@/auth/accountGuard'
@@ -140,12 +140,13 @@ export class PicturesController {
     await sendImage({ reply, path, version: key, audience: IMAGE_AUDIENCES.everyone })
   }
 
-  // A well-known studio's logo from TMDB.
+  // A well-known studio's logo from TMDB, at a title's logo's widths.
   @OpenToAnyone()
   @Get(PICTURE_PATHS.studio)
   async studio(
     @Param(PICTURE_PARAMS.key) key: string,
     @Param(PICTURE_PARAMS.version) version: string,
+    @Query(QUERY_PARAMS.width) asked: unknown,
     @Res() reply: FastifyReply,
   ): Promise<void> {
     const logo = wellKnownStudio(key)?.logo?.path ?? null
@@ -155,7 +156,8 @@ export class PicturesController {
     ) {
       throw new NotFoundException('No picture')
     }
-    const path = await this.images.tmdb({ path: logo, width: IMAGE_WIDTHS.logo })
+    const width = pictureWidth({ kind: ITEM_IMAGE_KINDS.logo, asked })
+    const path = await this.images.tmdb({ path: logo, width })
     await sendImage({ reply, path, version, audience: IMAGE_AUDIENCES.everyone })
   }
 

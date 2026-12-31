@@ -1,7 +1,8 @@
 import { Icon } from '@raven/native'
 import { type ComponentRef, useRef } from 'react'
-import { Image, Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 
+import { Photo } from '@/layouts/Artwork'
 import { useTvCard } from '@/cardMenu/useTvCard'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { LINE_RATIO } from '@/layouts/textHeights'
@@ -56,11 +57,10 @@ export const BingeRowFocus = ({ card, place, shelf, isPreferred, onPress }: Bing
     >
       <View style={styles.poster}>
         {card.poster !== null && (
-          <Image
+          <Photo
             accessibilityElementsHidden
-            resizeMethod="resize"
-            resizeMode="cover"
-            source={card.poster}
+            drawnWidth={POSTER.width}
+            picture={card.poster}
             style={StyleSheet.absoluteFill}
           />
         )}

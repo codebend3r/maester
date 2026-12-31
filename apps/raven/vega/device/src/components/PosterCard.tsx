@@ -81,7 +81,12 @@ export const PosterCard = ({
             ]}
           >
             {picture !== null && (
-              <ServerImage uri={picture} style={styles.poster} onError={() => setHasFailed(true)} />
+              <ServerImage
+                drawnWidth={size.width}
+                uri={picture}
+                style={styles.poster}
+                onError={() => setHasFailed(true)}
+              />
             )}
             {picture === null && (
               <View style={styles.blank}>

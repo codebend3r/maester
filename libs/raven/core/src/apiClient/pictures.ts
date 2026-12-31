@@ -5,7 +5,6 @@ import {
   CDN_ALBUM_COVER_WIDTHS,
   CDN_BACKDROP_WIDTHS,
   CDN_LARGE_POSTER_WIDTHS,
-  CDN_POSTER_WIDTHS,
   CDN_STILL_WIDTHS,
   type ChoosableImageKind,
   IMAGE_SOURCES,
@@ -25,8 +24,6 @@ import {
   PICTURE_VERSION_PARAM,
   PICTURE_WIDTH_PARAM,
   POSTER_OWN_WIDTH,
-  POSTER_WIDTHS,
-  type PosterWidth,
   THUMBNAIL_STATES,
 } from '@/contract'
 import { fillPath, pathWithQuery, toQueryString } from '@/query'
@@ -91,6 +88,18 @@ const CDN_PARAMS = { source: 'url', width: 'w', quality: 'q' } as const
 // How little an image CDN may squeeze a logo, whose hard edges show the marks its usual 75 leaves.
 const LOGO_QUALITY = 90
 
+type CachedPicturePathProps = { kind: ItemImageKind; path: string }
+
+// The server's path of TMDB's picture at `path`, in its image cache, so no client talks to TMDB.
+const cachedPicturePath = ({ kind, path }: CachedPicturePathProps): string =>
+  `${IMAGE_CACHE_PATH}/${kind}${path}`
+
+type SrcSetOfProps = { widths: readonly number[]; at: (width: number) => string }
+
+// An `img`'s `srcset` of the picture `at` gives the address of at each of `widths`.
+const srcSetOf = ({ widths, at }: SrcSetOfProps): string =>
+  widths.map((width) => `${at(width)} ${width}w`).join(', ')
+
 // A picture that comes at several widths: `own` when none is asked, and up to `large`.
 type ScaledPicture = { path: string; own: number; large: number }
 
@@ -103,8 +112,6 @@ const scaledItemPicture = (picture: ItemPicturePathProps): ScaledPicture => ({
 
 const widthQuery = (width: number): string =>
   toQueryString({ [PICTURE_WIDTH_PARAM]: String(width) })
-
-type PosterSrcSetProps = { id: number; version: string | null }
 
 type ReviewAvatarUrlProps = {
   reviewId: number
@@ -128,7 +135,7 @@ type AlbumCoverUrlProps = {
   isLarge?: boolean
 }
 
-type AlbumCoverSrcSetProps = AlbumCoverUrlProps
+type AlbumCoverSrcSetProps = Omit<AlbumCoverUrlProps, 'isLarge'>
 
 type ScaledAlbumCoverProps = { albumId: number; coverVersion: string }
 
@@ -177,11 +184,11 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
   // The CDN pictures go through now: none while the API is another server's.
   const cdn = (): string | null => (isOwnSite() ? pictureCdn : null)
 
-  type ServerPictureAtProps = { path: string; width?: number }
+  type ServerPictureAtProps = Omit<ScaledPicture, 'large'> & { width: number }
 
-  // The server's own address of the picture at `path`, at `width` when one is given.
-  const serverPictureAt = ({ path, width }: ServerPictureAtProps): string =>
-    width === undefined ? url(path) : `${url(path)}?${widthQuery(width)}`
+  // The server's address of a picture at `width`, its own asked with no width so every page shares that address.
+  const serverPictureAt = ({ path, own, width }: ServerPictureAtProps): string =>
+    width === own ? url(path) : `${url(path)}?${widthQuery(width)}`
 
   // A capability picture at `path`, at its own width.
   const pictureAt = (path: string): string => {
@@ -198,15 +205,15 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
   }
 
   /**
-   * A capability picture at `width`, its own asked with no width so every page shares that address.
-   * The CDN only narrows what it reads, so for a width past the picture's own it reads the large one.
+   * A capability picture at `width`. The CDN only narrows what it reads, so for a width past the
+   * picture's own it reads the large one.
    */
   const scaledPictureAt = ({ path, own, large, width, quality }: ScaledPictureAtProps): string => {
     if (width === own) return pictureAt(path)
     const through = cdn()
-    if (through === null) return serverPictureAt({ path, width })
+    if (through === null) return serverPictureAt({ path, own, width })
     return `${through}?${toQueryString({
-      [CDN_PARAMS.source]: serverPictureAt({ path, width: width > own ? large : undefined }),
+      [CDN_PARAMS.source]: serverPictureAt({ path, own, width: width > own ? large : own }),
       [CDN_PARAMS.width]: String(width),
       ...(quality !== undefined && { [CDN_PARAMS.quality]: String(quality) }),
     })}`
@@ -216,22 +223,37 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
 
   // `widths` as an `img`'s `srcset` of the picture.
   const pictureSrcSet = ({ widths, ...picture }: PictureSrcSetProps): string =>
-    widths.map((width) => `${scaledPictureAt({ ...picture, width })} ${width}w`).join(', ')
+    srcSetOf({ widths, at: (width) => scaledPictureAt({ ...picture, width }) })
 
   // A video's thumbnail at its server's address.
   const thumbnailAt = (thumbnail: ThumbnailPathProps): string => url(thumbnailPath(thumbnail))
 
   const itemImageAt = (picture: ItemPicturePathProps): string => pictureAt(itemPicturePath(picture))
 
-  const posterWidths = (): readonly number[] => (cdn() === null ? POSTER_WIDTHS : CDN_POSTER_WIDTHS)
-
   // The widths an item's picture is listed at: what the server keeps, or finer through an image CDN.
   const itemImageWidths = (kind: ScaledImageKind): readonly number[] =>
     cdn() === null ? ITEM_IMAGE_WIDTHS[kind] : CDN_IMAGE_WIDTHS[kind]
 
-  // The widths a large album cover is listed at: what the server keeps, or finer through an image CDN.
+  // The widths an album's cover is listed at: what the server keeps, or finer through an image CDN.
   const albumCoverWidths = (): readonly number[] =>
     cdn() === null ? ALBUM_COVER_WIDTHS : CDN_ALBUM_COVER_WIDTHS
+
+  type TmdbSourcesProps = CachedPicturePathProps & { kind: ScaledImageKind }
+
+  /**
+   * TMDB's picture at `path` at each width the server keeps, its `src` the address with no width.
+   * A server too old to keep a width refuses it, so whoever draws one gives way to `src` then.
+   */
+  const tmdbSources = ({ kind, path }: TmdbSourcesProps): PictureSources => {
+    const picture = { path: cachedPicturePath({ kind, path }), own: ITEM_IMAGE_OWN_WIDTHS[kind] }
+    return {
+      src: url(picture.path),
+      srcSet: srcSetOf({
+        widths: ITEM_IMAGE_WIDTHS[kind],
+        at: (width) => serverPictureAt({ ...picture, width }),
+      }),
+    }
+  }
 
   return {
     // null until the server has generated one; versioned so it can be cached forever.
@@ -251,8 +273,8 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
       version == null ? null : itemImageAt({ id, kind, version }),
 
     /**
-     * An item's poster, backdrop or still at every width it comes in, for the `srcset` of an
-     * `img` that shows it large; null when it has none.
+     * An item's poster, backdrop or still at every width it comes in, for an `img`'s `srcset`;
+     * null when it has none. Its own width is `itemImageUrl`'s URL, so both share one download.
      */
     itemImageSrcSet: ({ id, kind, version }: ItemImageSrcSetProps): string | null =>
       version == null
@@ -275,22 +297,6 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
             width: ITEM_IMAGE_LARGE_WIDTHS.logo,
             quality: LOGO_QUALITY,
           }),
-
-    /**
-     * An item's poster at each width a card shows it, for an `img`'s `srcset`;
-     * null when it has none. The widest is `itemImageUrl`'s own URL, so a
-     * card that shows it and the item's page share one download.
-     */
-    posterSrcSet: ({ id, version }: PosterSrcSetProps): string | null =>
-      version == null
-        ? null
-        : pictureSrcSet({
-            ...scaledItemPicture({ id, kind: ITEM_IMAGE_KINDS.poster, version }),
-            widths: posterWidths(),
-          }),
-
-    // The widths `posterSrcSet` lists now, narrowest first: finer through an image CDN.
-    posterWidths,
 
     // One of a saga's movies' backdrops; versioned, so cached for good.
     sagaPictureUrl: (picture: SagaPicture): string =>
@@ -376,21 +382,14 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
       return scaledPictureAt({ ...cover, width: isLarge ? cover.large : cover.own })
     },
 
-    /**
-     * An album's cover at each width a poster comes in, and up to its large width for a page that
-     * shows it large, for an `img`'s `srcset`; null while it has none.
-     */
-    albumCoverSrcSet: ({
-      albumId,
-      coverVersion,
-      isLarge = false,
-    }: AlbumCoverSrcSetProps): string | null => {
-      if (coverVersion == null) return null
-      return pictureSrcSet({
-        ...scaledAlbumCover({ albumId, coverVersion }),
-        widths: isLarge ? albumCoverWidths() : posterWidths(),
-      })
-    },
+    // An album's cover at every width it comes in, for an `img`'s `srcset`; null while it has none.
+    albumCoverSrcSet: ({ albumId, coverVersion }: AlbumCoverSrcSetProps): string | null =>
+      coverVersion == null
+        ? null
+        : pictureSrcSet({
+            ...scaledAlbumCover({ albumId, coverVersion }),
+            widths: albumCoverWidths(),
+          }),
 
     // One option for an album's cover, by its key.
     albumCoverOptionUrl: ({ albumId, key }: AlbumCoverOptionUrlProps): string =>
@@ -403,32 +402,22 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
 
     // A Fix match result's poster, through the server's image cache.
     candidatePosterUrl: (poster: string | null): string | null =>
-      poster == null ? null : url(`${IMAGE_CACHE_PATH}/${ITEM_IMAGE_KINDS.poster}${poster}`),
+      poster == null
+        ? null
+        : url(cachedPicturePath({ kind: ITEM_IMAGE_KINDS.poster, path: poster })),
 
-    /**
-     * A TMDB poster path at each width the server keeps, for an `img`'s `src`
-     * and `srcset`; `src` is the middle width, for a browser with no `srcset`.
-     * The widest is the URL with no width, as in `posterSrcSet`, so it is the
-     * one `candidatePosterUrl` asks for and the browser keeps one copy.
-     */
-    tmdbPosterSources: (poster: string): PictureSources => {
-      const own = url(`${IMAGE_CACHE_PATH}/${ITEM_IMAGE_KINDS.poster}${poster}`)
-      const at = (width: PosterWidth): string =>
-        width === POSTER_OWN_WIDTH ? own : `${own}?${widthQuery(width)}`
-      return {
-        src: at(POSTER_WIDTHS[1]),
-        srcSet: POSTER_WIDTHS.map((width) => `${at(width)} ${width}w`).join(', '),
-      }
-    },
+    // A TMDB poster path through the server's image cache.
+    tmdbPosterSources: (path: string): PictureSources =>
+      tmdbSources({ kind: ITEM_IMAGE_KINDS.poster, path }),
 
-    // A TMDB backdrop path through the server's image cache, so the browser never talks to TMDB.
-    tmdbBackdropUrl: (backdrop: string): string =>
-      url(`${IMAGE_CACHE_PATH}/${ITEM_IMAGE_KINDS.backdrop}${backdrop}`),
+    // A TMDB backdrop path through the server's image cache.
+    tmdbBackdropSources: (path: string): PictureSources =>
+      tmdbSources({ kind: ITEM_IMAGE_KINDS.backdrop, path }),
 
     // A picture Edit images offers, through the server's cache (TMDB's) or scaled (a local one).
     imageOptionUrl: ({ id, kind, option, file }: ImageOptionUrlProps): string => {
       if (option.source !== IMAGE_SOURCES.local)
-        return url(`${IMAGE_CACHE_PATH}/${kind}${option.ref}`)
+        return url(cachedPicturePath({ kind, path: option.ref }))
       return url(
         pathWithQuery({
           path: pathFor({ path: ROUTES.localItemImage.path, params: { id, kind } }),

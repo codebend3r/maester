@@ -1,16 +1,13 @@
-import { afterEach, describe, expect, it } from 'bun:test'
+import { describe, expect, it } from 'bun:test'
 import { cleanup, screen, within } from '@testing-library/react'
 import { MediaTiles } from '@/components/MediaTiles/MediaTiles'
 import styles from '@/components/MediaTiles/MediaTiles.module.scss'
 import { POSTER_SIZES } from '@/lib/posters'
 import { itemSummary, matchedMovie, mediaItem } from '@/test/fixtures'
-import { atPixelRatio, restorePixelRatio } from '@/test/pixelRatio'
 import { renderWithProviders } from '@/test/render'
 import { reported } from '@/test/viewport'
 
 describe('MediaTiles', () => {
-  afterEach(restorePixelRatio)
-
   it('shows each video with its facts, and leaves out the folder it sits in', () => {
     renderWithProviders({ ui: <MediaTiles items={[mediaItem({ folder: 'Comedy/2026' })]} /> })
     const tile = screen.getByRole('listitem')
@@ -66,14 +63,6 @@ describe('MediaTiles', () => {
     await reported()
     expect(container.querySelector('img')).toHaveAttribute('src', '/api/pictures/items/4/poster/s1')
     expect(screen.getByRole('link', { name: 'Busboys (2026)' })).toHaveAttribute('href', '/watch/7')
-  })
-
-  it('keeps the widths at 3x, where a tile poster 72 px wide needs more than 185', () => {
-    atPixelRatio(3)
-    const { container } = renderWithProviders({
-      ui: <MediaTiles items={[matchedMovie()]} posters />,
-    })
-    expect(container.querySelector('img')).toHaveAttribute('sizes', POSTER_SIZES.movieTile)
   })
 
   it('shows the check for a watched video and not for another', () => {

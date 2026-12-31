@@ -30,7 +30,12 @@ const MarkedPicture = ({ picture, size, media }: MarkedPictureProps) => {
   return (
     <View style={[styles.frame, size]}>
       {shown !== null && (
-        <ServerImage uri={shown} style={styles.picture} onError={() => setHasFailed(true)} />
+        <ServerImage
+          drawnWidth={size.width}
+          uri={shown}
+          style={styles.picture}
+          onError={() => setHasFailed(true)}
+        />
       )}
       {progress !== null && (
         <View

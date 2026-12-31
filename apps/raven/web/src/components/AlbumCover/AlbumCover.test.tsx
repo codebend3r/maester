@@ -21,21 +21,9 @@ const imageOf = (container: HTMLElement): Promise<HTMLImageElement> =>
 describe('AlbumCover', () => {
   afterEach(cleanup)
 
-  it('asks for the standard widths alone unless it is shown large', async () => {
-    const { container } = renderWithProviders({
-      ui: <AlbumCover album={ALBUM} sizes={POSTER_SIZES.album} />,
-    })
-    expect(await imageOf(container)).toHaveAttribute('src', api.albumCoverUrl(cover) ?? '')
-    expect((await imageOf(container)).getAttribute('srcset')).not.toContain(
-      `w=${ALBUM_COVER_LARGE_WIDTH}`,
-    )
-    fireEvent.error(await imageOf(container))
-    expect(container.querySelector('img')).toBeNull()
-  })
-
   it('gives way to the standard cover once when the large one fails, then to the initial', async () => {
     const { container } = renderWithProviders({
-      ui: <AlbumCover album={ALBUM} sizes={POSTER_SIZES.album} isLarge />,
+      ui: <AlbumCover album={ALBUM} sizes={POSTER_SIZES.album} />,
     })
     expect(await imageOf(container)).toHaveAttribute(
       'src',
@@ -47,7 +35,7 @@ describe('AlbumCover', () => {
 
     fireEvent.error(await imageOf(container))
     expect(await imageOf(container)).toHaveAttribute('src', api.albumCoverUrl(cover) ?? '')
-    expect(await imageOf(container)).toHaveAttribute('srcset', api.albumCoverSrcSet(cover) ?? '')
+    expect(await imageOf(container)).not.toHaveAttribute('srcset')
 
     fireEvent.error(await imageOf(container))
     expect(container.querySelector('img')).toBeNull()
@@ -56,9 +44,7 @@ describe('AlbumCover', () => {
 
   it('draws the initial for an album with no cover', () => {
     const { container } = renderWithProviders({
-      ui: (
-        <AlbumCover album={{ ...ALBUM, coverVersion: null }} sizes={POSTER_SIZES.album} isLarge />
-      ),
+      ui: <AlbumCover album={{ ...ALBUM, coverVersion: null }} sizes={POSTER_SIZES.album} />,
     })
     expect(container.querySelector('img')).toBeNull()
   })

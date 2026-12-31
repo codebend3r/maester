@@ -1,7 +1,8 @@
 import type { ChoosableImageKind } from '@raven/core'
 import { type ComponentRef, useRef } from 'react'
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 
+import { Photo } from '@/layouts/Artwork'
 import { FocusBand } from '@/layouts/FocusBand'
 import { HomePlate } from '@/layouts/HomePlate.focus'
 import { useFocusOnMount, useOpeningFocus, useScreenFocusScope } from '@/layouts/focus'
@@ -143,14 +144,15 @@ const EditImagesLayout = ({
 }: EditImagesProps) => {
   useScreenFocusScope()
   const styles = useStyles()
+  const { width } = useWindowDimensions()
   return (
     <View style={styles.ground}>
       {backdrop !== null && (
-        <Image
+        <Photo
           accessibilityElementsHidden
+          drawnWidth={width}
           importantForAccessibility="no-hide-descendants"
-          resizeMode="cover"
-          source={backdrop}
+          picture={backdrop}
           style={styles.backdrop}
         />
       )}

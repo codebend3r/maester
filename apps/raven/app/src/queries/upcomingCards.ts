@@ -301,7 +301,7 @@ export const upcomingPageOf = ({
         picture: posterOf({ poster: details.poster, api, headersFor }),
       },
       backdrop: pictureAt({
-        uri: details.backdrop === null ? null : api.tmdbBackdropUrl(details.backdrop),
+        uri: details.backdrop === null ? null : api.tmdbBackdropSources(details.backdrop).src,
         headersFor,
       }),
       tagline: details.tagline,

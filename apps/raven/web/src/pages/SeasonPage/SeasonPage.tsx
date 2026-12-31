@@ -11,7 +11,6 @@ import {
   episodeCode,
   episodeEntryKey,
   episodeRowFacts,
-  episodeStillUrl,
   episodesOf,
   episodesWatched,
   firstEpisodeIn,
@@ -63,8 +62,7 @@ import { TmdbCredit } from '@/components/TmdbCredit/TmdbCredit'
 import { WatchedMark } from '@/components/WatchedMark/WatchedMark'
 import { WATCHED_VALUES } from '@raven/ui/headless'
 import { WatchedToggle } from '@/components/WatchedToggle/WatchedToggle'
-import { api } from '@/lib/api'
-import { itemPicture } from '@/lib/itemPicture'
+import { episodeStill, itemPicture } from '@/lib/itemPicture'
 import { itemQuery } from '@/lib/queries'
 import { usePageLibrary, useRouteId } from '@/lib/routeQuery'
 import { UserRatingButton } from '@/components/UserRating/UserRatingButton'
@@ -81,9 +79,14 @@ const SEASON_SESSION: ViewingSession = { kind: SESSION_KINDS.season }
 
 const STILL_KEYS = { picture: 'picture', number: 'number' } as const
 
-type StillPictureProps = { picture: string }
+// How wide a row shows its episode's still: the row's `--still-width`.
+const STILL_SIZES = 'auto, (max-width: 64rem) 13.75rem, 16.25rem'
 
-const StillPicture = ({ picture }: StillPictureProps) => <ViewportImage src={picture} alt="" />
+type StillPictureProps = { src: string; srcSet: string | null }
+
+const StillPicture = ({ src, srcSet }: StillPictureProps) => (
+  <ViewportImage src={src} srcSet={srcSet ?? undefined} sizes={STILL_SIZES} alt="" />
+)
 
 type StillNumberProps = { number: ReactNode }
 
@@ -105,8 +108,8 @@ type StillOfProps = { episode: EpisodeSummary }
 
 // An episode's still where it has one, else its number in the still's place.
 const stillOf = ({ episode }: StillOfProps): ViewOf<StillProps> => {
-  const picture = episodeStillUrl({ api, episode })
-  if (picture) return { key: STILL_KEYS.picture, props: { picture } }
+  const { url, srcSet } = episodeStill(episode)
+  if (url !== null) return { key: STILL_KEYS.picture, props: { src: url, srcSet } }
   return { key: STILL_KEYS.number, props: { number: episode.episode ?? '' } }
 }
 

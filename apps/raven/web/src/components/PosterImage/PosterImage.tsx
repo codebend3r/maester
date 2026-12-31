@@ -1,11 +1,13 @@
 import { type ItemSummary, type MediaItem, cardTitle } from '@raven/core'
 import { type ComponentType, useState } from 'react'
 import { api } from '@/lib/api'
-import { type PosterSizes, posterSources } from '@/lib/posters'
+import { type PosterSizes, type PosterSources, posterSources } from '@/lib/posters'
 import { ViewportImage, hasArrived } from '@/components/ViewportImage/ViewportImage'
+import { TmdbImage } from '@/components/TmdbImage/TmdbImage'
 import styles from '@/components/PosterImage/PosterImage.module.scss'
 
-type Source = NonNullable<ReturnType<typeof posterSources>>
+// A picture to try: at the widths it comes in, or at one address alone, as a frame grab is.
+type Source = PosterSources | { src: string }
 
 // Whether a source is left to load, or every one failed and the initial stands in.
 const PICTURE_STATES = { image: 'image', initial: 'initial' } as const
@@ -133,5 +135,5 @@ type TmdbPosterProps = {
 
 // The poster of a title no library holds, from TMDB through the server's image cache; its frame is the container's to give.
 export const TmdbPoster = ({ poster, sizes, className }: TmdbPosterProps) => (
-  <ViewportImage {...api.tmdbPosterSources(poster)} sizes={sizes} alt="" className={className} />
+  <TmdbImage sources={api.tmdbPosterSources(poster)} sizes={sizes} className={className} />
 )

@@ -1,18 +1,19 @@
 import type { ChoosableImageKind } from '@raven/core'
 import { Icon } from '@raven/native'
-import { Image, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
+import { LogoPicture, Photo } from '@/layouts/Artwork'
 import { OPTION_RATIOS } from '@/layouts/imagesKit'
 import type { Picture } from '@/queries/cards'
 import { APP_ICONS } from '@/theme/icons'
 import { useTheme } from '@/theme/useTheme'
 
 // How a kind's picture fills its box: a logo kept whole on its plate, the rest filling it.
-const RESIZE_MODES = {
-  poster: 'cover',
-  backdrop: 'cover',
-  logo: 'contain',
-} as const satisfies Record<ChoosableImageKind, 'cover' | 'contain'>
+const OPTION_ART = {
+  poster: Photo,
+  backdrop: Photo,
+  logo: LogoPicture,
+} as const satisfies Record<ChoosableImageKind, typeof Photo>
 
 type OptionPictureProps = {
   kind: ChoosableImageKind
@@ -39,6 +40,7 @@ export const OptionPicture = ({
   radius,
 }: OptionPictureProps) => {
   const { overPicture, palette } = useTheme((theme) => theme)
+  const Art = OPTION_ART[kind]
   return (
     <View
       accessibilityElementsHidden
@@ -53,7 +55,7 @@ export const OptionPicture = ({
         },
       ]}
     >
-      <Image resizeMode={RESIZE_MODES[kind]} source={picture} style={styles.picture} />
+      <Art drawnWidth={width} picture={picture} style={styles.picture} />
       {isCurrent && (
         <View
           style={[

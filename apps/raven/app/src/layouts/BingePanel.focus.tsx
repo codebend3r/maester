@@ -1,9 +1,10 @@
 import { type ComponentRef, type ComponentType, useRef, useState } from 'react'
-import { Image, Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 
 import { useTvCard } from '@/cardMenu/useTvCard'
 import { FocusFactChips } from '@/layouts/FactChips'
 import { AreaTitleArt } from '@/layouts/AreaTitleArt'
+import { Photo } from '@/layouts/Artwork'
 import { backdropFitOf } from '@/layouts/backdropFit'
 import { useOpeningCard } from '@/layouts/focus'
 import { panelWidthsOf } from '@/layouts/bingePanels'
@@ -48,14 +49,14 @@ type BackdropProps = { picture: Picture; width: number; openWidth: number }
  */
 const Backdrop = ({ picture, width, openWidth }: BackdropProps) => {
   const styles = usePictureStyles()
+  const fit = backdropFitOf({ width, height: PANEL_HEIGHT, widest: openWidth })
   return (
-    <Image
+    <Photo
       accessibilityElementsHidden
+      drawnWidth={fit.width}
       importantForAccessibility="no"
-      resizeMethod="resize"
-      resizeMode="cover"
-      source={picture}
-      style={[styles.backdrop, backdropFitOf({ width, height: PANEL_HEIGHT, widest: openWidth })]}
+      picture={picture}
+      style={[styles.backdrop, fit]}
     />
   )
 }

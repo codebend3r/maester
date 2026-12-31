@@ -9,6 +9,7 @@ import {
   type Saga,
   type SagaBackdrop,
 } from '@raven/core'
+import { ITEM_BACKDROP_SIZES } from '@/components/ItemHeader/ItemHeader'
 import { Route, Routes } from 'react-router-dom'
 import { api } from '@/lib/api'
 import { ravenPlayer } from '@/lib/ravenPlayer'
@@ -229,7 +230,7 @@ describe('SagaPage', () => {
     const first = backdropOf({ id: 80, version: 'b1' })
     expect(widths).toHaveBeenCalledWith(expect.objectContaining({ id: 80, version: 'b1' }))
     expect(first).toHaveAttribute('srcset', '/.netlify/images?w=480&id=80 480w')
-    expect(first).toHaveAttribute('sizes', '100vw')
+    expect(first).toHaveAttribute('sizes', ITEM_BACKDROP_SIZES)
     widths.mockRestore()
   })
 

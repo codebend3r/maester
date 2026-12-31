@@ -105,7 +105,10 @@ describe('StudioPage', () => {
     )
     open()
     await screen.findByRole('region', { name: 'Movies' })
-    expect(document.querySelector('[aria-hidden] img[src*="/70/poster/p7"]')).not.toBeNull()
+    expect(document.querySelector('[aria-hidden] img[src*="/70/poster/p7"]')).toHaveAttribute(
+      'srcset',
+      expect.stringContaining('?w=780 780w'),
+    )
     expect(screen.queryByRole('region', { name: 'Shows' })).toBeNull()
   })
 

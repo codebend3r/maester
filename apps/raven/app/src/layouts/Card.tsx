@@ -1,8 +1,9 @@
 import { initialsOf } from '@raven/core'
 import { Icon } from '@raven/native'
 import { type ComponentType, useState } from 'react'
-import { Image, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
+import { LogoPicture, Photo } from '@/layouts/Artwork'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import {
   CARD_CHECKS,
@@ -91,11 +92,12 @@ type CardFaceProps = {
   // What stands in for the picture: the title's first letter, or a person's initials.
   initial: string
   picture: Picture | null
+  width: number
   height: number
   onError: () => void
 }
 
-type CardInitialProps = CardFaceProps
+type CardInitialProps = Pick<CardFaceProps, 'initial' | 'height'>
 
 const CardInitial = ({ initial, height }: CardInitialProps) => {
   const styles = useStyles()
@@ -109,16 +111,14 @@ const CardInitial = ({ initial, height }: CardInitialProps) => {
 type CardImageProps = CardFaceProps
 
 // The picture over its initial, which shows while it loads and when it fails.
-const CardImage = ({ picture, onError, initial, height }: CardImageProps) =>
+const CardImage = ({ picture, onError, initial, width, height }: CardImageProps) =>
   picture !== null && (
     <>
-      <CardInitial initial={initial} height={height} picture={picture} onError={onError} />
-      <Image
+      <CardInitial height={height} initial={initial} />
+      <Photo
+        drawnWidth={width}
         onError={onError}
-        // Android decodes the picture at the size it is drawn, not the size it was sent at.
-        resizeMethod="resize"
-        resizeMode="cover"
-        source={picture}
+        picture={picture}
         style={StyleSheet.absoluteFill}
       />
     </>
@@ -201,6 +201,7 @@ export const CardPicture = ({
       <View style={[styles.frame, { borderRadius: corner }]}>
         <Face
           key={pictureKey}
+          width={width}
           height={height}
           onError={() => setFailed(pictureKey)}
           picture={picture}
@@ -208,14 +209,13 @@ export const CardPicture = ({
         />
         {logo !== null && (
           <View pointerEvents="none" style={styles.logoSlot}>
-            <Image
+            <LogoPicture
+              drawnWidth={width * LOGO_SHARE.width}
               onError={() => {
                 setFailedLogo(logo.uri)
                 onLogoError?.()
               }}
-              resizeMethod="resize"
-              resizeMode="contain"
-              source={logo}
+              picture={logo}
               style={{ width: width * LOGO_SHARE.width, height: height * LOGO_SHARE.height }}
             />
           </View>

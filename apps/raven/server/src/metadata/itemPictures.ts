@@ -2,9 +2,9 @@ import { dirname, join } from 'node:path'
 import { Inject, Injectable } from '@nestjs/common'
 import {
   ITEM_IMAGE_KINDS,
+  ITEM_IMAGE_WIDTHS,
   ITEM_TYPES,
   type ItemImageKind,
-  POSTER_WIDTHS,
   isItemImageKind,
   parseEpisodeName,
 } from '@raven/core'
@@ -244,7 +244,7 @@ export class ItemPictures {
   warmPoster(itemId: number): void {
     const image = this.stored.image({ itemId, kind: ITEM_IMAGE_KINDS.poster, libraryId: null })
     if (!image) return
-    POSTER_WIDTHS.forEach((width) => {
+    ITEM_IMAGE_WIDTHS[ITEM_IMAGE_KINDS.poster].forEach((width) => {
       const made =
         image.source === STORED_IMAGE_SOURCES.local
           ? this.images.local({ itemId, kind: ITEM_IMAGE_KINDS.poster, source: image.ref, width })

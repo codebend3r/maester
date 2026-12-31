@@ -1,6 +1,7 @@
 import type { ChoosableImageKind } from '@raven/core'
 import type { ReactNode } from 'react'
 
+import { PICTURE_RATIOS } from '@/layouts/backdropFit'
 import type { Picture } from '@/queries/cards'
 
 type ImageSizeProps = { width: number; height: number }
@@ -102,11 +103,10 @@ export type EditImagesProps = {
 // Edit images, under the thumb or the remote.
 export type ImagesKit = { EditImagesLayout: (props: EditImagesProps) => ReactNode }
 
-// Each kind's picture, width over height: a poster's 2:3, a backdrop's and a logo's plate 16:9.
+// Each kind's picture, width over height; a logo's is its plate's, as wide as a backdrop.
 export const OPTION_RATIOS = {
-  poster: 2 / 3,
-  backdrop: 16 / 9,
-  logo: 16 / 9,
+  ...PICTURE_RATIOS,
+  logo: PICTURE_RATIOS.backdrop,
 } as const satisfies Record<ChoosableImageKind, number>
 
 // What the flows find the parts by.

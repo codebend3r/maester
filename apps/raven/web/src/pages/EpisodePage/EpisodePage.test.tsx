@@ -3,6 +3,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { usePlayerPrefs } from '@raven/ui/headless'
 import { ITEM_IMAGE_KINDS, type ItemDetails } from '@raven/core'
+import { ITEM_BACKDROP_SIZES } from '@/components/ItemHeader/ItemHeader'
 import { Route, Routes } from 'react-router-dom'
 import { api } from '@/lib/api'
 import { ravenPlayer } from '@/lib/ravenPlayer'
@@ -112,6 +113,7 @@ describe('EpisodePage', () => {
     })
     const either = await screen.findByRole('navigation', { name: 'Episodes either side' })
     const previous = within(either).getByRole('link', { name: 'Previous: Good News About Hell' })
+    expect(previous.querySelector('img')?.getAttribute('srcset')).toContain('?w=1280 1280w')
     expect(previous).toHaveAttribute('href', `/episodes/6?library=${EPISODE_TWO.libraryId}`)
     expect(within(previous).getByText('S01E01')).toBeInTheDocument()
     expect(within(either).queryByRole('link', { name: /^Next/ })).toBeNull()
@@ -141,7 +143,10 @@ describe('EpisodePage', () => {
       version: 'b4',
     })
     expect(pictures().map((picture) => picture.getAttribute('srcset'))).toEqual([srcSet, srcSet])
-    expect(pictures().map((picture) => picture.getAttribute('sizes'))).toEqual(['25vw', '100vw'])
+    expect(pictures().map((picture) => picture.getAttribute('sizes'))).toEqual([
+      '25vw',
+      ITEM_BACKDROP_SIZES,
+    ])
     widths.mockRestore()
   })
 

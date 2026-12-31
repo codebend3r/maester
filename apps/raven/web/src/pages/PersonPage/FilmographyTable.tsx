@@ -13,7 +13,7 @@ import { CardLink } from '@/components/CardLink/CardLink'
 import { Bone } from '@/components/Skeleton/Skeleton'
 import { SortHeader } from '@/components/SortHeader/SortHeader'
 import { api } from '@/lib/api'
-import { POSTER_SIZES, posterSources } from '@/lib/posters'
+import { POSTER_SIZES, type PosterSources, posterSources } from '@/lib/posters'
 import { tmdbTitleUrl } from '@/lib/tmdbLinks'
 import { useTableSort } from '@/lib/useTableSort'
 import { PERSON_COPY } from '@/pages/PersonPage/copy'
@@ -67,7 +67,7 @@ const COLUMNS: Record<Column, SortColumn<FilmographyEntry>> = {
 }
 
 // Raven's own poster where it holds the title, else TMDB's through raven's image cache.
-const posterOf = (entry: FilmographyEntry): ReturnType<typeof posterSources> => {
+const posterOf = (entry: FilmographyEntry): PosterSources | null => {
   const own = entry.item ? posterSources({ item: entry.item, sizes: POSTER_SIZES.list }) : null
   if (own) return own
   return entry.poster == null
@@ -79,7 +79,7 @@ const posterOf = (entry: FilmographyEntry): ReturnType<typeof posterSources> => 
 const SMALL_POSTER_KEYS = { picture: 'picture', initial: 'initial' } as const
 
 type SmallPictureProps = {
-  poster: NonNullable<ReturnType<typeof posterOf>>
+  poster: PosterSources
   onError: () => void
 }
 

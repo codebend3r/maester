@@ -35,7 +35,13 @@ export const FilmStrip = ({ film: { frames, urlOf }, at }: FilmStripProps) => (
             },
           ]}
         >
-          <ServerImage resizeMode="contain" uri={urlOf(index)} style={StyleSheet.absoluteFill} />
+          <ServerImage
+            // The widest it is drawn, so a frame is asked for once as it runs through the middle.
+            drawnWidth={FILM_STRIP.middle.width}
+            resizeMode="contain"
+            uri={urlOf(index)}
+            style={StyleSheet.absoluteFill}
+          />
         </View>
       ))}
     </View>

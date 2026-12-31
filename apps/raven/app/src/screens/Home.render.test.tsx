@@ -398,9 +398,15 @@ describe('Home on a phone or tablet', () => {
     await waitFor(() => expect(pictures()).toHaveLength(4))
     expect(pictures().map(({ headers }) => headers)).toEqual([{}, {}, {}, {}])
 
-    const [refused] = screen.container.queryAll((node) => isPicture(node.props.source))
-    if (refused === undefined) throw new Error('No picture')
-    await fireEvent(refused, NATIVE_EVENTS.error)
+    const refuseFirst = async () => {
+      const [first] = screen.container.queryAll((node) => isPicture(node.props.source))
+      if (first === undefined) throw new Error('No picture')
+      await fireEvent(first, NATIVE_EVENTS.error)
+    }
+    // The width it was asked for at, then the picture as it comes.
+    await refuseFirst()
+    expect(pictures()).toHaveLength(4)
+    await refuseFirst()
     expect(pictures()).toHaveLength(3)
 
     mockCookies.mockReturnValue({ [SERVER_COOKIES.unlock]: 'u.2' })

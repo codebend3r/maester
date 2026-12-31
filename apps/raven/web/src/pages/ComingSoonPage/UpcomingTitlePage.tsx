@@ -16,8 +16,10 @@ import { useId } from 'react'
 import { useParams } from 'react-router-dom'
 import { BackButton } from '@/components/BackButton/BackButton'
 import { CastRow } from '@/components/CastRow/CastRow'
+import { TmdbPoster } from '@/components/PosterImage/PosterImage'
 import { RatingPanel } from '@/components/RatingPanel/RatingPanel'
 import { Loading } from '@/components/Skeleton/Skeleton'
+import { TmdbImage } from '@/components/TmdbImage/TmdbImage'
 import { TmdbCredit } from '@/components/TmdbCredit/TmdbCredit'
 import { api } from '@/lib/api'
 import { POSTER_SIZES } from '@/lib/posters'
@@ -43,6 +45,9 @@ const directorsOf = (credits: readonly Credit[]): string | null => {
   return names.length > 0 ? NAME_LIST.format(names) : null
 }
 
+// The backdrop runs the page's width in a box always wider than 16:9, so it is drawn as wide as its box.
+const BACKDROP_SIZES = 'auto, 100vw'
+
 // How long a name gets before its heading steps down a size, so it never fills the screen.
 const LONG_TITLE = 40
 
@@ -66,21 +71,15 @@ const TitleDetails = ({ ask, details }: TitleDetailsProps) => {
     <>
       <article className={styles.title} aria-labelledby={headingId}>
         {details.backdrop !== null && (
-          <img
+          <TmdbImage
             className={styles.backdrop}
-            src={api.tmdbBackdropUrl(details.backdrop)}
-            alt=""
-            decoding="async"
+            sources={api.tmdbBackdropSources(details.backdrop)}
+            sizes={BACKDROP_SIZES}
           />
         )}
         <span className={styles.poster}>
           {details.poster !== null && (
-            <img
-              {...api.tmdbPosterSources(details.poster)}
-              sizes={POSTER_SIZES.row}
-              alt=""
-              decoding="async"
-            />
+            <TmdbPoster poster={details.poster} sizes={POSTER_SIZES.upcomingTitle} />
           )}
         </span>
         <div className={styles.details}>

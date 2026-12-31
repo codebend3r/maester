@@ -1,19 +1,14 @@
-import { afterEach, describe, expect, it } from 'bun:test'
+import { describe, expect, it } from 'bun:test'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { PosterCard } from '@/components/PosterCard/PosterCard'
 import { POSTER_SIZES } from '@/lib/posters'
 import { RELEASED_LABEL, itemSummary, matchedMovie, mediaItem } from '@/test/fixtures'
-import { atPixelRatio, restorePixelRatio } from '@/test/pixelRatio'
 import { renderWithProviders } from '@/test/render'
 import { reported } from '@/test/viewport'
 
 const picture = (container: HTMLElement): HTMLImageElement | null => container.querySelector('img')
 
 describe('PosterCard', () => {
-  afterEach(() => {
-    restorePixelRatio()
-  })
-
   it('shows the value its listing is sorted by', () => {
     renderWithProviders({
       ui: <PosterCard sizes={POSTER_SIZES.grid} media={matchedMovie()} sort="bitrate-high" />,
@@ -56,29 +51,10 @@ describe('PosterCard', () => {
         '/api/pictures/items/40/poster/p1?w=185 185w',
         '/api/pictures/items/40/poster/p1?w=342 342w',
         '/api/pictures/items/40/poster/p1 500w',
+        '/api/pictures/items/40/poster/p1?w=780 780w',
       ].join(', '),
     )
     expect(picture(container)).toHaveAttribute('sizes', POSTER_SIZES.grid)
-  })
-
-  // A grid poster is at least 128 px wide, so 342 px covers it up to 342 / 128 = 2.67x.
-  it('leaves the widths out on a screen dense enough to need the widest anyway', async () => {
-    const at = async (ratio: number) => {
-      atPixelRatio(ratio)
-      const { container } = renderWithProviders({
-        ui: <PosterCard sizes={POSTER_SIZES.grid} media={matchedMovie()} />,
-      })
-      await reported()
-      return picture(container)
-    }
-    expect(await at(2.6)).toHaveAttribute('sizes', POSTER_SIZES.grid)
-    const dense = [await at(2.75), await at(3)]
-    expect(dense.map((poster) => poster?.getAttribute('src'))).toEqual([
-      '/api/pictures/items/40/poster/p1',
-      '/api/pictures/items/40/poster/p1',
-    ])
-    expect(dense.map((poster) => poster?.hasAttribute('srcset') ?? true)).toEqual([false, false])
-    expect(dense.map((poster) => poster?.hasAttribute('sizes') ?? true)).toEqual([false, false])
   })
 
   it('falls back from the poster to the frame grab, then to a letter', async () => {

@@ -1,12 +1,10 @@
 import { type ComponentType, useState } from 'react'
-import { Image, type StyleProp, type TextStyle } from 'react-native'
+import type { StyleProp, TextStyle } from 'react-native'
 
+import { ShapedLogo } from '@/layouts/Artwork'
 import { logoSizeOf } from '@/layouts/titleArtSize'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import type { Picture } from '@/queries/cards'
-
-// The shape title art is taken to have until it is read.
-const LOGO_RATIO = 3
 
 type AreaTitleArtProps = {
   name: string
@@ -26,24 +24,14 @@ const TitleName = ({ name, textStyle }: TitleFaceProps) => (
   </Text>
 )
 
-const TitleLogo = ({ logo, area, maxWidth, onFailed }: TitleFaceProps) => {
-  const [ratio, setRatio] = useState(LOGO_RATIO)
-  return (
-    logo !== null && (
-      <Image
-        onError={() => onFailed(logo.uri)}
-        onLoad={({ nativeEvent }) => {
-          const { width, height } = nativeEvent.source
-          if (width > 0 && height > 0) setRatio(width / height)
-        }}
-        resizeMethod="resize"
-        resizeMode="contain"
-        source={logo}
-        style={logoSizeOf({ area, ratio, maxWidth })}
-      />
-    )
+const TitleLogo = ({ logo, area, maxWidth, onFailed }: TitleFaceProps) =>
+  logo !== null && (
+    <ShapedLogo
+      logo={logo}
+      onFailed={onFailed}
+      sizeOf={(ratio) => logoSizeOf({ area, ratio, maxWidth })}
+    />
   )
-}
 
 const TITLE_FACES = { name: 'name', logo: 'logo' } as const
 type TitleFace = (typeof TITLE_FACES)[keyof typeof TITLE_FACES]

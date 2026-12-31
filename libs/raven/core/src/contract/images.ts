@@ -26,22 +26,18 @@ export const isItemImageKind = oneOf(Object.values(ITEM_IMAGE_KINDS))
 export type ItemImageKind = Infer<typeof isItemImageKind>
 
 /**
- * A poster's own width: what it is served at when no width is asked for, and
- * the widest it comes in. `posterSrcSet` lists it at the URL with no width,
- * and the server keeps a poster at it by default, so both read it here.
+ * A poster's own width: what it is served at when no width is asked for. A
+ * `srcset` lists it at the URL with no width, and the server keeps a poster
+ * at it by default, so both read it here.
  */
 export const POSTER_OWN_WIDTH = 500
 
 /**
- * The widths a poster comes in, narrowest first, so a card fetches one no
- * wider than it shows. A fixed few, never any number, so the server's cache
- * holds at most these.
+ * The widths a small picture comes in, narrowest first: a poster's and an
+ * album's cover's, each of which comes in a larger one too. A fixed few,
+ * never any number, so the server's cache holds at most these.
  */
-export const isPosterWidth = oneOf([185, 342, POSTER_OWN_WIDTH])
-
-export type PosterWidth = Infer<typeof isPosterWidth>
-
-export const POSTER_WIDTHS = isPosterWidth.values
+export const POSTER_WIDTHS = [185, 342, POSTER_OWN_WIDTH] as const
 
 // A backdrop's own width: what it is served at when no width is asked for.
 export const BACKDROP_OWN_WIDTH = 1280
@@ -73,18 +69,26 @@ export const ITEM_IMAGE_WIDTHS = {
   [ITEM_IMAGE_KINDS.poster]: [...POSTER_WIDTHS, ITEM_IMAGE_LARGE_WIDTHS.poster],
   [ITEM_IMAGE_KINDS.backdrop]: [780, BACKDROP_OWN_WIDTH, ITEM_IMAGE_LARGE_WIDTHS.backdrop],
   [ITEM_IMAGE_KINDS.still]: [ITEM_IMAGE_OWN_WIDTHS.still, ITEM_IMAGE_LARGE_WIDTHS.still],
-  [ITEM_IMAGE_KINDS.logo]: [ITEM_IMAGE_OWN_WIDTHS.logo, ITEM_IMAGE_LARGE_WIDTHS.logo],
+  // No more than about twice the one before, since Android roughens a logo it shrinks further.
+  [ITEM_IMAGE_KINDS.logo]: [
+    92,
+    185,
+    300,
+    ITEM_IMAGE_OWN_WIDTHS.logo,
+    780,
+    ITEM_IMAGE_LARGE_WIDTHS.logo,
+  ],
 } as const satisfies Record<ItemImageKind, readonly number[]>
 
 export type ItemImageWidth = (typeof ITEM_IMAGE_WIDTHS)[ItemImageKind][number]
 
 /**
- * The widths a poster is asked of an image CDN at, narrowest first: finer
- * steps than the server keeps, since the CDN resizes at the edge, so each
- * card's poster comes within a step of the width it shows. None is wider
- * than the poster's own.
+ * The widths up to a poster's own that a poster or a cover is asked of an
+ * image CDN at, narrowest first: finer steps than the server keeps, since the
+ * CDN resizes at the edge, so each card's comes within a step of the width it
+ * shows.
  */
-export const CDN_POSTER_WIDTHS = [120, 160, 200, 240, 280, 320, 380, 440, POSTER_OWN_WIDTH] as const
+const CDN_POSTER_WIDTHS = [120, 160, 200, 240, 280, 320, 380, 440, POSTER_OWN_WIDTH] as const
 
 // The widths a backdrop is asked of an image CDN at, narrowest first, up to its large one.
 export const CDN_BACKDROP_WIDTHS = [
@@ -98,7 +102,7 @@ export const CDN_BACKDROP_WIDTHS = [
   ITEM_IMAGE_LARGE_WIDTHS.backdrop,
 ] as const
 
-// The widths a poster shown large, as on its title's page, is asked of an image CDN at.
+// The widths a poster is asked of an image CDN at, up to its large one.
 export const CDN_LARGE_POSTER_WIDTHS = [
   ...CDN_POSTER_WIDTHS,
   640,
@@ -122,13 +126,11 @@ export const CDN_STILL_WIDTHS = [
 export const ALBUM_COVER_LARGE_WIDTH = 1000
 
 // The widths an album's cover comes in: a poster's, and the large one. A movie's poster keeps its own.
-export const isAlbumCoverWidth = oneOf([...POSTER_WIDTHS, ALBUM_COVER_LARGE_WIDTH])
+export const ALBUM_COVER_WIDTHS = [...POSTER_WIDTHS, ALBUM_COVER_LARGE_WIDTH] as const
 
-export type AlbumCoverWidth = Infer<typeof isAlbumCoverWidth>
+export type AlbumCoverWidth = (typeof ALBUM_COVER_WIDTHS)[number]
 
-export const ALBUM_COVER_WIDTHS = isAlbumCoverWidth.values
-
-// The widths a large album cover is asked of an image CDN at, past a poster's, up to the large one.
+// The widths an album's cover is asked of an image CDN at, up to its large one.
 export const CDN_ALBUM_COVER_WIDTHS = [
   ...CDN_POSTER_WIDTHS,
   640,
@@ -144,10 +146,6 @@ type WidthInProps<Width extends number> = { widths: readonly Width[]; param: unk
  */
 const widthIn = <Width extends number>({ widths, param }: WidthInProps<Width>): Width | null =>
   widths.find((width) => String(width) === param) ?? null
-
-// The poster width a query's `w` asks for.
-export const posterWidthFrom = (param: unknown): PosterWidth | null =>
-  widthIn({ widths: POSTER_WIDTHS, param })
 
 type ItemImageWidthFromProps = { kind: ItemImageKind; param: unknown }
 

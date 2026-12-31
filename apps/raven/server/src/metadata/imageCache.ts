@@ -170,7 +170,7 @@ export class ImageCache {
   private readonly downloads: Gate = createGate({ limit: 4 })
   /**
    * Scaling takes CPU the server shares with transcodes, and matching a
-   * library of pictures beside its media asks for three widths of each.
+   * library of pictures beside its media asks for several widths of each.
    */
   private readonly scales: Gate = createGate({ limit: 2 })
   private readonly warned = new Set<string>()
