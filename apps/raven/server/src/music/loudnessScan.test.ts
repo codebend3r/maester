@@ -43,9 +43,15 @@ type AlbumRow = {
 }
 
 describe('the loudness scan', () => {
-  const state: { root: string; app: NestFastifyApplication | null; ids: Map<string, number> } = {
+  const state: {
+    root: string
+    app: NestFastifyApplication | null
+    libraryId: number
+    ids: Map<string, number>
+  } = {
     root: '',
     app: null,
+    libraryId: 0,
     ids: new Map(),
   }
   const app = (): NestFastifyApplication => {
@@ -117,6 +123,7 @@ describe('the loudness scan', () => {
       paths: [music],
       settings: { kind: LIBRARY_KINDS.music },
     })
+    state.libraryId = library.id
     await app().get(ScannerService).whenIdle(library.id)
     app()
       .get(MediaIndex)
@@ -206,5 +213,46 @@ describe('the loudness scan', () => {
     await again.whenIdle()
     expect(analyse).not.toHaveBeenCalled()
     analyse.mockRestore()
+  })
+
+  const fullScan = async (): Promise<void> => {
+    app().get(ScannerService).scan(state.libraryId)
+    await app().get(ScannerService).whenIdle(state.libraryId)
+  }
+
+  it('keeps every result through a full scan, and measures nothing again', async () => {
+    const names = [FILES.quiet, FILES.loud, FILES.tagged]
+    const results = () => names.map((name) => [trackOf(name), albumOf(name)])
+    const before = results()
+    await fullScan()
+    expect(results()).toEqual(before)
+    const analyse = vi.spyOn(app().get(FfmpegService), 'analyseErr')
+    const scanner = scan()
+    scanner.kick()
+    await scanner.whenIdle()
+    expect(analyse).not.toHaveBeenCalled()
+    analyse.mockRestore()
+  })
+
+  it('measures a track again once its file is replaced, and no other', async () => {
+    const loud = trackOf(FILES.loud)
+    const quietGain = trackOf(FILES.quiet)?.replaygain_gain ?? Number.NaN
+    await encodeTrack({
+      path: join(state.root, 'music', 'Blur', 'Parklife', FILES.quiet),
+      seconds: 3,
+      isNoise: true,
+      tags: { ...ALBUM, title: 'Quiet', track: '1' },
+    })
+    await fullScan()
+    expect(trackOf(FILES.quiet)).toMatchObject({
+      replaygain_gain: null,
+      replaygain_source: null,
+      loudness_state: LOUDNESS_STATES.pending,
+    })
+    const scanner = scan()
+    scanner.kick()
+    await scanner.whenIdle()
+    expect(trackOf(FILES.quiet)?.replaygain_gain).toBeLessThan(quietGain)
+    expect(trackOf(FILES.loud)).toEqual(loud)
   })
 })

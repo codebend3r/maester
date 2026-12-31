@@ -32,7 +32,7 @@ import {
   filingOf,
   takesCover,
 } from '@/music/filing'
-import { REPLAYGAIN_SOURCES } from '@/music/loudness'
+import { LOUDNESS_STATES, REPLAYGAIN_SOURCES } from '@/music/loudness'
 import { CREDITS, creditArtists, creditsOf } from '@/music/musicCredits'
 import {
   type AlbumCover,
@@ -480,7 +480,9 @@ export class MusicRepository {
    * Files one audio file under its album and artists from what its tags
    * say, in one write. A file read again (replaced, or on a full scan)
    * stays in its folder's album; an album it leaves empty goes at the next
-   * `prune`, which the scan runs once its files are read.
+   * `prune`, which the scan runs once its files are read. It keeps the gain
+   * the loudness scan measured, which a file read again unchanged still has
+   * (`forgetLoudness` drops a replaced one's); one that failed is tried again.
    */
   record({
     mediaId,
@@ -543,11 +545,20 @@ export class MusicRepository {
       this.recreditAlbum({ id: albumId, filing, path })
       this.db
         .prepare(
-          `INSERT OR REPLACE INTO tracks (media_id, album_id, disc, number, title, mbid, isrc, sample_rate,
+          `INSERT INTO tracks (media_id, album_id, disc, number, title, mbid, isrc, sample_rate,
                                           bit_depth, is_lossless, replaygain_gain, replaygain_peak,
                                           replaygain_source)
            VALUES (@mediaId, @albumId, @disc, @number, @title, @mbid, @isrc, @sampleRate,
-                   @bitDepth, @isLossless, @gain, @peak, @source)`,
+                   @bitDepth, @isLossless, @gain, @peak, @source)
+           ON CONFLICT (media_id) DO UPDATE SET
+             album_id = excluded.album_id, disc = excluded.disc, number = excluded.number,
+             title = excluded.title, mbid = excluded.mbid, isrc = excluded.isrc,
+             sample_rate = excluded.sample_rate, bit_depth = excluded.bit_depth,
+             is_lossless = excluded.is_lossless,
+             replaygain_gain = COALESCE(excluded.replaygain_gain, replaygain_gain),
+             replaygain_peak = COALESCE(excluded.replaygain_peak, replaygain_peak),
+             replaygain_source = COALESCE(excluded.replaygain_source, replaygain_source),
+             loudness_state = CASE loudness_state WHEN @failed THEN @pending ELSE loudness_state END`,
         )
         .run({
           mediaId,
@@ -561,8 +572,11 @@ export class MusicRepository {
           bitDepth: format.bitDepth,
           isLossless: format.isLossless ? 1 : 0,
           gain: tags.replayGain.trackGain,
-          peak: tags.replayGain.trackPeak,
+          // A peak with no gain beside it says nothing, and must not stand in for a measured one.
+          peak: tags.replayGain.trackGain === null ? null : tags.replayGain.trackPeak,
           source: tags.replayGain.trackGain === null ? null : REPLAYGAIN_SOURCES.tags,
+          failed: LOUDNESS_STATES.failed,
+          pending: LOUDNESS_STATES.pending,
         })
       creditArtists({
         db: this.db,

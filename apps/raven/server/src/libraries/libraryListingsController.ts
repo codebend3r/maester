@@ -5,7 +5,6 @@ import {
   Param,
   ParseIntPipe,
   Query,
-  Req,
   type StreamableFile,
 } from '@nestjs/common'
 import {
@@ -28,7 +27,6 @@ import {
   matchTypeFor,
   mediaListQuery,
 } from '@raven/core'
-import type { FastifyRequest } from 'fastify'
 import type { LibraryRecord } from '@/libraries/librariesRepository'
 import { LibraryById } from '@/libraries/libraryById'
 import { LibraryViews, isMovieLibrary } from '@/libraries/libraryViews'
@@ -107,9 +105,8 @@ export class LibraryListingsController {
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
     @Query() query: unknown,
     @ViewingAccount() account: AccountKey,
-    @Req() request: FastifyRequest,
   ): StreamableFile {
-    return this.whole.showList({ libraryId: library.id, ...listParams(query), account, request })
+    return this.whole.showList({ libraryId: library.id, ...listParams(query), account })
   }
 
   // Every video of the library: a list of `MediaItem`.
@@ -118,9 +115,8 @@ export class LibraryListingsController {
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
     @Query() query: unknown,
     @ViewingAccount() account: AccountKey,
-    @Req() request: FastifyRequest,
   ): StreamableFile {
-    return this.whole.mediaList({ libraryId: library.id, ...listParams(query), account, request })
+    return this.whole.mediaList({ libraryId: library.id, ...listParams(query), account })
   }
 
   // A page of its videos, as `/media` lists them, with how many the whole listing holds.

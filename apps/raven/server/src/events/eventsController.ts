@@ -6,7 +6,6 @@ import { Draining } from '@/deploy/draining'
 import { OpenStreams } from '@/events/openStreams'
 import { ServerEvents, isForAccount } from '@/events/serverEvents'
 import { RAVEN_HEADERS } from '@/http'
-import { Unmetered } from '@/rateLimits/rateTiers'
 import { ViewingAccounts } from '@/media/viewingAccounts'
 
 // What tells nginx (DSM's reverse proxy) to pass each event on at once instead of buffering it.
@@ -29,7 +28,6 @@ export class EventsController {
    * gate. It completes too as the instance drains, so the client reconnects through the front proxy
    * to the instance a release started, and when the account opens more streams than it may hold.
    */
-  @Unmetered()
   @Sse()
   stream(
     @Req() request: FastifyRequest,
