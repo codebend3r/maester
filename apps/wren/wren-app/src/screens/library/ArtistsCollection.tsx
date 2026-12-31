@@ -1,7 +1,7 @@
 import { type Artist, type Letter, plural } from '@raven/core'
 import { COUNTS_COPY, firstAtLetter, LIBRARY_PAGE_COPY, matchingArtists } from '@raven/wren'
 import { useRef, useState } from 'react'
-import { FlatList, View } from 'react-native'
+import { View } from 'react-native'
 
 import { useCovers, useAllArtists, useCollectionSearch } from '@raven/wren-native'
 import { CollectionHeader } from '@/screens/library/CollectionHeader'
@@ -10,10 +10,11 @@ import { LIST_SHAPES } from '@/components/ListSkeleton'
 import { IndexRail } from '@/screens/library/IndexRail'
 import { ListNotice } from '@/screens/library/ListNotice'
 import { usePageInsets } from '@/shell/useShell'
-import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
-import { SIZE, SPACE } from '@/theme/wrenTokens'
+import { type WrenTheme, themedStyles, usePhoneHold } from '@/theme/wrenTheme'
+import { PHONE_HOLDS, SIZE, SPACE } from '@/theme/wrenTokens'
 import { ARTIST_CARD_HEIGHT, ArtistCard } from '@/ui/ArtistCard'
-import { GRID_GAP, GRID_WINDOW, useGrid } from '@/ui/TileGrid'
+import { GridList, type GridListHandle } from '@/ui/GridList'
+import { useGrid } from '@/ui/TileGrid'
 
 // Every row of cards is the same height, gap included, so the rail jumps by arithmetic.
 const ROW_HEIGHT = ARTIST_CARD_HEIGHT + SPACE.s3
@@ -22,7 +23,6 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   page: { backgroundColor: colors.bg, flex: 1 },
   header: { paddingBottom: SPACE.s2 },
   row: { height: ROW_HEIGHT },
-  columns: { gap: GRID_GAP },
 }))
 
 /**
@@ -37,22 +37,24 @@ export function ArtistsCollection({ session, onBack }: CollectionPageProps) {
     placeholder: LIBRARY_PAGE_COPY.searchArtists,
     none: LIBRARY_PAGE_COPY.noArtists,
   })
-  const list = useRef<FlatList<Artist>>(null)
+  const list = useRef<GridListHandle<Artist>>(null)
   const [headerEnd, setHeaderEnd] = useState(0)
   const { artists, listing } = useAllArtists({ session, search: '' })
   const { artistPhotoOf } = useCovers(session)
-  const { columns, tileWidth, onLayout } = useGrid({ tile: SIZE.artistCard })
+  const grid = useGrid({ tile: SIZE.artistCard })
   const shown = matchingArtists({ artists, query: search.query })
   const count = listing.isRead ? plural({ n: shown.length, ...COUNTS_COPY.artists }) : null
   const jump = (letter: Letter) => {
     const at = firstAtLetter({ names: shown.map(({ sortName }) => sortName), letter })
     if (at === null) return
-    const row = Math.floor(at / columns)
+    const row = Math.floor(at / grid.columns)
     list.current?.scrollToOffset({ offset: headerEnd + row * ROW_HEIGHT, animated: false })
   }
+  // Sideways, a phone has too little under the header for the rail, so it runs beside it as well, in the gutter.
+  const railTop = usePhoneHold() === PHONE_HOLDS.sideways ? insets.paddingTop : headerEnd
   return (
     <View style={styles.page}>
-      <FlatList
+      <GridList
         ListEmptyComponent={
           <ListNotice empty={search.empty} listing={listing} shape={LIST_SHAPES.tiles} />
         }
@@ -69,26 +71,21 @@ export function ArtistsCollection({ session, onBack }: CollectionPageProps) {
             />
           </View>
         }
-        // React Native refuses a row's style on a list of one column.
-        columnWrapperStyle={columns > 1 && styles.columns}
         contentContainerStyle={insets}
-        data={shown}
-        key={columns}
-        keyExtractor={(artist) => String(artist.id)}
+        grid={grid}
+        items={shown}
+        keyOf={(artist) => artist.id}
         keyboardDismissMode="on-drag"
-        numColumns={columns}
-        onLayout={onLayout}
         ref={list}
-        renderItem={({ item }) => (
+        renderTile={({ item, width }) => (
           <View style={styles.row}>
-            <ArtistCard artist={item} photoOf={artistPhotoOf} width={tileWidth} />
+            <ArtistCard artist={item} photoOf={artistPhotoOf} width={width} />
           </View>
         )}
         showsVerticalScrollIndicator={false}
-        windowSize={GRID_WINDOW}
       />
       {shown.length > 0 && (
-        <IndexRail bottom={insets.paddingBottom} onLetter={jump} top={headerEnd} />
+        <IndexRail bottom={insets.paddingBottom} onLetter={jump} top={railTop} />
       )}
     </View>
   )

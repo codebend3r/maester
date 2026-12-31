@@ -22,9 +22,9 @@ The phone and tablet flows last ran on 2026-12-24, from the working tree of the 
 | App | Suite | Driven by | Its job in CI |
 | --- | --- | --- | --- |
 | Web | `apps/wren/wren-web/e2e`, every `*.e2e.ts` | Playwright in Google Chrome, wide and at phone width | 🎵 E2E Wren web |
-| iPhone | `apps/wren/wren-app/e2e`, all eight flows | Maestro on an iPhone simulator | 🎵 E2E Wren iPhone |
-| iPad | The iPhone's eight flows (`e2e:ipad` runs `e2e`) | Maestro on an iPad simulator, by the tablet's sidebar and player bar | 🎵 E2E Wren iPad |
-| Android phone | The iPhone's eight flows | Maestro on an Android phone emulator, whose camera faces a TV's QR code on its virtual scene | 🎵 E2E Wren Android |
+| iPhone | `apps/wren/wren-app/e2e`, all nine flows | Maestro on an iPhone simulator | 🎵 E2E Wren iPhone |
+| iPad | The iPhone's nine flows (`e2e:ipad` runs `e2e`) | Maestro on an iPad simulator, by the tablet's sidebar and player bar | 🎵 E2E Wren iPad |
+| Android phone | The iPhone's nine flows | Maestro on an Android phone emulator, whose camera faces a TV's QR code on its virtual scene | 🎵 E2E Wren Android |
 | Mac | `apps/wren/wren-desktop/e2e` | Playwright driving Electron: the window, the menu, the loopback host's security and the window's state, and one walk from Home to a playing track | 🎵 E2E Wren Mac desktop |
 | Apple TV | `apps/wren/wren-tv/tvos-e2e`, one test | An XCUITest the Siri Remote drives, on an Apple TV simulator | 🎵 E2E Wren Apple TV |
 | Android TV | `apps/wren/wren-tv/e2e`, all four flows | Maestro on the Android TV emulator, by the remote's keys alone | 🎵 E2E Wren Android TV |
@@ -54,7 +54,7 @@ The phone and tablet flows last ran on 2026-12-24, from the working tree of the 
 | Genres opens the albums of the genre pressed | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Holding the A to Z rail and sliding along it | ❌ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ |
 | Songs lists every song, and its search box narrows them | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| A list's sort and cover size | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| A list's sort and cover size | ❌ | ⚠️ 25 | ⚠️ 25 | ⚠️ 25 | ❌ | ❌ | ❌ |
 | An artist's albums, the latest released first, and their sort | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | An album's tile shows the date its list is in order of | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Unmatched albums, In progress and Recently finished | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -114,6 +114,7 @@ The phone and tablet flows last ran on 2026-12-24, from the working tree of the 
 | The sidebar opens each place | ✅ | ➖ | ⚠️ 20 | ➖ | ⚠️ 11 | ⚠️ 11 | ⚠️ 11 |
 | B folds the sidebar to its icons, kept across a reload | ✅ | ➖ | ➖ | ➖ | ❌ | ➖ | ➖ |
 | An address that leads nowhere goes Home | ⚠️ 7 | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| A sheet opens with the device held sideways, and stays up as it turns | ➖ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |
 | **The Mac's window and menu bar** | | | | | | | |
 | One window opens on Home, served from the loopback web host, whose `/api` reaches the server | ➖ | ➖ | ➖ | ➖ | ✅ | ➖ | ➖ |
 | The menu bar holds Wren's menus, Show Wren under Window and the web site under Help | ➖ | ➖ | ➖ | ➖ | ✅ | ➖ | ➖ |
@@ -154,15 +155,16 @@ The phone and tablet flows last ran on 2026-12-24, from the working tree of the 
 21. Wren for Mac checks only that the page lives on behind the hidden window. No track is playing then, so nothing checks the music goes on.
 22. `downloadAway.yaml` presses Download, puts Wren away with the Home key at once, holds it there twenty seconds and brings it back without a relaunch, then waits for Downloading to go and finds Downloaded and no Retry download. Nothing reads how many tracks were down before Home or after it, and the fixture's three twenty second tracks may all be whole before Home is pressed, so the flow proves the album is whole after a trip away, not that it moved on while Wren was away.
 24. `downloadAlbum.yaml` reads "Downloads, 1 album" off Library's first card on the iPhone and the Android phone, and off the sidebar on the iPad, before it opens Downloads and again after a relaunch. It never reads the size beside the count, nor what the entry says while nothing is downloaded.
+25. `turned.yaml` picks Album Artist in Albums and reads it back off the Sort button. The fixture has one album, so nothing checks the order, and no flow picks a cover size.
 
 ## The widest gaps
 
 - **Wren signs in nowhere.** Every suite opens on the accountless fixture, so the sign-in page, a refused account, staying signed in and sign out are never driven, on any of the seven apps.
 - **Signing a TV in by its QR code is tested end to end nowhere.** Neither TV suite shows a code, since both open accountless. The web's `/link` is never opened. The phones and the tablet open the camera, only the Android phone reads a code, and no account then approves it. Wren for Mac checks the camera's permission and scans nothing.
-- **The phones and the tablet are tested far less than the web.** Their eight flows open Home, list a genre's albums, play, step, download one album (once with a trip away from the app), hold two covers and search; favourites, playlists, Up next, lyrics and Settings are driven on the web alone, though every app has them.
+- **The phones and the tablet are tested far less than the web.** Their nine flows open Home, list a genre's albums, play, step, download one album (once with a trip away from the app), hold two covers, search and turn the device with a sheet open; favourites, playlists, Up next, lyrics and Settings are driven on the web alone, though every app has them.
 - **The TVs play one album and stop.** Now Playing, Up next, lyrics, favourites, playlists and Settings are never opened by the remote; the Apple TV's one test never presses Next, never searches and never reaches the sidebar's Stop, which the Android TV flow presses.
 - **Wren for Mac is the web's pages, and its suite drives almost none of them.** It opens the album from Home, plays it and opens Now Playing; search, Library, favourites, playlists, Up next, the theme and the bar's X, which stops the music, are never driven inside its window.
 - **Pause is asserted on the web alone.** Every other suite presses it, or sees its button, and checks nothing after.
 - **Downloads stop at one album,** on the iPhone, iPad and Android phone: downloaded, listed as original files, and whole after a trip away from the app, which never shows it moving while away, and still there after a relaunch. Removing one, the storage limit, a playlist and playing offline are untested.
-- **Nothing presses a song's menu's Play next or Add to queue, the lyrics, scrubbing, shuffle, repeat or Shuffle all** in any Wren app, and Continue listening, recent searches, the lists' sorts and Match device are tested nowhere.
+- **Nothing presses a song's menu's Play next or Add to queue, the lyrics, scrubbing, shuffle, repeat or Shuffle all** in any Wren app, and Continue listening, recent searches, the order a list's sort gives and Match device are tested nowhere.
 - **CarPlay, Android Auto and the Apple TV's Top Shelf have no test.**

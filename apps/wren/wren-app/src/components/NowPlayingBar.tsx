@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNowPlaying, type WrenSession, useWren } from '@raven/wren-native'
 import { WREN_ROUTES } from '@raven/wren-native/headless'
 import { CHROMES } from '@/shell/chrome'
+import { sidesClearOf } from '@/shell/pageInsets'
 import { useChrome } from '@/shell/useShell'
 import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
 import { SIZE, SPACE } from '@/theme/wrenTokens'
@@ -16,12 +17,7 @@ import { TrackCoverMenu } from '@/ui/CoverMenu'
 import { MiniPlayer } from '@/ui/MiniPlayer'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
-  // The card floats on the ground, 10 in from the edges and 8 above what is under it.
-  place: {
-    backgroundColor: colors.bg,
-    paddingBottom: SPACE.s2,
-    paddingHorizontal: SIZE.floatInset,
-  },
+  place: { backgroundColor: colors.bg },
 }))
 
 type TrackBarProps = {
@@ -35,15 +31,20 @@ function TrackBar({ session, track, isAtFoot }: TrackBarProps) {
   const styles = useStyles()
   const router = useRouter()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const bottom = useSafeAreaInsets().bottom
+  const safe = useSafeAreaInsets()
   const { cover, artists, length, error } = useNowPlaying({ session, track })
   const isPlaying = useAudioQueue(isPlayingOf)
   const position = useAudioQueue((store) => store.position)
   const toggle = useAudioQueue((store) => store.toggle)
   const next = useAudioQueue((store) => store.next)
   const clear = useAudioQueue((store) => store.clear)
+  // The card floats on the ground, 10 in from the edges, clear of a notch beside it, and 8 above what is under it.
+  const edges = {
+    paddingBottom: (isAtFoot ? safe.bottom : 0) + SPACE.s2,
+    ...sidesClearOf({ safe, least: SIZE.floatInset }),
+  }
   return (
-    <View style={[styles.place, isAtFoot && { paddingBottom: bottom + SPACE.s2 }]}>
+    <View style={[styles.place, edges]}>
       <MiniPlayer
         artists={artists}
         cover={cover}

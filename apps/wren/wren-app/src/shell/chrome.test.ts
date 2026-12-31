@@ -4,8 +4,8 @@ import { WREN_PAGE_SEGMENTS } from '@raven/wren'
 import { WREN_SCREENS } from '@raven/wren-native/headless'
 import { LINK_ROUTE } from '@/screens/link/linkRoutes'
 import { CHROMES, chromeOf } from '@/shell/chrome'
-import { pageInsetsOf, toastOffsetOf } from '@/shell/pageInsets'
-import { SHELL_SIZES, SIZE, SPACE, FORM_FACTORS } from '@/theme/wrenTokens'
+import { pageInsetsOf, sidesClearOf, toastOffsetOf } from '@/shell/pageInsets'
+import { FORM_FACTORS, PHONE_HOLDS, SHELL_SIZES, SIZE, SPACE } from '@/theme/wrenTokens'
 
 const NOTCHED = { top: 59, bottom: 34, left: 0, right: 0 }
 
@@ -76,11 +76,21 @@ describe('pageInsetsOf', () => {
   })
 })
 
+describe('sidesClearOf', () => {
+  it('keeps the least room, and more only on the side of a notch', () => {
+    expect(sidesClearOf({ safe: { left: 59, right: 0 }, least: SPACE.s4 })).toEqual({
+      paddingLeft: 59,
+      paddingRight: SPACE.s4,
+    })
+  })
+})
+
 describe('toastOffsetOf', () => {
   it('floats over the tab bar and the mini player on a phone tab', () => {
     expect(
       toastOffsetOf({
         formFactor: FORM_FACTORS.phone,
+        hold: PHONE_HOLDS.upright,
         chrome: CHROMES.tabs,
         hasPlayer: true,
         safeBottom: 34,
@@ -88,10 +98,23 @@ describe('toastOffsetOf', () => {
     ).toBe(SIZE.tabBar + SIZE.miniPlayer + SPACE.s2 + SPACE.s4)
   })
 
+  it('sits lower over the slimmer tab bar of a phone held sideways', () => {
+    expect(
+      toastOffsetOf({
+        formFactor: FORM_FACTORS.phone,
+        hold: PHONE_HOLDS.sideways,
+        chrome: CHROMES.tabs,
+        hasPlayer: false,
+        safeBottom: 21,
+      }),
+    ).toBe(SIZE.touchTarget + 21 - SPACE.s2 + SPACE.s4)
+  })
+
   it('clears only the home indicator on a pushed page with nothing queued', () => {
     expect(
       toastOffsetOf({
         formFactor: FORM_FACTORS.phone,
+        hold: PHONE_HOLDS.upright,
         chrome: CHROMES.page,
         hasPlayer: false,
         safeBottom: 34,
@@ -103,6 +126,7 @@ describe('toastOffsetOf', () => {
     expect(
       toastOffsetOf({
         formFactor: FORM_FACTORS.tablet,
+        hold: PHONE_HOLDS.upright,
         chrome: CHROMES.tabs,
         hasPlayer: true,
         safeBottom: 20,
@@ -111,6 +135,7 @@ describe('toastOffsetOf', () => {
     expect(
       toastOffsetOf({
         formFactor: FORM_FACTORS.tablet,
+        hold: PHONE_HOLDS.upright,
         chrome: CHROMES.bare,
         hasPlayer: true,
         safeBottom: 20,

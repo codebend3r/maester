@@ -46,12 +46,20 @@ onFlowComplete:
       text: 1 person streaming\. Open Streams
       focused: true
     timeout: 15000
-# The side menu's Streams wears the number too.
-- runFlow: steps/startStream.yaml
+# The side menu's Streams wears the number too. The walk down the menu takes longer than the
+# thirty seconds a quiet stream lasts, so it stops on Libraries, the row above, and the stream is
+# read again there; the app asks every ten seconds, so the number is back well inside the wait.
 - runFlow:
     file: steps/menuRow.dpad.yaml
     env:
-      ROW: Streams, 1 person streaming
+      ROW: Libraries
+- runFlow: steps/startStream.yaml
+- pressKey: Remote Dpad Down
+- extendedWaitUntil:
+    visible:
+      text: Streams, 1 person streaming
+      focused: true
+    timeout: 20000
 - runFlow: steps/startStream.yaml
 - pressKey: Remote Dpad Center
 - extendedWaitUntil:

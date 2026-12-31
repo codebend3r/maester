@@ -1,6 +1,5 @@
 import { plural } from '@raven/core'
 import { COUNTS_COPY, LIBRARY_PAGE_COPY } from '@raven/wren'
-import { FlatList } from 'react-native'
 
 import { useCovers, useUnmatchedAlbums } from '@raven/wren-native'
 import { CollectionHeader } from '@/screens/library/CollectionHeader'
@@ -11,12 +10,12 @@ import { usePageInsets } from '@/shell/useShell'
 import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
 import { SPACE } from '@/theme/wrenTokens'
 import { AlbumTileOf } from '@/ui/AlbumTile'
-import { GRID_GAP, GRID_WINDOW, useGrid } from '@/ui/TileGrid'
+import { GridList } from '@/ui/GridList'
+import { useGrid } from '@/ui/TileGrid'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   ground: { backgroundColor: colors.bg, flex: 1 },
   content: { gap: SPACE.s5 },
-  columns: { gap: GRID_GAP },
 }))
 
 /**
@@ -26,12 +25,12 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 export function UnmatchedAlbumsCollection({ session, onBack }: CollectionPageProps) {
   const styles = useStyles()
   const insets = usePageInsets()
+  const grid = useGrid()
   const { coverOf } = useCovers(session)
-  const { columns, tileWidth, onLayout } = useGrid()
   const { albums, listing } = useUnmatchedAlbums(session)
   const isCounted = listing.isRead && albums.length > 0
   return (
-    <FlatList
+    <GridList
       ListEmptyComponent={
         <ListNotice
           empty={LIBRARY_PAGE_COPY.noUnmatchedAlbums}
@@ -46,17 +45,12 @@ export function UnmatchedAlbumsCollection({ session, onBack }: CollectionPagePro
           title={LIBRARY_PAGE_COPY.unmatchedAlbums}
         />
       }
-      // React Native refuses a row's style on a list of one column.
-      columnWrapperStyle={columns > 1 && styles.columns}
       contentContainerStyle={[insets, styles.content]}
-      data={albums}
-      key={columns}
-      keyExtractor={(album) => String(album.id)}
-      numColumns={columns}
-      onLayout={onLayout}
-      renderItem={({ item }) => <AlbumTileOf album={item} coverOf={coverOf} width={tileWidth} />}
+      grid={grid}
+      items={albums}
+      keyOf={(album) => album.id}
+      renderTile={({ item, width }) => <AlbumTileOf album={item} coverOf={coverOf} width={width} />}
       style={styles.ground}
-      windowSize={GRID_WINDOW}
     />
   )
 }

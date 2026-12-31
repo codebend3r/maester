@@ -4,6 +4,7 @@ import { type WrenSession, useWrenSuspension } from '@raven/wren-native'
 import { Linking, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { sidesClearOf } from '@/shell/pageInsets'
 import { FONTS, SPACE, TYPE } from '@/theme/wrenTokens'
 
 type SuspensionBannerProps = { session: WrenSession }
@@ -15,13 +16,17 @@ type SuspensionBannerProps = { session: WrenSession }
  */
 export function SuspensionBanner({ session }: SuspensionBannerProps) {
   const { isSuspended, contact } = useWrenSuspension({ session })
-  const { top } = useSafeAreaInsets()
+  const safe = useSafeAreaInsets()
+  const edges = {
+    paddingTop: safe.top + SPACE.s2,
+    ...sidesClearOf({ safe, least: SPACE.s4 }),
+  }
   return (
     isSuspended && (
       <View
         accessibilityLabel={contact.sentence}
         accessibilityRole="alert"
-        style={[styles.banner, { paddingTop: top + SPACE.s2 }]}
+        style={[styles.banner, edges]}
       >
         <Text style={styles.notice}>
           {SUSPENSION_COPY.lead} {SUSPENSION_COPY.ask}{' '}
@@ -47,7 +52,6 @@ const styles = StyleSheet.create({
     right: 0,
     zIndex: 10,
     paddingBottom: SPACE.s2,
-    paddingHorizontal: SPACE.s4,
     backgroundColor: SUSPENSION.fill,
   },
   notice: { ...TYPE.meta, color: SUSPENSION.ink, textAlign: 'center' },

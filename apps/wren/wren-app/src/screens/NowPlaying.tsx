@@ -5,28 +5,28 @@ import { type ComponentType, useState } from 'react'
 import { Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { MENU_VIEWS, type MenuView, NOW_PLAYING_COPY, type SongActions } from '@raven/wren'
+import { MENU_VIEWS, type MenuView, NOW_PLAYING_COPY, PANES, type Pane } from '@raven/wren'
 import { TrackMenu } from '@/components/TrackMenu'
 import { useTrackLike, type WrenSession, useWren } from '@raven/wren-native'
 import { PhonePlayer } from '@/screens/nowPlaying/PhonePlayer'
 import { CloseButton } from '@/screens/nowPlaying/PlayerHeader'
 import { TabletPlayer } from '@/screens/nowPlaying/TabletPlayer'
-import { type Playing, usePlaying } from '@/screens/nowPlaying/usePlaying'
+import type { PlayerLayoutProps } from '@/screens/nowPlaying/playerLayout'
+import { usePlaying } from '@/screens/nowPlaying/usePlaying'
 import { type WrenTheme, themedStyles, useFormFactor, useIsPortrait } from '@/theme/wrenTheme'
 import { SPACE, TYPE, FORM_FACTORS, type FormFactor } from '@/theme/wrenTokens'
+import { TrackCoverMenu } from '@/ui/CoverMenu'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
-  idle: { backgroundColor: colors.bg, flex: 1, paddingHorizontal: SPACE.s3 },
+  idle: { backgroundColor: colors.bg, flex: 1 },
   idleBody: { alignItems: 'center', flex: 1, justifyContent: 'center' },
   idleText: { ...TYPE.body, color: colors.text2 },
 }))
 
-type LayoutProps = { playing: Playing; actions: SongActions }
-
 const LAYOUT_VIEWS = {
   [FORM_FACTORS.phone]: PhonePlayer,
   [FORM_FACTORS.tablet]: TabletPlayer,
-} as const satisfies Record<FormFactor, ComponentType<LayoutProps>>
+} as const satisfies Record<FormFactor, ComponentType<PlayerLayoutProps>>
 
 /**
  * The layout for the screen: the tablet's two columns on a tablet held sideways, the phone's
@@ -58,6 +58,8 @@ function PlayingSheet({ session, sheet: { track } }: SheetViewProps<typeof SHEET
   const playing = usePlaying({ session, track })
   const like = useTrackLike({ session, track })
   const [menu, setMenu] = useState<MenuView | null>(null)
+  const [isCoverMenuOpen, setIsCoverMenuOpen] = useState(false)
+  const [pane, setPane] = useState<Pane>(PANES.player)
   const Layout = LAYOUT_VIEWS[usePlayerFormFactor()]
   return (
     <>
@@ -67,8 +69,14 @@ function PlayingSheet({ session, sheet: { track } }: SheetViewProps<typeof SHEET
           onAddToPlaylist: () => setMenu(MENU_VIEWS.playlists),
           onMore: () => setMenu(MENU_VIEWS.actions),
         }}
+        onCoverMenu={() => setIsCoverMenuOpen(true)}
+        onPane={setPane}
+        pane={pane}
         playing={playing}
       />
+      {isCoverMenuOpen && (
+        <TrackCoverMenu onClose={() => setIsCoverMenuOpen(false)} track={track} />
+      )}
       {menu !== null && (
         <TrackMenu like={like} onClose={() => setMenu(null)} startsOn={menu} track={track} />
       )}
@@ -80,9 +88,14 @@ function PlayingSheet({ session, sheet: { track } }: SheetViewProps<typeof SHEET
 function IdleSheet() {
   const styles = useStyles()
   const router = useRouter()
-  const { top } = useSafeAreaInsets()
+  const { top, left, right } = useSafeAreaInsets()
+  const edges = {
+    paddingTop: top + SPACE.s2,
+    paddingLeft: left + SPACE.s3,
+    paddingRight: right + SPACE.s3,
+  }
   return (
-    <View style={[styles.idle, { paddingTop: top + SPACE.s2 }]}>
+    <View style={[styles.idle, edges]}>
       <CloseButton onClose={() => router.back()} />
       <View style={styles.idleBody}>
         <Text style={styles.idleText}>{NOW_PLAYING_COPY.nothing}</Text>

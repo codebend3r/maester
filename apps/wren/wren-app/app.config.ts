@@ -57,6 +57,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     version: packageJson.version,
     // The build Settings shows, `0.9.0.15`, where the store version stays package.json's.
     extra: { ...config.extra, [BUILD_EXTRA.releaseVersion]: latestVersionTag() },
+    // Wren turns with the device on every screen, and no screen locks it.
     orientation: 'default',
     /**
      * Wren follows the system's light or dark unless Settings' Appearance keeps one. Android
@@ -70,8 +71,6 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       buildNumber: String(buildNumber),
       ...(appleTeamId === '' ? {} : { appleTeamId }),
       supportsTablet: true,
-      // iPadOS keeps a screen's orientation lock only for an app that takes the whole screen: sign-in lies sideways on an iPad.
-      requireFullScreen: true,
       infoPlist: {
         NSLocalNetworkUsageDescription: LOCAL_NETWORK_USE,
         // Wren's only encryption is the system's HTTPS, which is exempt, so TestFlight never asks.

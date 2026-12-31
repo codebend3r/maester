@@ -30,6 +30,9 @@ setUpTests()
  */
 export const PHONE_WINDOW = { width: 393, height: 852, scale: 3, fontScale: 1 } as const
 
+// The same iPhone held sideways.
+export const SIDEWAYS_WINDOW = { width: 852, height: 393, scale: 3, fontScale: 1 } as const
+
 Dimensions.set({ window: PHONE_WINDOW, screen: PHONE_WINDOW })
 
 /**

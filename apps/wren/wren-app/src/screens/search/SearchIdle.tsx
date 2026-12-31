@@ -14,32 +14,19 @@ import { Pressable, Text, View } from 'react-native'
 
 import { useOpenRecent, useRecentSearches } from '@raven/wren-native'
 import { libraryHref } from '@raven/wren-native/headless'
-import {
-  type WrenTheme,
-  themedStyles,
-  useFormFactor,
-  useWrenTheme,
-  WrenIcon,
-} from '@/theme/wrenTheme'
-import {
-  RADIUS,
-  SEARCH_SIZES,
-  SIZE,
-  SPACE,
-  TYPE,
-  FORM_FACTORS,
-  type FormFactor,
-} from '@/theme/wrenTokens'
+import { type WrenTheme, themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
+import { RADIUS, SEARCH_SIZES, SIZE, SPACE, TYPE, FORM_FACTORS } from '@/theme/wrenTokens'
 import { IconButton } from '@/ui/IconButton'
 import { pressedStyleOf } from '@/ui/press'
 import { SectionHeader } from '@/ui/SectionHeader'
+import { type GridColumns, useColumnCount } from '@/ui/TileGrid'
 import { tileWidthOf } from '@/ui/tileWidth'
 
 // Two Browse tiles to a row on a phone, all four in one on a tablet.
 const BROWSE_COLUMNS = {
   [FORM_FACTORS.phone]: 2,
   [FORM_FACTORS.tablet]: 4,
-} as const satisfies Record<FormFactor, number>
+} as const satisfies GridColumns
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   idle: { gap: SPACE.s8 },
@@ -112,7 +99,7 @@ type BrowseProps = { width: number }
 function Browse({ width }: BrowseProps) {
   const styles = useStyles()
   const router = useRouter()
-  const columns = BROWSE_COLUMNS[useFormFactor()]
+  const columns = useColumnCount(BROWSE_COLUMNS)
   const tileWidth = tileWidthOf({ width, columns, gap: SPACE.s3 })
   return (
     <View style={styles.section}>

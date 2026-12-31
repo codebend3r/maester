@@ -1,17 +1,18 @@
-import { WREN_ICONS } from '@raven/wren'
 import {
   NOW_PLAYING_COPY,
   PANES,
+  type Pane,
   SIDE_PANE_CHOICES,
   type SidePane,
-  type SongActions,
+  WREN_ICONS,
 } from '@raven/wren'
-import { type ComponentType, useState } from 'react'
+import type { ComponentType } from 'react'
 import { Text, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { LyricsView } from '@/screens/nowPlaying/LyricsView'
 import { PlayerHeader } from '@/screens/nowPlaying/PlayerHeader'
+import type { PlayerLayoutProps } from '@/screens/nowPlaying/playerLayout'
 import { PlayerStack } from '@/screens/nowPlaying/PlayerStack'
 import { UP_NEXT_PLACES, UpNext } from '@/screens/nowPlaying/UpNext'
 import type { Playing } from '@/screens/nowPlaying/usePlaying'
@@ -85,7 +86,8 @@ const SIDE_PANE_VIEWS = {
   [PANES.lyrics]: LyricsTab,
 } as const satisfies Record<SidePane, ComponentType<SidePaneProps>>
 
-type TabletPlayerProps = { playing: Playing; actions: SongActions }
+// The pane beside the player: the one picked, or Up next where that was the player itself.
+const sidePaneOf = (pane: Pane): SidePane => (pane === PANES.player ? PANES.upNext : pane)
 
 /**
  * The tablet's Now Playing, the whole screen in two columns. The first is the player, as the
@@ -93,13 +95,13 @@ type TabletPlayerProps = { playing: Playing; actions: SongActions }
  * The second is one pane of two tabs, Up next (which it opens on) and Lyrics, under where the
  * music plays.
  */
-export function TabletPlayer({ playing, actions }: TabletPlayerProps) {
+export function TabletPlayer({ playing, actions, onCoverMenu, pane, onPane }: PlayerLayoutProps) {
   const styles = useStyles()
   const { colors } = useWrenTheme()
   const { width } = useWindowDimensions()
   const { top, bottom } = useSafeAreaInsets()
-  const [pane, setPane] = useState<SidePane>(SIDE_PANE_CHOICES[0].key)
-  const PaneView = SIDE_PANE_VIEWS[pane]
+  const sidePane = sidePaneOf(pane)
+  const PaneView = SIDE_PANE_VIEWS[sidePane]
   const playerWidth = width * PLAYER_COLUMN_SHARE
   return (
     <View style={[styles.screen, { paddingTop: top }]}>
@@ -110,6 +112,7 @@ export function TabletPlayer({ playing, actions }: TabletPlayerProps) {
           </View>
           <PlayerStack
             actions={actions}
+            onCoverMenu={onCoverMenu}
             playing={playing}
             width={Math.min(playerWidth, PLAYER_SIZES.column)}
           />
@@ -121,8 +124,8 @@ export function TabletPlayer({ playing, actions }: TabletPlayerProps) {
             <SegmentedControl
               choices={SIDE_PANE_CHOICES}
               label={NOW_PLAYING_COPY.sidePanes}
-              onSelect={setPane}
-              selected={pane}
+              onSelect={onPane}
+              selected={sidePane}
             />
           </View>
           <View accessible style={styles.output}>

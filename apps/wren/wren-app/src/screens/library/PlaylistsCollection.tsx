@@ -13,12 +13,12 @@ import {
   queryListStateOf,
 } from '@raven/wren'
 import { useState } from 'react'
-import { FlatList } from 'react-native'
 
 import { usePlaylists } from '@raven/wren-native'
 import { CollectionHeader } from '@/screens/library/CollectionHeader'
 import type { CollectionPageProps } from '@/screens/library/CollectionPage'
-import { GRID_GAP, useGrid } from '@/ui/TileGrid'
+import { GridList } from '@/ui/GridList'
+import { useGrid } from '@/ui/TileGrid'
 import { LIST_SHAPES } from '@/components/ListSkeleton'
 import { ListNotice } from '@/screens/library/ListNotice'
 import { NewPlaylistSheet } from '@/screens/library/NewPlaylistSheet'
@@ -34,7 +34,6 @@ import { IconButton } from '@/ui/IconButton'
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   ground: { backgroundColor: colors.bg, flex: 1 },
   content: { gap: SPACE.s5 },
-  columns: { gap: GRID_GAP },
 }))
 
 const NO_PLAYLISTS: readonly PlaylistSummary[] = []
@@ -100,7 +99,7 @@ export function PlaylistsCollection({ session, onBack }: CollectionPageProps) {
   const styles = useStyles()
   const { colors } = useWrenTheme()
   const insets = usePageInsets()
-  const { columns, tileWidth, onLayout } = useGrid()
+  const grid = useGrid()
   const playlists = usePlaylists(session)
   const [isMaking, setIsMaking] = useState(false)
   const onNew = () => setIsMaking(true)
@@ -111,7 +110,7 @@ export function PlaylistsCollection({ session, onBack }: CollectionPageProps) {
   const list = playlists.data ?? NO_PLAYLISTS
   return (
     <>
-      <FlatList
+      <GridList
         ListEmptyComponent={<KeyedView<EmptyViewsProps> view={empty} views={EMPTY_VIEWS} />}
         ListHeaderComponent={
           <CollectionHeader
@@ -128,14 +127,11 @@ export function PlaylistsCollection({ session, onBack }: CollectionPageProps) {
             title={LIBRARY_PAGE_COPY.playlists}
           />
         }
-        columnWrapperStyle={styles.columns}
         contentContainerStyle={[insets, styles.content]}
-        data={list}
-        key={columns}
-        keyExtractor={(playlist) => String(playlist.id)}
-        numColumns={columns}
-        onLayout={onLayout}
-        renderItem={({ item }) => <PlaylistTile playlist={item} width={tileWidth} />}
+        grid={grid}
+        items={list}
+        keyOf={(playlist) => playlist.id}
+        renderTile={({ item, width }) => <PlaylistTile playlist={item} width={width} />}
         style={styles.ground}
       />
       <NewPlaylistSheet isOpen={isMaking} onClose={() => setIsMaking(false)} session={session} />

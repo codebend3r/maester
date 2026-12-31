@@ -1,7 +1,7 @@
 import { type PlaylistDetails, isPlaylistName } from '@raven/core'
 import { useServerPlaylistMutations } from '@raven/ui/headless'
 import { useState } from 'react'
-import { KeyboardAvoidingView, Platform } from 'react-native'
+import { View } from 'react-native'
 
 import { NEW_PLAYLIST_COPY, WREN_ICONS, failureCopyOf } from '@raven/wren'
 import { themedStyles } from '@/theme/wrenTheme'
@@ -19,8 +19,9 @@ type NewPlaylistFormProps = {
 }
 
 /**
- * A new playlist's name and Create, kept clear of the keyboard. Create waits for a name core's
- * `isPlaylistName` takes, and why the server refused one is said under the field.
+ * A new playlist's name and Create, in a sheet, which keeps them clear of the keyboard. Create
+ * waits for a name core's `isPlaylistName` takes, and why the server refused one is said under the
+ * field.
  */
 export function NewPlaylistForm({ session, onCreated }: NewPlaylistFormProps) {
   const styles = useStyles()
@@ -33,7 +34,7 @@ export function NewPlaylistForm({ session, onCreated }: NewPlaylistFormProps) {
     create.mutate(typed, { onSuccess: ({ playlist }) => onCreated(playlist) })
   }
   return (
-    <KeyboardAvoidingView behavior={Platform.select({ ios: 'padding' })} style={styles.form}>
+    <View style={styles.form}>
       <TextField
         error={create.error === null ? null : failureCopyOf(create.error)}
         icon={WREN_ICONS.playlist}
@@ -50,6 +51,6 @@ export function NewPlaylistForm({ session, onCreated }: NewPlaylistFormProps) {
         label={NEW_PLAYLIST_COPY.create}
         onPress={make}
       />
-    </KeyboardAvoidingView>
+    </View>
   )
 }

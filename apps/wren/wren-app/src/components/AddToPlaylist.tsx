@@ -1,7 +1,7 @@
 import type { PlaylistSummary, Track } from '@raven/core'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native'
 
 import {
   countsLineOf,
@@ -39,7 +39,6 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
     width: SIZE.touchTarget,
   },
   createLabel: { ...TYPE.rowStrong, color: colors.accentText },
-  list: { maxHeight: DETAIL_SIZES.playlistList },
   row: {
     alignItems: 'center',
     borderBottomColor: colors.line,
@@ -53,6 +52,9 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   rowTitle: { ...TYPE.rowTitle, color: colors.text },
   rowLine: { ...TYPE.meta, color: colors.text2 },
 }))
+
+// The most of the window's height the list takes before it scrolls, so New playlist stays above it.
+const LIST_HEIGHT_SHARE = 0.45
 
 const NO_PLAYLISTS: readonly PlaylistSummary[] = []
 
@@ -101,6 +103,7 @@ function PlaylistRow({ playlist, onAdd }: PlaylistRowProps) {
 export function AddToPlaylist({ session, tracksOf, name, onDone }: AddToPlaylistProps) {
   const styles = useStyles()
   const { colors } = useWrenTheme()
+  const { height } = useWindowDimensions()
   const playlists = useQuery(session.queries.ownPlaylistsQuery)
   const [isNaming, setIsNaming] = useState(false)
   const list = playlists.data ?? NO_PLAYLISTS
@@ -132,7 +135,11 @@ export function AddToPlaylist({ session, tracksOf, name, onDone }: AddToPlaylist
         />
       )}
       {list.length > 0 && (
-        <ScrollView accessibilityLabel={TRACK_MENU_COPY.pickPlaylist(name)} style={styles.list}>
+        <ScrollView
+          accessibilityLabel={TRACK_MENU_COPY.pickPlaylist(name)}
+          nestedScrollEnabled
+          style={{ maxHeight: Math.min(DETAIL_SIZES.playlistList, height * LIST_HEIGHT_SHARE) }}
+        >
           {list.map((playlist) => (
             <PlaylistRow key={playlist.id} onAdd={add} playlist={playlist} />
           ))}
