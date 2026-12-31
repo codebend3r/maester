@@ -1,5 +1,7 @@
-import { Image, StyleSheet, View, useWindowDimensions } from 'react-native'
+import { StyleSheet, View, useWindowDimensions } from 'react-native'
 
+import { Photo } from '@/layouts/Artwork'
+import { PICTURE_RATIOS } from '@/layouts/backdropFit'
 import { type ItemPage } from '@/queries/itemPage'
 import { type FadeStop, VerticalFade } from '@/layouts/VerticalFade'
 import { tvSize } from '@/theme/tvSizes'
@@ -11,7 +13,6 @@ import { themedStyles, useTheme } from '@/theme/useTheme'
  * The backdrop is drawn across the screen's whole width at its own 16:9, its top at the page's,
  * in a box `BACKDROP_HEIGHT` tall that crops its foot, dimmed so the words over it read.
  */
-const BACKDROP_RATIO = 9 / 16
 const BACKDROP_OPACITY = 0.3
 const BACKDROP_HEIGHT = tvSize(700)
 
@@ -39,11 +40,11 @@ export const Backdrop = ({ backdrop }: BackdropProps) => {
   const { width } = useWindowDimensions()
   return (
     <View pointerEvents="none" style={[styles.backdropBox, { height: BACKDROP_HEIGHT }]}>
-      <Image
+      <Photo
         accessibilityElementsHidden
-        resizeMode="cover"
-        source={backdrop}
-        style={[styles.backdrop, { width, height: width * BACKDROP_RATIO }]}
+        drawnWidth={width}
+        picture={backdrop}
+        style={[styles.backdrop, { width, height: width / PICTURE_RATIOS.backdrop }]}
       />
       <VerticalFade
         colour={ground}

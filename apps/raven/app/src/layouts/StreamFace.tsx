@@ -1,7 +1,8 @@
 import { STREAMING_COPY } from '@raven/core'
 import type { ReactNode } from 'react'
-import { Image, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
+import { Photo } from '@/layouts/Artwork'
 import type { ShownStream, StopFailure } from '@/layouts/streamsKit'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import type { Sizes } from '@/theme/appTheme'
@@ -52,7 +53,11 @@ export const StreamFace = ({
         style={[styles.picture, picture, { borderRadius: sizes.radius }]}
       >
         {stream.picture !== null && (
-          <Image resizeMode="cover" source={stream.picture} style={StyleSheet.absoluteFill} />
+          <Photo
+            drawnWidth={picture.width}
+            picture={stream.picture}
+            style={StyleSheet.absoluteFill}
+          />
         )}
       </View>
       <View style={[styles.words, { gap: sizes.space1 }]}>

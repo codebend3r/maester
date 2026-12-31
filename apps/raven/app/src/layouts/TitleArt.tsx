@@ -1,11 +1,9 @@
 import { type ComponentType, useState } from 'react'
-import { Image, type StyleProp, type TextStyle, View } from 'react-native'
+import { type StyleProp, type TextStyle, View } from 'react-native'
 
+import { ShapedLogo } from '@/layouts/Artwork'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import type { Picture } from '@/queries/cards'
-
-// A logo's width for its height until the art says its own: title art runs wide.
-const LOGO_RATIO = 3
 
 // How many lines the name in type wraps to before it is cut short, unless the caller says.
 const NAME_LINES = 2
@@ -43,29 +41,17 @@ const TitleWords = ({ name, textStyle, lines }: TitleFaceProps) => (
   </Text>
 )
 
-const TitlePicture = ({ name, logo, height, maxWidth, tint, onFailed }: TitleFaceProps) => {
-  const [ratio, setRatio] = useState<number>(LOGO_RATIO)
-  return (
-    logo !== null && (
-      <View accessibilityLabel={name} accessibilityRole="image" accessible>
-        <Image
-          onError={() => onFailed(logo.uri)}
-          onLoad={({ nativeEvent: { source } }) => {
-            if (source.width > 0 && source.height > 0) setRatio(source.width / source.height)
-          }}
-          resizeMode="contain"
-          source={logo}
-          style={{
-            height,
-            width: Math.min(maxWidth, height * ratio),
-            maxWidth,
-            ...(tint === null ? {} : { tintColor: tint }),
-          }}
-        />
-      </View>
-    )
+const TitlePicture = ({ name, logo, height, maxWidth, tint, onFailed }: TitleFaceProps) =>
+  logo !== null && (
+    <View accessibilityLabel={name} accessibilityRole="image" accessible>
+      <ShapedLogo
+        logo={logo}
+        onFailed={onFailed}
+        sizeOf={(ratio) => ({ height, width: Math.min(maxWidth, height * ratio) })}
+        tint={tint}
+      />
+    </View>
   )
-}
 
 const TITLE_FACE_VIEWS = {
   [TITLE_FACES.art]: TitlePicture,

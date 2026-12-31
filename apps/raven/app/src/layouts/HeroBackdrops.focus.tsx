@@ -2,6 +2,7 @@ import { type ComponentType, useState } from 'react'
 import { Animated, Image, StyleSheet, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
+import { Photo } from '@/layouts/Artwork'
 import { backdropFitOf } from '@/layouts/backdropFit'
 import { type HeroTurn, isBackdropDrawn } from '@/layouts/heroKit'
 import { useEased } from '@/layouts/useEased'
@@ -44,14 +45,8 @@ type BackdropProps = { slide: HeroSlide; width: number }
 // A film's or show's backdrop, covering the hero.
 const WideBackdrop = ({ slide, width }: BackdropProps) => {
   const styles = usePictureStyles()
-  return (
-    <Image
-      resizeMethod="resize"
-      resizeMode="cover"
-      source={slide.backdrop}
-      style={[styles.backdrop, backdropFitOf({ width, height: HERO_HEIGHT })]}
-    />
-  )
+  const fit = backdropFitOf({ width, height: HERO_HEIGHT })
+  return <Photo drawnWidth={fit.width} picture={slide.backdrop} style={[styles.backdrop, fit]} />
 }
 
 // An album's cover, whole at the right over itself blurred to a colour.
@@ -65,7 +60,7 @@ const CoverBackdrop = ({ slide, width }: BackdropProps) => {
         source={slide.backdrop}
         style={[styles.backdrop, { width, height: HERO_HEIGHT }]}
       />
-      <Image resizeMode="cover" source={slide.poster} style={styles.cover} />
+      <Photo drawnWidth={COVER.size} picture={slide.poster} style={styles.cover} />
     </>
   )
 }

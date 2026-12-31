@@ -1,8 +1,9 @@
 import type { IconName } from '@raven/ui/iconDrawings'
 import { type ComponentRef, type ComponentType, type ReactNode, useRef } from 'react'
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { BUTTON_TONES, type ButtonTone } from '@raven/native/headless'
 
+import { Photo } from '@/layouts/Artwork'
 import { PICTURE_STATES, type PictureState, pictureStateOf } from '@/layouts/Card'
 import { useFocusOnMount, useOpeningFocus } from '@/layouts/focus'
 import { HomePlate } from '@/layouts/HomePlate.focus'
@@ -114,7 +115,9 @@ type CoverProps = { cover: Picture | null; title: string; size: number }
 type CoverPictureProps = CoverProps
 
 const CoverPicture = ({ cover, size }: CoverPictureProps) =>
-  cover !== null && <Image source={cover} style={{ width: size, height: size }} />
+  cover !== null && (
+    <Photo drawnWidth={size} picture={cover} style={{ width: size, height: size }} />
+  )
 
 type CoverInitialProps = CoverProps
 

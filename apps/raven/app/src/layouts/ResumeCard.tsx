@@ -1,6 +1,7 @@
 import { Icon } from '@raven/native'
-import { Image, Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 
+import { LogoPicture } from '@/layouts/Artwork'
 import { useTouchCard } from '@/cardMenu/useTouchCard'
 import { CardPicture, pictureHeightOf } from '@/layouts/Card'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
@@ -84,10 +85,9 @@ export const ResumeCard = ({ card, width, onPress }: ResumeCardProps) => {
         />
         {logo !== null && (
           <View pointerEvents="none" style={[styles.logoSlot, styles.logoShadow]}>
-            <Image
-              resizeMethod="resize"
-              resizeMode="contain"
-              source={logo}
+            <LogoPicture
+              drawnWidth={width * LOGO_SHARE.width}
+              picture={logo}
               style={{ width: width * LOGO_SHARE.width, height: height * LOGO_SHARE.height }}
             />
           </View>

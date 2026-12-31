@@ -1,6 +1,7 @@
 import { Icon } from '@raven/native'
-import { Image, Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 
+import { Photo } from '@/layouts/Artwork'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { LINE_RATIO } from '@/layouts/textHeights'
 import { BINGE_COPY, type BingeCard, seenShareOf, seenWordsOf } from '@/queries/bingeCards'
@@ -38,12 +39,7 @@ export const BingeRowView = ({ card, onOpen }: BingeRowViewProps) => {
         style={({ pressed }) => [styles.poster, pressed && styles.pressed]}
       >
         {card.poster !== null && (
-          <Image
-            resizeMethod="resize"
-            resizeMode="cover"
-            source={card.poster}
-            style={StyleSheet.absoluteFill}
-          />
+          <Photo drawnWidth={POSTER.width} picture={card.poster} style={StyleSheet.absoluteFill} />
         )}
       </Pressable>
       <View style={styles.copy}>

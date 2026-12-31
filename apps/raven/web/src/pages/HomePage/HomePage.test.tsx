@@ -548,7 +548,7 @@ describe('HomePage', () => {
       POSTER_SIZES.row,
     ])
     expect(posters.map((poster) => poster?.getAttribute('srcset')?.split(', ').length)).toEqual([
-      3, 3,
+      4, 4,
     ])
   })
 

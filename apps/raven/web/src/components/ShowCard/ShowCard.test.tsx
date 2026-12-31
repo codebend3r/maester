@@ -45,6 +45,7 @@ describe('ShowCard', () => {
       '/api/pictures/items/4/poster/p1?w=185 185w',
       '/api/pictures/items/4/poster/p1?w=342 342w',
       '/api/pictures/items/4/poster/p1 500w',
+      '/api/pictures/items/4/poster/p1?w=780 780w',
     ].join(', ')
     const row = renderWithProviders({
       ui: (

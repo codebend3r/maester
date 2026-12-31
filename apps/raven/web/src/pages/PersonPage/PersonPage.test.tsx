@@ -421,7 +421,7 @@ describe('PersonPage', () => {
       expect(own).toHaveAttribute('src', `/api/pictures/items/1/poster/${MATRIX.posterVersion}`)
       expect(own).toHaveAttribute('sizes', POSTER_SIZES.list)
       const tmdb = rowOf('John Wick').querySelector('img')
-      expect(tmdb).toHaveAttribute('src', '/api/images/poster/wick.jpg?w=342')
+      expect(tmdb).toHaveAttribute('src', '/api/images/poster/wick.jpg')
       expect(tmdb?.getAttribute('srcset')).toContain('/api/images/poster/wick.jpg 500w')
       expect(tmdb).toHaveAttribute('sizes', POSTER_SIZES.list)
       if (tmdb) fireEvent.error(tmdb)
@@ -720,6 +720,7 @@ describe('PersonPage', () => {
         `/api/pictures/items/1/poster/${MATRIX.posterVersion}?w=185 185w`,
         `/api/pictures/items/1/poster/${MATRIX.posterVersion}?w=342 342w`,
         `/api/pictures/items/1/poster/${MATRIX.posterVersion} 500w`,
+        `/api/pictures/items/1/poster/${MATRIX.posterVersion}?w=780 780w`,
       ])
       expect(poster).toHaveAttribute('sizes', POSTER_SIZES.grid)
       expect(screen.queryByRole('table')).toBeNull()

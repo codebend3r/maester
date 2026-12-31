@@ -154,8 +154,8 @@ type FromAlbumProps = {
 
 // An album's slide: its cover in the fan and washing the ground, its artists as the line, Details to its page.
 const fromAlbum = ({ album, line, library }: FromAlbumProps): Featured[] => {
-  const picture = { albumId: album.id, coverVersion: album.coverVersion, isLarge: true }
-  const cover = api.albumCoverUrl(picture)
+  const picture = { albumId: album.id, coverVersion: album.coverVersion }
+  const cover = api.albumCoverUrl({ ...picture, isLarge: true })
   if (!cover) return []
   return [
     {

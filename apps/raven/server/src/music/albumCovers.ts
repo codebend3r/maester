@@ -85,9 +85,10 @@ export class AlbumCovers implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   /**
-   * Makes every album's cover at each width the grids ask for, so the first
-   * time a page lists them they are already on disk. One that cannot be made
-   * is left for the request that wants it. How many albums were warmed.
+   * Makes every album's cover at each of a poster's widths, so the first time
+   * a page lists them they are already on disk. The large one, which only a
+   * dense screen or a cover shown large asks for, and one that cannot be made
+   * are left for the request that wants them. How many albums were warmed.
    */
   async warm(): Promise<number> {
     const albums = this.covers.coverVersions()

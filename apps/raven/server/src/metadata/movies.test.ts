@@ -356,9 +356,13 @@ describe('movie metadata', () => {
     })
     expect(details.studios.map((studio) => studio.key)).toEqual(['warner-bros'])
 
-    const logo = await get(`/api/pictures/studios/warner-bros/${warner?.logo?.version}`)
+    const address = `/api/pictures/studios/warner-bros/${warner?.logo?.version}`
+    const logo = await get(address)
     expect(logo.statusCode).toBe(200)
     expect(logo.rawPayload.equals(FAKE_JPEG)).toBe(true)
+    expect((await get(`${address}?w=185`)).statusCode).toBe(200)
+    expect(tmdb.state.calls).toContainEqual(expect.stringMatching(/\/t\/p\/w185\/\w+\.png$/))
+    expect((await get(`${address}?w=186`)).statusCode).toBe(400)
     expect((await get('/api/pictures/studios/warner-bros/old')).statusCode).toBe(404)
     expect((await get('/api/pictures/studios/unknown/old')).statusCode).toBe(404)
   })
@@ -637,7 +641,7 @@ describe('movie metadata', () => {
     expect(await found('Nobody Here')).toEqual([])
   })
 
-  it("serves a filmography's TMDB posters at the width a thumbnail asks for", async () => {
+  it("serves TMDB's own pictures at the width they are drawn at", async () => {
     const at = (query: string) =>
       app().inject({ method: 'GET', url: `/api/images/poster/poster245891.jpg${query}` })
     const small = await at('?w=185')
@@ -647,6 +651,14 @@ describe('movie metadata', () => {
     expect((await at('')).statusCode).toBe(200)
     expect(tmdb.state.calls).toContain('https://image.tmdb.org/t/p/w500/poster245891.jpg')
     expect((await at('?w=200')).statusCode).toBe(400)
+    expect((await at('?w=780')).statusCode).toBe(200)
+    expect(tmdb.state.calls).toContain('https://image.tmdb.org/t/p/w780/poster245891.jpg')
+    const wide = await app().inject({
+      method: 'GET',
+      url: '/api/images/backdrop/backdrop603.jpg?w=1920',
+    })
+    expect(wide.statusCode).toBe(200)
+    expect(tmdb.state.calls).toContain('https://image.tmdb.org/t/p/w1920/backdrop603.jpg')
     const backdrop = await app().inject({
       method: 'GET',
       url: '/api/images/backdrop/backdrop603.jpg?w=185',
@@ -690,13 +702,14 @@ describe('movie metadata', () => {
     // Nothing has asked for Heat's poster yet, so these are the matching's own.
     const warmed = await eventually({
       read: async () => fetched(),
-      check: (urls) => urls.length === 3,
+      check: (urls) => urls.length === 4,
       ms: 4000,
     })
     expect(warmed).toEqual([
       'https://image.tmdb.org/t/p/w185/poster949.jpg',
       'https://image.tmdb.org/t/p/w342/poster949.jpg',
       'https://image.tmdb.org/t/p/w500/poster949.jpg',
+      'https://image.tmdb.org/t/p/w780/poster949.jpg',
     ])
     const heat = (await list()).find((item) => item.item?.title === 'Heat')?.item
     const at = (query: string) =>
@@ -704,7 +717,7 @@ describe('movie metadata', () => {
         method: 'GET',
         url: `/api/items/${heat?.id}/images/poster?v=${heat?.posterVersion}${query}`,
       })
-    const responses = await Promise.all(['&w=185', '&w=342', '&w=500', '', '&w=185'].map(at))
+    const responses = await Promise.all(['&w=185', '&w=342', '&w=500', '', '&w=780'].map(at))
     expect(responses.map((response) => response.statusCode)).toEqual([200, 200, 200, 200, 200])
     expect(responses.every((response) => response.rawPayload.equals(FAKE_JPEG))).toBe(true)
     expect(responses[0]?.headers[HEADERS.cacheControl]).toBe(RAVEN_CACHE_POLICIES.privateImmutable)

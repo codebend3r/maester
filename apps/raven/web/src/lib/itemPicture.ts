@@ -1,4 +1,4 @@
-import type { MediaItem } from '@raven/core'
+import { type EpisodeSummary, ITEM_IMAGE_KINDS, type MediaItem } from '@raven/core'
 import { api } from '@/lib/api'
 
 /**
@@ -25,3 +25,14 @@ export const pictureOrFrame = ({ picture, media }: PictureOrFrameProps): ItemPic
   if (picture?.url != null) return picture
   return { url: media ? api.thumbnailUrl(media) : null, srcSet: null }
 }
+
+// An episode's still, or a frame grab of its file where it has none.
+export const episodeStill = (episode: EpisodeSummary): ItemPicture =>
+  pictureOrFrame({
+    picture: itemPicture({
+      id: episode.id,
+      kind: ITEM_IMAGE_KINDS.still,
+      version: episode.stillVersion,
+    }),
+    media: episode.primary,
+  })

@@ -14,11 +14,12 @@ import { HOME_PICTURE_SECTIONS } from '@/stores/pictureMemory'
 import styles from '@/components/BingeCard/BingeCard.module.scss'
 
 /**
- * The card's backdrop: the first card spans the Binge grid's two columns,
- * the rest take one, and the card does not know which it is, so past the
- * width Chrome lays it out at it allows for the whole screen.
+ * The card's backdrop: the first card spans the Binge grid's two columns, the rest take one, and
+ * the card does not know which it is, so it allows for the whole screen, or for a phone's card, up
+ * to 34rem tall with its words, where the height sets how wide the picture is drawn. Never `auto`,
+ * which goes by the card's width alone.
  */
-export const BINGE_BACKDROP_SIZES = 'auto, 100vw'
+export const BINGE_BACKDROP_SIZES = 'max(100vw, 60rem)'
 
 const noteBinge = notesPainted(HOME_PICTURE_SECTIONS.binge)
 

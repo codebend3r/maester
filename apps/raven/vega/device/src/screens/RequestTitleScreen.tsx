@@ -171,7 +171,11 @@ const TitlePage = ({ ask, details }: TitlePageProps) => {
     <ScrollView contentContainerStyle={styles.page}>
       <View style={styles.hero}>
         {details.poster !== null && (
-          <ServerImage uri={api.tmdbPosterSources(details.poster).src} style={styles.poster} />
+          <ServerImage
+            drawnWidth={PAGE_PICTURES.poster.width}
+            uri={api.tmdbPosterSources(details.poster).src}
+            style={styles.poster}
+          />
         )}
         <View style={styles.words}>
           <Text style={styles.eyebrow}>{REQUESTS_COPY.title}</Text>

@@ -1,8 +1,9 @@
 import { type StudioLogoBox, studioLogoSize } from '@raven/core'
 import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
 import { useState } from 'react'
-import { Image, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
+import { LogoPicture } from '@/layouts/Artwork'
 import { TEXT_VARIANTS, Text } from '@/layouts/Text'
 import { SMALLEST_NAME, nameLookOf } from '@/layouts/studioName'
 import { LINE_RATIO } from '@/layouts/textHeights'
@@ -45,12 +46,13 @@ const StudioName = ({ name, box, isLeading }: StudioNameProps) => {
 // The logo in the one pale colour, so every studio's reads on its own ground, sized to look as large as the next.
 const StudioArtwork = ({ logo: { picture, aspect }, box, onError }: StudioArtworkProps) => {
   const tintColor = useTheme((theme) => theme.overPicture.text)
+  const size = studioLogoSize({ aspect, box })
   return (
-    <Image
+    <LogoPicture
+      drawnWidth={size.width}
       onError={onError}
-      resizeMode="contain"
-      source={picture}
-      style={[studioLogoSize({ aspect, box }), { tintColor }]}
+      picture={picture}
+      style={[size, { tintColor }]}
     />
   )
 }

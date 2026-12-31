@@ -5,6 +5,7 @@ export const NATIVE_EVENTS = {
   layout: 'layout',
   scroll: 'scroll',
   contentSizeChange: 'contentSizeChange',
+  load: 'load',
   error: 'error',
   endEditing: 'endEditing',
   submitEditing: 'submitEditing',

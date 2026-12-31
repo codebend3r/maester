@@ -92,7 +92,9 @@ describe('SeasonPage', () => {
     expect(
       within(first ?? list).getByText('Good News About Hell is an episode.'),
     ).toBeInTheDocument()
-    expect(first?.querySelector('img')?.getAttribute('src')).toContain('/still/still1')
+    const still = first?.querySelector('img')
+    expect(still?.getAttribute('src')).toContain('/still/still1')
+    expect(still?.getAttribute('srcset')).toEndWith('/still/still1?w=1280 1280w')
     expect(spies.item.mock.calls.map(([id]) => id).toSorted()).toEqual([4, 5])
   })
 

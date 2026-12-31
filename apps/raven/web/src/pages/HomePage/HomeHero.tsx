@@ -89,11 +89,12 @@ const isInWash = ({ index, at, from, count }: IsInWashProps): boolean =>
   index === at || index === from || index === (at + 1) % count
 
 /**
- * The wash's width: `min(47.5rem, 100%)` of the hero, which is never wider
- * than the screen. Not lazy, as the one up is the largest picture above the
- * fold, so `auto` would not apply.
+ * The wash's width. Under 48rem it is the hero's own sharp picture, taller than the screen is wide
+ * (up to 34rem with its words), so its height sets how wide it is drawn; past that a blur
+ * `min(47.5rem, 100%)` of the hero. Not lazy, as the one up is the largest picture above the fold,
+ * so `auto` would not apply.
  */
-export const WASH_SIZES = '(max-width: 47.5rem) 100vw, 47.5rem'
+export const WASH_SIZES = '(max-width: 48rem) max(100vw, 60rem), 47.5rem'
 
 /**
  * A fan poster's width: `--widest`, 56% of its column, which is the hero's narrower one past 64rem

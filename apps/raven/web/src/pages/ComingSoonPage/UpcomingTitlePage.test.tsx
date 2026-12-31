@@ -24,6 +24,7 @@ import { APP_PATHS } from '@/lib/appPaths'
 import { UpcomingTitlePage } from '@/pages/ComingSoonPage/UpcomingTitlePage'
 import { held } from '@/test/held'
 import { renderWithProviders } from '@/test/render'
+import { reported } from '@/test/viewport'
 
 const getUpcomingDetails = spyOn(api, 'getUpcomingDetails')
 const listRequests = spyOn(api, 'listRequests')
@@ -135,6 +136,25 @@ describe('UpcomingTitlePage', () => {
     expect(screen.getByRole('link', { name: 'View on TMDB' })).toHaveAttribute(
       'href',
       'https://www.themoviedb.org/movie/1',
+    )
+  })
+
+  it('draws its pictures at every width, and at their own from a server too old for the rest', async () => {
+    open({ requests: NO_REQUESTS })
+    const title = await screen.findByRole('article', { name: 'Dune: Part Three' })
+    await reported()
+    const pictures = [...title.querySelectorAll('img')]
+    const sources = [
+      api.tmdbBackdropSources('/backdrop1.jpg'),
+      api.tmdbPosterSources('/poster1.jpg'),
+    ]
+    expect(pictures.map((picture) => picture.getAttribute('srcset'))).toEqual(
+      sources.map(({ srcSet }) => srcSet),
+    )
+    pictures.forEach((picture) => fireEvent.error(picture))
+    expect(pictures.map((picture) => picture.getAttribute('srcset'))).toEqual([null, null])
+    expect(pictures.map((picture) => picture.getAttribute('src'))).toEqual(
+      sources.map(({ src }) => src),
     )
   })
 

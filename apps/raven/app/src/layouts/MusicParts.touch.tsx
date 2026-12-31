@@ -2,9 +2,10 @@ import { formatDuration, remainingTimeOf } from '@raven/core'
 import { Icon } from '@raven/native'
 import type { IconName } from '@raven/ui/iconDrawings'
 import type { ComponentType, ReactNode } from 'react'
-import { Image, Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { Photo } from '@/layouts/Artwork'
 import { HomeScrollView } from '@/layouts/ScrollHome.touch'
 import { PICTURE_STATES, type PictureState, pictureStateOf } from '@/layouts/Card'
 import { MUSIC_COPY } from '@/layouts/copy'
@@ -202,7 +203,11 @@ const CoverPicture = ({ cover, size = SIZES.cover }: CoverPictureProps) => {
   const styles = useMusicStyles()
   return (
     cover !== null && (
-      <Image source={cover} style={[styles.coverPicture, { width: size, height: size }]} />
+      <Photo
+        drawnWidth={size}
+        picture={cover}
+        style={[styles.coverPicture, { width: size, height: size }]}
+      />
     )
   )
 }

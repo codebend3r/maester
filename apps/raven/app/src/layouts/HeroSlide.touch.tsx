@@ -2,6 +2,8 @@ import { Icon } from '@raven/native'
 import type { ComponentType } from 'react'
 import { Image, Pressable, StyleSheet, View } from 'react-native'
 
+import { Photo } from '@/layouts/Artwork'
+import { PICTURE_RATIOS, coverWidthOf } from '@/layouts/backdropFit'
 import { useTouchCard } from '@/cardMenu/useTouchCard'
 import { HERO_COPY, TITLE_SIZES, type TitleSize, titleSizeOf } from '@/layouts/heroKit'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
@@ -67,7 +69,11 @@ type SlidePictureProps = { slide: HeroSlide; width: number; height: number }
 
 // A film's or show's backdrop, edge to edge.
 const BackdropPicture = ({ slide, width, height }: SlidePictureProps) => (
-  <Image resizeMode="cover" source={slide.backdrop} style={{ width, height }} />
+  <Photo
+    drawnWidth={coverWidthOf({ width, height, ratio: PICTURE_RATIOS.backdrop })}
+    picture={slide.backdrop}
+    style={{ width, height }}
+  />
 )
 
 // An album's cover, blurred edge to edge, with the cover itself whole and square above the words.
@@ -81,9 +87,9 @@ const CoverPicture = ({ slide, width, height }: SlidePictureProps) => {
         source={slide.backdrop}
         style={StyleSheet.absoluteFill}
       />
-      <Image
-        resizeMode="cover"
-        source={slide.poster}
+      <Photo
+        drawnWidth={side}
+        picture={slide.poster}
         style={{
           position: 'absolute',
           top: (height * COVER_SHARE - side) / 2 + SIZES.space6,

@@ -25,18 +25,16 @@ import {
   type MediaItem,
   matchTypeFor,
   parseEpisodeName,
-  POSTER_WIDTHS,
-  posterWidthFrom,
   showFolderOf,
   splitCountry,
   ITEM_TYPES,
   MATCH_STATES,
   MATCH_SUBJECT_KINDS,
-  ITEM_IMAGE_KINDS,
 } from '@raven/core'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { AdminOnly } from '@/admin/adminGuard'
 import { isChoosableImageKind } from '@/items/imageKinds'
+import { pictureWidth } from '@/items/itemPictureFiles'
 import { sendImage } from '@/items/sendImage'
 import { LibrariesRepository } from '@/libraries/librariesRepository'
 import { PrivateBy, Public } from '@/lock/lockGuard'
@@ -44,7 +42,7 @@ import { LockService } from '@/lock/lockService'
 import { MediaRepository } from '@/media/mediaRepository'
 import { ViewingAccounts } from '@/media/viewingAccounts'
 import type { AccountKey } from '@/media/viewingAccountKeys'
-import { IMAGE_WIDTHS, ImageCache } from '@/metadata/imageCache'
+import { ImageCache } from '@/metadata/imageCache'
 import { type OnDisk, scoreCandidates } from '@/metadata/matchConfidence'
 import { MatchFactsCache } from '@/metadata/matchFactsCache'
 import { type MatchFile, MatchFiles } from '@/metadata/matchFiles'
@@ -315,8 +313,8 @@ export class MatchController {
 
   /**
    * A search result's poster, or a poster, backdrop or logo Edit images
-   * offers, through the cache, so the browser never talks to TMDB. A poster
-   * comes narrower when `w` asks, as a filmography's thumbnails do.
+   * offers, through the cache, so the browser never talks to TMDB. It comes
+   * at another of its widths when `w` asks.
    */
   @Public()
   @Get('images/:use/:file')
@@ -330,13 +328,10 @@ export class MatchController {
     if (!isChoosableImageKind(use) || !TMDB_IMAGE_PATH.test(path)) {
       throw new NotFoundException('No such picture')
     }
-    const posterWidth = asked === undefined ? undefined : posterWidthFrom(asked)
-    if (posterWidth === null || (posterWidth !== undefined && use !== ITEM_IMAGE_KINDS.poster)) {
-      throw new BadRequestException(`w must be one of ${POSTER_WIDTHS.join(', ')}, for a poster`)
-    }
+    const width = pictureWidth({ kind: use, asked })
     await sendImage({
       reply,
-      path: await this.images.tmdb({ path, width: posterWidth ?? IMAGE_WIDTHS[use] }),
+      path: await this.images.tmdb({ path, width }),
       version: file,
     })
   }

@@ -1,6 +1,6 @@
 type LogoSizeOfProps = { area: number; ratio: number; maxWidth: number }
 
-type LogoSize = { width: number; height: number }
+export type LogoSize = { width: number; height: number }
 
 // Title art of this shape covering `area`, or less where that would be wider than its room.
 export const logoSizeOf = ({ area, ratio, maxWidth }: LogoSizeOfProps): LogoSize => {

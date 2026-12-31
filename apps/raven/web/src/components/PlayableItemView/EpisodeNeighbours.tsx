@@ -4,7 +4,6 @@ import {
   type EpisodeSummary,
   type ItemDetails,
   episodeCode,
-  episodeStillUrl,
   episodesOf,
   inLibrary,
   seasonsOf,
@@ -12,10 +11,13 @@ import {
 } from '@raven/core'
 import type { ComponentType } from 'react'
 import { Link } from 'react-router-dom'
-import { api } from '@/lib/api'
+import { episodeStill } from '@/lib/itemPicture'
 import { itemQuery } from '@/lib/queries'
 import { PLAYABLE_ITEM_VIEW_COPY } from '@/components/PlayableItemView/copy'
 import styles from '@/components/PlayableItemView/EpisodeNeighbours.module.scss'
+
+// How wide a card shows its still.
+const STILL_SIZES = 'auto, 7.5rem'
 
 // Which way a neighbour is from the episode.
 const DIRECTIONS = {
@@ -73,7 +75,7 @@ const NeighbourList = ({ neighbours, libraryId, className }: NeighbourListProps)
   >
     <ul className={styles.list}>
       {neighbours.map(({ direction, episode: neighbour }) => {
-        const still = episodeStillUrl({ api, episode: neighbour })
+        const still = episodeStill(neighbour)
         return (
           <li key={neighbour.id}>
             <Link
@@ -85,7 +87,16 @@ const NeighbourList = ({ neighbours, libraryId, className }: NeighbourListProps)
               })}
             >
               <span className={styles.still}>
-                {still && <img src={still} alt="" loading="lazy" decoding="async" />}
+                {still.url !== null && (
+                  <img
+                    src={still.url}
+                    srcSet={still.srcSet ?? undefined}
+                    sizes={STILL_SIZES}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
               </span>
               <span className={styles.direction}>{DIRECTION_LABELS[direction]}</span>
               <span className={styles.title}>{neighbour.title}</span>

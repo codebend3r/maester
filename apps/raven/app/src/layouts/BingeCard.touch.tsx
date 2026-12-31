@@ -1,6 +1,8 @@
 import { Icon } from '@raven/native'
-import { Image, Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 
+import { LogoPicture, Photo } from '@/layouts/Artwork'
+import { PICTURE_RATIOS, coverWidthOf } from '@/layouts/backdropFit'
 import { TouchFactChips } from '@/layouts/FactChips'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { VerticalFade, shadeStopsOf } from '@/layouts/VerticalFade'
@@ -64,10 +66,10 @@ export const BingeCardView = ({ card, width, height, onOpen }: BingeCardViewProp
     >
       <View style={styles.clip}>
         {card.picture !== null && (
-          <Image
+          <Photo
             accessibilityElementsHidden
-            resizeMode="cover"
-            source={card.picture}
+            drawnWidth={coverWidthOf({ width, height, ratio: PICTURE_RATIOS.backdrop })}
+            picture={card.picture}
             style={StyleSheet.absoluteFill}
           />
         )}
@@ -92,10 +94,9 @@ export const BingeCardView = ({ card, width, height, onOpen }: BingeCardViewProp
             </Text>
           )}
           {logo !== null && (
-            <Image
-              resizeMethod="resize"
-              resizeMode="contain"
-              source={logo}
+            <LogoPicture
+              drawnWidth={width * LOGO_SHARE.width}
+              picture={logo}
               style={[
                 styles.logoShadow,
                 { width: width * LOGO_SHARE.width, height: height * LOGO_SHARE.height },

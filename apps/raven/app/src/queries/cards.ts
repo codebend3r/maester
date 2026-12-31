@@ -171,7 +171,7 @@ export type Pictures = {
     | 'photoUrl'
     | 'albumCoverUrl'
     | 'tmdbPosterSources'
-    | 'tmdbBackdropUrl'
+    | 'tmdbBackdropSources'
     | 'studioLogoUrl'
     | 'videoFrameUrl'
   >

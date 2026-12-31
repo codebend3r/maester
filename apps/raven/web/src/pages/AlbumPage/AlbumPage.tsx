@@ -173,7 +173,7 @@ const AlbumView = ({ details }: AlbumViewProps) => {
           {/* A finger's long press alone: the facts and links it opens are beside the cover too. */}
           {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions */}
           <div className={classNames([styles.cover, coverClass])} {...coverProps}>
-            <AlbumCover album={album} sizes={POSTER_SIZES.album} isLarge />
+            <AlbumCover album={album} sizes={POSTER_SIZES.album} />
           </div>
           {menu}
           <div className={styles.words}>

@@ -279,13 +279,14 @@ describe('ShowPage', () => {
     expect(spies.item.mock.calls.map(([id]) => id)).toEqual([4])
   })
 
-  it("fetches a season's poster no wider than its row shows it, and the show's own big", async () => {
+  it("lists a season's poster and the show's own at every width, each for the size it is shown", async () => {
     open()
     const season = (await screen.findByRole('link', { name: /Season 1/ })).querySelector('img')
     expect(season?.getAttribute('srcset')?.split(', ')).toEqual([
       '/api/pictures/items/5/poster/p5?w=185 185w',
       '/api/pictures/items/5/poster/p5?w=342 342w',
       '/api/pictures/items/5/poster/p5 500w',
+      '/api/pictures/items/5/poster/p5?w=780 780w',
     ])
     expect(season).toHaveAttribute('sizes', POSTER_SIZES.season)
     const own = document.querySelector('img[src="/api/pictures/items/4/poster/s4"]')

@@ -79,8 +79,12 @@ type BackdropViewProps<Type extends BackdropType> = { backdrop: BackdropOf<Type>
 
 type PictureBackdropProps = BackdropViewProps<typeof HEADER_BACKDROP_TYPES.picture>
 
-// The backdrop runs to the page's edges, so it is as wide as the screen.
-const BACKDROP_SIZES = '100vw'
+/**
+ * The backdrop covers a box as wide as the screen and `--backdrop-height` tall. Where the screen is
+ * narrower than 16:9 at that height, as a phone's is, the height sets how wide the picture is drawn.
+ */
+export const ITEM_BACKDROP_SIZES =
+  '(max-width: 48rem) max(100vw, 57.8rem), (max-width: 64rem) max(100vw, 68.9rem), max(100vw, 80rem)'
 
 // The page's largest picture, so it is fetched ahead of what lazy lists ask for.
 const PictureBackdrop = ({ backdrop }: PictureBackdropProps) => (
@@ -88,7 +92,7 @@ const PictureBackdrop = ({ backdrop }: PictureBackdropProps) => (
     className={styles.backdropPicture}
     src={backdrop.url}
     srcSet={backdrop.srcSet ?? undefined}
-    sizes={backdrop.srcSet == null ? undefined : BACKDROP_SIZES}
+    sizes={backdrop.srcSet == null ? undefined : ITEM_BACKDROP_SIZES}
     alt=""
     decoding="async"
     fetchPriority="high"
@@ -102,7 +106,7 @@ const SlideshowBackdrop = ({ backdrop }: SlideshowBackdropProps) => (
     className={styles.backdropPicture}
     slides={backdrop.slides}
     motion={backdrop.motion}
-    sizes={BACKDROP_SIZES}
+    sizes={ITEM_BACKDROP_SIZES}
   />
 )
 

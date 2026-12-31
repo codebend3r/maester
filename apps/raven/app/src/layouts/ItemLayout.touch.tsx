@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
-import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { Photo } from '@/layouts/Artwork'
+import { PICTURE_RATIOS, coverWidthOf } from '@/layouts/backdropFit'
 import { ItemActionFace, type ItemActionSizes } from '@/layouts/ItemActionFace'
 
 import { HomeScrollView } from '@/layouts/ScrollHome.touch'
@@ -446,10 +448,10 @@ const Backdrop = ({ backdrop }: BackdropProps) => {
   const height = windowHeight * BACKDROP_REACH
   return (
     <View pointerEvents="none" style={[styles.backdropBox, { height }]}>
-      <Image
+      <Photo
         accessibilityElementsHidden
-        resizeMode="cover"
-        source={backdrop}
+        drawnWidth={coverWidthOf({ width, height, ratio: PICTURE_RATIOS.backdrop })}
+        picture={backdrop}
         style={[StyleSheet.absoluteFill, styles.backdrop]}
         testID={ITEM_TEST_IDS.backdrop}
       />

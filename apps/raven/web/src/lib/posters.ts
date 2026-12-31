@@ -1,4 +1,4 @@
-import { type ItemSummary, POSTER_OWN_WIDTH, ITEM_IMAGE_KINDS } from '@raven/core'
+import { ITEM_IMAGE_KINDS, type ItemSummary } from '@raven/core'
 import { api } from '@/lib/api'
 
 /**
@@ -46,6 +46,8 @@ export const POSTER_SIZES = {
    * the widest it lays out: 380 px.
    */
   request: 'auto, (max-width: 40rem) calc(50vw - 1.5rem), 23.75rem',
+  // An upcoming title's own page: a column of `minmax(8rem, 12rem)`.
+  upcomingTitle: 'auto, 12rem',
   // A saga's deck: 55% of its card, in a grid of `minmax(min(15rem, 100%), 1fr)`.
   deck: 'auto, (max-width: 40rem) calc(55vw - 1.75rem), (max-width: 48rem) 12rem, (max-width: 64rem) 16.5rem, 12rem',
   // A season in its show's row: `9rem`.
@@ -68,44 +70,8 @@ export const POSTER_SIZES = {
 
 export type PosterSizes = (typeof POSTER_SIZES)[keyof typeof POSTER_SIZES]
 
-/**
- * The narrowest each layout shows a poster, in CSS pixels, by the same
- * measure as its `sizes`, or below it where the layout allows narrower.
- */
-const NARROWEST: Record<PosterSizes, number> = {
-  [POSTER_SIZES.grid]: 128,
-  [POSTER_SIZES.cover]: 104,
-  [POSTER_SIZES.row]: 70,
-  [POSTER_SIZES.request]: 132,
-  [POSTER_SIZES.deck]: 118,
-  [POSTER_SIZES.season]: 144,
-  [POSTER_SIZES.showTile]: 64,
-  [POSTER_SIZES.showCard]: 96,
-  [POSTER_SIZES.movieTile]: 72,
-  [POSTER_SIZES.sagaFilm]: 56,
-  [POSTER_SIZES.downloadedTitle]: 56,
-  [POSTER_SIZES.list]: 36,
-  [POSTER_SIZES.bingeRow]: 48,
-  [POSTER_SIZES.duplicate]: 56,
-  [POSTER_SIZES.album]: 256,
-  [POSTER_SIZES.bar]: 48,
-  [POSTER_SIZES.nowPlaying]: 288,
-}
-
-/**
- * Whether a screen this dense needs a poster's own width even where the
- * layout shows it narrowest, as a phone at 3x does in a grid. There a
- * `srcset` could only ever pick that width, and a grid of thousands of
- * posters would build and parse one for each for nothing. Chrome takes the
- * narrowest file at least as wide as the slot times the ratio, with no
- * rounding down between two (checked in Chrome 155), so that is the test.
- */
-const needsOwnWidth = (sizes: PosterSizes): boolean =>
-  api
-    .posterWidths()
-    .every(
-      (width) => width === POSTER_OWN_WIDTH || width < NARROWEST[sizes] * window.devicePixelRatio,
-    )
+// An `img`'s `src`, `srcSet` and `sizes`.
+export type PosterSources = { src: string; srcSet: string; sizes: PosterSizes }
 
 type PosterSourcesProps = {
   item: Pick<ItemSummary, 'id' | 'posterVersion'>
@@ -114,20 +80,12 @@ type PosterSourcesProps = {
 
 /**
  * An item's poster as an `img`'s `src`, `srcSet` and `sizes`, so the browser
- * picks the width `sizes` needs; just its `src` where it would pick that
- * anyway; null when it has none.
+ * picks the width `sizes` needs on a screen as dense as its own; null when it
+ * has none.
  */
-export const posterSources = ({
-  item,
-  sizes,
-}: PosterSourcesProps): { src: string; srcSet?: string; sizes?: PosterSizes } | null => {
-  const src = api.itemImageUrl({
-    id: item.id,
-    kind: ITEM_IMAGE_KINDS.poster,
-    version: item.posterVersion,
-  })
-  if (!src) return null
-  if (needsOwnWidth(sizes)) return { src }
-  const srcSet = api.posterSrcSet({ id: item.id, version: item.posterVersion })
-  return srcSet ? { src, srcSet, sizes } : { src }
+export const posterSources = ({ item, sizes }: PosterSourcesProps): PosterSources | null => {
+  const poster = { id: item.id, kind: ITEM_IMAGE_KINDS.poster, version: item.posterVersion }
+  const src = api.itemImageUrl(poster)
+  const srcSet = api.itemImageSrcSet(poster)
+  return src === null || srcSet === null ? null : { src, srcSet, sizes }
 }

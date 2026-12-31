@@ -1,8 +1,9 @@
 import { Icon } from '@raven/native'
 import { holdActionPropsOf } from '@raven/native/headless'
-import { Image, Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { Photo } from '@/layouts/Artwork'
 import { useTrackCoverMenu } from '@/cardMenu/useTrackCoverMenu'
 import { MUSIC_COPY } from '@/layouts/copy'
 import { type NowPlayingStripProps, toggleLabelOf } from '@/layouts/musicKit'
@@ -116,7 +117,9 @@ export const NowPlayingStrip = ({
           onPress={onOpen}
           style={styles.thumb}
         >
-          {cover !== null && <Image source={cover} style={styles.thumbPicture} />}
+          {cover !== null && (
+            <Photo drawnWidth={SIZES.fieldHeight} picture={cover} style={styles.thumbPicture} />
+          )}
         </Pressable>
         {coverMenu.menu}
         <View style={styles.lines}>
