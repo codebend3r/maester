@@ -21,6 +21,7 @@ import {
   MUSIC_PAGE,
   MUSIC_SORTS,
   SHELF_ORDERS,
+  WATCHED_FILTERS,
 } from '@raven/core'
 import { KEY_ROOTS } from '@/query/keys'
 import { HISTORY_SHOWS, type RavenQueries, ravenQueriesFor } from '@/query/ravenQueries'
@@ -102,6 +103,8 @@ const ALBUM: AlbumSummary = {
 
 const LISTING = { libraryId: 2, search: 'bus', sort: MEDIA_SORTS.title, seed: 4 } as const
 const LISTING_AT = { ...LISTING, offset: 120 } as const
+const FILTERS = { genre: ['Drama'], watched: [WATCHED_FILTERS.unwatched] }
+
 const LISTING_INDEX = { libraryId: 2, search: 'bus', sort: MEDIA_SORTS.title } as const
 const MATCH = {
   type: ITEM_TYPES.movie,
@@ -172,6 +175,31 @@ const QUERIES = [
     key: ['libraries', 2, 'shows', 'index', { search: 'bus', sort: 'title' }],
     pick: (queries) => queries.showIndexQuery(LISTING_INDEX),
     call: (api) => api.getShowIndex(LISTING_INDEX),
+  }),
+  asking({
+    name: 'mediaPageQuery of a narrowed listing',
+    key: [
+      'libraries',
+      2,
+      'media',
+      'page',
+      { search: 'bus', sort: 'title', seed: 4, offset: 120, filters: FILTERS },
+    ],
+    pick: (queries) => queries.mediaPageQuery({ ...LISTING_AT, filters: FILTERS }),
+    call: (api) => api.listMediaPage({ ...LISTING_AT, limit: LISTING_PAGE.size, filters: FILTERS }),
+  }),
+  asking({
+    name: 'showIndexQuery with nothing picked',
+    key: ['libraries', 2, 'shows', 'index', { search: 'bus', sort: 'title' }],
+    pick: (queries) => queries.showIndexQuery({ ...LISTING_INDEX, filters: { genre: [] } }),
+    call: (api) => api.getShowIndex(LISTING_INDEX),
+  }),
+  asking({
+    name: 'listingFacetsQuery',
+    key: ['libraries', 2, 'filters', { search: 'bus', filters: FILTERS }],
+    pick: (queries) =>
+      queries.listingFacetsQuery({ libraryId: 2, search: 'bus', filters: FILTERS }),
+    call: (api) => api.getListingFacets({ ...LISTING_INDEX, filters: FILTERS }),
   }),
   asking({
     name: 'historyQuery for what was watched',

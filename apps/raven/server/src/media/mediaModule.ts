@@ -9,6 +9,8 @@ import { DeviceDownloadCache } from '@/media/deviceDownloadCache'
 import { DolbyVisionTitles } from '@/media/dolbyVisionTitles'
 import { FavouritesController } from '@/media/favouritesController'
 import { HomeController } from '@/media/homeController'
+import { ListingFactsReader } from '@/media/listingFacts'
+import { ListingFilterer } from '@/media/listingFilterer'
 import { ListingPages } from '@/media/listingPages'
 import { MediaController } from '@/media/mediaController'
 import { MediaOriginsController } from '@/media/mediaOriginsController'
@@ -52,6 +54,8 @@ export const MEDIA_CONTROLLERS = [
   ],
   controllers: [...MEDIA_CONTROLLERS],
   providers: [
+    ListingFactsReader,
+    ListingFilterer,
     ListingPages,
     SeasonListings,
     WatchNext,
@@ -67,6 +71,7 @@ export const MEDIA_CONTROLLERS = [
   ],
   exports: [
     DolbyVisionTitles,
+    ListingFilterer,
     ListingPages,
     MovieSplits,
     TitleFavourites,

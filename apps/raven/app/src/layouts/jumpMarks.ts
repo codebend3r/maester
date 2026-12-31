@@ -6,6 +6,24 @@ import { type JumpScale, LETTERS } from '@raven/core'
  */
 export const JUMP_MARK_HEIGHTS = { least: 20, most: (40 * 16) / LETTERS.length } as const
 
+// How wide a character of a strip's label runs, as a share of its size: a wide one's, so none is cut.
+const LABEL_CHARACTER = 0.62
+
+type StripWidthOfProps = {
+  scale: JumpScale
+  // A label's size in points, at the viewer's text size.
+  labelSize: number
+  // What keeps the labels off either side.
+  padding: number
+  least: number
+}
+
+// How wide a touch strip stands: its widest label, a letter or "Oct 2026", and never under `least`.
+export const stripWidthOf = ({ scale, labelSize, padding, least }: StripWidthOfProps): number => {
+  const longest = Math.max(0, ...scale.marks.map(({ label }) => label.length))
+  return Math.max(least, Math.ceil(longest * labelSize * LABEL_CHARACTER) + 2 * padding)
+}
+
 // One mark the strip draws: one of the scale's, or neighbouring ones gathered into it.
 export type StripMark = {
   key: string

@@ -3,7 +3,7 @@ import { setImmediate } from 'node:timers/promises'
 import { Inject, Injectable, StreamableFile } from '@nestjs/common'
 import type { MediaListParams } from '@raven/core'
 import { CONTENT_TYPES } from '@shared/server'
-import { ListingOrders } from '@/media/listingOrders'
+import { ListingFilterer } from '@/media/listingFilterer'
 import { MediaRepository } from '@/media/mediaRepository'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 
@@ -43,31 +43,30 @@ export class WholeListings {
   private lastRun: Promise<unknown> = Promise.resolve()
 
   constructor(
-    @Inject(ListingOrders) private readonly orders: ListingOrders,
+    @Inject(ListingFilterer) private readonly filterer: ListingFilterer,
     @Inject(MediaRepository) private readonly media: MediaRepository,
   ) {}
 
   // A library's videos: a JSON list of `MediaItem`.
-  mediaList({ account, ...listing }: WholeOf): StreamableFile {
+  mediaList(listing: WholeOf): StreamableFile {
     return this.stream({
-      readIds: () => this.orders.mediaIds(listing),
+      readIds: () => this.filterer.mediaIds(listing),
       atATime: FILES_AT_A_TIME,
-      read: (ids) => this.media.getMany({ ids, account }),
+      read: (ids) => this.media.getMany({ ids, account: listing.account }),
       opening: '[',
       closing: () => ']',
     })
   }
 
   // A TV library's shows, then the files no show was found for: a `ShowListing` as JSON.
-  showList({ account, ...listing }: WholeOf): StreamableFile {
-    const { libraryId, search } = listing
+  showList(listing: WholeOf): StreamableFile {
+    const { libraryId, account } = listing
     return this.stream({
-      readIds: () => this.orders.shows(listing).map(({ id }) => id),
+      readIds: () => this.filterer.shows(listing).map(({ id }) => id),
       atATime: SHOWS_AT_A_TIME,
       read: (showIds) => this.media.showsInOrder({ libraryId, showIds, account }),
       opening: '{"shows":[',
-      closing: () =>
-        `],"unmatched":${JSON.stringify(this.media.listUnmatched({ libraryId, search, account }))}}`,
+      closing: () => `],"unmatched":${JSON.stringify(this.filterer.unmatched(listing))}}`,
     })
   }
 

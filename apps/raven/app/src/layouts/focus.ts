@@ -125,14 +125,14 @@ type UseReturnAsksProps = {
 const LAST_ASK_MS = 400
 
 // The Siri Remote's swipes, as the fork names them, which move the remote as its arrows do.
-const SWIPES = {
+export const REMOTE_SWIPES = {
   left: 'swipeLeft',
   right: 'swipeRight',
   up: 'swipeUp',
   down: 'swipeDown',
 } as const
 
-const isSwipe = oneOf(Object.values(SWIPES))
+const isSwipe = oneOf(Object.values(REMOTE_SWIPES))
 
 type WaitForLastAskProps = { onAsk: () => void }
 

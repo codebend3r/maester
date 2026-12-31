@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'bun:test'
-import { LETTERS, MEDIA_SORTS, RATING_SOURCES, jumpScale } from '@raven/core'
+import { LETTERS, MEDIA_SORTS, type MediaSort, RATING_SOURCES, jumpScale } from '@raven/core'
 
-import { JUMP_MARK_HEIGHTS, fitJumpMarks } from '@/layouts/jumpMarks'
+import { JUMP_MARK_HEIGHTS, fitJumpMarks, stripWidthOf } from '@/layouts/jumpMarks'
 import { ASHFALL_GATE, BUSBOYS, NIGHT_TRAIN } from '@/test/libraryServer'
 
-const letters = () => {
+const scaleFor = (sort: MediaSort) => {
   const scale = jumpScale({
-    sort: MEDIA_SORTS.title,
+    sort,
     files: [ASHFALL_GATE, BUSBOYS, NIGHT_TRAIN],
     source: RATING_SOURCES.tmdb,
   })
@@ -14,8 +14,27 @@ const letters = () => {
   return scale
 }
 
+const letters = () => scaleFor(MEDIA_SORTS.title)
+
 // A mark's label at the default text size: 12.8 points (0.8rem), set 1.25 lines tall.
 const LABEL = 16
+
+describe('stripWidthOf', () => {
+  const sizes = { labelSize: 12.8, padding: 4, least: 32 } as const
+
+  it('stands as wide as a finger needs for letters, and wider for months and years', () => {
+    expect(stripWidthOf({ scale: letters(), ...sizes })).toBe(sizes.least)
+    expect(stripWidthOf({ scale: scaleFor(MEDIA_SORTS.added), ...sizes })).toBeGreaterThan(60)
+  })
+
+  it("grows with the viewer's text size", () => {
+    const scale = scaleFor(MEDIA_SORTS.added)
+    const normal = stripWidthOf({ scale, ...sizes })
+    expect(stripWidthOf({ scale, ...sizes, labelSize: 2 * sizes.labelSize })).toBeGreaterThan(
+      normal,
+    )
+  })
+})
 
 describe('fitJumpMarks', () => {
   it("gives each mark the alphabet's share of the room, at most the web's 40rem over 27", () => {

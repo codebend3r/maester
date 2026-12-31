@@ -29,7 +29,7 @@ import {
   studioTileHeightOf,
 } from '@/layouts/StudioTile'
 import { captionedPosterLeastOf } from '@/layouts/captionedPosters'
-import { fitJumpMarks } from '@/layouts/jumpMarks'
+import { fitJumpMarks, stripWidthOf } from '@/layouts/jumpMarks'
 import { type RowLook, rowLineOf, rowLookOf } from '@/layouts/rowLooks'
 import { SCREEN_CLASSES, type ScreenClass, screenClassOf } from '@/layouts/screenSizes'
 import {
@@ -127,8 +127,18 @@ const leastOf = ({ run, look, screen }: LeastOfProps): number => {
 const headerHeightOf = (fontScale: number): number =>
   Math.max(SIZES.fieldHeight, linesHeightOf({ sizes: [SIZES.textLg], fontScale })) + SIZES.space2
 
+type StripRoomOfProps = { jump: JumpScale | null; fontScale: number }
+
 // How wide the jump strip stands at the right edge, and so the room the cards leave it.
-const STRIP_WIDTH = SIZES.space5
+const stripRoomOf = ({ jump, fontScale }: StripRoomOfProps): number =>
+  jump === null
+    ? 0
+    : stripWidthOf({
+        scale: jump,
+        labelSize: SIZES.textXs * fontScale,
+        padding: SIZES.space0,
+        least: SIZES.space5,
+      })
 
 type RowCardProps = {
   card: ShelfCard
@@ -408,7 +418,8 @@ const Grid = ({
    * of a phone held sideways.
    */
   const left = GUTTER + insets.left
-  const right = GUTTER + (jump === null ? 0 : STRIP_WIDTH) + insets.right
+  const stripWidth = stripRoomOf({ jump, fontScale: screen.fontScale })
+  const right = GUTTER + stripWidth + insets.right
   const screenClass = screenClassOf(screen)
   const rowLook = rowLookOf({ view, screenClass })
   // What the list keeps for itself, across: the window but its gutters and, on a wide one, the rail.
@@ -557,7 +568,7 @@ const Grid = ({
           pointerEvents="box-none"
           style={[
             styles.stripSlot,
-            { top: insets.top, bottom: insets.bottom, right: insets.right },
+            { top: insets.top, bottom: insets.bottom, right: insets.right, width: stripWidth },
           ]}
         >
           <JumpStrip
@@ -573,7 +584,7 @@ const Grid = ({
 }
 
 // A library on a phone or tablet.
-export const touchGrid: GridKit = { Grid, canDrawPages: true }
+export const touchGrid: GridKit = { Grid, hasFinder: false }
 
 const useStyles = themedStyles((colours) =>
   StyleSheet.create({
@@ -597,11 +608,10 @@ const useStyles = themedStyles((colours) =>
     rowTitle: { color: colours.text },
     rowFacts: { flexDirection: 'row', alignItems: 'center', gap: SIZES.space2 },
     rowLine: { flexShrink: 1, color: colours.muted },
-    stripSlot: { position: 'absolute', width: STRIP_WIDTH, justifyContent: 'center' },
-    strip: { alignItems: 'center' },
+    stripSlot: { position: 'absolute', justifyContent: 'center' },
+    strip: { alignItems: 'stretch' },
     unit: { color: colours.muted, fontSize: SIZES.textXs, lineHeight: SIZES.textXs * LINE_RATIO },
     mark: {
-      minWidth: STRIP_WIDTH,
       alignItems: 'center',
       justifyContent: 'center',
     },

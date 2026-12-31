@@ -8,7 +8,7 @@ import {
 } from '@raven/core'
 
 import { Picker, ToolButton, ToolFold } from '@/layouts'
-import { type FoldChoice, foldLabelOf } from '@/layouts/gridKit'
+import { type FoldChoice, type FoldTurn, foldLabelOf } from '@/layouts/gridKit'
 import { ALBUMS_SORT_COPY } from '@/music/copy'
 import { APP_ICONS } from '@/theme/icons'
 
@@ -30,26 +30,30 @@ const AlbumsSortPicker = ({ listed, onChange }: AlbumsSortProps) => (
   />
 )
 
-// Which way the sort runs, as a button of its own; Randomly has no way, so it has none.
-const AlbumsOrder = ({ listed, onChange }: AlbumsSortProps) =>
-  listed.sort !== MUSIC_SORTS.random && (
-    <ToolButton
-      accessibilityLabel={ALBUMS_SORT_COPY.reverse(MUSIC_ORDER_LABELS[listed.order])}
-      icon={listed.order}
-      label={MUSIC_ORDER_LABELS[listed.order]}
-      onPress={() => onChange({ ...listed, order: reversedDirection(listed.order) })}
-    />
-  )
+// The way the sort runs, and the press that turns it round; none for Randomly, which has no way.
+const turnOf = ({ listed, onChange }: AlbumsSortProps): FoldTurn | null => {
+  if (listed.sort === MUSIC_SORTS.random) return null
+  const label = MUSIC_ORDER_LABELS[listed.order]
+  return {
+    label,
+    accessibilityLabel: ALBUMS_SORT_COPY.reverse(label),
+    icon: listed.order,
+    onPress: () => onChange({ ...listed, order: reversedDirection(listed.order) }),
+  }
+}
 
 // The web's sort and its direction, the direction hidden for Randomly, which has none.
-export const AlbumsSort = ({ listed, onChange }: AlbumsSortProps) => (
-  <>
-    <AlbumsSortPicker listed={listed} onChange={onChange} />
-    <AlbumsOrder listed={listed} onChange={onChange} />
-  </>
-)
+export const AlbumsSort = ({ listed, onChange }: AlbumsSortProps) => {
+  const turn = turnOf({ listed, onChange })
+  return (
+    <>
+      <AlbumsSortPicker listed={listed} onChange={onChange} />
+      {turn !== null && <ToolButton {...turn} />}
+    </>
+  )
+}
 
-// The sort's sheet on a phone: every sort, the one in use ticked. The direction is never in it.
+// The sort's list: every sort, the one in use ticked.
 const albumSortChoicesOf = ({ listed, onChange }: AlbumsSortProps): FoldChoice[] =>
   SORT_OPTIONS.map(({ key, label }) => ({
     key,
@@ -74,7 +78,7 @@ export const AlbumsSortFold = ({ listed, onChange }: AlbumsSortProps) => (
     icon={APP_ICONS.sort}
     label={ALBUMS_SORT_COPY.sort}
     text={MUSIC_SORT_LABELS[listed.sort]}
-    beside={<AlbumsOrder listed={listed} onChange={onChange} />}
+    turn={turnOf({ listed, onChange })}
   >
     <AlbumsSortPicker listed={listed} onChange={onChange} />
   </ToolFold>

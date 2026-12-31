@@ -3,7 +3,6 @@ import type { IconName } from '@raven/ui/iconDrawings'
 import type { ReactNode } from 'react'
 
 import { DOWNLOAD_COPY } from '@/downloads/copy'
-import { ToolButton, canDrawPages } from '@/layouts'
 import type { GridAction, GridPage, GridProps } from '@/layouts/gridKit'
 import { LIBRARY_COPY } from '@/screens/copy'
 import { RelockButton } from '@/screens/LockedLibrary'
@@ -35,7 +34,7 @@ export type PageFrame<P extends string> = {
   api: ApiClient
 }
 
-// The frame's pages as a grid that draws them itself takes them, in the order their buttons stand.
+// The frame's pages as a grid takes them, in the order their buttons stand.
 const gridPagesOf = <P extends string>(frame: PageFrame<P>): GridPage[] =>
   frame.pages.map((page) => ({
     key: page,
@@ -46,22 +45,6 @@ const gridPagesOf = <P extends string>(frame: PageFrame<P>): GridPage[] =>
     isOn: page === frame.page,
     onPress: () => frame.onChange(page),
   }))
-
-type PageTogglesProps<P extends string> = { frame: PageFrame<P> }
-
-// A press to each of the other pages, each named for where it goes.
-const PageToggles = <P extends string>({ frame }: PageTogglesProps<P>) =>
-  frame.pages
-    .filter((other) => other !== frame.page)
-    .map((other) => (
-      <ToolButton
-        key={other}
-        accessibilityLabel={LIBRARY_COPY.showPage(frame.tabs[other].name)}
-        icon={frame.tabs[other].icon}
-        label={frame.tabs[other].name}
-        onPress={() => frame.onChange(other)}
-      />
-    ))
 
 type PageChromeOfProps<P extends string> = {
   frame: PageFrame<P>
@@ -81,11 +64,10 @@ const lockOf = <P extends string>(frame: PageFrame<P>): ReactNode =>
   frame.library.settings.locked && <RelockButton api={frame.api} library={frame.library} />
 
 /**
- * A library page's controls, for a grid that draws the pages itself: the pages and the actions
- * as they are, the page's tools as the toolbar, and its view pickers then Lock as the toolbar's
- * far end.
+ * A library page's controls, spread into the page's `Grid`: the pages and the actions as they are,
+ * the page's tools as the toolbar, and its view pickers then Lock as the toolbar's far end.
  */
-const drawnChromeOf = <P extends string>({
+export const pageChromeOf = <P extends string>({
   frame,
   actions,
   tools,
@@ -101,34 +83,3 @@ const drawnChromeOf = <P extends string>({
     </>
   ),
 })
-
-/**
- * A library page's controls as one toolbar, a TV's: the ways to its other pages first, the
- * actions, the page's own tools and views, then Lock last.
- */
-const toolbarChromeOf = <P extends string>({
-  frame,
-  actions = [],
-  tools,
-  views,
-}: PageChromeOfProps<P>): PageChrome => ({
-  toolbar: (
-    <>
-      <PageToggles frame={frame} />
-      {actions.map(({ key, ...action }) => (
-        <ToolButton key={key} {...action} />
-      ))}
-      {tools}
-      {views}
-      {lockOf(frame)}
-    </>
-  ),
-})
-
-/**
- * What a library page hands its grid for its controls, by whether this device's grid draws the
- * pages itself (the touch one, laid out by the window's width) or the toolbar reaches them (a
- * TV's): spread into the page's `Grid`.
- */
-export const pageChromeOf = <P extends string>(props: PageChromeOfProps<P>): PageChrome =>
-  canDrawPages ? drawnChromeOf(props) : toolbarChromeOf(props)

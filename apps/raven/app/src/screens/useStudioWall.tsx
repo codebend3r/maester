@@ -11,7 +11,7 @@ import { type Search, useSearch } from '@raven/ui/headless'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
-import { Picker, SearchField, ToolButton, ToolFold, canDrawPages } from '@/layouts'
+import { Picker, SearchField, ToolButton, ToolFold, hasFinder } from '@/layouts'
 import { type GridProps, foldLabelOf } from '@/layouts/gridKit'
 import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
 import { SEARCH_SIZES } from '@/layouts/searchKit'
@@ -38,14 +38,6 @@ const StudioSortTools = () => {
         label: STUDIOS_COPY.sort,
         values: [STUDIOS_COPY.sortFields[field]],
       })}
-      beside={
-        <ToolButton
-          accessibilityLabel={STUDIO_COPY.order(order)}
-          icon={direction}
-          label={order}
-          onPress={() => setSort({ field, direction: reversedDirection(direction) })}
-        />
-      }
       choices={FIELDS.map((each) => ({
         key: each,
         label: STUDIOS_COPY.sortFields[each],
@@ -55,6 +47,12 @@ const StudioSortTools = () => {
       icon={APP_ICONS.sort}
       label={STUDIOS_COPY.sort}
       text={STUDIOS_COPY.sortFields[field]}
+      turn={{
+        label: order,
+        accessibilityLabel: STUDIO_COPY.order(order),
+        icon: direction,
+        onPress: () => setSort({ field, direction: reversedDirection(direction) }),
+      }}
     >
       <Picker
         icon={APP_ICONS.sort}
@@ -131,7 +129,7 @@ type StudioWall = {
 /**
  * A wall of studios, every library's or one library's own: a tile each in the order picked,
  * those the search finds. Under the thumb the search and the sort stand where any grid's do; on
- * a TV, whose toolbar holds a library's pages, they are a row of their own.
+ * a TV the search is a row of its own under the name.
  */
 export const useStudioWall = ({ session, libraryId }: UseStudioWallProps): StudioWall => {
   const listed = useQuery(session.queries.studiosQuery(libraryId))
@@ -162,18 +160,16 @@ export const useStudioWall = ({ session, libraryId }: UseStudioWallProps): Studi
     sections,
   }
   const count = studios?.length ?? null
-  if (canDrawPages) {
+  if (hasFinder) {
     return {
-      grid: { ...grid, search: field },
-      tools: <TouchTools hasMatches={hasMatches} search={search} />,
+      grid: { ...grid, search: null, finder: field },
+      tools: <StudioSortTools />,
       count,
     }
   }
-  const finder = (
-    <>
-      {field}
-      <StudioSortTools />
-    </>
-  )
-  return { grid: { ...grid, search: null, finder }, tools: null, count }
+  return {
+    grid: { ...grid, search: field },
+    tools: <TouchTools hasMatches={hasMatches} search={search} />,
+    count,
+  }
 }

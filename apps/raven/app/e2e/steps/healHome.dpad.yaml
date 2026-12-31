@@ -36,7 +36,9 @@ name: Leave Home as the fixture had it, nothing in progress and no show on Binge
           commands:
             - runFlow: clearSpot.dpad.yaml
             - extendedWaitUntil:
-                visible: Show In progress
+                visible:
+                  text: Show All
+                  selected: true
                 timeout: 30000
       - runFlow:
           file: leaveLibrary.dpad.yaml

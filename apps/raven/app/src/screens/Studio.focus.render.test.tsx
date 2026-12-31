@@ -95,7 +95,7 @@ describe('the studios on a TV', () => {
 
     expect(preferred()).toEqual([beaconTile.name])
     expect(screen.getByLabelText(STUDIOS_COPY.search)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Order: Most first' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Sort: .*, Most first$/u })).toBeTruthy()
     await fireEvent.press(tile)
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: APP_ROUTES.studio,

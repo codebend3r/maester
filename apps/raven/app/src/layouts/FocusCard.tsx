@@ -9,6 +9,7 @@ import { CardPicture, watchedBadgeOf } from '@/layouts/Card'
 import { TV_CAPTION_SCALE } from '@/layouts/captionScales'
 import { FocusFactChips } from '@/layouts/FactChips'
 import { UpcomingCaption, upcomingRowHeightOf } from '@/layouts/UpcomingCaption'
+import { LIBRARY_GRID_COPY } from '@/queries/copy'
 import type { GridCell } from '@/queries/libraryGrid'
 import { LINE_RATIO, cardWordsOf, linesHeightOf } from '@/layouts/textHeights'
 import { type JumpFocus, useJumpFocus } from '@/layouts/useJumpFocus'
@@ -66,14 +67,26 @@ export const focusRowCaptionHeightOf = ({
   return upcoming === null ? focusCaptionHeightOf(fontScale) : TV_SIZES.space3 + upcoming
 }
 
-// What leads a card's caption: an episode's name, the title in type, or nothing where title art says it.
+/**
+ * What leads a card's caption: an episode's name, the title in type, or nothing where title art
+ * says it. A card that resumes a video always says its title.
+ */
 const CAPTION_TITLES = { episode: 'episode', words: 'words', art: 'art' } as const
 
 type CaptionTitle = (typeof CAPTION_TITLES)[keyof typeof CAPTION_TITLES]
 
 const captionTitleOf = (card: ShelfCard): CaptionTitle => {
   if (card.episode != null) return CAPTION_TITLES.episode
-  return card.logo == null ? CAPTION_TITLES.words : CAPTION_TITLES.art
+  const hasTitle = card.logo == null || card.resume != null
+  return hasTitle ? CAPTION_TITLES.words : CAPTION_TITLES.art
+}
+
+// The line under it: an episode's place and what is left of a video in progress, else what the card says.
+const captionLineOf = (card: ShelfCard): string | null => {
+  const timeLeft = card.resume?.timeLeft ?? null
+  const mark = card.episode?.mark ?? null
+  if (timeLeft === null) return mark ?? card.line ?? card.facts ?? null
+  return mark === null ? timeLeft : `${mark}${LIBRARY_GRID_COPY.factsSeparator}${timeLeft}`
 }
 
 type CaptionTitleProps = { card: ShelfCard; isFocused: boolean; isOverPicture: boolean }
@@ -122,10 +135,12 @@ type FocusCardProps = {
   ratio?: number
   isPreferred: boolean
   jump?: JumpFocus | null
-  // Whether the title and its line show under the picture; a grid of posters leaves them out.
-  hasCaption?: boolean
+  // Whether it wears the ring without the remote, as the card a jump would land on.
+  isMarked?: boolean
   // On a ground dark in every theme, a studio's page: its words are the picture's pale ones.
   isOverPicture?: boolean
+  // Hears the remote come onto the card.
+  onFocused?: () => void
   onPress: () => void
 }
 
@@ -148,19 +163,20 @@ const FocusCardBody = ({
   ratio,
   isPreferred,
   jump = null,
-  hasCaption = true,
+  isMarked = false,
   isOverPicture = false,
+  onFocused,
   onPress,
 }: FocusCardProps) => {
   const pressable = useRef<ComponentRef<typeof Pressable>>(null)
   useJumpFocus({ jump, view: pressable })
   const isReduced = useReduceMotion((state) => state.isReduced)
   const [scale] = useState(() => new Animated.Value(REST_SCALE))
-  const tvCard = useTvCard({ card, place, shelf, view: pressable, onPress })
+  const tvCard = useTvCard({ card, place, shelf, view: pressable, onFocused, onPress })
   const { isFocused } = tvCard
   const styles = useStyles({ isOverPicture })
   const CaptionTitle = CAPTION_TITLE_VIEWS[captionTitleOf(card)]
-  const line = card.episode?.mark ?? card.line
+  const line = captionLineOf(card)
   const words = cardWordsOf(card)
   const chips = card.chips ?? []
   const upcoming = card.upcoming ?? null
@@ -195,10 +211,10 @@ const FocusCardBody = ({
           card={card}
           ratio={ratio}
           radius={TV_SIZES.radius}
-          ring={isFocused ? TV_SIZES.tvFocusRing : 0}
+          ring={isFocused || isMarked ? TV_SIZES.tvFocusRing : 0}
           width={width}
         />
-        {hasCaption && upcoming !== null && (
+        {upcoming !== null && (
           <UpcomingCaption
             facts={upcoming}
             scale={TV_CAPTION_SCALE}
@@ -206,7 +222,7 @@ const FocusCardBody = ({
             width={width}
           />
         )}
-        {hasCaption && upcoming === null && (
+        {upcoming === null && (
           <View>
             <CaptionTitle card={card} isFocused={isFocused} isOverPicture={isOverPicture} />
             {line !== null && (

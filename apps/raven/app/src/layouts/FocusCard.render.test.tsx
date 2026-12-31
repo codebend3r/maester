@@ -38,12 +38,12 @@ describe('FocusCard', () => {
       <FocusCard card={CARD} isPreferred={false} onPress={() => undefined} width={400} />,
     )
     expect(screen.getByText('Half Loop')).toBeTruthy()
-    expect(screen.getByText('S1.E2')).toBeTruthy()
+    expect(screen.getByText('S1.E2 · 42m left')).toBeTruthy()
     expect(screen.queryByText('Severance')).toBeNull()
   })
 
   it('leaves the words of a film that wears title art to the art, and names one without it', async () => {
-    const film = { ...CARD, episode: null, line: '2026' }
+    const film = { ...CARD, episode: null, line: '2026', resume: null }
     const { rerender } = await render(
       <FocusCard card={film} isPreferred={false} onPress={() => undefined} width={400} />,
     )
@@ -57,6 +57,16 @@ describe('FocusCard', () => {
       />,
     )
     expect(screen.getByText('Severance')).toBeTruthy()
+  })
+
+  it('says the title of a film in progress and what is left of it, title art or none', async () => {
+    const film = { ...CARD, episode: null, line: '2026' }
+    await render(
+      <FocusCard card={film} isPreferred={false} onPress={() => undefined} width={400} />,
+    )
+    expect(screen.getByText('Severance')).toBeTruthy()
+    expect(screen.getByText('42m left')).toBeTruthy()
+    expect(screen.queryByText('2026')).toBeNull()
   })
 })
 

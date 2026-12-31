@@ -1,5 +1,5 @@
-import type { ComponentRef, ReactNode } from 'react'
-import { type Pressable, StyleSheet, TVFocusGuideView } from 'react-native'
+import type { ComponentRef, ReactNode, Ref } from 'react'
+import { StyleSheet, TVFocusGuideView, type View } from 'react-native'
 
 type FocusBandProps = {
   children: ReactNode
@@ -14,8 +14,15 @@ type FocusBandProps = {
    * control down may stand further off than something beside the band.
    */
   isColumn?: boolean
-  // The control the remote lands on as it comes in, in place of the first or the last it was on.
-  landing?: ComponentRef<typeof Pressable> | null
+  // Whether Left stays inside the band while it has the focus, for a band that answers Left itself.
+  isHoldingLeft?: boolean
+  /**
+   * The control, or the band inside this one, the remote lands on as it comes in, in place of the
+   * first or the last it was on.
+   */
+  landing?: ComponentRef<typeof View> | null
+  // The band itself, for the band it stands in to land on.
+  ref?: Ref<ComponentRef<typeof TVFocusGuideView>>
 }
 
 /**
@@ -28,13 +35,17 @@ export const FocusBand = ({
   children,
   isFilling = false,
   isColumn = false,
+  isHoldingLeft = false,
   landing = null,
+  ref,
 }: FocusBandProps) => (
   <TVFocusGuideView
+    ref={ref}
     autoFocus
     destinations={landing === null ? undefined : [landing]}
     style={isFilling && styles.filling}
     trapFocusDown={isColumn}
+    trapFocusLeft={isHoldingLeft}
     trapFocusUp={isColumn}
   >
     {children}

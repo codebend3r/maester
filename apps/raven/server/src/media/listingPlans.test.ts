@@ -23,8 +23,31 @@ type Read = (from: ReadProps) => unknown
 
 const account = TEST_ACCOUNTS.b
 
+// What a listing is narrowed by: every title's facts, with how far the account got through each.
+const FILTER_READS = {
+  'what its videos are filtered by': ({ database, libraryId }) =>
+    repositories(database).filterer.facets({
+      libraryId,
+      isShows: false,
+      search: '',
+      filters: {},
+      source: RATING_SOURCES.tmdb,
+      account,
+    }),
+  'what its shows are filtered by': ({ database, libraryId }) =>
+    repositories(database).filterer.facets({
+      libraryId,
+      isShows: true,
+      search: '',
+      filters: {},
+      source: RATING_SOURCES.tmdb,
+      account,
+    }),
+} as const satisfies Record<string, Read>
+
 // The reads of a library that join each file to its first item.
 const READS = {
+  'what its videos are filtered by': FILTER_READS['what its videos are filtered by'],
   'its newest cards': ({ database, libraryId }) =>
     repositories(database).media.list({
       libraryId,
@@ -115,7 +138,9 @@ const WHOLE_LIBRARY_READS = {
       search: '',
       sort: MEDIA_SORTS.ratingHigh,
       source: RATING_SOURCES.tmdb,
+      account,
     }),
+  ...FILTER_READS,
   'its newest cards': READS['its newest cards'],
   'its studios': ({ database, libraryId }) => repositories(database).studios.held([libraryId]),
 } as const satisfies Record<string, Read>

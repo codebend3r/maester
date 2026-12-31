@@ -83,6 +83,10 @@ export const UPCOMING_SHELF_COPY = {
     `${REQUESTS_PAGE_COPY.shelfPage.hideRequested}: ${isOn ? ITEM_COPY.on : ITEM_COPY.off}`,
 } as const
 
+type NarrowedProps = { total: number; whole: string }
+
+type MatchProps = { n: number; titles: string }
+
 export const LIBRARY_COPY = {
   library: 'Library',
   opening: 'Opening the library',
@@ -120,10 +124,25 @@ export const LIBRARY_COPY = {
   videos: { one: 'video', many: 'videos' },
   shows: { one: 'show', many: 'shows' },
   inProgress: { one: 'video in progress', many: 'videos in progress' },
+  // How much of a library its filters leave: "13 of 214 shows".
+  narrowed: ({ total, whole }: NarrowedProps) => `${total} of ${whole}`,
+  // What a filter's foot says of what is picked: "13 shows match", "1 show matches".
+  match: ({ n, titles }: MatchProps) => `${titles} ${n === 1 ? 'matches' : 'match'}`,
+  nothingFiltered: 'Nothing here matches the filters.',
   shuffle: 'Shuffle',
   shuffleLibrary: (library: string) => `Shuffle ${library}`,
   lock: 'Lock',
   lockLibrary: (library: string) => `Lock ${library} again: the PIN is asked for it the next time`,
+} as const
+
+// In progress's own orders, and the way each runs.
+export const IN_PROGRESS_COPY = {
+  sorts: { watched: 'Last watched', title: 'Title', left: 'Time left' },
+  directions: {
+    watched: { ascending: 'Oldest first', descending: 'Newest first' },
+    title: { ascending: 'A to Z', descending: 'Z to A' },
+    left: { ascending: 'Shortest first', descending: 'Longest first' },
+  },
 } as const
 
 export const PLAYER_SCREEN_COPY = {

@@ -19,8 +19,8 @@ describe('a whole listing, read a run at a time', () => {
   const database = testDatabase('raven-whole-')
   const state = { libraryId: 0, emptyId: 0 }
   const whole = () => {
-    const { media, orders } = repositories(database.get())
-    return new WholeListings(orders, media)
+    const { media, filterer } = repositories(database.get())
+    return new WholeListings(filterer, media)
   }
   const listing = { search: '', sort: MEDIA_SORTS.titleDesc, seed: 0, account: TEST_ACCOUNTS.a }
 
@@ -86,8 +86,8 @@ describe('a whole listing, read a run at a time', () => {
 
   it('answers several asked for at once, one that fails leaving the others to go on', async () => {
     const { libraryId } = state
-    const { media, orders } = repositories(database.get())
-    const listings = new WholeListings(orders, media)
+    const { media, filterer } = repositories(database.get())
+    const listings = new WholeListings(filterer, media)
     const ask = () => jsonOf(listings.mediaList({ ...listing, libraryId }))
     const read = vi.spyOn(media, 'getMany').mockImplementationOnce(() => {
       throw new Error('The disk is gone')

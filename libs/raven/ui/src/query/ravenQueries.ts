@@ -8,6 +8,8 @@ import {
   ADMIN_LOCK_STATES,
   FILMOGRAPHY_STATES,
   LISTING_PAGE,
+  type ListingFilters,
+  MEDIA_SORTS,
   MUSIC_PAGE,
   MUSIC_SORTS,
   type MusicListOptions,
@@ -28,6 +30,7 @@ import {
   type VideoFrames,
   type ViewingSession,
   asksServerForNext,
+  narrowedBy,
   streamingPeopleIn,
 } from '@raven/core'
 import { LISTING_GC_MS } from '@/query/queryClient'
@@ -60,7 +63,14 @@ export const HISTORY_SHOWS = { watched: 'watched', all: 'all' } as const
 
 export type HistoryShow = (typeof HISTORY_SHOWS)[keyof typeof HISTORY_SHOWS]
 
-type Listing = { libraryId: number; search: string; sort: MediaSort; seed: number }
+type Listing = {
+  libraryId: number
+  search: string
+  sort: MediaSort
+  seed: number
+  // What it is narrowed to; left out by a client that offers no filters.
+  filters?: ListingFilters
+}
 
 // A page of a listing, `LISTING_PAGE.size` entries from `offset`.
 type ListingPage = Listing & { offset: number }
@@ -68,15 +78,19 @@ type ListingPage = Listing & { offset: number }
 // What a listing's index is read by: a deal changes neither its count nor its strip.
 type ListingIndexOf = Omit<Listing, 'seed'>
 
+// What a listing can be narrowed by goes by what it lists, never its order.
+type ListingFacetsOf = Omit<ListingIndexOf, 'sort'>
+
 // One library's row on home, in one order.
 type HomeRowKey = { libraryId: number; order: ShelfOrder }
 
 // What sets a page of a listing apart from the listing's other pages, in its key.
-const listingPageOf = ({ search, sort, seed, offset }: ListingPage) => ({
+const listingPageOf = ({ search, sort, seed, offset, filters }: ListingPage) => ({
   search,
   sort,
   seed,
   offset,
+  ...narrowedBy(filters),
 })
 
 // Where the next page of songs starts: which of the libraries, and how far into it.
@@ -255,7 +269,12 @@ export const ravenQueriesFor = (api: ApiClient) => {
       queryOptions({
         queryKey: [
           ...KEY_PREFIXES.mediaLists(listing.libraryId),
-          { search: listing.search, sort: listing.sort, seed: listing.seed },
+          {
+            search: listing.search,
+            sort: listing.sort,
+            seed: listing.seed,
+            ...narrowedBy(listing.filters),
+          },
         ],
         queryFn: () => api.listMedia(listing),
         gcTime: LISTING_GC_MS,
@@ -292,7 +311,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
         queryKey: [
           ...KEY_PREFIXES.mediaLists(index.libraryId),
           R.index,
-          { search: index.search, sort: index.sort },
+          { search: index.search, sort: index.sort, ...narrowedBy(index.filters) },
         ],
         queryFn: () => api.getMediaIndex(index),
         gcTime: LISTING_GC_MS,
@@ -304,11 +323,29 @@ export const ravenQueriesFor = (api: ApiClient) => {
       queryOptions({
         queryKey: [
           ...KEY_PREFIXES.showIndexes(index.libraryId),
-          { search: index.search, sort: index.sort },
+          { search: index.search, sort: index.sort, ...narrowedBy(index.filters) },
         ],
         queryFn: () => api.getShowIndex(index),
         gcTime: LISTING_GC_MS,
         placeholderData: keepPreviousData,
+      }),
+
+    /**
+     * What a listing can be narrowed by, and how many titles each choice would list. A server
+     * older than the filters answers an error, which is asked no second time.
+     */
+    listingFacetsQuery: ({ libraryId, search, filters }: ListingFacetsOf) =>
+      queryOptions({
+        queryKey: [
+          ...KEY_PREFIXES.library(libraryId),
+          R.filters,
+          { search, ...narrowedBy(filters) },
+        ],
+        queryFn: () =>
+          api.getListingFacets({ libraryId, search, sort: MEDIA_SORTS.title, filters }),
+        gcTime: LISTING_GC_MS,
+        placeholderData: keepPreviousData,
+        retry: false,
       }),
 
     historyQuery: ({ libraryId, show, limit }: RavenQueriesForHistoryQueryProps) =>
