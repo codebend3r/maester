@@ -4,12 +4,11 @@
 # pull request checks run whose ✅ Checks job passed, whose artifacts are named for the head
 # commit. Run from a checkout of the pushed commit.
 #
-# Prints, as lines for GITHUB_OUTPUT: `run_id` and `sha` (the run and the head commit), and
-# `app`, `music` or `desktop` as `true` for each group whose every build the end to end jobs read
-# is in that run and has not expired: Android's and Windows's. A Mac's suite asks for its own build
-# and fails without it (scripts/macs.py). It prints nothing for a push with no pull request, a
-# manual run, or a lookup that fails; it never fails the run. What it found, and why it found
-# nothing, go to stderr as notices.
+# Prints `builds` for GITHUB_OUTPUT, one JSON object: the `run`, the `sha` (the head commit), and the
+# `names` of every artifact of that run which has not expired, each without the commit it is named
+# for. Each suite looks its own build up in the names and fails at once when it is not there.
+# It prints nothing for a commit with no pull request or a lookup that fails; it never fails the
+# run. What it found, and why it found nothing, go to stderr as notices.
 #
 # Reads GH_TOKEN, REPO (owner/name), SHA (the pushed commit) and EVENT (the workflow's event).
 set -uo pipefail
@@ -17,7 +16,7 @@ set -uo pipefail
 CHECKS_JOB="✅ Checks"
 
 nothing() {
-  echo "::notice::$1, so this run builds what it tests." >&2
+  echo "::notice::$1, so no suite has a build to test." >&2
   exit 0
 }
 
@@ -43,25 +42,8 @@ run="$(gh api "repos/$REPO/commits/$head/check-runs?check_name=$(jq -rn --arg n 
 [ -n "$run" ] || nothing "Pull request #$number has no run whose ✅ Checks job passed for $head"
 built="$(gh api --paginate "repos/$REPO/actions/runs/$run/artifacts?per_page=100" --jq '.artifacts[] | select(.expired | not) | .name' || true)"
 
-# Whether the run holds every artifact named, each under the head commit.
-has() {
-  local name
-  for name in "$@"; do
-    grep -qxF "$name-$head" <<< "$built" || return 1
-  done
-}
-
-echo "run_id=$run"
-echo "sha=$head"
-if has raven-app-android-tv raven-app-android; then
-  echo app=true
-fi
-if has raven-music-android wren-tv-android-tv; then
-  echo music=true
-fi
-if has raven-native-win32-x64; then
-  echo desktop=true
-fi
+echo "builds=$(jq -Rnc --arg run "$run" --arg sha "$head" '
+  "-\($sha)" as $of | {$run, $sha, names: [inputs | select(endswith($of)) | rtrimstr($of)]}' <<< "$built")"
 
 {
   echo "Pull request #$number built $head in run $run:"

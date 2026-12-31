@@ -1,0 +1,90 @@
+name: ▶️ raven Mac playback check
+description: >-
+  Runs one of the desktop's playback checks on a macOS arm64 runner against the native handoff
+  of whichever run holds it. The caller checks out the commit first.
+
+# Shared by the 🎬 Build Raven Mac job's 🧪 Test Raven's player step (pull-request-checks.yml) and
+# main's Playwright suite (e2e-tests.yml). It selects the native build's Xcode, which the cached
+# results are keyed on; the job's nx-remote-cache step sets Nx's cache. It never builds the engine:
+# a suite with no build to test lands on a Linux runner, where only the first two steps run.
+inputs:
+  command:
+    description: The check's command, run in bash at the repo's root.
+    required: true
+  builds:
+    description: >-
+      JSON, the builds the check reads, as the selection's `builds`: the `run` that holds them,
+      their `sha` and their `names`.
+    required: true
+  pass:
+    description: >-
+      JSON, this job's entry in the keys job's `passes`, or in main's selection's: its `key`,
+      and whether the check already `passed` on exactly these inputs, which skips every step
+      here.
+    required: false
+    default: 'null'
+
+runs:
+  using: composite
+  steps:
+    - name: ⚡ Already passed
+      if: fromJSON(inputs.pass).passed == true
+      shell: bash
+      env:
+        PASS_KEY: ${{ fromJSON(inputs.pass).key }}
+      run: echo "::notice title=Already passed::Passed before on these inputs ($PASS_KEY); nothing runs again."
+
+    # Main's suite only, which builds nothing.
+    - name: 🚫 No pull request build
+      if: fromJSON(inputs.pass).passed != true && !contains(fromJSON(inputs.builds).names, 'raven-native-handoff')
+      shell: bash
+      run: |
+        echo "::error::The merged pull request left no raven-native-handoff to test (never built, or expired), and a suite never builds one. Open a pull request so its checks build it."
+        exit 1
+
+    - name: 🛠️ Xcode
+      if: fromJSON(inputs.pass).passed != true
+      uses: ./.github/actions/raven-xcode
+
+    - name: 🍞 Set up Bun
+      if: fromJSON(inputs.pass).passed != true
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version-file: package.json
+
+    - name: 📦 Install
+      if: fromJSON(inputs.pass).passed != true
+      uses: ./.github/actions/bun-install
+
+    # The token lets it read another run's artifact, the pull request's.
+    - name: 📥 Playback handoff
+      if: fromJSON(inputs.pass).passed != true
+      uses: actions/download-artifact@v8
+      with:
+        name: raven-native-handoff-${{ fromJSON(inputs.builds).sha }}
+        run-id: ${{ fromJSON(inputs.builds).run }}
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}
+
+    - name: 📂 Unpack the playback handoff
+      if: fromJSON(inputs.pass).passed != true
+      shell: bash
+      run: tar -xf "$RUNNER_TEMP/raven-native-handoff.tar"
+
+    # Cached on the desktop and native sources and the Xcode version. The source-built ffmpeg
+    # encodes the test clips; `clips.ts` passes `-allow_sw 1`, so VideoToolbox falls back to its
+    # software H.264 encoder on a VM.
+    - name: ▶️ Run the check
+      if: fromJSON(inputs.pass).passed != true
+      shell: bash
+      env:
+        RAVEN_E2E_FFMPEG: ${{ github.workspace }}/libs/raven/mpv/native-build/prefix/bin/ffmpeg
+      run: ${{ inputs.command }}
+
+    # The last step, so only a check whose every step passed is remembered.
+    - name: ⚡ Remember the pass
+      if: fromJSON(inputs.pass).passed != true && fromJSON(inputs.pass).key
+      uses: ./.github/actions/remember-pass
+      with:
+        key: ${{ fromJSON(inputs.pass).key }}
+        sha: ${{ fromJSON(inputs.builds).sha }}

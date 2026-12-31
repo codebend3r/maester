@@ -12,8 +12,7 @@ import { createTaskGraph } from 'nx/src/tasks-runner/create-task-graph'
 
 /**
  * The key each job of a workflow is remembered under once it passes, so a job that already
- * passed on exactly what this commit holds does not do its work again. The Macs' parts have
- * a key for each device's build or suite, and Raven's Mac and Windows builds one for each of
+ * passed on exactly what this commit holds does not do its work again. Raven's Mac and Windows builds one for each of
  * their own parts, the engine, the app and the player's tests, so one can be skipped while the
  * others run. The workflow's own lookup job runs it with the workflow's file name (the
  * job-passes action), which prints one `<job> <key>` line per job and asks the Nx remote cache
@@ -30,7 +29,7 @@ import { createTaskGraph } from 'nx/src/tasks-runner/create-task-graph'
 /**
  * What a job runs: the Nx targets its steps run, and the projects it runs them on. A job
  * that names no project runs them on every project that has them, as `nx run-many -t` does. One
- * with `onMac` is a part a Mac runs, Codemagic's or GitHub's.
+ * with `onMac` runs on a Mac.
  */
 type Suite = { projects?: string[]; targets: string[]; onMac?: true }
 
@@ -38,7 +37,7 @@ type Suite = { projects?: string[]; targets: string[]; onMac?: true }
 type Workflows = Record<string, Record<string, Suite>>
 
 /**
- * Every workflow whose jobs are remembered and what each job runs, which `test_native_ci.py`
+ * Every workflow whose jobs are remembered and what each job runs, which `ci_workflows.py`
  * reads too, to hold it to the workflows' own steps.
  */
 const SUITES_FILE = new URL('jobSuites.json', import.meta.url)
@@ -115,18 +114,19 @@ const taskHashes = async ({ suite, projectGraph, nxJson }: TaskHashesProps): Pro
 }
 
 /**
- * What sets a part up on a Mac. No other workflow and no other action is among them, so a change to an
- * Android job spends none of the Macs' minutes.
+ * What sets a Mac's job up beside the workflow that lists it, as git's pathspecs: every action but
+ * those only Linux or Windows runs, since GitHub hands out few Macs. An action not named here is
+ * counted, so a new one can never leave a Mac's old pass standing.
  */
 const MAC_FILES = [
-  'codemagic.yaml',
+  '.github/actions',
+  ':(exclude).github/actions/raven-android-avd',
+  ':(exclude).github/actions/raven-app-*',
+  ':(exclude).github/actions/raven-vega-app',
+  ':(exclude).github/actions/raven-windows-*',
   'scripts/*.sh',
   'scripts/ci_devices.py',
   'tooling/ci/devices.json',
-  '.github/actions/nx-remote-cache',
-  '.github/actions/raven-maestro',
-  '.github/actions/raven-native-toolchain',
-  '.github/workflows/mac-part.yml',
 ] as const
 
 type CiFilesHashProps = { files: readonly string[] }
@@ -148,8 +148,8 @@ const keyOf = async ({
   projectGraph,
   nxJson,
 }: KeyOfProps): Promise<string> => {
-  const githubFiles = [`.github/workflows/${workflow}`, '.github/actions']
-  const ci = ciFilesHash({ files: suite.onMac ? MAC_FILES : githubFiles })
+  const setUpBy = suite.onMac ? MAC_FILES : ['.github/actions']
+  const ci = ciFilesHash({ files: [`.github/workflows/${workflow}`, ...setUpBy] })
   const hashes = await taskHashes({ suite, projectGraph, nxJson })
   const digest = createHash('sha256')
     .update([job, ci, ...hashes].join('\n'))

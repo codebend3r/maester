@@ -1,0 +1,50 @@
+name: 🍎 raven Apple app setup
+description: >-
+  Everything before a native Apple build of Raven's device app or Wren, or its flows: Xcode, Bun,
+  Node, the compile cache's settings and the install. The caller checks out the commit first.
+
+# The Macs' counterpart of raven-app-setup, which sets Android up on Linux: the Apple builds
+# (raven-apple-build), their flows (raven-apple-e2e) and testflight-release.yml. What the flows'
+# environment holds is not here: a device's `ci:*` script sets it, as it does on a Mac at a desk, so
+# Nx makes one key for both.
+inputs:
+  node-version:
+    description: The Node the app's tooling runs on, at least 22.18 (babel.config.ts)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: 🛠️ Xcode
+      uses: ./.github/actions/raven-xcode
+
+    # Bun's version comes from `packageManager` in package.json.
+    - name: 🍞 Set up Bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version-file: package.json
+
+    - name: 🟩 Set up Node
+      uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    # The compile reads every path under the checkout as relative, so an object one app compiled from
+    # a source the two share serves the other. Expo's Podfile reads USE_CCACHE.
+    - name: 🌱 Build environment
+      shell: bash
+      run: |
+        {
+          echo "HOMEBREW_NO_AUTO_UPDATE=1"
+          echo "HOMEBREW_NO_INSTALL_CLEANUP=1"
+          echo "HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1"
+          echo "USE_CCACHE=1"
+          echo "CCACHE_BINARY=$(brew --prefix)/bin/ccache"
+          echo "CCACHE_DIR=$HOME/Library/Caches/ccache"
+          echo "CCACHE_MAXSIZE=1500M"
+          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
+          echo "CCACHE_NOHASHDIR=true"
+        } >> "$GITHUB_ENV"
+
+    - name: 📦 Install
+      uses: ./.github/actions/bun-install

@@ -2,18 +2,22 @@ name: 🎬 End to end on a device app's build
 description: >-
   Runs an Android device's flows on the build its pull request uploaded: Maestro on an emulator,
   against a real, accountless Raven server. The caller checks out the commit first and names the
-  device in its job's `APP_*` variables and the build in its `BUILD_*` ones.
+  device in its job's `APP_*` variables.
 
 # Shared by every Android device's end to end job in e2e-tests.yml: one list of steps, and what a
-# device needs is its `APP_*` variables, which tooling/ci/devices.json holds and `test_native_ci.py`
+# device needs is its `APP_*` variables, which tooling/ci/devices.json holds and `test_e2e_ci.py`
 # holds the jobs to. A job that already passed on exactly what the commit holds runs none of it: the
-# `pass` the selection found says so, as the build jobs' does. Apple's suites run through the mac-part action.
+# `pass` the selection found says so, as the build jobs' does. Apple's suites run through raven-apple-e2e.
 inputs:
   node-version:
     description: The Node the app's tooling runs on, at least 22.18 (babel.config.ts)
     required: true
   sha:
     description: The commit under test, which a pass is remembered under.
+    required: true
+  builds:
+    description: >-
+      JSON, the selection's `builds`: the `run` that holds them, their `sha` and their `names`.
     required: true
   pass:
     description: >-
@@ -32,13 +36,13 @@ runs:
         PASS_KEY: ${{ fromJSON(inputs.pass).key }}
       run: echo "::notice title=Already passed::Passed before on these inputs ($PASS_KEY); nothing runs again."
 
-    # The plan asks to test a group the merged pull request left no build of, and main
-    # builds nothing, so say so rather than fail on a missing artifact.
+    # Main builds nothing, so a suite whose build the merged pull request did not leave says so and
+    # fails before it sets anything up.
     - name: 🚫 No pull request build
-      if: fromJSON(inputs.pass).passed != true && env.BUILD_MISSING == 'true'
+      if: fromJSON(inputs.pass).passed != true && !contains(fromJSON(inputs.builds).names, env.APP_ARTIFACT)
       shell: bash
       run: |
-        echo "::error::No build of this group from the merged pull request (none, or expired). Open a pull request so its checks build it."
+        echo "::error::The merged pull request left no $APP_ARTIFACT to test (never built, or expired), and a suite never builds one. Open a pull request so its checks build it."
         exit 1
 
     # The build job's setup without the compile's caches and the NDK: Bun, Node, JDK 17
@@ -72,8 +76,8 @@ runs:
       if: fromJSON(inputs.pass).passed != true
       uses: actions/download-artifact@v8
       with:
-        name: ${{ env.APP_ARTIFACT }}-${{ env.BUILD_SHA }}
-        run-id: ${{ env.BUILD_RUN_ID }}
+        name: ${{ env.APP_ARTIFACT }}-${{ fromJSON(inputs.builds).sha }}
+        run-id: ${{ fromJSON(inputs.builds).run }}
         github-token: ${{ github.token }}
         path: ${{ env.APP_PROJECT }}/android/app/build/outputs/apk/release
 

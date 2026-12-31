@@ -30,8 +30,8 @@ runs:
   using: composite
   steps:
     # Nx hashes what a runtime input's command prints, and Linux has no xcodebuild and the
-    # runner no ffmpeg. The Xcode a Mac's part runs is named in codemagic.yaml, a CI file its key
-    # covers, so a stand-in that prints the same line every time loses nothing.
+    # runner no ffmpeg. The Xcode the Macs use is named in raven-xcode, a CI file their keys
+    # cover, so a stand-in that prints the same line every time loses nothing.
     - name: ⚡ Find the jobs that already passed
       id: passes
       shell: bash

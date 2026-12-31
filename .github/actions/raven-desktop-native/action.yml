@@ -1,0 +1,45 @@
+name: 🔩 raven desktop native build
+description: >-
+  Builds Raven's native pieces on a macOS arm64 runner: Bun, the disposable
+  toolchain, the install, the Nx cached libmpv and MoltenVK source build and the N-API
+  addon. The caller audits them.
+
+# Shared by the 🎬 Build Raven Mac job (the raven-mac-native action, on pull requests) and the
+# release build (desktop-release.yml), so a release builds exactly as the checks did. It selects
+# Xcode for the rest of the job. A composite action reads no secrets: the calling job's
+# nx-remote-cache step points Nx at the cache for every step here.
+runs:
+  using: composite
+  steps:
+    - name: 🛠️ Xcode
+      uses: ./.github/actions/raven-xcode
+
+    # Bun's version comes from `packageManager` in package.json.
+    - name: 🍞 Set up Bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version-file: package.json
+
+    - name: 🛠️ Prepare disposable native toolchain
+      uses: ./.github/actions/raven-native-toolchain
+
+    - name: 📦 Install
+      uses: ./.github/actions/bun-install
+
+    # fetch:libmpv is an Nx cached task, so the remote cache restores the source build for
+    # any run with the same inputs. Without it (a fork's PR, or the cache down) it builds
+    # cold: Nx ties .nx/cache to a per-machine database, so restoring it on a fresh runner
+    # never hits.
+    - name: 🎞️ Build self-contained libmpv and MoltenVK from source
+      shell: bash
+      run: bunx nx run @raven/mpv:fetch:libmpv
+
+    - name: 🔩 Build N-API addon
+      shell: bash
+      run: bunx nx run @raven/mpv:build:native
+
+    # Either build may be one Nx restored from an earlier commit, so the sources' receipt is
+    # written for this one every time.
+    - name: 🧾 Record the matching sources
+      shell: bash
+      run: bunx nx run @raven/mpv:record:sources

@@ -5,7 +5,8 @@ description: >-
 
 # app-caches.yml saves under per-run keys (ccache, Gradle) and per-image or per-lockfile
 # keys (packages, the AVD), and main's newest entry is the one every PR
-# restores, so the older ones only fill the repo's cache. The job needs `actions: write`.
+# restores, so the older ones only fill the repo's cache. raven-apple-build saves ccache's objects
+# for its own pull request alone, under a per-run key too. The job needs `actions: write`.
 inputs:
   keep:
     description: One "<prefix> <key>" line per cache family

@@ -53,7 +53,7 @@ The ✅ Checks job lives in `.github/workflows/pull-request-checks.yml`. The nat
 
 `bun raven:web:lighthouse` and `bun wren:web:lighthouse` run the 🔦 Lighthouse Raven web and 🔦 Lighthouse Wren web checks, as those jobs do: each is its app's `lighthouse` Nx target, which the Nx remote cache keeps, so a run is restored while the app and the server are unchanged. Both start the server's Lighthouse fixture on its one port, so run them one after the other.
 
-`bun web:e2e` runs the 🌐 E2E Raven web job the same way, though its name has no `ci:` prefix: Playwright drives the web app against a fixture server. `bun wren:web:e2e` runs the 🎵 E2E Wren web job, Wren on the web against a fixture server of its own, on its own port, so the two can run at once. Each needs Chrome and ffmpeg. Both are standard checks of a pull request, and run again on main.
+`bun web:e2e` runs the 🌐 E2E Raven web job the same way, though its name has no `ci:` prefix: Playwright drives the web app against a fixture server. `bun wren:web:e2e` runs the 🎵 E2E Wren web job, Wren on the web against a fixture server of its own, on its own port, so the two can run at once. Each needs Chrome and ffmpeg. Raven's is a standard check of a pull request, and runs again on main; Wren's suites are off in CI for now (`docs/ci-jobs.md`).
 
 `bun splash:e2e` runs the 🏠 E2E maester.tv job: Playwright drives the built site, which needs Chrome and no server. `bun wren:desktop:e2e` runs the 🎵 E2E Wren Mac desktop job, Playwright driving Wren for Mac against a fixture server of its own; it needs macOS and ffmpeg, and no other Wren running, since the app's port is fixed. The 🎬 E2E Raven Windows desktop job (`bun desktop:e2e:windows`) runs on Windows alone.
 

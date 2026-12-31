@@ -9,9 +9,8 @@ name: 🖥️ Desktop release
 # vX.Y.Z.N build tag never builds the app.
 #
 # A run from the Actions tab is the dry run: it builds and uploads the assets as
-# an artifact, and never publishes. The two Mac apps are built, signed and notarized on
-# Codemagic's Macs, which hold the keys; the jobs here start them and wait. This workflow
-# never runs on a pull request; pull-request-checks.yml builds the app there.
+# an artifact, and never publishes. This workflow never runs on a pull request;
+# pull-request-checks.yml builds the app there.
 on:
   push:
     tags:
@@ -27,23 +26,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # The two Mac apps' jobs share their steps; what an app needs is its `MAC_*` variables. Wren has a
-  # job of its own, so it never waits for Raven to build.
   build:
     name: 🖥️ Build Raven for macOS arm64
-    runs-on: ubuntu-24.04
-    # GitHub's longest, since a build can wait its turn behind the others Codemagic is given.
-    timeout-minutes: 360
+    # GitHub's macOS 27 image, arm64, named for its Xcode: the one that has raven-xcode's.
+    runs-on: xcode-27
+    # Room for the libmpv source build, which runs cold whenever the Nx remote cache holds no
+    # result for its inputs.
+    timeout-minutes: 150
     env:
-      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+      NX_CACHE_URL: ${{ vars.NX_CACHE_URL }}
+      NX_CACHE_TOKEN: ${{ secrets.NX_CACHE_TOKEN }}
       MAC_FOLDER: apps/raven/desktop
-      MAC_PART: raven-mac-release
-    steps: &mac-steps
-      - name: 📥 Checkout
+    steps:
+      - &checkout
+        name: 📥 Checkout
         uses: actions/checkout@v7
 
+      - &nx-cache
+        name: 🗄️ Nx remote cache
+        uses: ./.github/actions/nx-remote-cache
+
       # Fails before the long build when the tag and the app disagree on the version.
-      - name: 🏷️ Check the tag
+      - &mac-tag
+        name: 🏷️ Check the tag
         if: github.event_name == 'push'
         run: |
           version=$(jq -r .version "$MAC_FOLDER/package.json")
@@ -52,27 +57,94 @@ jobs:
             exit 1
           fi
 
-      - name: 🍎 Build on Codemagic
-        uses: ./.github/actions/mac-part
+      # Shared with the checks, so a release builds as they do.
+      - name: 🔩 Build the native pieces
+        uses: ./.github/actions/raven-desktop-native
+
+      # Both only read the built resources, so Nx runs them at once. A release reads no audit
+      # from the remote cache, which a pull request's run can write, hence --skipRemoteCache.
+      - name: 🔎 Audit native resources and run the real headless libmpv tests
+        run: bunx nx run-many -p @raven/mpv -t audit:native test:native --skipRemoteCache
+
+      # Make then signs and notarizes, and audit:bundle asks Gatekeeper for its verdict.
+      - &mac-signing
+        name: 🔏 Set up Developer ID signing and notarization
+        env:
+          RAVEN_DEVELOPER_ID_P12: ${{ secrets.RAVEN_DEVELOPER_ID_P12 }}
+          RAVEN_DEVELOPER_ID_P12_PASSWORD: ${{ secrets.RAVEN_DEVELOPER_ID_P12_PASSWORD }}
+          RAVEN_NOTARY_KEY: ${{ secrets.RAVEN_NOTARY_KEY }}
+          RAVEN_NOTARY_KEY_ID: ${{ secrets.RAVEN_NOTARY_KEY_ID }}
+          RAVEN_NOTARY_ISSUER_ID: ${{ secrets.RAVEN_NOTARY_ISSUER_ID }}
+        run: bash scripts/mac_signing.sh
+
+      # A release never ships an app from the remote cache, which a pull request's run can write.
+      - name: 📦 Make the app
+        run: bunx nx run @raven/desktop:make --skipRemoteCache
+
+      - name: 🔎 Audit and smoke the packaged app
+        run: bunx nx run-many -p @raven/desktop -t audit:bundle smoke:packaged --parallel=1
+
+      - name: 🗂️ Gather the release assets
+        run: bunx nx run @raven/desktop:release:assets
+
+      - name: 📤 Raven release assets
+        uses: actions/upload-artifact@v7
         with:
-          part: ${{ env.MAC_PART }}
-          workflow: desktop-release.yml
-          sha: ${{ github.sha }}
-          tag: ${{ github.event_name == 'push' && github.ref_name || '' }}
+          name: raven-player-release-darwin-arm64-${{ github.sha }}
+          path: apps/raven/desktop/out/release
+          if-no-files-found: error
+          # A re-run of the job replaces what its first attempt left.
+          overwrite: true
 
-      - name: 🛑 Stop the build
-        if: always()
-        run: python3 scripts/macs.py stop
-
+  # Wren has a job of its own, so it never waits for Raven to build. Raven's Developer ID signs and
+  # notarizes it too.
   build-wren:
     name: 🎵 Build Wren for macOS arm64
-    runs-on: ubuntu-24.04
-    timeout-minutes: 360
+    runs-on: xcode-27
+    timeout-minutes: 60
     env:
-      CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+      NX_CACHE_URL: ${{ vars.NX_CACHE_URL }}
+      NX_CACHE_TOKEN: ${{ secrets.NX_CACHE_TOKEN }}
       MAC_FOLDER: apps/wren/wren-desktop
-      MAC_PART: wren-mac-release
-    steps: *mac-steps
+    steps:
+      - *checkout
+
+      - *nx-cache
+
+      - *mac-tag
+
+      - name: 🛠️ Xcode
+        uses: ./.github/actions/raven-xcode
+
+      - name: 🍞 Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: 📦 Install
+        uses: ./.github/actions/bun-install
+
+      - *mac-signing
+
+      - name: 📦 Make the app
+        run: bunx nx run @wren/desktop:make --skipRemoteCache
+
+      - name: 🗂️ Gather the release assets
+        run: |
+          version=$(jq -r .version "$MAC_FOLDER/package.json")
+          mkdir -p "$RUNNER_TEMP/release"
+          cp "$MAC_FOLDER/out/make/dmg/darwin/arm64/wren-$version-arm64.dmg" "$RUNNER_TEMP/release/"
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$MAC_FOLDER/out/Wren-darwin-arm64/Wren.app" \
+            "$RUNNER_TEMP/release/wren-$version-arm64.zip"
+
+      - name: 📤 Wren release assets
+        uses: actions/upload-artifact@v7
+        with:
+          name: wren-release-darwin-arm64-${{ github.sha }}
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          overwrite: true
 
   build-windows:
     name: 🪟 Build Raven for Windows x64
