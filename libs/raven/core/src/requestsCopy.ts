@@ -38,7 +38,6 @@ export const REQUESTS_COPY = {
   // What runs between the parts of a card's line or a title's facts.
   separator: ' · ',
   minutes: (minutes: number) => `${minutes} min`,
-  directedBy: (names: string) => `Directed by ${names}`,
   cast: 'Cast',
   // What stands before the day a title comes out, by whether that day has come, and what stands in for a day TMDB does not have.
   release: {
@@ -98,10 +97,10 @@ export const REQUESTS_COPY = {
     [UPCOMING_KINDS.animeMovie]: 'Anime movie',
     [UPCOMING_KINDS.animeShow]: 'Anime show',
   } as const satisfies Record<UpcomingKind, string>,
-  // The search through every movie and show on TMDB that no library holds.
+  // The search through every movie and show on TMDB, those a library holds among them.
   search: {
     label: 'Search all movies and shows',
-    intro: 'Movies and TV shows no library holds, out already or still to come.',
+    intro: 'Every movie and TV show, in your libraries or not, out already or still to come.',
     reading: 'Searching all movies and shows',
     failed: 'Could not search: ',
     none: 'Nothing matches so far',
@@ -162,6 +161,8 @@ export const REQUESTS_COPY = {
     request: 'Request download',
     requesting: 'Requesting',
     requested: 'Requested',
+    // What stands in the button's place on a title a library holds: it opens the title there.
+    inLibrary: 'Already in library',
     // Who asked for a title, and the day they did; a title only its arr holds has no day.
     requestedByOn: ({ who, day }: RequestedByOnProps) => `Requested by ${who} on ${day}.`,
     requestedBy: (who: string) => `Requested by ${who}.`,

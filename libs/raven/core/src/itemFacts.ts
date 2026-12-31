@@ -1,7 +1,7 @@
 import type { ApiClient } from '@/apiClient'
+import { type CreditedPerson, peopleInJob } from '@/cast'
 import {
   CREDIT_JOBS,
-  type Credit,
   DOLBY_VISION_PROFILES,
   type EpisodeSummary,
   ITEM_IMAGE_KINDS,
@@ -18,6 +18,7 @@ import { languageName } from '@/languageName'
 import { type Resolution, isResolution, resolutionLabel, splitResolution } from '@/media'
 import { VIDEO_CODECS, VIDEO_RANGE_LABELS, codecLabel } from '@/playback'
 import { plural } from '@/plural'
+import { unique } from '@/unique'
 
 const present = (facts: ReadonlyArray<string | null>): string[] =>
   facts.filter((fact): fact is string => fact != null)
@@ -62,26 +63,13 @@ const joinNames = (names: readonly string[]): string =>
     ? (names[0] ?? '')
     : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`
 
-const unique = (values: readonly string[]): string[] =>
-  values.filter((value, index) => values.indexOf(value) === index)
-
-// "Directed by Lana Wachowski and Lilly Wachowski", or null without a director.
-export const directedBy = (details: ItemDetails): string | null => {
-  const directors = unique(
-    details.credits
-      .filter((credit) => credit.job === CREDIT_JOBS.director)
-      .map((credit) => credit.name),
-  )
-  return directors.length > 0 ? `Directed by ${joinNames(directors)}` : null
-}
-
 // The jobs a movie's page credits under its title, in the order it lists them.
 export const HEADER_CREDIT_JOBS = [CREDIT_JOBS.director, CREDIT_JOBS.writer] as const
 
 export type HeaderCreditJob = (typeof HEADER_CREDIT_JOBS)[number]
 
 // One job's people, each once, however many of its credits they hold.
-export type HeaderCredit = { job: HeaderCreditJob; people: Pick<Credit, 'personId' | 'name'>[] }
+export type HeaderCredit = { job: HeaderCreditJob; people: CreditedPerson[] }
 
 // How many people one job names before the row would run long.
 const HEADER_CREDIT_LIMIT = 3
@@ -90,14 +78,7 @@ const HEADER_CREDIT_LIMIT = 3
 export const headerCredits = (details: ItemDetails): HeaderCredit[] =>
   HEADER_CREDIT_JOBS.map((job) => ({
     job,
-    people: details.credits
-      .filter((credit) => credit.job === job)
-      .filter(
-        (credit, index, all) =>
-          all.findIndex((other) => other.personId === credit.personId) === index,
-      )
-      .slice(0, HEADER_CREDIT_LIMIT)
-      .map(({ personId, name }) => ({ personId, name })),
+    people: peopleInJob({ credits: details.credits, job }).slice(0, HEADER_CREDIT_LIMIT),
   })).filter((line) => line.people.length > 0)
 
 // "Created by Dan Erickson", or null without a creator.

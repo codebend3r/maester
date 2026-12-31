@@ -1,9 +1,12 @@
-import { afterEach, describe, expect, it, setSystemTime, spyOn } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, setSystemTime, spyOn } from 'bun:test'
+import userEvent from '@testing-library/user-event'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import {
   ApiError,
   type FilmographyCredit,
+  DEFAULT_PERSON_VIEW,
   type FilmographyEntry,
+  PERSON_VIEWS,
   type PersonDetails,
   REQUEST_STATUSES,
   type TitleRequest,
@@ -15,10 +18,13 @@ import { api } from '@/lib/api'
 import { POSTER_SIZES } from '@/lib/posters'
 import { initialsOf } from '@raven/core'
 import { PersonPage } from '@/pages/PersonPage/PersonPage'
+import { usePersonView } from '@/stores/personView'
 import { itemSummary } from '@/test/fixtures'
 import { held } from '@/test/held'
 import { pollFast } from '@/test/polls'
+import { sizeWindow } from '@tooling/web/viewport'
 import { renderWithProviders } from '@/test/render'
+import { reported } from '@/test/viewport'
 
 const MATRIX = itemSummary({ id: 1, title: 'The Matrix', year: 1999 })
 const SHOW = itemSummary({ id: 4, type: 'show', title: 'Severance', year: 2022 })
@@ -137,19 +143,18 @@ const renderPerson = ({ route = '/people/7', behind = [] }: RenderPersonProps = 
 
 const address = () => screen.getByLabelText('Address')
 
-const table = () => screen.getByRole('table', { name: 'Filmography' })
+const films = () => screen.getByRole('list', { name: 'Films' })
 
-// A row's title, as its link reads before anything only a screen reader hears.
+// A film's title, as its link reads before anything only a screen reader hears.
 const titleOf = (cell: HTMLElement): string =>
   within(cell).getByRole('link').childNodes[0]?.textContent ?? ''
 
-const titles = () => within(table()).getAllByRole('rowheader').map(titleOf)
+const titles = () => within(films()).getAllByRole('listitem').map(titleOf)
 
 const rowOf = (title: string): HTMLElement => {
-  const row = within(table())
-    .getAllByRole('rowheader')
+  const row = within(films())
+    .getAllByRole('listitem')
     .find((cell) => titleOf(cell).startsWith(title))
-    ?.closest('tr')
   if (!row) throw new Error(`No row for ${title}`)
   return row
 }
@@ -175,6 +180,8 @@ describe('PersonPage', () => {
   const spy = spyOn(api, 'getPerson')
   const listRequests = spyOn(api, 'listRequests')
   const requestDownload = spyOn(api, 'requestDownload')
+  // The films view, which most of these read, rather than the timeline a person opens on.
+  beforeEach(() => usePersonView.setState({ view: PERSON_VIEWS.films }))
   afterEach(() => {
     cleanup()
     spy.mockReset()
@@ -204,7 +211,7 @@ describe('PersonPage', () => {
           'Born November 21, 2000 in Santa Monica, California, USA · 25 years old',
         ),
       ).toBeInTheDocument()
-      expect(screen.getByText('Acting · 1 title on raven')).toBeInTheDocument()
+      expect(screen.getByText('Acting · 1 title on Raven')).toBeInTheDocument()
       expect(within(header()).getByRole('link', { name: 'IMDb' })).toHaveAttribute(
         'href',
         'https://www.imdb.com/name/nm4911194/',
@@ -233,11 +240,11 @@ describe('PersonPage', () => {
           'Born August 25, 1930 in Edinburgh, Scotland, UK · Died October 31, 2020, aged 90',
         ),
       ).toBeInTheDocument()
-      expect(screen.getByText('1 title on raven')).toBeInTheDocument()
+      expect(screen.getByText('1 title on Raven')).toBeInTheDocument()
       expect(screen.queryByRole('link', { name: 'IMDb' })).toBeNull()
     })
 
-    it('counts the titles raven holds as the table opens, so the count matches its marks', async () => {
+    it('counts the titles Raven holds as the films open', async () => {
       spy.mockImplementation(async () =>
         person({
           profile: profile({ knownFor: 'Acting' }),
@@ -249,12 +256,9 @@ describe('PersonPage', () => {
         }),
       )
       renderPerson()
-      expect(await screen.findByText('Acting · 1 title on raven')).toBeInTheDocument()
-      const marks = () => within(table()).getAllByRole('link', { name: / on raven$/ })
-      expect(marks()).toHaveLength(1)
+      expect(await screen.findByText('Acting · 1 title on Raven')).toBeInTheDocument()
       fireEvent.click(screen.getByRole('checkbox', { name: 'Show appearances as themselves' }))
-      expect(marks()).toHaveLength(2)
-      expect(screen.getByText('Acting · 1 title on raven')).toBeInTheDocument()
+      expect(screen.getByText('Acting · 1 title on Raven')).toBeInTheDocument()
     })
 
     it('opens a biography that four lines clip with More, and closes it with Less', async () => {
@@ -301,15 +305,12 @@ describe('PersonPage', () => {
     it('lists every title but appearances as themselves, the newest first', async () => {
       spy.mockImplementation(async () => person({ filmography: ready(ENTRIES) }))
       renderPerson()
-      await screen.findByRole('table', { name: 'Filmography' })
+      await screen.findByRole('list', { name: 'Films' })
       expect(titles()).toEqual(['John Wick: Chapter 5', 'Severance', 'Émile', 'The Matrix'])
-      expect(within(rowOf('John Wick')).getByText('TBA')).toBeInTheDocument()
-      const severance = rowOf('Severance')
-      expect(within(severance).getByText('Director · Executive Producer')).toBeInTheDocument()
-      expect(within(severance).getByText('19 episodes')).toBeInTheDocument()
-      expect(within(severance).getByText('Directing · Producing')).toBeInTheDocument()
-      expect(within(severance).getByText('TV')).toBeInTheDocument()
-      expect(within(rowOf('The Matrix')).getByText('Movie')).toBeInTheDocument()
+      expect(within(rowOf('John Wick')).getByText('TBA · John Wick')).toBeInTheDocument()
+      expect(
+        within(rowOf('Severance')).getByText('2022 · Director · Executive Producer · 19 episodes'),
+      ).toBeInTheDocument()
     })
 
     it('requests a title raven does not hold from its row, a spinner standing in while it goes', async () => {
@@ -323,7 +324,7 @@ describe('PersonPage', () => {
       requestDownload.mockImplementation(() => answer.promise)
       spy.mockImplementation(async () => person({ filmography: ready(ENTRIES) }))
       renderPerson()
-      await screen.findByRole('table', { name: 'Filmography' })
+      await screen.findByRole('list', { name: 'Films' })
       const button = await within(rowOf('Severance')).findByRole('button', {
         name: 'Request Severance',
       })
@@ -362,7 +363,7 @@ describe('PersonPage', () => {
       })
       spy.mockImplementation(async () => person({ filmography: ready(ENTRIES) }))
       renderPerson()
-      await screen.findByRole('table', { name: 'Filmography' })
+      await screen.findByRole('list', { name: 'Films' })
       fireEvent.click(
         await within(rowOf('Severance')).findByRole('button', { name: 'Request Severance' }),
       )
@@ -382,27 +383,24 @@ describe('PersonPage', () => {
       }))
       spy.mockImplementation(async () => person({ filmography: ready(ENTRIES) }))
       renderPerson()
-      await screen.findByRole('table', { name: 'Filmography' })
+      await screen.findByRole('list', { name: 'Films' })
       await waitFor(() => expect(listRequests).toHaveBeenCalled())
-      expect(await within(rowOf('Severance')).findByText('Not on raven')).toBeInTheDocument()
+      expect(await within(rowOf('Severance')).findByText('Not on Raven')).toBeInTheDocument()
       expect(within(rowOf('Severance')).queryByRole('button')).toBeNull()
     })
 
-    it("marks what raven holds with a link to its page, and links the rest to TMDB's", async () => {
+    it("links what Raven holds to its page and the rest to TMDB's, saying which it does not", async () => {
       spy.mockImplementation(async () => person({ filmography: ready(ENTRIES) }))
       renderPerson()
-      await screen.findByRole('table', { name: 'Filmography' })
+      await screen.findByRole('list', { name: 'Films' })
       const matrix = rowOf('The Matrix')
-      expect(within(matrix).getByRole('link', { name: 'The Matrix on raven' })).toHaveAttribute(
-        'href',
-        '/movies/1',
-      )
       expect(within(matrix).getByRole('link', { name: 'The Matrix' })).toHaveAttribute(
         'href',
         '/movies/1',
       )
+      expect(within(matrix).queryByText('Not on Raven')).toBeNull()
       const severance = rowOf('Severance')
-      expect(within(severance).getByText('Not on raven')).toBeInTheDocument()
+      expect(within(severance).getByText('Not on Raven')).toBeInTheDocument()
       const tmdb = within(severance).getByRole('link', { name: 'Severance on TMDB' })
       expect(tmdb).toHaveAttribute('href', 'https://www.themoviedb.org/tv/95396')
       expect(tmdb).toHaveAttribute('target', '_blank')
@@ -416,15 +414,20 @@ describe('PersonPage', () => {
     it("shows raven's poster for its titles, TMDB's for the rest, else the first letter", async () => {
       spy.mockImplementation(async () => person({ filmography: ready(ENTRIES) }))
       renderPerson()
-      await screen.findByRole('table', { name: 'Filmography' })
+      await screen.findByRole('list', { name: 'Films' })
+      await reported()
       const own = rowOf('The Matrix').querySelector('img')
       expect(own).toHaveAttribute('src', `/api/pictures/items/1/poster/${MATRIX.posterVersion}`)
-      expect(own).toHaveAttribute('sizes', POSTER_SIZES.list)
+      expect(own).toHaveAttribute('sizes', POSTER_SIZES.grid)
       const tmdb = rowOf('John Wick').querySelector('img')
       expect(tmdb).toHaveAttribute('src', '/api/images/poster/wick.jpg')
       expect(tmdb?.getAttribute('srcset')).toContain('/api/images/poster/wick.jpg 500w')
-      expect(tmdb).toHaveAttribute('sizes', POSTER_SIZES.list)
-      if (tmdb) fireEvent.error(tmdb)
+      expect(tmdb).toHaveAttribute('sizes', POSTER_SIZES.grid)
+      // A server too old for the width picked refuses it, so the poster is asked for at its own.
+      fireEvent.error(tmdb!)
+      expect(tmdb).toHaveAttribute('src', '/api/images/poster/wick.jpg')
+      expect(tmdb).not.toHaveAttribute('srcset')
+      fireEvent.error(tmdb!)
       expect(rowOf('John Wick').querySelector('img')).toBeNull()
       expect(within(rowOf('John Wick')).getByText('J')).toBeInTheDocument()
       expect(rowOf('Severance').querySelector('img')).toBeNull()
@@ -451,10 +454,8 @@ describe('PersonPage', () => {
       fireEvent.click(acting)
       await waitFor(() => expect(titles()).toEqual(['John Wick: Chapter 5', 'The Matrix']))
       expect(tabs.getByRole('link', { name: 'Acting, 2' })).toHaveAttribute('aria-current', 'page')
-      expect(screen.queryByRole('columnheader', { name: 'Department' })).toBeNull()
       fireEvent.click(tabs.getByRole('link', { name: 'All, 4' }))
       await waitFor(() => expect(address()).toHaveTextContent(/^\/people\/7\?q=a$/))
-      expect(screen.getByRole('columnheader', { name: 'Department' })).toBeInTheDocument()
     })
 
     it('swaps tabs in place, so Back leaves the page rather than stepping through them', async () => {
@@ -493,7 +494,7 @@ describe('PersonPage', () => {
       fireEvent.change(box, { target: { value: 'Speed' } })
       fireEvent.keyDown(box, { key: 'Enter' })
       expect(screen.getByText('No titles match "Speed".')).toBeInTheDocument()
-      expect(screen.queryByRole('table', { name: 'Filmography' })).toBeNull()
+      expect(screen.queryByRole('list', { name: 'Films' })).toBeNull()
     })
 
     it('shows appearances as themselves only once asked to', async () => {
@@ -504,7 +505,9 @@ describe('PersonPage', () => {
       expect(titles()).not.toContain('The Tonight Show')
       fireEvent.click(toggle)
       expect(titles()).toContain('The Tonight Show')
-      expect(within(rowOf('The Tonight Show')).getByText('3 episodes')).toBeInTheDocument()
+      expect(
+        within(rowOf('The Tonight Show')).getByText('2014 · Self · 3 episodes'),
+      ).toBeInTheDocument()
       expect(
         within(screen.getByRole('navigation', { name: 'Credits' })).getByRole('link', {
           name: 'Acting, 3',
@@ -529,7 +532,7 @@ describe('PersonPage', () => {
       expect(
         await screen.findByRole('checkbox', { name: 'Show appearances as themselves' }),
       ).toBeInTheDocument()
-      expect(within(rowOf('The Matrix')).getByText('Executive Producer')).toBeInTheDocument()
+      expect(within(rowOf('The Matrix')).getByText('1999 · Executive Producer')).toBeInTheDocument()
     })
 
     it('shows someone with nothing but appearances as themselves, with no toggle', async () => {
@@ -541,54 +544,39 @@ describe('PersonPage', () => {
         }),
       )
       renderPerson()
-      await screen.findByRole('table', { name: 'Filmography' })
+      await screen.findByRole('list', { name: 'Films' })
       expect(titles()).toEqual(['The Matrix'])
       expect(screen.queryByRole('checkbox')).toBeNull()
-      expect(screen.getByText('1 title on raven')).toBeInTheDocument()
+      expect(screen.getByText('1 title on Raven')).toBeInTheDocument()
     })
 
-    it('sorts by title, by year and by whether raven holds it, and back', async () => {
+    it('sorts by year, by title and by whether Raven holds it, through a search too', async () => {
       spy.mockImplementation(async () => person({ filmography: ready(ENTRIES) }))
       renderPerson()
-      await screen.findByRole('table', { name: 'Filmography' })
+      await screen.findByRole('list', { name: 'Films' })
       const sortBy = (name: string) =>
-        fireEvent.click(
-          within(screen.getByRole('columnheader', { name })).getByRole('button', { name }),
-        )
-      sortBy('Title')
-      expect(titles()).toEqual(['Émile', 'John Wick: Chapter 5', 'The Matrix', 'Severance'])
-      sortBy('Year')
-      expect(titles()).toEqual(['John Wick: Chapter 5', 'Severance', 'Émile', 'The Matrix'])
-      sortBy('Year')
+        userEvent.selectOptions(screen.getByRole('combobox', { name: 'Sort' }), name)
+      await sortBy('Oldest first')
       expect(titles()).toEqual(['The Matrix', 'Émile', 'Severance', 'John Wick: Chapter 5'])
-      sortBy('On raven')
+      await sortBy('On Raven first')
       expect(titles()[0]).toBe('The Matrix')
-      expect(screen.getByRole('columnheader', { name: 'On raven' })).toHaveAttribute(
-        'aria-sort',
-        'descending',
-      )
-    })
-
-    it('keeps the sort through a search that matches nothing', async () => {
-      spy.mockImplementation(async () => person({ filmography: ready(ENTRIES) }))
-      renderPerson()
-      await screen.findByRole('table', { name: 'Filmography' })
-      fireEvent.click(
-        within(screen.getByRole('columnheader', { name: 'Title' })).getByRole('button', {
-          name: 'Title',
-        }),
-      )
+      await sortBy('Title')
+      const byTitle = ['Émile', 'John Wick: Chapter 5', 'The Matrix', 'Severance']
+      expect(titles()).toEqual(byTitle)
       const box = screen.getByRole('searchbox', { name: 'Search titles' })
       fireEvent.change(box, { target: { value: 'Speed' } })
       fireEvent.keyDown(box, { key: 'Enter' })
-      expect(screen.queryByRole('table', { name: 'Filmography' })).toBeNull()
+      expect(screen.queryByRole('list', { name: 'Films' })).toBeNull()
       fireEvent.change(box, { target: { value: '' } })
       fireEvent.keyDown(box, { key: 'Enter' })
-      expect(titles()).toEqual(['Émile', 'John Wick: Chapter 5', 'The Matrix', 'Severance'])
-      expect(screen.getByRole('columnheader', { name: 'Title' })).toHaveAttribute(
-        'aria-sort',
-        'ascending',
-      )
+      expect(titles()).toEqual(byTitle)
+    })
+
+    it('gives someone with one kind of work no tabs', async () => {
+      spy.mockImplementation(async () => person({ filmography: ready([entry()]) }))
+      renderPerson()
+      await screen.findByRole('list', { name: 'Films' })
+      expect(screen.queryByRole('navigation', { name: 'Credits' })).toBeNull()
     })
 
     it('draws the rows again only once the search settles, not on each keystroke', async () => {
@@ -596,7 +584,7 @@ describe('PersonPage', () => {
       try {
         spy.mockImplementation(async () => person({ filmography: ready(ENTRIES) }))
         renderPerson()
-        await screen.findByRole('table', { name: 'Filmography' })
+        await screen.findByRole('list', { name: 'Films' })
         const drawn = posters.mock.calls.length
         expect(drawn).toBeGreaterThan(0)
         const box = screen.getByRole('searchbox', { name: 'Search titles' })
@@ -623,8 +611,8 @@ describe('PersonPage', () => {
         }),
       )
       renderPerson()
-      await screen.findByRole('table', { name: 'Filmography' })
-      expect(within(rowOf('Speed Racer')).getByText('Racer')).toBeInTheDocument()
+      await screen.findByRole('list', { name: 'Films' })
+      expect(within(rowOf('Speed Racer')).getByText('1999 · Racer')).toBeInTheDocument()
       expect(within(rowOf('Speed Racer')).queryByText(/episode/)).toBeNull()
     })
 
@@ -633,6 +621,95 @@ describe('PersonPage', () => {
       renderPerson({ route: '/people/7?q=matrix' })
       expect(await screen.findByText('TMDB lists no titles for Keanu Reeves.')).toBeInTheDocument()
       expect(screen.queryByRole('searchbox')).toBeNull()
+    })
+  })
+
+  describe('the career timeline', () => {
+    beforeEach(() => usePersonView.setState({ view: DEFAULT_PERSON_VIEW }))
+    afterEach(() => sizeWindow({ width: 1280, height: 800 }))
+
+    const BOTH = entry({
+      tmdbId: '3000',
+      title: 'Man of Tai Chi',
+      year: 2013,
+      released: '2013-07-05',
+      credits: [
+        credit({ role: 'Donaka Mark' }),
+        credit({ department: 'directing', role: 'Director' }),
+      ],
+    })
+    const CAREER = [...ENTRIES.slice(0, 3), BOTH, ...ENTRIES.slice(3)]
+
+    it('opens on the timeline, the oldest first, with what they directed told from what they acted in', async () => {
+      sizeWindow({ width: 1280, height: 800 })
+      spy.mockImplementation(async () => person({ filmography: ready(CAREER) }))
+      renderPerson()
+      const line = await screen.findByRole('list', { name: 'Career timeline' })
+      const columns = within(line).getAllByRole('listitem')
+      expect(columns.map(titleOf)).toEqual([
+        'The Matrix',
+        'Émile',
+        'Man of Tai Chi',
+        'Severance',
+        'John Wick: Chapter 5',
+      ])
+      expect(
+        columns.map((column) => within(column).getByText(/^(\d{4}|TBA)$/).textContent),
+      ).toEqual(['1999', '2003', '2013', '2022', 'TBA'])
+      expect(within(columns[0]!).getByText('as Neo')).toBeInTheDocument()
+      expect(within(columns[2]!).getByText('Directed')).toBeInTheDocument()
+      expect(within(columns[2]!).getByText('as Donaka Mark')).toBeInTheDocument()
+      expect(
+        screen.getByText('Above the line: Behind the camera. Below it: Acted in.'),
+      ).toBeInTheDocument()
+      expect(within(columns[0]!).getByRole('link', { name: 'The Matrix' })).toHaveAttribute(
+        'href',
+        '/movies/1',
+      )
+    })
+
+    it('shows an actor who directed nothing a timeline with no sides to explain', async () => {
+      sizeWindow({ width: 1280, height: 800 })
+      spy.mockImplementation(async () => person({ filmography: ready([entry()]) }))
+      renderPerson()
+      const line = await screen.findByRole('list', { name: 'Career timeline' })
+      expect(within(line).getByText('as Neo')).toBeInTheDocument()
+      expect(screen.queryByText(/Above the line/)).toBeNull()
+    })
+
+    it('lists the career down a phone by decade, the newest first, with what they did on each', async () => {
+      sizeWindow({ width: 390, height: 844 })
+      spy.mockImplementation(async () => person({ filmography: ready(CAREER) }))
+      renderPerson()
+      const tens = await screen.findByRole('region', { name: '2010s' })
+      expect(within(tens).getByText('Directed')).toBeInTheDocument()
+      expect(within(tens).getByText('Acted')).toBeInTheDocument()
+      expect(within(tens).getByText('as Donaka Mark')).toBeInTheDocument()
+      expect(
+        screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
+      ).toEqual(['TBA', '2020s', '2010s', '2000s', '1990s'])
+      expect(
+        within(screen.getByRole('region', { name: '2020s' })).getByText('Behind the camera only'),
+      ).toBeInTheDocument()
+    })
+
+    it('switches to the films, on the work their name was pressed for, and back', async () => {
+      spy.mockImplementation(async () => person({ filmography: ready(CAREER) }))
+      renderPerson({ route: '/people/7?credits=directing' })
+      const timeline = await screen.findByRole('button', { name: 'Timeline' })
+      expect(timeline).toHaveAttribute('aria-pressed', 'true')
+      fireEvent.click(screen.getByRole('button', { name: 'Films' }))
+      expect(titles()).toEqual(['Severance', 'Man of Tai Chi'])
+      expect(usePersonView.getState().view).toBe(PERSON_VIEWS.films)
+      fireEvent.click(screen.getByRole('button', { name: 'Timeline' }))
+      expect(screen.queryByRole('list', { name: 'Films' })).toBeNull()
+    })
+
+    it('offers no switch where TMDB lists nothing for them', async () => {
+      spy.mockImplementation(async () => person({ filmography: ready([]) }))
+      renderPerson()
+      expect(await screen.findByText('TMDB lists no titles for Keanu Reeves.')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Timeline' })).toBeNull()
     })
   })
 
@@ -647,7 +724,7 @@ describe('PersonPage', () => {
       renderPerson()
       expect(await screen.findByText("Fetching Keanu Reeves's filmography")).toBeInTheDocument()
       expect(screen.getByText('In your libraries · 1 credit')).toBeInTheDocument()
-      expect(screen.queryByRole('table')).toBeNull()
+      expect(screen.queryByRole('list', { name: 'Films' })).toBeNull()
     })
 
     it('asks again one ask at a time, and stops once it is in', async () => {
@@ -663,7 +740,7 @@ describe('PersonPage', () => {
       await wait(100)
       expect(spy).toHaveBeenCalledTimes(2)
       await act(async () => second.answer(person({ filmography: { state: 'pending' } })))
-      await screen.findByRole('table', { name: 'Filmography' })
+      await screen.findByRole('list', { name: 'Films' })
       expect(spy).toHaveBeenCalledTimes(3)
       await wait(100)
       expect(spy).toHaveBeenCalledTimes(3)
@@ -685,7 +762,7 @@ describe('PersonPage', () => {
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.getByText("Fetching Keanu Reeves's filmography")).toBeInTheDocument()
     await act(async () => third.answer(person({ filmography: ready(ENTRIES) })))
-    expect(await screen.findByRole('table', { name: 'Filmography' })).toBeInTheDocument()
+    expect(await screen.findByRole('list', { name: 'Films' })).toBeInTheDocument()
   })
 
   describe('when TMDB has no filmography to give', () => {
@@ -723,7 +800,7 @@ describe('PersonPage', () => {
         `/api/pictures/items/1/poster/${MATRIX.posterVersion}?w=780 780w`,
       ])
       expect(poster).toHaveAttribute('sizes', POSTER_SIZES.grid)
-      expect(screen.queryByRole('table')).toBeNull()
+      expect(screen.queryByRole('list', { name: 'Films' })).toBeNull()
       await wait(100)
       expect(spy).toHaveBeenCalledTimes(1)
     })

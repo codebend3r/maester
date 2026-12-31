@@ -7,6 +7,7 @@ import {
   RATING_SOURCES,
   type Rating,
   REQUEST_STATUSES,
+  type TitleHolding,
   type TitleRequest,
   type TitleRequests,
   UPCOMING_KINDS,
@@ -244,14 +245,16 @@ describe('requesterOf', () => {
 })
 
 describe('requestControlOf', () => {
+  const NOT_HELD: TitleHolding = { status: null, libraryItemId: null }
   const ask = { type: DUNE.type, tmdbId: DUNE.tmdbId }
   const reads = { ownEmail: 'me@example.com', everyone: undefined, names: new Map() }
-  const base = { ask, holding: { status: null }, isReading: false, failure: null, ...reads }
+  const base = { ask, holding: NOT_HELD, isReading: false, failure: null, ...reads }
 
   it('shows nothing while the requests or the downloader are read', () => {
     expect(requestControlOf({ ...base, list: undefined })).toEqual({
       state: REQUEST_STATES.loading,
       notes: [],
+      libraryItemId: null,
     })
     expect(requestControlOf({ ...base, list: listOf({}), isReading: true }).state).toBe(
       REQUEST_STATES.loading,
@@ -282,20 +285,37 @@ describe('requestControlOf', () => {
     const control = requestControlOf({
       ...base,
       list: listOf({}),
-      holding: { status: REQUEST_STATUSES.downloading },
+      holding: { status: REQUEST_STATUSES.downloading, libraryItemId: null },
     })
     expect(control.notes[1]).toBe(REQUESTS_COPY.request.requestedBy('Radarr'))
+  })
+
+  it('names the item to open in place of the button once a library holds the title', () => {
+    const holding = { status: REQUEST_STATUSES.downloaded, libraryItemId: 40 }
+    const held = { state: REQUEST_STATES.inLibrary, notes: [], libraryItemId: 40 }
+    expect(requestControlOf({ ...base, list: listOf({}), holding })).toEqual(held)
+    expect(
+      requestControlOf({ ...base, list: listOf({ requests: [requestOf({})] }), holding }),
+    ).toEqual(held)
   })
 
   it('says requests of the kind are off, and when a spent budget comes back', () => {
     expect(
       requestControlOf({ ...base, list: listOf({ kinds: { movie: false, show: true } }) }),
-    ).toEqual({ state: REQUEST_STATES.off, notes: [REQUESTS_COPY.request.off.movie] })
+    ).toEqual({
+      state: REQUEST_STATES.off,
+      notes: [REQUESTS_COPY.request.off.movie],
+      libraryItemId: null,
+    })
     const spent = requestControlOf({
       ...base,
       list: listOf({ budget: { limit: 5, left: 0, nextAt: null, isUnlimited: false } }),
     })
-    expect(spent).toEqual({ state: REQUEST_STATES.spent, notes: [REQUESTS_COPY.request.spent(5)] })
+    expect(spent).toEqual({
+      state: REQUEST_STATES.spent,
+      notes: [REQUESTS_COPY.request.spent(5)],
+      libraryItemId: null,
+    })
     const coming = requestControlOf({
       ...base,
       list: listOf({

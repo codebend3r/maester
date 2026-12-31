@@ -26,6 +26,8 @@ import { TmdbClient } from '@/metadata/tmdbClient'
 import { requireTmdb, tmdbUnavailable } from '@/metadata/tmdbGate'
 import { tmdbRatingsOf } from '@/metadata/tmdbShapes'
 import { Public } from '@/lock/lockGuard'
+import type { Viewer } from '@/lock/lockService'
+import { RequestViewer } from '@/lock/requestViewerParam'
 import { PeopleRepository } from '@/people/peopleRepository'
 import { upcomingKindOf } from '@/upcoming/upcomingKind'
 import { UpcomingScores } from '@/upcoming/upcomingScores'
@@ -60,15 +62,18 @@ export class UpcomingController {
   ) {}
 
   /**
-   * The movies and shows `?q=` finds on TMDB that no library holds, out
-   * already or still to come, the most popular first. Held to the PIN lock, since what
-   * it leaves out says what the libraries hold.
+   * The movies and shows `?q=` finds on TMDB, in a library or not, out
+   * already or still to come, the most popular first. Held to the PIN lock, since it
+   * says which of them the libraries hold.
    */
   @Get(UPCOMING_SEARCH_PATH)
-  async search(@Query(UPCOMING_SEARCH_PARAM) query: unknown): Promise<UpcomingSearchResult> {
+  async search(
+    @Query(UPCOMING_SEARCH_PARAM) query: unknown,
+    @RequestViewer() viewer: Viewer,
+  ): Promise<UpcomingSearchResult> {
     if (query !== undefined && typeof query !== 'string') throw new BadRequestException(BAD_QUERY)
     requireTmdb({ tmdb: this.tmdb, toDo: TMDB_TO_SEARCH })
-    return this.searches.search(query ?? '').catch(tmdbUnavailable)
+    return this.searches.search({ query: query ?? '', viewer }).catch(tmdbUnavailable)
   }
 
   // The four shelves, the same for every viewer: none of it is in a library, so no lock holds it.

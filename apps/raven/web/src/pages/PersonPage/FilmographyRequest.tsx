@@ -1,7 +1,7 @@
 import {
   type FilmographyEntry,
   type TitleRequest,
-  type TitleRequestAsk,
+  askOf,
   type TitleRequests,
   requestOf,
   shownStatusOf,
@@ -14,7 +14,7 @@ import { requestsQuery } from '@/lib/queries'
 import { useRequestDownload } from '@/lib/useRequestDownload'
 import { RequestStatusPill } from '@/pages/ComingSoonPage/RequestStatusPill'
 import { PERSON_COPY } from '@/pages/PersonPage/copy'
-import styles from '@/pages/PersonPage/FilmographyTable.module.scss'
+import styles from '@/pages/PersonPage/FilmographyEntry.module.scss'
 
 // What a title raven does not hold offers: nothing to do, where its request stands, or the button.
 const REQUEST_MARKS = { unavailable: 'unavailable', requested: 'requested', open: 'open' } as const
@@ -26,10 +26,12 @@ type RequestMarkProps = { entry: FilmographyEntry; request: TitleRequest | null 
 const Unavailable = () => <span className={styles.notOnRaven}>{PERSON_COPY.notOnRaven}</span>
 
 const Requested = ({ request }: RequestMarkProps) =>
-  request !== null && <RequestStatusPill status={shownStatusOf(request)} />
+  request !== null && (
+    <RequestStatusPill status={shownStatusOf(request)} className={styles.status} />
+  )
 
 const Open = ({ entry }: RequestMarkProps) => {
-  const ask: TitleRequestAsk = { type: entry.type, tmdbId: entry.tmdbId }
+  const ask = askOf(entry)
   const download = useRequestDownload(ask)
   return (
     <span className={styles.request}>
@@ -61,7 +63,7 @@ type RequestMarkOfProps = { entry: FilmographyEntry; list: TitleRequests | undef
 /**
  * A title someone asked for shows where it stands; one free to ask for, of a
  * kind whose downloader is on and with requests left today, shows the button;
- * anything else, or the list still on its way, says it is not on raven.
+ * anything else, or the list still on its way, says it is not on Raven.
  */
 const requestMarkOf = ({ entry, list }: RequestMarkOfProps): RequestMark => {
   if (list === undefined) return REQUEST_MARKS.unavailable
@@ -72,7 +74,7 @@ const requestMarkOf = ({ entry, list }: RequestMarkOfProps): RequestMark => {
 
 type FilmographyRequestProps = { entry: FilmographyEntry }
 
-// The On raven cell of a title raven does not hold: a way to ask for it, as a title's own page has.
+// What a title Raven does not hold says under its name: a way to ask for it, as a title's own page has.
 export const FilmographyRequest = ({ entry }: FilmographyRequestProps) => {
   const { data: list } = useQuery(requestsQuery)
   const Mark = REQUEST_MARK_VIEWS[requestMarkOf({ entry, list })]

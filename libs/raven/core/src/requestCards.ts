@@ -1,4 +1,5 @@
 import {
+  type FoundTitle,
   type TitleRequest,
   type TitleRequests,
   type Upcoming,
@@ -187,16 +188,30 @@ export const upcomingShelfCardsOf = ({
 // The search's place, which keeps its cards' keys apart from the shelves'.
 export const REQUESTS_SEARCH_PLACE = 'search'
 
-type SearchRunOfProps = RequestRunProps & { found: readonly UpcomingTitle[] }
+type SearchRunOfProps = RequestRunProps & { found: readonly FoundTitle[] }
 
-// What a search of every movie and show found, each naming its kind as the shelves' cards are.
+// Where a title a library holds stands on its card.
+const IN_LIBRARY = {
+  label: REQUESTS_COPY.requests.inLibrary,
+  tone: STANDING_TONES.good,
+} as const satisfies CardStanding
+
+// The titles of a search no library holds, which can be requested.
+export const missingTitlesOf = (found: readonly FoundTitle[]): FoundTitle[] =>
+  found.filter((title) => title.libraryItemId === null)
+
+/**
+ * What a search of every movie and show found, each naming its kind as the shelves' cards are. One
+ * a library holds says so in place of its request, and wears no check, since nobody waits for it.
+ */
 export const searchRunOf = ({ found, list, held }: SearchRunOfProps): RequestTitleCard[] =>
-  found.map((title) =>
-    requestTitleCardOf({
+  found.map((title) => ({
+    ...requestTitleCardOf({
       title,
       place: REQUESTS_SEARCH_PLACE,
       isKindShown: true,
       list,
       held,
     }),
-  )
+    ...(title.libraryItemId === null ? {} : { standing: IN_LIBRARY, isRequested: false }),
+  }))

@@ -86,6 +86,11 @@
   font-size: var(--font-size-sm);
 }
 
+.director {
+  color: var(--color-bark);
+  font-weight: 600;
+}
+
 // The facts as one run of text that wraps: the kind, the length and the genres.
 .facts {
   color: var(--color-lichen);

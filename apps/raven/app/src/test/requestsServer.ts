@@ -70,5 +70,5 @@ export const requestsApi = ({ requests, getUpcomingShelf }: RequestsApiProps): A
   }),
   getUpcomingShelf,
   listRequests: async () => requests(),
-  getRequestHolding: async () => ({ status: null }),
+  getRequestHolding: async () => ({ status: null, libraryItemId: null }),
 })

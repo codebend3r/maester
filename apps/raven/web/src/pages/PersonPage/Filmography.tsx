@@ -1,4 +1,4 @@
-import { type FilmographyEntry, isOnlySelf } from '@raven/core'
+import { type FilmographyEntry, isOnlySelf, rolesOf } from '@raven/core'
 import {
   entriesOn,
   hasSelfCredits,
@@ -6,12 +6,14 @@ import {
   tabCounts,
   FILMOGRAPHY_TAB_NAMES,
 } from '@/pages/PersonPage/filmographyTabs'
-import { type ComponentType, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Loading } from '@/components/Skeleton/Skeleton'
 import { useAddressSearch } from '@/lib/useSearch'
-import { FilmographyBones, FilmographyTable, rolesOf } from '@/pages/PersonPage/FilmographyTable'
+import { FilmographyBones, FilmographyGrid } from '@/pages/PersonPage/FilmographyGrid'
+import { FILM_SORTS, type FilmSort, sortedFilms } from '@/pages/PersonPage/filmSorts'
 import { FilmographyToolbar } from '@/pages/PersonPage/FilmographyToolbar'
+import { COMMON_COPY } from '@/lib/copy'
 import { PERSON_COPY } from '@/pages/PersonPage/copy'
 import styles from '@/pages/PersonPage/PersonPage.module.scss'
 import { PAGE_PARAMS } from '@/lib/appPaths'
@@ -24,7 +26,8 @@ type MatchesProps = { entry: FilmographyEntry; query: string }
 
 // Whether a title, or a part they play in it the tab shows, holds `query`, already folded.
 const matches = ({ entry, query }: MatchesProps): boolean =>
-  query === '' || fold(`${entry.title}\n${rolesOf(entry)}`).includes(query)
+  query === '' ||
+  fold(`${entry.title}\n${rolesOf(entry).join(COMMON_COPY.separator)}`).includes(query)
 
 type EmptyMessageProps = {
   rows: number
@@ -32,7 +35,7 @@ type EmptyMessageProps = {
   name: string
 }
 
-// What shows in place of a table with no rows, or null while it has some.
+// What shows in place of the films when there are none, or null while there are some.
 const emptyMessage = ({ rows, query, name }: EmptyMessageProps): string | null => {
   if (rows > 0) return null
   if (query) return PERSON_COPY.noMatch(query)
@@ -41,7 +44,7 @@ const emptyMessage = ({ rows, query, name }: EmptyMessageProps): string | null =
 
 type FilmographySkeletonProps = { name: string }
 
-// A person's whole filmography on its way: rows of stand-ins, which a screen reader hears as `name`'s.
+// A person's whole filmography on its way: posters' stand-ins, which a screen reader hears as `name`'s.
 export const FilmographySkeleton = ({ name }: FilmographySkeletonProps) => (
   <Loading label={PERSON_COPY.fetchingFilmography(name)}>
     <FilmographyBones />
@@ -53,39 +56,33 @@ type FilmographyProps = {
   entries: readonly FilmographyEntry[]
 }
 
-type NoFilmographyProps = FilmographyProps
-
-// A filmography TMDB lists nothing on.
-const NoFilmography = ({ name }: NoFilmographyProps) => (
-  <p className={styles.message}>{PERSON_COPY.noTitles(name)}</p>
-)
-
-type ListedFilmographyProps = FilmographyProps
-
 /**
- * The search, the toggle and the tabs over the table. The tab rides in the
- * address as `?credits=`, and one with nothing on it is All.
+ * A person's films as posters under a tab for each kind of work, with a search, a sort and the
+ * toggle for appearances as themselves. The tab rides in the address as `?credits=`, which a link
+ * from a title sets to the work they did on it, and one with nothing on it is All.
  */
-const ListedFilmography = ({ name, entries }: ListedFilmographyProps) => {
+export const Filmography = ({ name, entries }: FilmographyProps) => {
   const search = useAddressSearch()
   const [address] = useSearchParams()
   const [isSelfAsked, setIsSelfAsked] = useState(false)
+  const [sort, setSort] = useState<FilmSort>(FILM_SORTS.newest)
   const hasOnlySelf = useMemo(() => isOnlySelf(entries), [entries])
   const isSelfShown = isSelfAsked || hasOnlySelf
   const counts = useMemo(() => tabCounts({ entries, isSelfShown }), [entries, isSelfShown])
   const asked = address.get(PAGE_PARAMS.credits)
   const tab = isFilmographyTab(asked) && counts[asked] > 0 ? asked : FILMOGRAPHY_TAB_NAMES.all
   /**
-   * Each keystroke draws the page again, but the rows, and so the table,
+   * Each keystroke draws the page again, but the films, and so their grid,
    * change only once the query the search settles on does.
    */
   const query = search.query
   const rows = useMemo(() => {
     const folded = fold(query)
-    return entriesOn({ entries, tab, isSelfShown }).filter((entry) =>
+    const found = entriesOn({ entries, tab, isSelfShown }).filter((entry) =>
       matches({ entry, query: folded }),
     )
-  }, [entries, tab, isSelfShown, query])
+    return sortedFilms({ entries: found, sort })
+  }, [entries, tab, isSelfShown, query, sort])
   const message = emptyMessage({ rows: rows.length, query, name })
   return (
     <>
@@ -96,26 +93,11 @@ const ListedFilmography = ({ name, entries }: ListedFilmographyProps) => {
         hasSelfCredits={hasSelfCredits(entries) && !hasOnlySelf}
         isSelfShown={isSelfShown}
         onSelfShownChange={setIsSelfAsked}
+        sort={sort}
+        onSort={setSort}
       />
-      <FilmographyTable entries={rows} tab={tab} isHidden={message != null} />
+      {message == null && <FilmographyGrid entries={rows} />}
       {message != null && <p className={styles.message}>{message}</p>}
     </>
   )
-}
-
-// Whether TMDB lists any titles for them.
-const FILMOGRAPHY_KEYS = { empty: 'empty', listed: 'listed' } as const
-
-type FilmographyKey = (typeof FILMOGRAPHY_KEYS)[keyof typeof FILMOGRAPHY_KEYS]
-
-const FILMOGRAPHY_VIEWS = {
-  [FILMOGRAPHY_KEYS.empty]: NoFilmography,
-  [FILMOGRAPHY_KEYS.listed]: ListedFilmography,
-} as const satisfies Record<FilmographyKey, ComponentType<FilmographyProps>>
-
-// A person's whole filmography as TMDB lists it, raven's titles marked.
-export const Filmography = ({ name, entries }: FilmographyProps) => {
-  const View =
-    FILMOGRAPHY_VIEWS[entries.length === 0 ? FILMOGRAPHY_KEYS.empty : FILMOGRAPHY_KEYS.listed]
-  return <View name={name} entries={entries} />
 }

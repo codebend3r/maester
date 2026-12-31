@@ -12,6 +12,8 @@ import { ITEM_LAYOUT_COPY } from '@/layouts/copy'
 import { FocusBand } from '@/layouts/FocusBand'
 import { FocusFactChips } from '@/layouts/FactChips'
 import { focusCardWidthOf, FocusCard, TV_WATCHED_BADGE } from '@/layouts/FocusCard'
+import { FocusCareer } from '@/layouts/Career.focus'
+import { FocusDirectors } from '@/layouts/HeroDirectors.focus'
 import { HeroHome } from '@/layouts/HeroHome'
 import { HomePlate } from '@/layouts/HomePlate.focus'
 import { useOpenerFocus, useOpeningFocus, useScreenFocusScope } from '@/layouts/focus'
@@ -263,6 +265,13 @@ const Hero = ({ hero, actions, links, rating, marks, file, onOpen }: HeroProps) 
           />
           <HeroTitle hero={hero} maxWidth={WORDS_WIDTH} />
           {hero.byline !== null && <Text style={styles.byline}>{hero.byline}</Text>}
+          {hero.directors.length > 0 && (
+            <FocusDirectors
+              canFocus={actions !== null}
+              directors={hero.directors}
+              onOpen={onOpen}
+            />
+          )}
           {!!hero.released && (
             <ReleaseLine released={hero.released} size={TV_SIZES.textLg} word={TV_SIZES.text} />
           )}
@@ -446,7 +455,7 @@ const Person = ({ person, onOpen }: PersonProps) => {
 /**
  * An item on a TV, never the touch page made larger: the backdrop behind a heading the remote
  * opens on, its first action holding the focus until the viewer moves it, then rows to move
- * along for the episodes, a show's seasons or a person's runs of titles, the versions, the cast, each
+ * along for the episodes, a show's seasons or a person's career, the versions, the cast, each
  * of whom opens their page, and last more from its studio.
  */
 const ItemLayout = ({
@@ -504,6 +513,7 @@ const ItemLayout = ({
                 title={shelf.title}
               />
             ))}
+            {page.career !== null && <FocusCareer career={page.career} onOpen={onOpen} />}
             {page.versions.length > 0 && <Versions onOpen={onOpen} versions={page.versions} />}
             {page.cast.length > 0 && (
               <Rail title={page.castTitle}>

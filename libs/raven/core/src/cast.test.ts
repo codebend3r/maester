@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import { castMembers, initialsOf } from '@/cast'
-import { CREDIT_JOBS } from '@/contract'
+import { castMembers, initialsOf, peopleInJob } from '@/cast'
+import { CREDIT_JOBS, FILMOGRAPHY_DEPARTMENTS } from '@/contract'
 
 describe('castMembers', () => {
   it('lists someone who acts and directs once, with both roles', () => {
@@ -42,6 +42,27 @@ describe('castMembers', () => {
         { personId: 4, name: 'Sam Lee', job: CREDIT_JOBS.guest, role: null, photoVersion: null },
       ]).map((member) => member.roles),
     ).toEqual([['Guest star']])
+  })
+})
+
+describe('peopleInJob', () => {
+  it('names each person who holds the job once, in billing order', () => {
+    const credit = { role: null, photoVersion: null }
+    expect(
+      peopleInJob({
+        credits: [
+          { ...credit, personId: 5, name: 'Lana Wachowski', job: CREDIT_JOBS.director },
+          { ...credit, personId: 5, name: 'Lana Wachowski', job: CREDIT_JOBS.writer },
+          { ...credit, personId: 2, name: 'Lilly Wachowski', job: CREDIT_JOBS.director },
+          { ...credit, personId: 5, name: 'Lana Wachowski', job: CREDIT_JOBS.director },
+          { ...credit, personId: 9, name: 'Keanu Reeves', job: CREDIT_JOBS.cast },
+        ],
+        job: CREDIT_JOBS.director,
+      }),
+    ).toEqual([
+      { personId: 5, name: 'Lana Wachowski', department: FILMOGRAPHY_DEPARTMENTS.directing },
+      { personId: 2, name: 'Lilly Wachowski', department: FILMOGRAPHY_DEPARTMENTS.directing },
+    ])
   })
 })
 

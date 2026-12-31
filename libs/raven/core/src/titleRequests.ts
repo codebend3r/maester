@@ -1,7 +1,8 @@
+import type { FilmographyEntry } from '@/contract/people'
 import {
+  type ArrStanding,
   REQUEST_STATUSES,
   type RequestStatus,
-  type TitleHolding,
   type TitleRequest,
   type TitleRequestAsk,
   type TitleRequests,
@@ -75,6 +76,15 @@ type RequestOfProps = { list: TitleRequests | undefined; ask: TitleRequestAsk }
 export const requestOf = ({ list, ask }: RequestOfProps): TitleRequest | null =>
   list?.requests.find((request) => requestKeyOf(request) === requestKeyOf(ask)) ?? null
 
+type IsFilmRequestedProps = {
+  list: TitleRequests | undefined
+  film: Pick<FilmographyEntry, 'type' | 'tmdbId' | 'item'>
+}
+
+// Whether a film on someone's page is on its way: requested, and in no library yet.
+export const isFilmRequested = ({ list, film }: IsFilmRequestedProps): boolean =>
+  film.item === null && requestOf({ list, ask: film }) !== null
+
 /**
  * Where a request stands as an app shows it: the server's status, or
  * `awaitingRelease` for a `notDownloadable` title that is not out yet.
@@ -104,7 +114,7 @@ export const shownStatusOf = ({ status, isAwaitingRelease }: ShownStatusOfProps)
 // Where a requested title stands, and Raven's request for it: null while only its arr holds it.
 export type RequestStanding = { status: ShownStatus; request: TitleRequest | null }
 
-type RequestStandingOfProps = RequestOfProps & { holding: TitleHolding | undefined }
+type RequestStandingOfProps = RequestOfProps & { holding: ArrStanding | undefined }
 
 // Raven's request for the title, else its arr's holding of it; null while it is free to request.
 export const requestStandingOf = ({
@@ -122,9 +132,10 @@ export const requestStandingOf = ({
   }
 }
 
-// What a title's request control shows: nothing yet, requests off, where the title stands, the budget spent, or the button.
+// What a title's request control shows: nothing yet, the way to the title in its library, requests off, where the title stands, the budget spent, or the button.
 export const REQUEST_STATES = {
   loading: 'loading',
+  inLibrary: 'inLibrary',
   off: 'off',
   requested: 'requested',
   spent: 'spent',
@@ -134,6 +145,8 @@ export const REQUEST_STATES = {
 export type RequestState = (typeof REQUEST_STATES)[keyof typeof REQUEST_STATES]
 
 type RequestStateOfProps = RequestOfProps & {
+  // The library's item for the title; null while no library holds it.
+  libraryItemId: number | null
   standing: RequestStanding | null
   // Whether the title's arr is still being asked.
   isReading: boolean
@@ -143,9 +156,11 @@ type RequestStateOfProps = RequestOfProps & {
 export const requestStateOf = ({
   ask,
   list,
+  libraryItemId,
   standing,
   isReading,
 }: RequestStateOfProps): RequestState => {
+  if (libraryItemId !== null) return REQUEST_STATES.inLibrary
   if (list === undefined || isReading) return REQUEST_STATES.loading
   if (standing !== null) return REQUEST_STATES.requested
   if (!list.kinds[ask.type]) return REQUEST_STATES.off

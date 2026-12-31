@@ -11,7 +11,10 @@ describe('CastRow', () => {
     expect(screen.getByRole('heading', { name: 'Cast & Crew' })).toBeInTheDocument()
     expect(screen.getByText('Rudy / Director')).toBeInTheDocument()
     expect(container.querySelector('img')).toHaveAttribute('src', '/api/pictures/people/1/k1')
-    expect(screen.getByRole('link', { name: /Mark Kimball/ })).toHaveAttribute('href', '/people/1')
+    expect(screen.getByRole('link', { name: /Mark Kimball/ })).toHaveAttribute(
+      'href',
+      '/people/1?credits=acting',
+    )
     expect(screen.getByText('AO')).toBeInTheDocument()
   })
 

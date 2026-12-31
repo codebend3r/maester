@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import {
   CREDIT_JOBS,
+  DIRECTORS_COPY,
   ITEM_TYPES,
   RATING_KINDS,
   RATING_SOURCES,
@@ -37,7 +38,7 @@ const REQUESTED_DAY = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }
   new Date('2026-11-12T10:00:00.000Z'),
 )
 
-const NOT_HELD: TitleHolding = { status: null }
+const NOT_HELD: TitleHolding = { status: null, libraryItemId: null }
 
 const DUNE: UpcomingDetails = {
   type: ITEM_TYPES.movie,
@@ -158,7 +159,26 @@ describe('UpcomingTitlePage', () => {
     )
   })
 
-  it('lists the cast as people to open, and names the directors in plain text', async () => {
+  it('leads to the title in its library in place of the button once one holds it', async () => {
+    const holding = { status: REQUEST_STATUSES.downloaded, libraryItemId: 40 }
+    open({ requests: withRequest({ status: REQUEST_STATUSES.downloaded, isMine: true }), holding })
+    const link = await screen.findByRole('link', { name: REQUESTS_COPY.request.inLibrary })
+    expect(link).toHaveAttribute('href', '/movies/40')
+    expect(screen.queryByRole('button', { name: REQUESTS_COPY.request.request })).toBeNull()
+    expect(screen.queryByRole('button', { name: REQUESTS_COPY.request.requested })).toBeNull()
+    cleanup()
+    open({
+      requests: NO_REQUESTS,
+      details: { ...DUNE, type: ITEM_TYPES.show },
+      holding,
+      route: '/coming-soon/show/1',
+    })
+    expect(
+      await screen.findByRole('link', { name: REQUESTS_COPY.request.inLibrary }),
+    ).toHaveAttribute('href', '/shows/40')
+  })
+
+  it('lists the cast and names the directors, each a person to open', async () => {
     open({
       requests: NO_REQUESTS,
       details: {
@@ -178,6 +198,13 @@ describe('UpcomingTitlePage', () => {
             role: 'Director',
             photoVersion: null,
           },
+          {
+            personId: 7,
+            name: 'Greig Fraser',
+            job: CREDIT_JOBS.director,
+            role: 'Director',
+            photoVersion: null,
+          },
         ],
       },
     })
@@ -185,9 +212,19 @@ describe('UpcomingTitlePage', () => {
     expect(cast).toHaveTextContent('Zendaya')
     expect(cast).toHaveTextContent('Chani')
     expect(cast).not.toHaveTextContent('Denis Villeneuve')
-    expect(screen.getByRole('link', { name: /Zendaya/ })).toHaveAttribute('href', '/people/5')
-    expect(screen.getByText(REQUESTS_COPY.directedBy('Denis Villeneuve'))).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Denis Villeneuve/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /Zendaya/ })).toHaveAttribute(
+      'href',
+      '/people/5?credits=acting',
+    )
+    const director = screen.getByRole('link', { name: 'Denis Villeneuve' })
+    expect(director).toHaveAttribute('href', '/people/6?credits=directing')
+    expect(screen.getByRole('link', { name: 'Greig Fraser' })).toHaveAttribute(
+      'href',
+      '/people/7?credits=directing',
+    )
+    expect(director.closest('p')).toHaveTextContent(
+      `${DIRECTORS_COPY.lead} Denis Villeneuve and Greig Fraser`,
+    )
   })
 
   it('shows the scores of a title that is out in the ratings panel, and none for one with no score', async () => {
@@ -314,7 +351,10 @@ describe('UpcomingTitlePage', () => {
   })
 
   it('says a title its downloader holds already is requested, with no button', async () => {
-    open({ requests: NO_REQUESTS, holding: { status: REQUEST_STATUSES.notDownloadable } })
+    open({
+      requests: NO_REQUESTS,
+      holding: { status: REQUEST_STATUSES.notDownloadable, libraryItemId: null },
+    })
     expect(await screen.findByRole('status')).toHaveTextContent('Tracked and ready')
     expect(screen.getByText('Requested by Radarr.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Request download' })).toBeNull()

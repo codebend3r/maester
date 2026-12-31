@@ -1,4 +1,4 @@
-import { requestKeyOf } from '@raven/core'
+import { missingTitlesOf, requestKeyOf } from '@raven/core'
 import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
 import { SectionHeading } from '@/components/SectionHeading/SectionHeading'
@@ -21,7 +21,7 @@ type NotAvailableResultsProps = { query: string }
 export const NotAvailableResults = ({ query }: NotAvailableResultsProps) => {
   const headingId = useId()
   const found = useQuery(upcomingSearchQuery(query))
-  const titles = found.data?.titles ?? []
+  const titles = missingTitlesOf(found.data?.titles ?? [])
   return (
     titles.length > 0 && (
       <section className={frames.section} aria-labelledby={headingId} aria-busy={found.isFetching}>

@@ -189,7 +189,7 @@ describe('UpcomingShelfPage', () => {
       budget: { limit: 10, left: 10, nextAt: null, isUnlimited: false },
       kinds: { movie: true, show: true },
     }))
-    getRequestHolding.mockImplementation(async () => ({ status: null }))
+    getRequestHolding.mockImplementation(async () => ({ status: null, libraryItemId: null }))
     open(UPCOMING_SHELVES.movies)
     const hide = screen.getByRole('checkbox', { name: REQUESTS_COPY.shelfPage.hideRequested })
     expect(hide).not.toBeChecked()
@@ -206,7 +206,7 @@ describe('UpcomingShelfPage', () => {
   it('opens with the checkbox ticked from an address that says so, and from the choice kept before', async () => {
     answer({ first: { titles: [title({ type: ITEM_TYPES.movie, id: 1 })], next: null } })
     listRequests.mockImplementation(async () => NO_REQUESTS)
-    getRequestHolding.mockImplementation(async () => ({ status: null }))
+    getRequestHolding.mockImplementation(async () => ({ status: null, libraryItemId: null }))
     renderWithProviders({
       ui: <UpcomingShelfPage shelf={UPCOMING_SHELVES.shows} />,
       route: `/coming-soon/shows?${HIDE_REQUESTED_SEARCH.name}=${HIDE_REQUESTED_SEARCH.value}`,

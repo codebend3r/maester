@@ -1,4 +1,5 @@
 import {
+  type FoundTitle,
   HOME_SHELF_TYPES,
   type HomeShelf,
   type Library,
@@ -9,14 +10,13 @@ import {
   type Rating,
   type RatingSource,
   type ShowEntry,
-  type UpcomingSearch,
-  type UpcomingTitle,
   cardLink,
   cardTitle,
   formatAirDate,
   inSourceOrder,
   jobLineOf,
-  personPath,
+  missingTitlesOf,
+  personWorkPath,
   pickScore,
   requestKeyOf,
   searchedMemberOf,
@@ -163,7 +163,7 @@ const suggestionsOf = ({ shelves, libraries }: SuggestionsOfProps): Suggestion[]
 // A person as a suggestion: what they do, how many of the libraries' titles they are on, and their page.
 const personSuggestion = (person: PersonMatch): Suggestion => ({
   key: `person:${person.id}`,
-  to: personPath(person.id),
+  to: personWorkPath(searchedMemberOf(person)),
   title: person.name,
   facts: [jobLineOf(person)],
   frame: PICTURE_FRAMES.photo,
@@ -179,10 +179,22 @@ const RequestAside = () => (
   </span>
 )
 
-type UpcomingSuggestionProps = { title: UpcomingTitle; aside: ReactNode }
+// What ends the row of a title a library holds, on Requests' pages: where it opens, the way to it there.
+const InLibraryAside = () => (
+  <span className={styles.request}>
+    <Icon name="check" size={14} />
+    {REQUESTS_COPY.requests.inLibrary}
+  </span>
+)
 
-// An upcoming title as a suggestion: it opens the title's Coming soon page, where it is requested.
-const upcomingSuggestion = ({ title, aside }: UpcomingSuggestionProps): Suggestion => ({
+type UpcomingSuggestionProps = {
+  title: FoundTitle
+  // What ends its row while no library holds it.
+  missingAside: ReactNode
+}
+
+// An upcoming title as a suggestion: it opens the title's Coming soon page, where it is requested or opened in its library.
+const upcomingSuggestion = ({ title, missingAside }: UpcomingSuggestionProps): Suggestion => ({
   key: `upcoming:${requestKeyOf(title)}`,
   to: comingSoonTitlePath(title),
   title: title.title,
@@ -191,21 +203,25 @@ const upcomingSuggestion = ({ title, aside }: UpcomingSuggestionProps): Suggesti
   picture: (
     <TmdbPoster poster={title.poster} sizes={POSTER_SIZES.list} className={styles.upcomingPoster} />
   ),
-  aside,
+  aside: title.libraryItemId === null ? missingAside : <InLibraryAside />,
 })
 
 type UpcomingSuggestionsOfProps = {
-  found: UpcomingSearch | undefined
+  titles: readonly FoundTitle[]
   most: number
-  aside: ReactNode
+  missingAside: ReactNode
 }
 
-const upcomingSuggestionsOf = ({ found, most, aside }: UpcomingSuggestionsOfProps): Suggestion[] =>
-  (found?.titles ?? []).slice(0, most).map((title) => upcomingSuggestion({ title, aside }))
+const upcomingSuggestionsOf = ({
+  titles,
+  most,
+  missingAside,
+}: UpcomingSuggestionsOfProps): Suggestion[] =>
+  titles.slice(0, most).map((title) => upcomingSuggestion({ title, missingAside }))
 
 /**
  * What the box searches: every library, or, on Coming soon's pages, every
- * movie and show on TMDB that no library holds.
+ * movie and show on TMDB, those a library holds among them.
  */
 const SEARCH_SCOPES = { libraries: 'libraries', upcoming: 'upcoming' } as const
 
@@ -329,6 +345,7 @@ export const useScopeSections = ({ scope, asked }: UseScopeSectionsProps): Secti
   const libraries = useQuery({ ...librariesQuery, enabled: askedOfLibraries !== '' }).data ?? []
   const people = useQuery(peopleSearchQuery(askedOfLibraries))
   const upcoming = useQuery(upcomingSearchQuery(asked))
+  const everyTitle = upcoming.data?.titles ?? []
   const byScope = {
     [SEARCH_SCOPES.libraries]: [
       sectionOf({
@@ -349,9 +366,9 @@ export const useScopeSections = ({ scope, asked }: UseScopeSectionsProps): Secti
               heading: SITE_SEARCH_COPY.notAvailable,
               read: upcoming,
               found: upcomingSuggestionsOf({
-                found: upcoming.data,
+                titles: missingTitlesOf(everyTitle),
                 most: MAX_UNAVAILABLE,
-                aside: <RequestAside />,
+                missingAside: <RequestAside />,
               }),
               searching: SITE_SEARCH_COPY.searchingUpcoming,
               nothing: SITE_SEARCH_COPY.nothingToRequest,
@@ -363,7 +380,11 @@ export const useScopeSections = ({ scope, asked }: UseScopeSectionsProps): Secti
         key: SECTION_KEYS.unavailable,
         heading: null,
         read: upcoming,
-        found: upcomingSuggestionsOf({ found: upcoming.data, most: MAX_SUGGESTIONS, aside: null }),
+        found: upcomingSuggestionsOf({
+          titles: everyTitle,
+          most: MAX_SUGGESTIONS,
+          missingAside: null,
+        }),
         searching: SITE_SEARCH_COPY.searchingUpcoming,
         nothing: SITE_SEARCH_COPY.nothingYet,
       }),

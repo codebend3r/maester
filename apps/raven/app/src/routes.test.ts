@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'bun:test'
 
-import { ITEM_TYPES, SESSION_KINDS, SESSION_PARAMS, UPCOMING_SHELVES } from '@raven/core'
+import {
+  FILMOGRAPHY_DEPARTMENTS,
+  ITEM_TYPES,
+  SESSION_KINDS,
+  SESSION_PARAMS,
+  UPCOMING_SHELVES,
+} from '@raven/core'
 
 import { LIBRARY_PAGES } from '@/libraryPages'
 import {
@@ -86,9 +92,18 @@ describe('hrefOf', () => {
   })
 
   it("opens a person's page by raven's id for them, at the path the web keeps it", () => {
-    expect(hrefOf({ kind: ROUTE_TARGETS.person, personId: 7 })).toEqual({
+    expect(
+      hrefOf({
+        kind: ROUTE_TARGETS.person,
+        personId: 7,
+        department: FILMOGRAPHY_DEPARTMENTS.directing,
+      }),
+    ).toEqual({
       pathname: APP_ROUTES.person,
-      params: { [APP_ROUTE_PARAMS.id]: '7' },
+      params: {
+        [APP_ROUTE_PARAMS.id]: '7',
+        [APP_ROUTE_PARAMS.credits]: FILMOGRAPHY_DEPARTMENTS.directing,
+      },
     })
   })
 

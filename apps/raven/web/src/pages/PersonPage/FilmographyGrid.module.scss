@@ -1,0 +1,39 @@
+@use '@/styles/mixins';
+
+.grid {
+  display: grid;
+  @include mixins.card-columns(10rem);
+  gap: var(--space-5) var(--space-3);
+}
+
+.film {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-2);
+}
+
+.words {
+  display: grid;
+  gap: var(--space-0);
+  justify-items: start;
+}
+
+.facts {
+  color: var(--color-lichen);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.boneFrame {
+  display: grid;
+  aspect-ratio: 2 / 3;
+}
+
+// Three across a phone, so a long career is a short scroll.
+@media (max-width: 40rem) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4) var(--space-2);
+  }
+}

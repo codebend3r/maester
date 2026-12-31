@@ -196,6 +196,7 @@ describe('ComingSoonPage', () => {
   it('puts a green check on a title its downloader holds already, and none on the rest', async () => {
     getRequestHolding.mockImplementation(async ({ tmdbId }) => ({
       status: tmdbId === '2' ? REQUEST_STATUSES.willDownload : null,
+      libraryItemId: null,
     }))
     open({
       movies: [

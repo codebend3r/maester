@@ -1,5 +1,7 @@
 import {
   DEVICE_LINK_PATH,
+  type FilmographyDepartment,
+  PERSON_PARAMS,
   STUDIO_PARAM,
   STUDIO_PATHS,
   type StudioMark,
@@ -68,6 +70,8 @@ export const APP_ROUTE_PARAMS = {
   studioKey: STUDIO_PARAM,
   page: 'page',
   studio: 'studio',
+  // The kind of work a person's films open on, as the web's `?credits=`.
+  credits: PERSON_PARAMS.credits,
 } as const
 
 // Where `?from=` starts the player: from the very beginning, whatever spot was saved.
@@ -169,8 +173,12 @@ export type RouteTarget =
   | { kind: typeof ROUTE_TARGETS.upcoming; title: TitleRequestAsk }
   // Every title on one of Requests' shelves.
   | { kind: typeof ROUTE_TARGETS.upcomingShelf; shelf: UpcomingShelf }
-  // A person's page and filmography, by raven's id for them.
-  | { kind: typeof ROUTE_TARGETS.person; personId: number }
+  // A person's page and filmography, by Raven's id for them, and the work their name was pressed for.
+  | {
+      kind: typeof ROUTE_TARGETS.person
+      personId: number
+      department: FilmographyDepartment
+    }
   // A studio's page, with one library's titles alone when it names one.
   | { kind: typeof ROUTE_TARGETS.studio; studioKey: StudioMark['key']; libraryId: number | null }
 
@@ -287,7 +295,10 @@ export const hrefOf = (target: RouteTarget): Href => {
     case ROUTE_TARGETS.person:
       return {
         pathname: APP_ROUTES.person,
-        params: { [APP_ROUTE_PARAMS.id]: String(target.personId) },
+        params: {
+          [APP_ROUTE_PARAMS.id]: String(target.personId),
+          [APP_ROUTE_PARAMS.credits]: target.department,
+        },
       }
     case ROUTE_TARGETS.studio:
       return {

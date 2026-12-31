@@ -1,4 +1,7 @@
 import {
+  DEFAULT_PERSON_VIEW,
+  type PersonView,
+  isPersonView,
   DEFAULT_THEME_CHOICE,
   LIBRARY_DOWNLOADS_SORTS,
   type LibraryDownloadsSort,
@@ -59,6 +62,8 @@ export type AppPrefsValues = ThemeChoice & {
   libraryDownloadsSort: LibraryDownloadsSort
   // Whether a Requests shelf's own page leaves out what is requested already, as the web keeps it.
   isHidingRequested: boolean
+  // Whether a person's page shows their career timeline or their films, one choice for everyone.
+  personView: PersonView
 }
 
 type AppPrefs = AppPrefsValues & {
@@ -80,6 +85,7 @@ export const DEFAULT_APP_PREFS: AppPrefsValues = {
   downloadsGrouping: DOWNLOAD_GROUPINGS.all,
   libraryDownloadsSort: LIBRARY_DOWNLOADS_SORTS.newest,
   isHidingRequested: false,
+  personView: DEFAULT_PERSON_VIEW,
 }
 
 // What was read back, each preference kept only where it is one, the default otherwise.
@@ -106,6 +112,7 @@ const prefsOf = (saved: unknown): AppPrefsValues => {
     isHidingRequested: isBoolean(kept.isHidingRequested)
       ? kept.isHidingRequested
       : DEFAULT_APP_PREFS.isHidingRequested,
+    personView: isPersonView(kept.personView) ? kept.personView : DEFAULT_APP_PREFS.personView,
   }
 }
 
@@ -136,6 +143,7 @@ export const useAppPrefs = create<AppPrefs>()(
         downloadsGrouping,
         libraryDownloadsSort,
         isHidingRequested,
+        personView,
       }) => ({
         themeMode,
         theme,
@@ -148,6 +156,7 @@ export const useAppPrefs = create<AppPrefs>()(
         downloadsGrouping,
         libraryDownloadsSort,
         isHidingRequested,
+        personView,
       }),
       merge: (saved, current) => ({ ...current, ...prefsOf(saved) }),
     },

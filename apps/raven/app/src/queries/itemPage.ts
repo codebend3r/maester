@@ -1,6 +1,8 @@
 import {
   ITEM_IMAGE_KINDS,
   ITEM_TYPES,
+  CREDIT_JOBS,
+  type Credit,
   type ItemDetails,
   type MediaItem,
   type MediaTracks,
@@ -12,7 +14,6 @@ import {
   allFileFacts,
   castMembers,
   createdBy,
-  directedBy,
   episodeEntryKey,
   episodeFacts,
   episodeRowFacts,
@@ -22,6 +23,7 @@ import {
   factParts,
   initialsOf,
   movieFacts,
+  peopleInJob,
   picturesIn,
   plural,
   formatRuntime,
@@ -51,6 +53,7 @@ import {
 } from '@/queries/cards'
 import { ITEM_PAGE_COPY } from '@/queries/copy'
 import type { ReleaseFact } from '@/queries/upcomingFacts'
+import type { Career } from '@/queries/career'
 import { ROUTE_TARGETS, type RouteTarget, itemTargetIn } from '@/routes'
 
 // How far through something the viewer is, and what that is in words.
@@ -73,6 +76,17 @@ type HeroHomeOfProps = { show: ItemDetails['show']; libraryId: number | null }
 const heroHomeOf = ({ show, libraryId }: HeroHomeOfProps): HeroHome | null =>
   show === null ? null : { target: itemTargetIn({ itemId: show.id, libraryId }), name: show.title }
 
+// Someone who directed a title, and their page and filmography, which pressing their name opens.
+export type HeroDirector = { key: string; name: string; target: RouteTarget }
+
+// A title's directors, each once.
+export const heroDirectorsOf = (credits: readonly Credit[]): HeroDirector[] =>
+  peopleInJob({ credits, job: CREDIT_JOBS.director }).map(({ personId, name, department }) => ({
+    key: String(personId),
+    name,
+    target: { kind: ROUTE_TARGETS.person, personId, department },
+  }))
+
 // What heads an item's page: its pictures, its names and its facts.
 export type ItemHero = {
   // The small line over the title: "Show", or an episode's show and place; its show's name is left to `logo` where there is art.
@@ -82,7 +96,10 @@ export type ItemHero = {
   // Where the art over the eyebrow, or the show's name there, leads: an episode's or a season's show; null on a show's or a film's own page.
   home: HeroHome | null
   title: string
+  // Who made a show, "Created by Dan Erickson"; null on any other page.
   byline: string | null
+  // Who directed a movie or a Requests title, each a way to their page; none on any other page.
+  directors: readonly HeroDirector[]
   // The content rating, "R".
   rating: string | null
   // Every score it has, one per source, as the web's ratings panel shows them; none for a season.
@@ -151,8 +168,10 @@ export type ItemPage = {
   // A movie's files, once there are two or more.
   versions: VersionRow[]
   episodes: EpisodeRow[]
-  // Runs of cards under their own headings, after the episodes: a show's seasons, a person's filmography.
+  // Runs of cards under their own headings, after the episodes: a show's seasons, what Raven holds of a person's.
   shelves: ItemShelf[]
+  // A person's filmography, as a timeline and as films by kind of work; null on any other page, or while there is none to show.
+  career: Career | null
   castTitle: string
   cast: PersonCard[]
   // A few more of its studio's titles, last on the page; null with none, or on a page that is no movie's or show's.
@@ -165,6 +184,7 @@ export const BLANK_ITEM_PAGE: Omit<ItemPage, 'hero'> = {
   versions: [],
   episodes: [],
   shelves: [],
+  career: null,
   castTitle: '',
   cast: [],
   alsoFrom: null,
@@ -187,7 +207,11 @@ export const personCardOf = ({ member, api, headersFor }: PersonCardOfProps): Pe
   role: member.roles.join(' / '),
   initials: initialsOf(member.name),
   picture: pictureAt({ uri: api.photoUrl(member), headersFor }),
-  target: { kind: ROUTE_TARGETS.person, personId: member.personId },
+  target: {
+    kind: ROUTE_TARGETS.person,
+    personId: member.personId,
+    department: member.department,
+  },
 })
 
 type CastOfProps = DetailsProps
@@ -257,6 +281,7 @@ const pageOf = ({ hero, details, ...rest }: PageOfProps) => ({
   shelves: rest.shelves ?? [],
   castTitle: rest.castTitle ?? CAST_TITLES.everyone,
   cast: castOf({ details, ...rest }),
+  career: null,
   alsoFrom: rest.alsoFrom ?? null,
 })
 
@@ -270,7 +295,8 @@ const movieHero = ({ details, shown, primary, ...pictures }: MovieHeroProps): It
   eyebrow: null,
   home: null,
   title: details.title,
-  byline: directedBy(details),
+  byline: null,
+  directors: heroDirectorsOf(details.credits),
   rating: details.contentRating,
   ratings: details.ratings,
   facts: movieFacts({ details: shown, primary }),
@@ -327,6 +353,7 @@ const episodeHero = ({
     home: heroHomeOf({ show: details.show, libraryId: primary.libraryId }),
     title: details.title,
     byline: null,
+    directors: [],
     rating: null,
     ratings: details.ratings,
     facts: episodeFacts({ details: shown, primary }),
@@ -461,6 +488,7 @@ export const showPage = ({
       home: null,
       title: details.title,
       byline: createdBy(details),
+      directors: [],
       rating: details.contentRating,
       ratings: details.ratings,
       facts: showFacts(details),
@@ -505,6 +533,7 @@ export const seasonPage = ({ season, show, libraryId, ...pictures }: SeasonPageP
       home: heroHomeOf({ show: season.show, libraryId }),
       title: season.title,
       byline: null,
+      directors: [],
       rating: show?.contentRating ?? null,
       ratings: [],
       facts: seasonFacts(season),

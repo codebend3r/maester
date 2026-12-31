@@ -111,7 +111,7 @@ export const APP_CLIENT_CALLS = {
 
   getUpcoming: ROUTES.getUpcoming,
   getUpcomingDetails: ROUTES.getUpcomingDetails,
-  // Requests' search of every movie and show no library holds.
+  // Requests' search of every movie and show.
   searchUpcoming: ROUTES.searchUpcoming,
   // After the search, whose path its placeholder would match too.
   getUpcomingShelf: ROUTES.getUpcomingShelf,

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'bun:test'
 import { createApiClient } from '@/apiClient'
-import { CREDIT_JOBS, type Credit, ITEM_TYPES, THUMBNAIL_STATES } from '@/contract'
+import {
+  CREDIT_JOBS,
+  FILMOGRAPHY_DEPARTMENTS,
+  type Credit,
+  ITEM_TYPES,
+  THUMBNAIL_STATES,
+} from '@/contract'
 import {
   FACT_PART_KINDS,
   allFileFacts,
@@ -57,11 +63,16 @@ describe('headerCredits', () => {
       {
         job: CREDIT_JOBS.director,
         people: [
-          { personId: 1, name: 'Lana Wachowski' },
-          { personId: 2, name: 'Lilly Wachowski' },
+          { personId: 1, name: 'Lana Wachowski', department: FILMOGRAPHY_DEPARTMENTS.directing },
+          { personId: 2, name: 'Lilly Wachowski', department: FILMOGRAPHY_DEPARTMENTS.directing },
         ],
       },
-      { job: CREDIT_JOBS.writer, people: [{ personId: 1, name: 'Lana Wachowski' }] },
+      {
+        job: CREDIT_JOBS.writer,
+        people: [
+          { personId: 1, name: 'Lana Wachowski', department: FILMOGRAPHY_DEPARTMENTS.writing },
+        ],
+      },
     ])
   })
 

@@ -298,6 +298,7 @@ describe('people a search found by name', () => {
       {
         key: 'person:1:directing',
         personId: 1,
+        department: 'directing',
         title: 'Directed by Person 1',
         titles: 2,
         seeAll: 'See all 2',
@@ -306,6 +307,7 @@ describe('people a search found by name', () => {
       {
         key: 'person:1:producing',
         personId: 1,
+        department: 'producing',
         title: 'Produced by Person 1',
         titles: 1,
         seeAll: 'See all',

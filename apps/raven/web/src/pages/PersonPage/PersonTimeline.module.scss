@@ -1,0 +1,128 @@
+.legend,
+.fact {
+  color: var(--color-lichen);
+  font-size: var(--font-size-xs);
+}
+
+/*
+ * Each film is a column of three cells, above the line, on it and below it, sharing their
+ * heights with the rest of its run of the line. The columns touch, so the line runs unbroken,
+ * and each keeps its films apart by its own padding.
+ */
+.line {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+}
+
+.column {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block-end: var(--space-5);
+}
+
+.above,
+.below {
+  display: grid;
+  align-content: start;
+  padding-inline-end: var(--space-2);
+}
+
+.above > * {
+  padding-block-end: var(--space-2);
+}
+
+.film {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-0);
+  font-size: var(--font-size-sm);
+}
+
+.when {
+  padding-block: var(--space-1);
+  border-block-start: var(--border-thick) solid var(--color-lichen);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+// Who they played in a film whose poster stands above the line.
+.plate {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-moss);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.decades,
+.decade,
+.rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.decades {
+  gap: var(--space-5);
+}
+
+.decade,
+.rows {
+  gap: var(--space-3);
+}
+
+.decadeName {
+  color: var(--color-lichen);
+  font-size: var(--font-size-lg);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 2.5rem 3rem minmax(0, 1fr);
+  grid-template-areas: 'year thumb words';
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.year {
+  grid-area: year;
+  color: var(--color-lichen);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.thumb {
+  grid-area: thumb;
+}
+
+.words {
+  grid-area: words;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-0);
+}
+
+// The chips take a second line where they do not fit one.
+.jobs {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: var(--space-0);
+}
+
+.job {
+  padding: var(--space-hair) var(--space-1);
+  border: 1px solid var(--color-lichen);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-2xs);
+  font-weight: 600;
+  line-height: var(--line-tight);
+}
+
+.lead {
+  border-color: var(--color-bark);
+  background: var(--color-bark);
+  color: var(--color-night);
+}

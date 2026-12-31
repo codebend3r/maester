@@ -3,6 +3,7 @@ import {
   type Infer,
   defaulted,
   optional,
+  isNumber,
   isString,
   listOf,
   nullable,
@@ -131,21 +132,33 @@ export const isUpcomingPage = object({
 
 export type UpcomingPage = Infer<typeof isUpcomingPage>
 
-// Where the server searches all of TMDB for movies and shows that no library holds.
+// Where the server searches all of TMDB for movies and shows, those a library holds among them.
 export const UPCOMING_SEARCH_PATH = `${UPCOMING_PATH}/search` as const
 
 // The search's query parameter: the words to look for.
 export const UPCOMING_SEARCH_PARAM = 'q'
 
-// How many titles an upcoming search answers at most.
+// How many titles no library holds an upcoming search answers at most, and how many a library does.
 export const UPCOMING_SEARCH_SIZE = 20
 
 /**
- * What an upcoming search found: movies and shows on TMDB with a poster that
- * no library holds, out already or still to come, the most popular first.
+ * A movie or show a search found. `libraryItemId` is the library's item for
+ * it, whose page opens it, or null while no library the caller sees holds
+ * it. An older server finds only titles no library holds, and leaves it out.
+ */
+export const isFoundTitle = object({
+  ...isUpcomingTitle.shape,
+  libraryItemId: defaulted({ guard: nullable(isNumber), fallback: null }),
+})
+
+export type FoundTitle = Infer<typeof isFoundTitle>
+
+/**
+ * What an upcoming search found: movies and shows on TMDB with a poster, in
+ * a library or not, out already or still to come, the most popular first.
  */
 export const isUpcomingSearch = object({
-  titles: listOf(isUpcomingTitle),
+  titles: listOf(isFoundTitle),
 })
 
 export type UpcomingSearch = Infer<typeof isUpcomingSearch>

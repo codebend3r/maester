@@ -33,14 +33,18 @@ const found = ({
   rating: { value: 7.5, votes: 40 },
 })
 
+// A viewer nothing is locked to.
+const EVERYONE = { seenItems: (itemIds: readonly number[]) => new Set(itemIds) }
+
 type SetUpProps = {
   answers: Record<MatchItemType, DiscoveredTitle[]>
-  held?: readonly string[]
+  // The library's item for each title held, by its request key.
+  held?: Record<string, number>
   // Each title's Metascore, by its request key.
   scores?: Record<string, number>
 }
 
-const setUp = ({ answers, held = [], scores = {} }: SetUpProps) => {
+const setUp = ({ answers, held = {}, scores = {} }: SetUpProps) => {
   const asked: string[] = []
   const search = new UpcomingSearch(
     {
@@ -49,7 +53,15 @@ const setUp = ({ answers, held = [], scores = {} }: SetUpProps) => {
         return answers[type]
       },
     },
-    { heldOf: (asks) => new Set(asks.map(requestKeyOf).filter((key) => held.includes(key))) },
+    {
+      itemsOf: ({ asks }) =>
+        new Map(
+          asks.map(requestKeyOf).flatMap((key): [string, number][] => {
+            const itemId = held[key]
+            return itemId === undefined ? [] : [[key, itemId]]
+          }),
+        ),
+    },
     {
       scored: async (titles) =>
         titles.map((title) => ({
@@ -75,7 +87,7 @@ describe('UpcomingSearch', () => {
       },
       scores: { 'movie:1': 67 },
     })
-    const { titles } = await search.search('gladiator')
+    const { titles } = await search.search({ query: 'gladiator', viewer: EVERYONE })
     expect(titles.map(({ type, tmdbId }) => `${type}:${tmdbId}`)).toEqual([
       'movie:1',
       'show:4',
@@ -88,6 +100,7 @@ describe('UpcomingSearch', () => {
       released: '2026-12-01',
       poster: '/p4.jpg',
       metacritic: null,
+      libraryItemId: null,
       ratings: [
         { source: RATING_SOURCES.tmdb, kind: RATING_KINDS.audience, value: 7.5, votes: 40 },
       ],
@@ -96,7 +109,7 @@ describe('UpcomingSearch', () => {
     expect(asked.toSorted()).toEqual(['movie:gladiator', 'show:gladiator'])
   })
 
-  it('leaves out what a library holds already', async () => {
+  it('keeps what a library holds already in its place, with its item there', async () => {
     const { search } = setUp({
       answers: {
         [ITEM_TYPES.movie]: [
@@ -105,22 +118,44 @@ describe('UpcomingSearch', () => {
         ],
         [ITEM_TYPES.show]: [],
       },
-      held: ['movie:1'],
+      held: { 'movie:1': 40 },
     })
-    const { titles } = await search.search('dune')
-    expect(titles.map((title) => title.tmdbId)).toEqual(['2'])
+    const { titles } = await search.search({ query: 'dune', viewer: EVERYONE })
+    expect(titles.map((title) => [title.tmdbId, title.libraryItemId])).toEqual([
+      ['1', 40],
+      ['2', null],
+    ])
   })
 
-  it(`answers ${UPCOMING_SEARCH_SIZE} at most, and asks TMDB nothing for a blank query`, async () => {
+  it('never lets titles a library holds crowd out the ones it does not', async () => {
+    const many = Array.from({ length: 30 }, (_, index) =>
+      found({ id: index + 1, released: '2027-01-01', popularity: 100 - index }),
+    )
+    const held = Object.fromEntries(
+      many.slice(0, 25).map(({ tmdbId }) => [`movie:${tmdbId}`, Number(tmdbId)]),
+    )
+    const { search } = setUp({
+      answers: { [ITEM_TYPES.movie]: many, [ITEM_TYPES.show]: [] },
+      held,
+    })
+    const { titles } = await search.search({ query: 'a', viewer: EVERYONE })
+    const missing = titles.filter(({ libraryItemId }) => libraryItemId === null)
+    expect(titles).toHaveLength(UPCOMING_SEARCH_SIZE + 5)
+    expect(missing.map(({ tmdbId }) => tmdbId)).toEqual(['26', '27', '28', '29', '30'])
+  })
+
+  it(`answers ${UPCOMING_SEARCH_SIZE} no library holds at most, and asks TMDB nothing for a blank query`, async () => {
     const many = Array.from({ length: 30 }, (_, index) =>
       found({ id: index + 1, released: '2027-01-01', popularity: 100 - index }),
     )
     const { search } = setUp({
       answers: { [ITEM_TYPES.movie]: many, [ITEM_TYPES.show]: [] },
     })
-    expect((await search.search('a')).titles).toHaveLength(UPCOMING_SEARCH_SIZE)
+    expect((await search.search({ query: 'a', viewer: EVERYONE })).titles).toHaveLength(
+      UPCOMING_SEARCH_SIZE,
+    )
     const blank = setUp({ answers: { [ITEM_TYPES.movie]: many, [ITEM_TYPES.show]: [] } })
-    expect(await blank.search.search('   ')).toEqual({ titles: [] })
+    expect(await blank.search.search({ query: '   ', viewer: EVERYONE })).toEqual({ titles: [] })
     expect(blank.asked).toEqual([])
   })
 })

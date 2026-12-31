@@ -143,7 +143,14 @@ describe('a title’s request', () => {
   it('shows nothing while read, then the standing, requests off, the budget spent, or the button', () => {
     const standing = requestStandingOf({ list: LIST, ask: asked, holding: undefined })
     const stateOf = (props: Partial<Parameters<typeof requestStateOf>[0]>) =>
-      requestStateOf({ ask: free, list: LIST, standing: null, isReading: false, ...props })
+      requestStateOf({
+        ask: free,
+        list: LIST,
+        libraryItemId: null,
+        standing: null,
+        isReading: false,
+        ...props,
+      })
     expect(stateOf({ list: undefined })).toBe(REQUEST_STATES.loading)
     expect(stateOf({ isReading: true })).toBe(REQUEST_STATES.loading)
     expect(stateOf({ ask: asked, standing })).toBe(REQUEST_STATES.requested)
@@ -154,6 +161,15 @@ describe('a title’s request', () => {
       REQUEST_STATES.spent,
     )
     expect(stateOf({})).toBe(REQUEST_STATES.open)
+  })
+
+  it('leads to the library whatever a request for the title says, once one holds it', () => {
+    const standing = requestStandingOf({ list: LIST, ask: asked, holding: undefined })
+    const held = { list: LIST, libraryItemId: 40, isReading: false }
+    expect(requestStateOf({ ...held, ask: asked, standing })).toBe(REQUEST_STATES.inLibrary)
+    expect(requestStateOf({ ...held, ask: free, standing: null, list: undefined })).toBe(
+      REQUEST_STATES.inLibrary,
+    )
   })
 })
 

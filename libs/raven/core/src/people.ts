@@ -35,9 +35,10 @@ export const PERSON_COPY = {
     [FILMOGRAPHY_DEPARTMENTS.crew]: 'Crew',
   } as const satisfies Record<FilmographyDepartment, string>,
   titlesOnRaven: (count: number) =>
-    `${plural({ n: count, one: 'title', many: 'titles' })} on raven`,
+    `${plural({ n: count, one: 'title', many: 'titles' })} on Raven`,
   inYourLibraries: (count: number) =>
     `In your libraries${SEPARATOR}${plural({ n: count, one: 'credit', many: 'credits' })}`,
+  filmography: 'Filmography',
   tmdbUnreachable: 'TMDB could not be reached, so this lists only what raven holds.',
   nothingCredits: (name: string) => `Nothing in raven credits ${name} yet.`,
   fetchingFilmography: (name: string) => `Fetching ${name}'s filmography`,
@@ -166,15 +167,21 @@ export const shownFilmography = ({
 export const isOnlySelf = (entries: readonly FilmographyEntry[]): boolean =>
   shownFilmography({ entries, department: null, isSelfShown: false }).length === 0
 
+type OpeningFilmographyProps = Omit<ShownFilmographyProps, 'isSelfShown'>
+
+// The entries a page opens on: appearances as themselves are hidden unless they are all there is.
+export const openingFilmography = ({
+  entries,
+  department,
+}: OpeningFilmographyProps): FilmographyEntry[] =>
+  shownFilmography({ entries, department, isSelfShown: isOnlySelf(entries) })
+
 /**
- * How many titles raven holds of those the filmography opens on, every kind of work with
- * appearances as themselves hidden unless they are all there is, so the count over their name
- * matches the On raven marks under it.
+ * How many titles Raven holds of those the filmography opens on, every kind of work among them,
+ * so the count over their name matches the On Raven marks under it.
  */
 export const heldOnOpening = (entries: readonly FilmographyEntry[]): number =>
-  shownFilmography({ entries, department: null, isSelfShown: isOnlySelf(entries) }).filter(
-    (entry) => entry.item !== null,
-  ).length
+  openingFilmography({ entries, department: null }).filter((entry) => entry.item !== null).length
 
 type CreditGroupRule = { title: string; jobs: ReadonlySet<CreditJob> }
 
@@ -205,7 +212,7 @@ export const creditGroupsOf = (credits: readonly PersonCredit[]): CreditGroup[] 
 
 /**
  * The line over their name: what they are known for and how many of their titles raven holds,
- * once TMDB's filmography is in, counted as it opens so it matches the On raven marks; until
+ * once TMDB's filmography is in, counted as it opens so it matches the On Raven marks; until
  * then, how many credits raven's own titles give them. Null with nothing to say.
  */
 export const personEyebrowOf = (person: PersonDetails): string | null => {
@@ -252,11 +259,18 @@ export const jobLineOf = ({ work }: JobLineOfProps): string =>
     .map((job, index) => (index === 0 ? job : job.toLowerCase()))
     .join(', ')
 
+type SearchedDepartmentOfProps = Pick<PersonMatch, 'work'>
+
+// The work a search's match is best known for, which is listed first; acting for one with none.
+export const searchedDepartmentOf = ({ work }: SearchedDepartmentOfProps): FilmographyDepartment =>
+  work[0]?.department ?? FILMOGRAPHY_DEPARTMENTS.acting
+
 // A person a search found as a cast row's member, what they do in place of a role.
 export const searchedMemberOf = (person: PersonMatch): CastMember => ({
   personId: person.id,
   name: person.name,
   roles: [jobLineOf(person)],
+  department: searchedDepartmentOf(person),
   photoVersion: person.photoVersion,
 })
 
@@ -267,6 +281,7 @@ const PEOPLE_WITH_SHELVES = 3
 export type WorkShelf = Pick<PersonWork, 'titles' | 'items'> & {
   key: string
   personId: number
+  department: SearchedDepartment
   title: string
   // The words of the way to their page, which count the titles where there are more than it holds.
   seeAll: string
@@ -278,6 +293,7 @@ export const workShelvesOf = (people: readonly PersonMatch[]): WorkShelf[] =>
     work.map(({ department, titles, items }) => ({
       key: `person:${id}:${department}`,
       personId: id,
+      department,
       title: PEOPLE_SEARCH_COPY.shelves[department](name),
       titles,
       seeAll:

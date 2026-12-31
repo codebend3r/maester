@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 
 import {
+  type FoundTitle,
   ITEM_TYPES,
   REQUEST_STATUSES,
   type TitleRequest,
@@ -12,6 +13,7 @@ import {
 } from '@/contract'
 import {
   REQUESTS_SEARCH_PLACE,
+  missingTitlesOf,
   requestCardStandingOf,
   searchRunOf,
   STANDING_TONES,
@@ -108,8 +110,10 @@ describe('upcomingShelvesOf', () => {
 })
 
 describe('searchRunOf', () => {
+  const missing = (title: UpcomingTitle): FoundTitle => ({ ...title, libraryItemId: null })
+
   it("names each found title's kind, keyed apart from the shelves", () => {
-    const run = searchRunOf({ found: [DUNE, SILO], list: undefined, held: new Set() })
+    const run = searchRunOf({ found: [DUNE, SILO].map(missing), list: undefined, held: new Set() })
     expect(run.map((card) => card.key)).toEqual([
       `${REQUESTS_SEARCH_PLACE}:${requestKeyOf(DUNE)}`,
       `${REQUESTS_SEARCH_PLACE}:${requestKeyOf(SILO)}`,
@@ -118,6 +122,26 @@ describe('searchRunOf', () => {
       [REQUESTS_COPY.kinds.movie],
       [REQUESTS_COPY.kinds.show],
     ])
+  })
+
+  it('says a title is in the library in place of its request, with no check to wait by', () => {
+    const [card] = searchRunOf({
+      found: [{ ...DUNE, libraryItemId: 40 }],
+      list: LIST,
+      held: new Set([requestKeyOf(DUNE)]),
+    })
+    expect(card?.standing).toEqual({
+      label: REQUESTS_COPY.requests.inLibrary,
+      tone: STANDING_TONES.good,
+    })
+    expect(card?.isRequested).toBe(false)
+  })
+})
+
+describe('missingTitlesOf', () => {
+  it('keeps the titles no library holds', () => {
+    const silo = { ...SILO, libraryItemId: null }
+    expect(missingTitlesOf([{ ...DUNE, libraryItemId: 40 }, silo])).toEqual([silo])
   })
 })
 

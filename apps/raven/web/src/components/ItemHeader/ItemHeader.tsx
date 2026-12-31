@@ -4,7 +4,7 @@ import {
   type SlideshowMotion,
   type watchLink,
   ITEM_IMAGE_KINDS,
-  personPath,
+  personWorkPath,
 } from '@raven/core'
 import { type ComponentType, Fragment, type ReactNode, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -494,9 +494,13 @@ export const ItemHeader = ({
                     <Fragment key={job}>
                       <dt className={styles.creditJob}>{ITEM_HEADER_COPY.credits[job]}</dt>
                       <dd className={styles.creditPeople}>
-                        {people.map(({ personId, name }) => (
-                          <Link key={personId} to={personPath(personId)} className={styles.credit}>
-                            {name}
+                        {people.map((person) => (
+                          <Link
+                            key={person.personId}
+                            to={personWorkPath(person)}
+                            className={styles.credit}
+                          >
+                            {person.name}
                           </Link>
                         ))}
                       </dd>

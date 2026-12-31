@@ -44,8 +44,14 @@ describe('ItemHeader', () => {
           title="The Matrix"
           byline={null}
           credits={[
-            { job: 'director', people: [{ personId: 1, name: 'Lana Wachowski' }] },
-            { job: 'writer', people: [{ personId: 2, name: 'Lilly Wachowski' }] },
+            {
+              job: 'director',
+              people: [{ personId: 1, name: 'Lana Wachowski', department: 'directing' }],
+            },
+            {
+              job: 'writer',
+              people: [{ personId: 2, name: 'Lilly Wachowski', department: 'writing' }],
+            },
           ]}
           contentRating={null}
           facts={[]}
@@ -61,11 +67,11 @@ describe('ItemHeader', () => {
     ])
     expect(screen.getByRole('link', { name: 'Lana Wachowski' })).toHaveAttribute(
       'href',
-      '/people/1',
+      '/people/1?credits=directing',
     )
     expect(screen.getByRole('link', { name: 'Lilly Wachowski' })).toHaveAttribute(
       'href',
-      '/people/2',
+      '/people/2?credits=writing',
     )
   })
 

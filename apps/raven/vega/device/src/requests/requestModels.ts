@@ -1,6 +1,7 @@
 import {
   type AccountNames,
   type CardStanding,
+  type FoundTitle,
   type HeldTitles,
   type MemberRequest,
   REQUESTS_SEARCH_PLACE,
@@ -12,7 +13,6 @@ import {
   type Upcoming,
   type UpcomingDetails,
   type UpcomingShelf,
-  type UpcomingTitle,
   askOf,
   everyoneLineOf,
   isLibraryRequest,
@@ -103,7 +103,7 @@ export const upcomingShelvesOf = (props: UpcomingShelvesOfProps): RequestShelf[]
     cards: cards.map(titleCardOf),
   }))
 
-type SearchShelvesOfProps = RequestRunProps & { found: readonly UpcomingTitle[] }
+type SearchShelvesOfProps = RequestRunProps & { found: readonly FoundTitle[] }
 
 // What a search of every movie and show found: one run of posters naming their kinds; none with none.
 export const searchShelvesOf = (props: SearchShelvesOfProps): RequestShelf[] =>

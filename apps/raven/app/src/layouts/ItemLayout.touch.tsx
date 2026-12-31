@@ -23,6 +23,8 @@ import {
 } from '@/queries/itemPage'
 import { CHECK_PLACES, CardPicture } from '@/layouts/Card'
 import { ITEM_LAYOUT_COPY } from '@/layouts/copy'
+import { TouchCareer } from '@/layouts/Career.touch'
+import { TouchDirectors } from '@/layouts/HeroDirectors.touch'
 import { HeroHome } from '@/layouts/HeroHome'
 import { TouchNav } from '@/layouts/TouchNav'
 import { TouchCard } from '@/layouts/TouchCard'
@@ -216,6 +218,9 @@ const Hero = ({ hero, actions, links, rating, marks, onOpen }: HeroProps) => {
           />
           <HeroTitle hero={hero} maxWidth={width} />
           {hero.byline !== null && <Text style={styles.byline}>{hero.byline}</Text>}
+          {hero.directors.length > 0 && (
+            <TouchDirectors directors={hero.directors} onOpen={onOpen} />
+          )}
           {!!hero.released && (
             <ReleaseLine released={hero.released} size={SIZES.text} word={SIZES.textXs} />
           )}
@@ -375,7 +380,7 @@ const Episodes = ({ episodes, onOpen }: EpisodesProps) => {
 
 type ShelfProps = { shelf: ItemShelf; onOpen: Opens }
 
-// A run of posters under its own heading, each card opening its page: a show's seasons, a filmography, a studio's other titles.
+// A run of posters under its own heading, each card opening its page: a show's seasons, a studio's other titles.
 const Shelf = ({ shelf, onOpen }: ShelfProps) => {
   const isWide = isTabletClass(useScreenClass())
   return (
@@ -471,7 +476,7 @@ const Backdrop = ({ backdrop }: BackdropProps) => {
  * An item on a phone or tablet: the backdrop behind the whole page, fixed while it scrolls, and
  * over it the way back, then the poster at the top left beside the names and facts, the
  * scores and the viewer's own marks, the actions, the summary and the file, then a movie's versions, a season's episodes, a show's
- * seasons or a person's runs of titles, the cast, each of whom opens their page, and last more from its studio. It scrolls as one page, clear of the side insets held sideways. The
+ * seasons or a person's career, the cast, each of whom opens their page, and last more from its studio. It scrolls as one page, clear of the side insets held sideways. The
  * marks are drawn at once and Play once it is known, as on the web.
  */
 const ItemLayout = ({ page, actions, links, rating, marks, onOpen, onBack }: ItemLayoutProps) => {
@@ -515,6 +520,11 @@ const ItemLayout = ({ page, actions, links, rating, marks, onOpen, onBack }: Ite
         {page.shelves.map((shelf) => (
           <Shelf key={shelf.key} onOpen={onOpen} shelf={shelf} />
         ))}
+        {page.career !== null && (
+          <View style={padded}>
+            <TouchCareer career={page.career} onOpen={onOpen} />
+          </View>
+        )}
         {page.cast.length > 0 && <Cast cast={page.cast} onOpen={onOpen} title={page.castTitle} />}
         {page.alsoFrom !== null && <Shelf onOpen={onOpen} shelf={page.alsoFrom} />}
       </HomeScrollView>

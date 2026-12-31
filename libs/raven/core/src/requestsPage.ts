@@ -298,43 +298,60 @@ type RequestControlOfProps = RequesterReads & {
   failure: string | null
 }
 
-// The request button's state and the lines under it.
-export type RequestControl = { state: RequestState; notes: string[] }
+type ControlNotesOfProps = Omit<RequestControlOfProps, 'holding' | 'isReading'> & {
+  state: RequestState
+  standing: RequestStanding | null
+}
+
+// The lines under the request button; none for a title in a library, or while anything is still read.
+const controlNotesOf = ({
+  ask,
+  list,
+  state,
+  standing,
+  failure,
+  ...reads
+}: ControlNotesOfProps): string[] => {
+  const copy = REQUESTS_COPY.request
+  if (list === undefined) return []
+  if (state === REQUEST_STATES.inLibrary || state === REQUEST_STATES.loading) return []
+  if (standing !== null) {
+    const status = REQUESTS_COPY.statuses[standing.status]
+    return [`${status.label}: ${status.line}`, requestedNoteOf({ ask, standing, ...reads })]
+  }
+  if (state === REQUEST_STATES.off) return [copy.off[ask.type]]
+  if (state === REQUEST_STATES.spent) return spentNotesOf(list.budget)
+  return saidOf([
+    copy.left(list.budget),
+    copy.explain,
+    failure === null ? null : `${copy.failed} ${failure}`,
+  ])
+}
+
+// The request button's state, the lines under it, and the library's item it opens where a library holds the title.
+export type RequestControl = { state: RequestState; notes: string[]; libraryItemId: number | null }
 
 /**
- * What a title's page shows of its request: nothing while the requests and the title's arr are
- * read; where it stands, what that means and who asked once it is requested or held; that
- * requests of its kind are off; the day's budget spent, and when the next comes back; else the
- * button, what is left today and what one request does.
+ * What a title's page shows of its request: the way to the title in its library, once one holds
+ * it; nothing while the requests and the title's arr are read; where it stands, what that means
+ * and who asked once it is requested or held; that requests of its kind are off; the day's budget
+ * spent, and when the next comes back; else the button, what is left today and what one request
+ * does.
  */
 export const requestControlOf = ({
   ask,
   list,
   holding,
   isReading,
-  failure,
-  ...reads
+  ...rest
 }: RequestControlOfProps): RequestControl => {
-  const copy = REQUESTS_COPY.request
   const standing = requestStandingOf({ list, ask, holding })
-  const state = requestStateOf({ ask, list, standing, isReading })
-  if (list === undefined || state === REQUEST_STATES.loading) return { state, notes: [] }
-  if (standing !== null) {
-    const status = REQUESTS_COPY.statuses[standing.status]
-    return {
-      state,
-      notes: [`${status.label}: ${status.line}`, requestedNoteOf({ ask, standing, ...reads })],
-    }
-  }
-  if (state === REQUEST_STATES.off) return { state, notes: [copy.off[ask.type]] }
-  if (state === REQUEST_STATES.spent) return { state, notes: spentNotesOf(list.budget) }
+  const libraryItemId = holding?.libraryItemId ?? null
+  const state = requestStateOf({ ask, list, libraryItemId, standing, isReading })
   return {
     state,
-    notes: saidOf([
-      copy.left(list.budget),
-      copy.explain,
-      failure === null ? null : `${copy.failed} ${failure}`,
-    ]),
+    libraryItemId,
+    notes: controlNotesOf({ ask, list, state, standing, ...rest }),
   }
 }
 

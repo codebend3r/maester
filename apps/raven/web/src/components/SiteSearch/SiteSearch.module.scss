@@ -119,7 +119,7 @@
   text-transform: uppercase;
 }
 
-// What ends the row of a title no library holds: it can be requested where the row opens.
+// What ends the row of a title found on TMDB: that it can be requested where the row opens, or is in a library.
 .request {
   grid-area: aside;
   display: grid;
