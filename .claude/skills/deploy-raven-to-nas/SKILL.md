@@ -15,7 +15,7 @@ Raven runs on two NASes, and a deploy covers both unless the user names only one
 | Transcoding (`encoder` in `/api/health`) | Intel GPU, `vaapi`                               | no `/dev/dri`, `software`                                                                  |
 | `docker-compose.yml`                     | a copy of `apps/raven/docker-compose.vhagar.yml` | its own, not in the repo, with no GPU and its own mounts: never overwrite it with Vhagar's |
 
-Both keep it in `/volume1/docker/raven`: `docker-compose.yml`, `update.sh` (a copy of `apps/raven/vhagar-update.sh`), `proxy.conf` (a copy of `apps/raven/vhagar-proxy.conf`), `live.conf` (which slot is live, written by `update.sh`), `.env`, `secrets/`, `data/` with the index, and `backups/`. A key or password belongs in `secrets/`, one file each (`apps/raven/docs/vhagar.md`, "Secrets"), but most still sit in each NAS's `.env`, so look in both; a file in `secrets/` wins.
+Both keep it in `/volume1/docker/raven`: `docker-compose.yml`, `update.sh` (a copy of `apps/raven/vhagar-update.sh`), `proxy.conf` (a copy of `apps/raven/vhagar-proxy.conf`), `live.conf` (which slot is live, written by `update.sh`), `.env`, `secrets/`, `data/` with the index, and `backups/`. Vhagar's index is on an NVMe drive of its own: `data/raven.db` there is a link to `/mnt/raven-db/raven.db`, and `update.sh` also copies it to `timed-backups/` every six hours (`apps/raven/docs/vhagar.md`, "The index on its own drive"). A key or password belongs in `secrets/`, one file each (`apps/raven/docs/vhagar.md`, "Secrets"), but most still sit in each NAS's `.env`, so look in both; a file in `secrets/` wins.
 
 Every merge to `main` publishes `ghcr.io/codebend3r/raven:latest`, `:<version>` (the merge's build, `X.Y.Z.N`, which Raven's side menu shows) and `:<full commit sha>`. On each NAS, DSM's Task Scheduler runs `update.sh` as root every five minutes; it pulls `latest`, and when that is not the image the live slot runs, copies the index to `backups/<stamp>/` with sqlite3's online backup, starts the new image in the idle slot (`raven-blue` or `raven-green`), points the `raven-proxy` nginx at it once it answers `/api/health`, and drains the old slot, so nothing playing is cut (`apps/raven/docs/vhagar.md`, "Releases without downtime"). So after a merge, both follow on their own within about ten minutes, and a deploy often finds them already there: say so, with the commit each runs.
 
@@ -69,7 +69,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $token" \
 
    `update.sh` is moved into place because a run may be draining a slot, and bash reads a script as it runs it. `proxy.conf` is written in place because the proxy binds that very file. The compose and `proxy.conf` take effect at the next release.
 
-   When `apps/raven/docker-compose.vhagar.yml` changed since the last deploy, carry what is not about the GPU or the mounts (a variable, an address, a volume the script needs) into Meleys's own compose by hand, keeping a copy of the old one beside it. Its network addresses must stay the ones `update.sh` and `proxy.conf` name.
+   When `apps/raven/docker-compose.vhagar.yml` changed since the last deploy, carry what is not about the GPU or the mounts (a variable, an address, a volume the script needs) into Meleys's own compose by hand, keeping a copy of the old one beside it. The `/mnt/raven-db` mount is Vhagar's alone. Its network addresses must stay the ones `update.sh` and `proxy.conf` name.
 
 3. Run the update now on each rather than waiting for the task, each as its own background command, so one's drain does not hold up the other:
    ```bash
@@ -125,7 +125,7 @@ To take Raven off the internet: untick Enable in Admin, Remote Access, and remov
 
 ## Roll back
 
-Roll back both, unless only one is asked for. On each, set the image to `ghcr.io/codebend3r/raven:<version>` (`0.5.3.4`, as the side menu and the GitHub Releases name it) or `:<full commit sha>` of the build to go back to, and run `update.sh`. Set it back to `latest` once `main` holds the fix. The index from before each update sits in `backups/<stamp>/`; with both slots stopped, copy its files back into `data/`.
+Roll back both, unless only one is asked for. On each, set the image to `ghcr.io/codebend3r/raven:<version>` (`0.5.3.4`, as the side menu and the GitHub Releases name it) or `:<full commit sha>` of the build to go back to, and run `update.sh`. Set it back to `latest` once `main` holds the fix. The index from before each update sits in `backups/<stamp>/`; put it back, on either NAS, with the steps in `apps/raven/docs/vhagar.md`, "The index on its own drive".
 
 ## Do not
 

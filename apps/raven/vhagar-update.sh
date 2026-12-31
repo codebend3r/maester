@@ -23,6 +23,11 @@
 #   5. stops the old slot once nothing has reached it for DRAIN_QUIET_CHECKS
 #      checks in a row, or after DRAIN_MAX_SECONDS, an account pass's life.
 #
+# When data/raven.db is a link to a drive of the index's own (docs/vhagar.md,
+# "The index on its own drive"), every run first mounts that drive if a reboot
+# left it out, and copies the index to timed-backups/ once the last copy is six
+# hours old, whether or not a drain is under way.
+#
 # Most runs pull nothing and exit. The first run on a box that still runs the
 # single `raven` container moves it to the pair; that once, the port changes
 # hands between the old container and the proxy, a second's gap.
@@ -49,17 +54,81 @@ DRAIN_CHECK_SECONDS=30
 DRAIN_QUIET_CHECKS=30
 DRAIN_MAX_SECONDS=43200
 
-# A slow pull or a long drain must not overlap the next run.
-exec 9>/tmp/raven-update.lock
-flock -n 9 || exit 0
+INDEX=data/raven.db
+# Where the index's own drive is mounted, here and in both slots, and the drive's label.
+INDEX_DRIVE=/mnt/raven-db
+INDEX_LABEL=raven-db
+TIMED_BACKUPS=timed-backups
+# Six hours, less the five minutes between runs.
+TIMED_BACKUP_AGE_MINUTES=355
+TIMED_BACKUP_TIMEOUT_SECONDS=900
+# Four a day for a week.
+KEEP_TIMED_BACKUPS=28
 
-# Keep the log short: a day of failed pulls would otherwise pile up.
+# Keep the log short: a day of failed runs would otherwise pile up. Written in
+# place, never moved over, since a run that drains a slot holds it open.
 if [ -f update.log ]; then
-  tail -n 500 update.log > update.log.tmp && mv update.log.tmp update.log
+  tail -n 500 update.log > update.log.tmp
+  cat update.log.tmp > update.log
+  rm -f update.log.tmp
 fi
 exec >> update.log 2>&1
 log() { echo "$(date '+%F %T') $*"; }
 trap 'log "✗ update failed on line $LINENO"' ERR
+
+# Removes all but the newest of the backups it reads, whose names sort by time.
+keep_newest() { sort | head -n "-$1" | xargs -r rm -rf; }
+
+# Mounts the index's drive. The folder under it can hold nothing (`chattr +i`), so
+# while the drive is missing Raven fails to start, and never starts an empty index.
+mount_index_drive() {
+  if grep -q " $INDEX_DRIVE " /proc/mounts; then return 0; fi
+  mkdir -p "$INDEX_DRIVE"
+  /usr/bin/chattr +i "$INDEX_DRIVE"
+  local device
+  if ! device="$(/usr/sbin/blkid -L "$INDEX_LABEL")" ||
+    ! mount -t ext4 -o noatime "$device" "$INDEX_DRIVE"; then
+    log "✗ the drive labelled $INDEX_LABEL is missing or does not mount, so Raven has no index: see docs/vhagar.md"
+    exit 1
+  fi
+  log "  mounted the index's drive, $device"
+}
+
+# Copies the index from its one drive to the NAS's RAID, when the last copy is old
+# enough. A subshell, so its lock goes as it ends.
+back_up_index() (
+  # sqlite3 would make an empty index, owned by root, and copy that.
+  if [ ! -f "$INDEX" ]; then
+    log "✗ $INDEX_DRIVE holds no index to copy: see docs/vhagar.md"
+    exit 1
+  fi
+  exec 8>/tmp/raven-backup.lock
+  flock -n 8 || exit 0
+  mkdir -p "$TIMED_BACKUPS"
+  if [ -n "$(find "$TIMED_BACKUPS" -name 'raven-*.db' -mmin "-$TIMED_BACKUP_AGE_MINUTES")" ]; then
+    exit 0
+  fi
+  # Whatever a copy cut short left behind goes first.
+  partial="$TIMED_BACKUPS/partial.db"
+  rm -f "$partial" "$partial-journal"
+  if ! timeout "$TIMED_BACKUP_TIMEOUT_SECONDS" nice -n 19 "$SQLITE" "$INDEX" ".backup '$partial'" ||
+    ! mv "$partial" "$TIMED_BACKUPS/raven-$(date '+%Y%m%d-%H%M%S').db"; then
+    log "✗ could not copy the index to $TIMED_BACKUPS"
+    exit 1
+  fi
+  find "$TIMED_BACKUPS" -name 'raven-*.db' | keep_newest "$KEEP_TIMED_BACKUPS"
+)
+
+# Before the lock below, which a drain can hold for hours. A copy that fails
+# never holds up a release.
+if [ -L "$INDEX" ]; then
+  mount_index_drive
+  back_up_index || true
+fi
+
+# A slow pull or a long drain must not overlap the next run.
+exec 9>/tmp/raven-update.lock
+flock -n 9 || exit 0
 
 # The compose file reads .env for raven's optional keys (TMDB_API_TOKEN), and
 # Compose 2.20 here cannot treat a missing one as optional: an empty file
@@ -171,8 +240,8 @@ log "→ $image is ${pulled:7:12}; raven-${live:-(single)} runs ${running:7:12};
 
 backup="backups/$(date '+%Y%m%d-%H%M%S')"
 mkdir -p "$backup"
-if [ -f data/raven.db ]; then
-  "$SQLITE" data/raven.db ".backup '$backup/raven.db'"
+if [ -f "$INDEX" ]; then
+  "$SQLITE" "$INDEX" ".backup '$backup/raven.db'"
 else
   log "  no index to copy yet"
 fi
@@ -204,7 +273,7 @@ fi
 
 # The oldest copies go, and so does the image raven ran on before, unless
 # something else still uses it. Every build stays on GHCR under its commit.
-find backups -mindepth 1 -maxdepth 1 -type d | sort | head -n "-$KEEP_BACKUPS" | xargs -r rm -rf
+find backups -mindepth 1 -maxdepth 1 -type d | keep_newest "$KEEP_BACKUPS"
 if [ -n "$running" ] && [ "$running" != "$pulled" ]; then
   "$DOCKER" image rm "$running" > /dev/null 2>&1 || true
 fi
