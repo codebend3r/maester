@@ -6,6 +6,7 @@ import { Icon } from '@raven/native'
 import { useTvCard } from '@/cardMenu/useTvCard'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { type ShelfCard, cardLabelOf } from '@/queries/cards'
+import { scoreOnlyOf } from '@/queries/sortBadge'
 import {
   type GridCellProps as ScaffoldCellProps,
   type GridRowPartProps as ScaffoldRowProps,
@@ -15,6 +16,7 @@ import { CardPicture } from '@/layouts/Card'
 import { FocusCard, TV_WATCHED_BADGE } from '@/layouts/FocusCard'
 import { useCardsReached, useRowSpan } from '@/layouts/cardsReached'
 import { studioTileLabelOf, StudioTile } from '@/layouts/StudioTile'
+import { RatingBadge } from '@/layouts/RatingBadge'
 import { RowRatings } from '@/layouts/RatingPanel'
 import { FocusLoadingLayer } from '@/layouts/Loading.focus'
 import { loadingLabelOf, noticeWordsOf } from '@/layouts/loadingKit'
@@ -70,7 +72,8 @@ type RowCardProps = {
 /**
  * A card of the list or tiles view, the remote's to move to: a row of words, ringed while
  * focused. It takes the focus back when the page it opened goes back, as a `FocusCard` does,
- * and select held down opens its menu of marks as on one.
+ * and select held down opens its menu of marks as on one. In a library sorted by rating its
+ * score's badge stands after its line, which says any other value itself.
  */
 const RowCard = ({
   card,
@@ -86,10 +89,11 @@ const RowCard = ({
   const text = useTheme((theme) => theme.palette.text)
   useJumpFocus({ jump, view: pressable })
   const tvCard = useTvCard({ card, place: card.key, view: pressable, onFocused, onPress })
+  const score = scoreOnlyOf(card.sortBadge)
   return (
     <Pressable
       ref={pressable}
-      accessibilityLabel={cardLabelOf({ card })}
+      accessibilityLabel={cardLabelOf({ card, badge: score })}
       accessibilityRole="button"
       hasTVPreferredFocus={isPreferred}
       onBlur={tvCard.onBlur}
@@ -110,10 +114,15 @@ const RowCard = ({
         <Text numberOfLines={1} style={styles.rowTitle}>
           {card.title}
         </Text>
-        {card.line !== null && (
-          <Text numberOfLines={1} style={styles.rowLine}>
-            {card.line}
-          </Text>
+        {(card.line !== null || score !== null) && (
+          <View style={styles.rowFacts}>
+            {card.line !== null && (
+              <Text numberOfLines={1} style={styles.rowLine}>
+                {card.line}
+              </Text>
+            )}
+            {score !== null && <RatingBadge line={TV_SIZES.text} rating={score.score} />}
+          </View>
         )}
         <RowRatings card={card} sizes={TV_SIZES} />
       </View>
@@ -483,7 +492,9 @@ const useStyles = themedStyles((colours) =>
       fontSize: TV_SIZES.textLg,
       lineHeight: TV_SIZES.textLg * LINE_RATIO,
     },
+    rowFacts: { flexDirection: 'row', alignItems: 'center', gap: TV_SIZES.space2 },
     rowLine: {
+      flexShrink: 1,
       color: colours.muted,
       fontSize: TV_SIZES.text,
       lineHeight: TV_SIZES.text * LINE_RATIO,

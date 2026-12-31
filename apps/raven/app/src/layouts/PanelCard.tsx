@@ -7,6 +7,7 @@ import { PANEL_COPY } from '@/layouts/copy'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { LINE_RATIO, linesHeightOf } from '@/layouts/textHeights'
 import { CARD_CHECKS, CARD_SHAPES, type ShelfCard } from '@/queries/cards'
+import { scoreOnlyOf } from '@/queries/sortBadge'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
@@ -113,6 +114,7 @@ export const PanelFace = ({ card, scale, width }: PanelFaceProps) => {
       <CardPicture
         card={{ ...card, logo: null, check: null }}
         radius={scale.posterRadius}
+        sortBadge={scoreOnlyOf(card.sortBadge)}
         width={scale.poster}
       />
       <View style={[styles.words, { gap: scale.gap / 6 }]}>

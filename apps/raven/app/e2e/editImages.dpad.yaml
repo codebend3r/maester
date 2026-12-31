@@ -6,18 +6,19 @@ tags:
 - runFlow: signIn.yaml
 - runFlow: steps/healHome.dpad.yaml
 # The film's page, opened from its library's grid, opens with the remote on Play. The fixture is
-# accountless, so no account is the owner's and its actions hold no Edit images.
+# accountless, so no account is the owner's and its actions hold no Edit images. In the library its
+# card says its score after its name.
 - runFlow:
     file: steps/openLibrary.dpad.yaml
     env:
       LIBRARY: Films
 - extendedWaitUntil:
-    visible: Kestrel Point
+    visible: Kestrel Point(, .*)?
     timeout: 30000
 - repeat:
     while:
       notVisible:
-        text: Kestrel Point
+        text: Kestrel Point(, .*)?
         focused: true
     times: 6
     commands:
@@ -32,7 +33,7 @@ tags:
 - pressKey: Back
 - extendedWaitUntil:
     visible:
-      text: Kestrel Point
+      text: Kestrel Point(, .*)?
       focused: true
     timeout: 30000
 - runFlow:

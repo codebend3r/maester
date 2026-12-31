@@ -4,6 +4,7 @@ import { type ComponentType, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { LogoPicture, Photo } from '@/layouts/Artwork'
+import { SortBadgeMark } from '@/layouts/SortBadge'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import {
   CARD_CHECKS,
@@ -13,6 +14,7 @@ import {
   type Picture,
   type ShelfCard,
 } from '@/queries/cards'
+import { SORT_BADGES, type SortBadge } from '@/queries/sortBadge'
 import { REQUESTED_COLOURS, SIZES } from '@/theme/appTheme'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
@@ -130,7 +132,7 @@ const CARD_FACES = {
   [PICTURE_STATES.missing]: CardInitial,
 } as const satisfies Record<PictureState, ComponentType<CardFaceProps>>
 
-// The corner a picture's check stands in: its foot's on a card, its top's on an item page's own picture, clear of the progress line.
+// The corner a picture's check stands in: its foot's on a card, its top's on an item page's own picture, clear of the progress line, and on a poster whose foot a pill runs across.
 export const CHECK_PLACES = { foot: 'foot', top: 'top' } as const
 
 type CheckPlace = (typeof CHECK_PLACES)[keyof typeof CHECK_PLACES]
@@ -140,6 +142,10 @@ const CHECK_EDGES = {
   [CHECK_PLACES.foot]: 'bottom',
   [CHECK_PLACES.top]: 'top',
 } as const satisfies Record<CheckPlace, 'bottom' | 'top'>
+
+// Where a check stands unless its picture says: over a pill, which runs most of the way across the foot, else at the foot.
+const checkPlaceOver = (sortBadge: SortBadge | null): CheckPlace =>
+  sortBadge?.kind === SORT_BADGES.words ? CHECK_PLACES.top : CHECK_PLACES.foot
 
 type CardPictureProps = {
   card: Pick<ShelfCard, 'title' | 'shape' | 'picture' | 'isRound' | 'progress' | 'logo' | 'check'>
@@ -151,6 +157,8 @@ type CardPictureProps = {
   // How the watched check is sized: touch's sizes unless a TV passes its own, as it does for the radius.
   badge?: WatchedBadge
   checkPlace?: CheckPlace
+  // The value its library is sorted by, over its bottom left corner: a score on any device, any other value on a TV alone; left out, it wears none.
+  sortBadge?: SortBadge | null
   // Names for the progress line and the check, for a picture the end to end flows read both off.
   testIDs?: { progress: string; check: string }
   // Hears the title art fail to load, so the card can put its title's words back.
@@ -160,7 +168,7 @@ type CardPictureProps = {
 /**
  * A card's picture: its poster, backdrop or frame grab, else its title's first letter, with
  * where playback stopped along its foot and the card's check in its bottom right corner (its
- * top right on an item page's own picture, `checkPlace`): the
+ * top right on an item page's own picture and over a pill, `checkPlace`): the
  * theme's primary tone once all of it is watched, green on a requested Requests title. `ring`
  * draws the focus ring just outside it, as the web's `:focus-visible`
  * outline does, in the theme's focus colour. `radius` rounds its corners: the web's
@@ -173,7 +181,8 @@ export const CardPicture = ({
   ring = 0,
   radius = SIZES.radius,
   badge = TOUCH_WATCHED_BADGE,
-  checkPlace = CHECK_PLACES.foot,
+  sortBadge = null,
+  checkPlace = checkPlaceOver(sortBadge),
   testIDs,
   onLogoError,
 }: CardPictureProps) => {
@@ -225,6 +234,7 @@ export const CardPicture = ({
             <View style={[styles.fill, { width: `${card.progress * 100}%` }]} />
           </View>
         )}
+        {sortBadge !== null && <SortBadgeMark badge={sortBadge} width={width} />}
         {check !== null && (
           <View
             pointerEvents="none"

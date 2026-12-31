@@ -2,25 +2,27 @@ appId: tv.maester.raven
 name: From Home, open the show named SHOW through the Series library, onto its page
 # The show library opens on its grid, the remote on its toolbar or its first card, and Right along
 # the cards reaches the show. Its page opens with the remote on the episode it plays next, or on
-# Resume while one is part way through. Back from the library lands on Libraries, not Home.
+# Resume while one is part way through. The library opens sorted by rating, so the show's card says
+# its score after its name, where an episode's says its place. Back from the library lands on
+# Libraries, not Home.
 ---
 - runFlow:
     file: openLibrary.dpad.yaml
     env:
       LIBRARY: Series
 - extendedWaitUntil:
-    visible: ${SHOW}
+    visible: ${SHOW}(, TMDB .*)?
     timeout: 30000
 - repeat:
     while:
       notVisible:
-        text: ${SHOW}
+        text: ${SHOW}(, TMDB .*)?
         focused: true
     times: 6
     commands:
       - pressKey: Remote Dpad Right
 - assertVisible:
-    text: ${SHOW}
+    text: ${SHOW}(, TMDB .*)?
     focused: true
 - pressKey: Remote Dpad Center
 - extendedWaitUntil:

@@ -84,7 +84,7 @@ tags:
 - pressKey: Back
 - extendedWaitUntil:
     visible:
-      text: Lantern Bay
+      text: Lantern Bay(, TMDB .*)?
       focused: true
     timeout: 30000
 - runFlow:

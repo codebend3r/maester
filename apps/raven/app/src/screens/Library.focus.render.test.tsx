@@ -126,15 +126,18 @@ jest.mock('@raven/native', () => ({
 const SHOW_TITLES = ['Ashfall', 'The Beacon', 'Saltmarsh'] as const
 const FILM_TITLES = ['Ashfall Gate', 'Busboys', 'Night Train'] as const
 
+type TitleOfProps = { label: string | undefined; titles: readonly string[] }
+
+// The title of `titles` a card's label opens with, before the value it is sorted by; none for any other button.
+const titleOf = ({ label, titles }: TitleOfProps): string | undefined =>
+  titles.find((title) => label === title || label?.startsWith(`${title}, `))
+
 // The cards among `titles` that ask for the remote's focus.
 const preferred = (titles: readonly string[]): string[] =>
   screen
     .getAllByRole('button')
-    .filter(
-      (card) =>
-        titles.includes(card.props.accessibilityLabel) && card.props.hasTVPreferredFocus === true,
-    )
-    .map((card) => card.props.accessibilityLabel)
+    .filter((card) => card.props.hasTVPreferredFocus === true)
+    .flatMap((card) => titleOf({ label: card.props.accessibilityLabel, titles }) ?? [])
 
 // The page open now, by its tab's label.
 const openTab = (name: string) => within(screen.getByRole('button', { name, selected: true }))
@@ -143,8 +146,7 @@ const openTab = (name: string) => within(screen.getByRole('button', { name, sele
 const filmsShown = (): string[] =>
   screen
     .getAllByRole('button')
-    .map((card) => card.props.accessibilityLabel)
-    .filter((label) => FILM_TITLES.includes(label))
+    .flatMap((card) => titleOf({ label: card.props.accessibilityLabel, titles: FILM_TITLES }) ?? [])
 
 // Each library's name, by its id, as its header says it.
 const LIBRARY_NAMES: Record<string, string> = {
@@ -367,6 +369,8 @@ describe('Library on a TV', () => {
     ).toBeTruthy()
     await fireEvent(screen.getByLabelText('Sort'), NATIVE_EVENTS.requestClose)
     await waitFor(() => expect(filmsShown()).toEqual(['Busboys', 'Night Train', 'Ashfall Gate']))
+    // Each poster says the day it is sorted by with its name.
+    expect(screen.getByRole('button', { name: /^Busboys, Added / })).toBeTruthy()
     expect(preferred(FILM_TITLES)).toEqual([])
     expect(askedFor()).toEqual(['Busboys'])
 
@@ -376,7 +380,7 @@ describe('Library on a TV', () => {
         name: 'October 2026',
       }),
     )
-    expect(askedFor()).toEqual(['Busboys', 'Busboys'])
+    expect(askedFor()).toEqual(['Busboys', expect.stringMatching(/^Busboys, Added /)])
   })
 
   it('takes the opening focus off the first card once anything in the grid has the focus', async () => {

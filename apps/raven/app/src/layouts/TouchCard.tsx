@@ -5,6 +5,7 @@ import { useTouchCard } from '@/cardMenu/useTouchCard'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { type ShelfCard, cardLabelOf } from '@/queries/cards'
 import { CardPicture } from '@/layouts/Card'
+import { scoreOnlyOf } from '@/queries/sortBadge'
 import { ResumeCard } from '@/layouts/ResumeCard'
 import { touchCaptionScaleOf } from '@/layouts/captionScales'
 import { UpcomingCaption, upcomingRowHeightOf } from '@/layouts/UpcomingCaption'
@@ -63,7 +64,9 @@ type CardLook = (typeof CARD_LOOKS)[keyof typeof CARD_LOOKS]
 /**
  * A card under the thumb, on a shelf or in a grid: its picture, its title and its line. A card
  * with title art wears it on the picture in the title's place, so the words are left out unless
- * the art fails to load; the card is still named for screen readers. A long press opens its menu.
+ * the art fails to load; the card is still named for screen readers. In a library sorted by rating
+ * its score is a ring on the picture, since its line says any other value itself. A long press
+ * opens its menu.
  */
 const PlainCard = ({ card, width, isOverPicture, onPress }: TouchCardProps) => {
   const [failedLogo, setFailedLogo] = useState<string | null>(null)
@@ -73,15 +76,21 @@ const PlainCard = ({ card, width, isOverPicture, onPress }: TouchCardProps) => {
   const upcoming = card.upcoming ?? null
   const hasLogo = logo !== null && logo.uri !== failedLogo
   const words = cardWordsOf(card)
+  const score = scoreOnlyOf(card.sortBadge)
   return (
     <Pressable
-      accessibilityLabel={cardLabelOf({ card })}
+      accessibilityLabel={cardLabelOf({ card, badge: score })}
       accessibilityRole="button"
       onLongPress={onLongPress}
       onPress={onPress}
       style={({ pressed }) => [styles.card, { width }, pressed && styles.pressed]}
     >
-      <CardPicture card={card} onLogoError={() => setFailedLogo(logo?.uri ?? null)} width={width} />
+      <CardPicture
+        card={card}
+        onLogoError={() => setFailedLogo(logo?.uri ?? null)}
+        sortBadge={score}
+        width={width}
+      />
       {upcoming !== null && (
         <UpcomingCaption
           facts={upcoming}

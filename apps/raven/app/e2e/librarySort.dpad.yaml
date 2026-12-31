@@ -6,13 +6,13 @@ tags:
 - runFlow: signIn.yaml
 - runFlow: steps/healHome.dpad.yaml
 # A movie library opens on its grid, sorted by rating, the highest first, the remote on its
-# first card.
+# first card, whose poster wears the score it is sorted by and says it after its name.
 - runFlow:
     file: steps/openLibrary.dpad.yaml
     env:
       LIBRARY: Films
 - extendedWaitUntil:
-    visible: Kestrel Point
+    visible: Kestrel Point, TMDB 8\.2
     timeout: 30000
 - assertVisible: 'Sort: Rating, Highest first'
 # A TV keeps no downloads, so its library lists its other pages and never a Downloads.
@@ -93,7 +93,8 @@ tags:
 - assertVisible:
     text: Title.*
     focused: true
-# The panel stays open on a pick, and a press on the sort in use turns it round.
+# The panel stays open on a pick, and a press on the sort in use turns it round. A title needs no
+# badge, so the card is called by its name alone from here on.
 - pressKey: Remote Dpad Center
 - extendedWaitUntil:
     visible: Title.*A to Z.*

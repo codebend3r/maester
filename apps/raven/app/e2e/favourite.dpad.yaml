@@ -27,23 +27,24 @@ tags:
       focused: true
     timeout: 30000
 # The film's page, opened from its library's grid, has its heart on the row Play opens on.
+# In the library its card says its score after its name.
 - runFlow:
     file: steps/openLibrary.dpad.yaml
     env:
       LIBRARY: Films
 - extendedWaitUntil:
-    visible: Kestrel Point
+    visible: Kestrel Point(, .*)?
     timeout: 30000
 - repeat:
     while:
       notVisible:
-        text: Kestrel Point
+        text: Kestrel Point(, .*)?
         focused: true
     times: 6
     commands:
       - pressKey: Remote Dpad Right
 - assertVisible:
-    text: Kestrel Point
+    text: Kestrel Point(, .*)?
     focused: true
 - pressKey: Remote Dpad Center
 - extendedWaitUntil:
@@ -137,7 +138,7 @@ tags:
 - pressKey: Back
 - extendedWaitUntil:
     visible:
-      text: Kestrel Point
+      text: Kestrel Point(, .*)?
       focused: true
     timeout: 30000
 - runFlow:

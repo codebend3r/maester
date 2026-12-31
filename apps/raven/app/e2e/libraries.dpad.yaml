@@ -23,7 +23,7 @@ tags:
 # A movie library opens on its grid, its name over the cards, the film among them.
 - pressKey: Remote Dpad Center
 - extendedWaitUntil:
-    visible: Kestrel Point
+    visible: Kestrel Point(, .*)?
     timeout: 30000
 - assertVisible: Sort
 - pressKey: Back
@@ -69,7 +69,7 @@ tags:
     focused: true
 - pressKey: Remote Dpad Center
 - extendedWaitUntil:
-    visible: Lantern Bay
+    visible: Lantern Bay(, .*)?
     timeout: 30000
 # Back to Libraries, which lists Films too, so Home is known by its hero.
 - runFlow:

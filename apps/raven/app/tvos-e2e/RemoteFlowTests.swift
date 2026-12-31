@@ -344,7 +344,7 @@ final class RemoteFlowTests: RemoteTestCase {
     attachScreenshot(named: "libraries")
 
     press(.select)
-    XCTAssertTrue(shows(Fixture.show), "The show library opens on its shows")
+    XCTAssertTrue(shows(startingWith: Fixture.show), "The show library opens on its shows")
     XCTAssertTrue(shows(startingWith: Copy.sort), "A library's grid has its Sort")
     press(.menu)
     XCTAssertTrue(
@@ -363,7 +363,7 @@ final class RemoteFlowTests: RemoteTestCase {
 
     XCTAssertTrue(waitForFocus(pressing: .up, tries: 3) { $0 == Fixture.films })
     press(.select)
-    XCTAssertTrue(shows(Fixture.film), "The movie library opens on its films")
+    XCTAssertTrue(shows(startingWith: Fixture.film), "The movie library opens on its films")
     XCTAssertTrue(shows(startingWith: Copy.sort), "A library's grid has its Sort")
     XCTAssertTrue(shows(Copy.showFavourites), "A library lists its other pages")
     XCTAssertFalse(
