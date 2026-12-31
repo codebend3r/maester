@@ -153,7 +153,7 @@ type FocusCardProps = {
  * or more where one title can sit in two places. Taking the focus spends the screen's opening focus.
  * Select held down opens the card's menu of marks, for a card that stands for something. The words
  * under the picture are part of what the remote lands on, so the screen scrolls the whole card in,
- * a Requests poster's day and scores included.
+ * a Requests poster's day and scores included. The picture wears the value its library is sorted by.
  */
 const FocusCardBody = ({
   card,
@@ -180,6 +180,7 @@ const FocusCardBody = ({
   const words = cardWordsOf(card)
   const chips = card.chips ?? []
   const upcoming = card.upcoming ?? null
+  const sortBadge = card.sortBadge ?? null
 
   useEffect(() => {
     const toValue = isFocused ? 1 : REST_SCALE
@@ -198,7 +199,7 @@ const FocusCardBody = ({
   return (
     <Pressable
       ref={pressable}
-      accessibilityLabel={cardLabelOf({ card })}
+      accessibilityLabel={cardLabelOf({ card, badge: sortBadge })}
       accessibilityRole="button"
       hasTVPreferredFocus={isPreferred}
       onBlur={tvCard.onBlur}
@@ -212,6 +213,7 @@ const FocusCardBody = ({
           ratio={ratio}
           radius={TV_SIZES.radius}
           ring={isFocused || isMarked ? TV_SIZES.tvFocusRing : 0}
+          sortBadge={sortBadge}
           width={width}
         />
         {upcoming !== null && (

@@ -8,6 +8,8 @@ import {
   groupMedia,
   listsShows,
   plural,
+  showSortBadgeFact,
+  sortBadgeFact,
   unmatchedShowsOf,
 } from '@raven/core'
 
@@ -27,6 +29,7 @@ import {
 import { LIBRARY_GRID_COPY } from '@/queries/copy'
 import { continueCard } from '@/queries/homeShelves'
 import type { ShowArts } from '@/queries/showArt'
+import { sortBadgeOf } from '@/queries/sortBadge'
 import type { RouteTarget } from '@/routes'
 
 // A place in a library's listing: its entry once the page holding it is read, null until then.
@@ -150,15 +153,19 @@ type Cards = Pictures & { settings: LibrarySettings; now: Date }
 type FileCardOfProps = Cards & { media: MediaItem }
 
 // A library's video as its type draws it, saying what it is sorted by, with its row's facts.
-const fileCardOf = ({ settings, now, media, ...pictures }: FileCardOfProps): ShelfCard => ({
-  ...libraryVideoCard({
-    kind: settings.kind,
-    media,
-    order: { sort: settings.sort, now },
-    ...pictures,
-  }),
-  ...videoRowWords({ media, source: settings.ratingsSource }),
-})
+const fileCardOf = ({ settings, now, media, ...pictures }: FileCardOfProps): ShelfCard => {
+  const order = { sort: settings.sort, now }
+  const words = videoRowWords({ media, source: settings.ratingsSource })
+  return {
+    ...libraryVideoCard({ kind: settings.kind, media, order, ...pictures }),
+    ...words,
+    sortBadge: sortBadgeOf({
+      settings,
+      score: words.rowScore,
+      fact: sortBadgeFact({ media, ...order }),
+    }),
+  }
+}
 
 const videos = (n: number): string => plural({ n, ...LIBRARY_GRID_COPY.videos })
 
@@ -223,10 +230,18 @@ const showSections = ({
     cards: slotCells({
       slots: shows,
       shape: CARD_SHAPES.poster,
-      cardOf: (entry) => ({
-        ...showCardOf({ entry, order, ...pictures }),
-        ...showRowWords({ entry, source: settings.ratingsSource }),
-      }),
+      cardOf: (entry) => {
+        const words = showRowWords({ entry, source: settings.ratingsSource })
+        return {
+          ...showCardOf({ entry, order, ...pictures }),
+          ...words,
+          sortBadge: sortBadgeOf({
+            settings,
+            score: words.rowScore,
+            fact: showSortBadgeFact({ entry, ...order }),
+          }),
+        }
+      },
     }),
   }
   const shown: GridSection<GridCell>[] = shows.length === 0 ? [] : [showRun]

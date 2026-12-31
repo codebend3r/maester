@@ -13,7 +13,8 @@ name: Leave Home as the fixture had it, nothing in progress and no show on Binge
 # as S01E01 with its name. Home's opening focus does not always settle on the card, so the heal
 # goes through the side menu, which the remote reaches from wherever it is, and the show's
 # library. That opens on its In progress page while the episode has a spot, the remote on
-# the episode's card, so the spot goes first from the episode's page, and the library is on its
+# the episode's card, which says its place after the show's name (the show's own card on the grid
+# says its score there), so the spot goes first from the episode's page, and the library is on its
 # grid again when Back lands on it. Then the show's page, where Binging is pressed off.
 - runFlow:
     when:
@@ -31,7 +32,7 @@ name: Leave Home as the fixture had it, nothing in progress and no show on Binge
       - runFlow:
           when:
             visible:
-              text: Lantern Bay, .*
+              text: Lantern Bay, S\d+\.E\d+, .*
               focused: true
           commands:
             - runFlow: clearSpot.dpad.yaml

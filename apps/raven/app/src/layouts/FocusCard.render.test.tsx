@@ -1,8 +1,10 @@
 import { describe, expect, it, jest } from '@jest/globals'
+import { RATING_KINDS, RATING_SOURCES } from '@raven/core'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { FocusCard } from '@/layouts/FocusCard'
 import { CARD_CHECKS, CARD_SHAPES, type ShelfCard } from '@/queries/cards'
+import { SORT_BADGES } from '@/queries/sortBadge'
 import { ROUTE_TARGETS } from '@/routes'
 import { useReduceMotion } from '@/stores/reduceMotion'
 import { NATIVE_EVENTS } from '@/test/nativeEvents'
@@ -86,6 +88,48 @@ describe('FocusCard watched', () => {
       />,
     )
     expect(screen.getByRole('button', { name: 'Severance' })).toBeTruthy()
+  })
+})
+
+describe("FocusCard's sort badge", () => {
+  const POSTER: ShelfCard = {
+    ...CARD,
+    shape: CARD_SHAPES.poster,
+    line: 'Added 3 days ago',
+    logo: null,
+    episode: null,
+    resume: null,
+    sortBadge: { kind: SORT_BADGES.words, text: '3d ago', said: 'Added 3 days ago' },
+  }
+
+  it('wears the value its library is sorted by, and says it in full', async () => {
+    await render(
+      <FocusCard card={POSTER} isPreferred={false} onPress={() => undefined} width={192} />,
+    )
+    expect(screen.getByText('3d ago', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Severance, Added 3 days ago' })).toBeTruthy()
+  })
+
+  it('wears a score in the figure of its own source', async () => {
+    const score = {
+      source: RATING_SOURCES.letterboxd,
+      kind: RATING_KINDS.audience,
+      value: 8.2,
+      votes: null,
+    }
+    await render(
+      <FocusCard
+        card={{
+          ...POSTER,
+          sortBadge: { kind: SORT_BADGES.score, score, source: RATING_SOURCES.letterboxd },
+        }}
+        isPreferred={false}
+        onPress={() => undefined}
+        width={192}
+      />,
+    )
+    expect(screen.getByText('4.1', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Severance, Letterboxd 4.1' })).toBeTruthy()
   })
 })
 

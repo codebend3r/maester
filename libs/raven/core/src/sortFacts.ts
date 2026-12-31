@@ -58,6 +58,46 @@ type SortFactProps = {
 export const sortFact = ({ media, sort, now = new Date() }: SortFactProps): string | null =>
   FIELD_FACTS[sortParts(sort).field]({ media, now })
 
+// A sorted value for a badge on a poster: the few words it has room for, and the whole of it for a screen reader.
+export type SortBadgeFact = { text: string; said: string }
+
+type BadgeFactOfProps = {
+  // What the card says of the value; null when the order has none to show.
+  said: string | null
+  // When it came or changed, for an order by that; null for any other.
+  at: string | null
+  now: Date
+}
+
+/**
+ * A card's fact cut to fit a badge. Only a time is cut, to how long ago it was, since the
+ * listing's sort already says which time it is: "3d ago" in place of "Added 3 days ago".
+ */
+const badgeFactOf = ({ said, at, now }: BadgeFactOfProps): SortBadgeFact | null => {
+  if (said === null) return null
+  return { said, text: at === null ? said : timeAgo({ at, now }) }
+}
+
+type SortedTimeOfProps = { media: MediaItem; field: SortFieldName }
+
+const sortedTimeOf = ({ media, field }: SortedTimeOfProps): string | null => {
+  if (field === SORT_FIELD_NAMES.added) return media.addedAt
+  if (field === SORT_FIELD_NAMES.changed) return media.changedAt
+  return null
+}
+
+// A video's `sortFact` for a badge over its poster; null where that is.
+export const sortBadgeFact = ({
+  media,
+  sort,
+  now = new Date(),
+}: SortFactProps): SortBadgeFact | null =>
+  badgeFactOf({
+    said: sortFact({ media, sort, now }),
+    at: sortedTimeOf({ media, field: sortParts(sort).field }),
+    now,
+  })
+
 type ShowSortFactProps = {
   entry: ShowEntry
   sort: MediaSort
@@ -120,3 +160,15 @@ export const showSortFact = ({
     }
   }
 }
+
+// A show's `showSortFact` for a badge over its poster; null where that is.
+export const showSortBadgeFact = ({
+  entry,
+  sort,
+  now = new Date(),
+}: ShowSortFactProps): SortBadgeFact | null =>
+  badgeFactOf({
+    said: showSortFact({ entry, sort, now }),
+    at: sortParts(sort).field === SORT_FIELD_NAMES.added ? entry.addedAt : null,
+    now,
+  })

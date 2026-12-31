@@ -22,7 +22,8 @@ tags:
 # A movie library opens on its grid, best rated first, as on the web.
 - assertVisible: 'View: Grid'
 - assertVisible: 'Order: Highest first|Sort: .*, Highest first'
-- assertVisible: Kestrel Point(, .*)?
+# Sorted by rating, its poster wears its score, said after its name.
+- assertVisible: Kestrel Point(, .*)?, TMDB 8\.2
 # The sort opens the system's action sheet with the sorts a movie library has. A press that lands
 # while the page is still drawing its toolbar opens nothing, so a press that opened nothing is
 # made once more.
@@ -38,6 +39,7 @@ tags:
     visible: 'Sort: Date added(, Newest first)?'
     timeout: 30000
 - assertVisible: Kestrel Point(, .*)?
+- assertNotVisible: Kestrel Point.*TMDB.*
 - assertVisible: 'Order: Newest first|Sort: .*, Newest first'
 - runFlow: steps/back.yaml
 - scrollUntilVisible:

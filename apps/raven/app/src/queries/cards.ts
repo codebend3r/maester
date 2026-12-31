@@ -35,6 +35,7 @@ import {
 
 import { LIBRARY_GRID_COPY } from '@/queries/copy'
 import type { EpisodeWords } from '@/queries/episodeMark'
+import { type SortBadge, sortBadgeSaidOf } from '@/queries/sortBadge'
 import { type UpcomingFacts, upcomingSaidOf } from '@/queries/upcomingFacts'
 import { ROUTE_TARGETS, type RouteTarget, itemTargetIn } from '@/routes'
 
@@ -113,6 +114,8 @@ export type ShelfCard = {
   rowFacts?: readonly string[]
   // The score an iPad's list and tiles draw as a badge after those facts, by the library's chosen source; null for none.
   rowScore?: Rating | null
+  // The value the library is sorted by, worn on the picture: any of them on a TV's cards, the score alone under the thumb and in a row; null for none. Only a library's cards carry it.
+  sortBadge?: SortBadge | null
   // What a poster on Requests says under its name in place of `line`: its day, its scores and its request.
   upcoming?: UpcomingFacts
   // Set on a card that resumes a video: it is drawn as a resume card, with what is left to watch.
@@ -141,16 +144,19 @@ export const watchedCheckOf = (isWatched: boolean): CardCheck | null =>
 
 type CardLabelOfProps = {
   card: Pick<ShelfCard, 'title' | 'line' | 'isRound' | 'episode' | 'check' | 'upcoming'>
+  // The sort badge the card is drawn with; left out, it wears none.
+  badge?: SortBadge | null
 }
 
-// What a screen reader says of a card: its title, for a person what they do, for an episode its place and name, the check it wears, and all a poster on Requests says under its name.
-export const cardLabelOf = ({ card }: CardLabelOfProps): string =>
+// What a screen reader says of a card: its title, for a person what they do, for an episode its place and name, the check it wears, the value it is sorted by where it wears that, and all a poster on Requests says under its name.
+export const cardLabelOf = ({ card, badge = null }: CardLabelOfProps): string =>
   [
     card.title,
     card.isRound ? card.line : null,
     card.episode?.mark ?? null,
     card.episode?.name ?? null,
     card.check === null ? null : CHECK_WORDS[card.check],
+    badge === null ? null : sortBadgeSaidOf(badge),
     ...(card.upcoming ? upcomingSaidOf(card.upcoming) : []),
   ]
     .filter((part): part is string => part !== null)

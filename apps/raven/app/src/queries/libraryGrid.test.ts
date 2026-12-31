@@ -23,6 +23,7 @@ import {
   slotKeyOf,
   slotOfKey,
 } from '@/queries/libraryGrid'
+import { SORT_BADGES } from '@/queries/sortBadge'
 import { FILMS, NAS, SERIES } from '@/test/homeServer'
 import { ASHFALL_GATE, BUSBOYS, NIGHT_TRAIN, libraryApi } from '@/test/libraryServer'
 import { ROUTE_TARGETS } from '@/routes'
@@ -93,6 +94,79 @@ describe('librarySectionsOf', () => {
       ...pictures,
     })
     expect(readOf(all)[0]!.line).toBe('Added 4 days ago')
+  })
+
+  it('has a film wear the value its library is sorted by, whichever it is', () => {
+    const score = {
+      source: RATING_SOURCES.tmdb,
+      kind: RATING_KINDS.audience,
+      value: 8.2,
+      votes: 26_000,
+    }
+    const media = {
+      ...BUSBOYS,
+      size: 4_900_000_000,
+      item: { ...BUSBOYS.item!, released: '2026-03-07', ratings: [score] },
+    }
+    const badgeFor = (sort: LibrarySettings['sort']) =>
+      readOf(
+        librarySectionsOf({
+          settings: settingsWith({ sort, ratingsSource: RATING_SOURCES.metacritic }),
+          listing: { shows: [], files: [media] },
+          ...pictures,
+        })[0],
+      )[0]!.sortBadge
+    const words = { kind: SORT_BADGES.words }
+
+    expect(badgeFor(MEDIA_SORTS.ratingHigh)).toEqual({
+      kind: SORT_BADGES.score,
+      score,
+      source: RATING_SOURCES.metacritic,
+    })
+    expect(badgeFor(MEDIA_SORTS.added)).toEqual({
+      ...words,
+      text: '4d ago',
+      said: 'Added 4 days ago',
+    })
+    expect(badgeFor(MEDIA_SORTS.yearNew)).toEqual({
+      ...words,
+      text: 'Mar 7, 2026',
+      said: 'Mar 7, 2026',
+    })
+    expect(badgeFor(MEDIA_SORTS.largest)).toEqual({ ...words, text: '4.9 GB', said: '4.9 GB' })
+    expect(badgeFor(MEDIA_SORTS.title)).toBeNull()
+  })
+
+  it('has a show wear the value its library is sorted by, as a film does', () => {
+    const score = {
+      source: RATING_SOURCES.metacritic,
+      kind: RATING_KINDS.critic,
+      value: 8.8,
+      votes: null,
+    }
+    const entry = { ...ASHFALL_SHOW, show: { ...ASHFALL_SHOW.show, ratings: [score] } }
+    const cardFor = (sort: LibrarySettings['sort']) =>
+      readOf(
+        librarySectionsOf({
+          settings: {
+            ...SERIES.settings,
+            sort,
+            view: LIBRARY_VIEWS.grid,
+            ratingsSource: RATING_SOURCES.metacritic,
+          },
+          listing: { shows: [entry], files: [] },
+          ...pictures,
+        })[0],
+      )[0]!
+    expect(cardFor(MEDIA_SORTS.ratingHigh)).toMatchObject({
+      line: null,
+      sortBadge: { kind: SORT_BADGES.score, score },
+    })
+    expect(cardFor(MEDIA_SORTS.added)).toMatchObject({
+      line: 'Added 4 days ago',
+      sortBadge: { kind: SORT_BADGES.words, text: '4d ago', said: 'Added 4 days ago' },
+    })
+    expect(cardFor(MEDIA_SORTS.title).sortBadge).toBeNull()
   })
 
   it("gives a film its row's words: its release, its picture and codec, and the library's score", () => {

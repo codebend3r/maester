@@ -1,7 +1,7 @@
 import type { MediaSort } from '@/contract'
 import { describe, expect, it } from 'bun:test'
 import { formatAirDate } from '@/itemFacts'
-import { cardSortFact, showSortFact, sortFact } from '@/sortFacts'
+import { cardSortFact, showSortBadgeFact, showSortFact, sortBadgeFact, sortFact } from '@/sortFacts'
 import { itemSummary, mediaItem, showEntry } from '@/test/fixtures'
 
 const NOW = new Date('2026-09-30T00:00:00.000Z')
@@ -53,6 +53,30 @@ describe('sortFact', () => {
     const unprobed = mediaItem({ bitrate: null, width: null, height: null })
     expect(sortFact({ media: unprobed, sort: 'bitrate-high', now: NOW })).toBeNull()
     expect(sortFact({ media: unprobed, sort: 'resolution-high', now: NOW })).toBeNull()
+  })
+})
+
+describe('sortBadgeFact', () => {
+  const media = mediaItem({
+    size: 4_900_000_000,
+    addedAt: '2026-09-27T00:00:00.000Z',
+    changedAt: '2026-09-29T22:00:00.000Z',
+    item: itemSummary({ released: '2026-03-07' }),
+  })
+  const badge = (sort: MediaSort) => sortBadgeFact({ media, sort, now: NOW })
+
+  it('cuts when a file came or changed down to how long ago', () => {
+    expect(badge('added')).toEqual({ text: '3d ago', said: 'Added 3 days ago' })
+    expect(badge('changed')).toEqual({ text: '2h ago', said: 'Changed 2 hours ago' })
+  })
+
+  it('says a size or a day as the card does', () => {
+    expect(badge('largest')).toEqual({ text: '4.9 GB', said: '4.9 GB' })
+    expect(badge('year-new')).toEqual({ text: 'Mar 7, 2026', said: 'Mar 7, 2026' })
+  })
+
+  it.each<MediaSort>(['title', 'rating-high', 'random'])('is none for %s', (sort) => {
+    expect(badge(sort)).toBeNull()
   })
 })
 
@@ -124,5 +148,29 @@ describe('showSortFact', () => {
     expect(
       showSortFact({ entry: showEntry({ bitrate: null }), sort: 'bitrate-high', now: NOW }),
     ).toBeNull()
+  })
+})
+
+describe('showSortBadgeFact', () => {
+  const entry = showEntry({ addedAt: '2026-09-27T00:00:00.000Z', bitrate: 8_400_000 })
+
+  it('cuts when a show was added down to how long ago', () => {
+    expect(showSortBadgeFact({ entry, sort: 'added', now: NOW })).toEqual({
+      text: '3d ago',
+      said: 'Added 3 days ago',
+    })
+  })
+
+  it('says a bitrate as the card does', () => {
+    const said = showSortFact({ entry, sort: 'bitrate-high', now: NOW }) ?? ''
+    expect(said).not.toBe('')
+    expect(showSortBadgeFact({ entry, sort: 'bitrate-high', now: NOW })).toEqual({
+      text: said,
+      said,
+    })
+  })
+
+  it.each<MediaSort>(['title', 'rating-high'])('is none for %s', (sort) => {
+    expect(showSortBadgeFact({ entry, sort, now: NOW })).toBeNull()
   })
 })

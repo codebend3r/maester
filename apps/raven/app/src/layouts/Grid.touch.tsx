@@ -8,6 +8,7 @@ import { useTouchCard } from '@/cardMenu/useTouchCard'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { CARD_SHAPES, type CardShape, type ShelfCard, cardLabelOf } from '@/queries/cards'
 import { CARD_FACES, type SizedFace, isReadCell } from '@/queries/libraryGrid'
+import { scoreOnlyOf } from '@/queries/sortBadge'
 import { CardPicture, pictureHeightOf } from '@/layouts/Card'
 import { RatingBadge } from '@/layouts/RatingBadge'
 import { RowRatings, rowRatingsHeightOf } from '@/layouts/RatingPanel'
@@ -146,16 +147,21 @@ type RowCardProps = {
   onPress: () => void
 }
 
-// A card of the list or tiles view: a row of words, with its picture in the tiles view; a long press opens its menu.
+/**
+ * A card of the list or tiles view: a row of words, with its picture in the tiles view; a long
+ * press opens its menu. Its score's badge stands after its line where the look says the facts,
+ * and on a phone while the library is sorted by rating.
+ */
 const RowCard = ({ card, look, onPress }: RowCardProps) => {
   const styles = useStyles()
   const text = useTheme((theme) => theme.palette.text)
   const { onLongPress, menu } = useTouchCard({ card })
   const line = rowLineOf({ card, look })
-  const score = look.hasFacts ? (card.rowScore ?? null) : null
+  const sorted = scoreOnlyOf(card.sortBadge)
+  const score = (look.hasFacts ? card.rowScore : sorted?.score) ?? null
   return (
     <Pressable
-      accessibilityLabel={cardLabelOf({ card })}
+      accessibilityLabel={cardLabelOf({ card, badge: sorted })}
       accessibilityRole="button"
       onLongPress={onLongPress}
       onPress={onPress}
@@ -276,7 +282,7 @@ const PanelCell = ({ card, width, grid }: PanelCellProps) => {
   const { onLongPress, menu } = useTouchCard({ card })
   return (
     <Pressable
-      accessibilityLabel={cardLabelOf({ card })}
+      accessibilityLabel={cardLabelOf({ card, badge: scoreOnlyOf(card.sortBadge) })}
       accessibilityRole="button"
       onLongPress={onLongPress}
       onPress={() => grid.onOpen(card)}

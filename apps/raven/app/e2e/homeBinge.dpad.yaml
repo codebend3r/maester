@@ -80,7 +80,7 @@ tags:
       text: Show All
       selected: true
     timeout: 30000
-- assertVisible: Lantern Bay
+- assertVisible: Lantern Bay(, TMDB .*)?
 # Back through Libraries to Home, and the show is taken off the binge list on its page again.
 # Opened afresh, Home gives its opening focus to the hero's Play, as it does with no show binged,
 # and nothing is in progress, so the flows after this one find Home as the fixture had it.
