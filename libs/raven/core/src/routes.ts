@@ -150,6 +150,14 @@ import {
   isTitleHolding,
   isTitleRequests,
   isUpcomingDetails,
+  isRequestCart,
+  isRequestCheckout,
+  isRequestLimits,
+  isCartTitle,
+  isRequestCartOrder,
+  isRequestLimitChange,
+  REQUEST_CART_PARAMS,
+  REQUEST_CART_PATHS,
   REQUEST_HOLDING_PATH,
   REQUEST_PATHS,
   UPCOMING_TITLE_PATH,
@@ -874,6 +882,62 @@ export const CALL_ROUTES = {
     reply: isTitleRequest,
     body: isTitleRequestAsk,
     query: null,
+  },
+  // The caller's request cart in the order it will be requested, and their budget.
+  getRequestCart: {
+    method: get,
+    path: REQUEST_CART_PATHS.cart,
+    reply: isRequestCart,
+    body: null,
+    query: null,
+  },
+  // Puts a title at the foot of the caller's request cart; one already in it stays where it is.
+  addToRequestCart: {
+    method: post,
+    path: REQUEST_CART_PATHS.cart,
+    reply: isRequestCart,
+    body: isCartTitle,
+    query: null,
+  },
+  removeFromRequestCart: {
+    method: remove,
+    path: REQUEST_CART_PATHS.title,
+    reply: isRequestCart,
+    body: null,
+    query: null,
+    params: isTitleRequestAsk.shape,
+  },
+  orderRequestCart: {
+    method: put,
+    path: REQUEST_CART_PATHS.order,
+    reply: isRequestCart,
+    body: isRequestCartOrder,
+    query: null,
+  },
+  // Requests the cart's titles above the budget's line; those below move up for another day.
+  checkOutRequestCart: {
+    method: post,
+    path: REQUEST_CART_PATHS.checkout,
+    reply: isRequestCheckout,
+    body: null,
+    query: null,
+  },
+  // The default budget and each member's own; the owner's alone.
+  getRequestLimits: {
+    method: get,
+    path: REQUEST_CART_PATHS.limits,
+    reply: isRequestLimits,
+    body: null,
+    query: null,
+  },
+  // Gives a member a budget of their own, or the default again with null; the owner's alone.
+  setRequestLimit: {
+    method: put,
+    path: REQUEST_CART_PATHS.limit,
+    reply: isRequestLimits,
+    body: isRequestLimitChange,
+    query: null,
+    params: { [REQUEST_CART_PARAMS.account]: isString },
   },
   listFavourites: {
     method: get,

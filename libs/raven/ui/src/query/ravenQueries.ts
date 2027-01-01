@@ -505,6 +505,19 @@ export const ravenQueriesFor = (api: ApiClient) => {
         refetchInterval: REQUESTS_REFETCH_MS,
       }),
 
+    // The account's request cart in request order, and its budget.
+    requestCartQuery: queryOptions({
+      queryKey: KEY_PREFIXES.requestCart,
+      queryFn: () => api.getRequestCart(),
+    }),
+
+    // The default budget and each member's own, for the owner; asks nothing for anyone else.
+    requestLimitsQuery: (canManage: boolean) =>
+      queryOptions({
+        queryKey: KEY_PREFIXES.requestLimits,
+        queryFn: canManage ? () => api.getRequestLimits() : skipToken,
+      }),
+
     // One Coming soon shelf, a page at a time, the most popular first; kept as long as the shelves.
     upcomingShelfQuery: (shelf: UpcomingShelf) =>
       infiniteQueryOptions({

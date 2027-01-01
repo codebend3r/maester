@@ -61,4 +61,4 @@ Part of [Raven's README](../README.md).
 | `SONARR_VERMITHOR_URL`, `SONARR_VERMITHOR_API_KEY`, `RADARR_VERMITHOR_URL`, `RADARR_VERMITHOR_API_KEY` | unset | The Sonarr and Radarr that requested shows and movies go to; a kind without both is not requested |
 | `REQUEST_MOVIE_FOLDER`, `REQUEST_SHOW_FOLDER` | `/Meleys/Movies`, `/Vermithor/TV` | The folder whose letter folders a requested movie or show is added under |
 | `REQUEST_QUALITY_PROFILE`     | `HD-1080p`                     | The quality profile a requested title is added with, by name |
-| `REQUEST_DAILY_LIMIT`         | `10`                           | Requests an account may make in 24 hours; the owner is not held to it |
+| `REQUEST_DAILY_LIMIT`         | `10`                           | Requests an account may make in 24 hours; the owner is not held to it, and may give a member a limit of their own in Settings |

@@ -145,6 +145,11 @@ const UpcomingShelfPage = lazyPage(() =>
 const UpcomingTitlePage = lazyPage(() =>
   import('@/pages/ComingSoonPage/UpcomingTitlePage').then((module) => module.UpcomingTitlePage),
 )
+const RequestsCheckoutPage = lazyPage(() =>
+  import('@/pages/RequestsCheckoutPage/RequestsCheckoutPage').then(
+    (module) => module.RequestsCheckoutPage,
+  ),
+)
 const AlbumPage = lazyPage(() =>
   import('@/pages/AlbumPage/AlbumPage').then((page) => page.AlbumPage),
 )
@@ -375,6 +380,7 @@ export const AppRoutes = () => {
                   />
                 ))}
                 <Route path={APP_PATHS.comingSoonTitle} element={<UpcomingTitlePage />} />
+                <Route path={APP_PATHS.requestsCheckout} element={<RequestsCheckoutPage />} />
                 <Route path={APP_PATHS.favourites} element={<FavouritesPage />} />
                 <Route path={APP_PATHS.history} element={<PlayHistoryPage />} />
                 <Route path={APP_PATHS.everyonesHistory} element={<EveryonesHistoryPage />} />

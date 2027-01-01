@@ -17,6 +17,7 @@ import { CountBadge, CountedIcon } from '@/components/CountedIcon/CountedIcon'
 import { LibraryIcon } from '@/components/LibraryIcon/LibraryIcon'
 import { ServerSwitcher } from '@/components/ServerSwitcher/ServerSwitcher'
 import { Logo } from '@/components/Logo/Logo'
+import { RequestCartButton } from '@/components/RequestCart/RequestCartButton'
 import { AdminOnly } from '@/components/AdminOnly/AdminOnly'
 import { SiteSearch } from '@/components/SiteSearch/SiteSearch'
 import { type PinnedLibrary, followPin, usePinnedLibraries } from '@/lib/pins'
@@ -342,7 +343,8 @@ const PINNED_MARKS = {
  * medium screen and left to the tab bar on a phone; level with them in its
  * corner, how many people are streaming for whoever may manage while anyone
  * is, the theme button and, for whoever is signed in, the account button
- * with Sign out; under them the search through every library; on a phone,
+ * with Sign out, beside the request cart, which holds still in the window's
+ * corner as the page scrolls; under them the search through every library; on a phone,
  * as in the phone app, only Home keeps the search, and elsewhere the corner
  * sits level with the page's way back. While the frame is open, what the
  * pages show follows the server's changes, and the admin lock coming on or
@@ -441,7 +443,7 @@ export const AppShell = () => {
         className={classNames([styles.main, pathname !== APP_PATHS.home && styles.awayFromHome])}
       >
         <ShellBar
-          className={styles.bar}
+          className={classNames([styles.bar, !isOffline && styles.withCart])}
           cornerClassName={styles.corner}
           hasMusic={hasMusic}
           search={<SiteSearch className={styles.search} />}
@@ -450,6 +452,7 @@ export const AppShell = () => {
           <ShellOutlet pageKey={key} />
         </div>
       </main>
+      {!isOffline && <RequestCartButton />}
       <TabBar hasMusic={hasMusic} pinned={pinned} servers={hasServers ? servers : []} />
     </div>
   )

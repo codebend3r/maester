@@ -1,0 +1,5 @@
+// As wide as the card it sits on, however narrow the row makes that.
+.action {
+  width: 100%;
+  padding-inline: var(--space-1);
+}

@@ -18,6 +18,7 @@ export const KEY_ROOTS = {
   bingeState: 'binge-state',
   browse: 'browse',
   candidates: 'candidates',
+  cart: 'cart',
   covers: 'covers',
   config: 'config',
   count: 'count',
@@ -42,6 +43,7 @@ export const KEY_ROOTS = {
   index: 'index',
   items: 'items',
   libraries: 'libraries',
+  limits: 'limits',
   list: 'list',
   location: 'location',
   lock: 'lock',
@@ -157,6 +159,10 @@ export const KEY_PREFIXES = {
   homeRows: [R.home, R.rows],
   upcoming: [R.upcoming],
   requests: [R.requests],
+  // The account's request cart, under the requests' key so a new request reads it again.
+  requestCart: [R.requests, R.cart],
+  // Each member's daily budget, for the owner.
+  requestLimits: [R.requests, R.limits],
   // Every item page, so a match or refresh refetches them all.
   items: [R.items],
   // One item's page and what hangs under it: its images, metadata and next episode.

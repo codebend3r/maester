@@ -28,6 +28,7 @@ import {
 } from '@/requests/arrClient'
 import { FreshReads } from '@/freshReads'
 import { letterFolderOf } from '@/requests/letterFolders'
+import { RequestLimits } from '@/requests/requestLimits'
 import { statusOf } from '@/requests/requestStatus'
 import { messageOf } from '@shared/server'
 
@@ -65,11 +66,21 @@ const REQUEST_RESOLUTION = 1080
 // What a refusal says of a title its arr holds already: it downloads once it can, so nobody needs to ask.
 const HELD_ALREADY = 'The downloader holds this title already, so it downloads once a copy turns up'
 
-// A request the rules refuse: someone asked for the title already, its arr holds it, or the account's budget is spent.
+// Why the rules refuse a request: someone asked for the title already, its arr holds it, or the account's budget is spent.
+export const REFUSAL_REASONS = { taken: 'taken', held: 'held', spent: 'spent' } as const
+
+type RefusalReason = (typeof REFUSAL_REASONS)[keyof typeof REFUSAL_REASONS]
+
+type RequestRefusalProps = { reason: RefusalReason; message: string }
+
+// A request the rules refuse, and which rule.
 export class RequestRefusal extends Error {
-  constructor(message: string) {
+  readonly reason: RefusalReason
+
+  constructor({ reason, message }: RequestRefusalProps) {
     super(message)
     this.name = 'RequestRefusal'
+    this.reason = reason
   }
 }
 
@@ -103,7 +114,7 @@ const keptOf = (row: RequestRow): KeptRequest | null =>
     : null
 
 // Who is asking: their account, and whether no budget holds their requests, as for whoever manages raven.
-type Caller = { account: AccountKey; isUnlimited: boolean }
+export type Caller = { account: AccountKey; isUnlimited: boolean }
 
 type ListProps = Caller
 
@@ -170,8 +181,8 @@ type Everything = { rows: KeptRequest[]; held: TitleRequest[] }
 
 /**
  * Coming soon's requests. One request covers everyone, so a title is asked
- * for once; each account may ask for `dailyLimit` in any 24 hours, but
- * whoever manages Raven as often as they like. A request
+ * for once; each account may ask for its daily limit (`RequestLimits`) in any
+ * 24 hours, but whoever manages Raven as often as they like. A request
  * goes to Sonarr for a show and Radarr for a movie, filed under the
  * library's letter folder, and where it stands is read back from that arr.
  */
@@ -190,6 +201,7 @@ export class DownloadRequests {
     @Inject(ArrClient) private readonly arrs: ArrClient,
     @Inject(SERVER_CONFIG) private readonly config: ServerConfig,
     @Inject(CLOCK) private readonly clock: Clock,
+    @Inject(RequestLimits) private readonly limits: Pick<RequestLimits, 'limitOf'>,
   ) {
     this.statusReads = new FreshReads({ clock, freshMs: STATUS_FRESH_MS, most: HELD_READS })
     this.holdingReads = new FreshReads({ clock, freshMs: STATUS_FRESH_MS, most: HELD_READS })
@@ -219,7 +231,7 @@ export class DownloadRequests {
   }
 
   private budgetOf({ account, isUnlimited, now }: BudgetOfProps): RequestBudget {
-    const limit = this.config.requests.dailyLimit
+    const limit = this.limits.limitOf({ account })
     // Whoever manages Raven is never out of requests, so theirs are not counted.
     if (isUnlimited) return { limit, left: limit, nextAt: null, isUnlimited: true }
     const since = new Date(now - BUDGET_WINDOW_MS).toISOString()
@@ -238,6 +250,11 @@ export class DownloadRequests {
         ? null
         : new Date(Date.parse(oldest) + BUDGET_WINDOW_MS).toISOString()
     return { limit, left, nextAt, isUnlimited: false }
+  }
+
+  // The caller's budget as it stands now.
+  budget(caller: Caller): RequestBudget {
+    return this.budgetOf({ ...caller, now: this.clock.now() })
   }
 
   /**
@@ -385,7 +402,9 @@ export class DownloadRequests {
           message: `The ${ask.type} downloader does not know this title`,
         })
       }
-      if (found.existingId !== null) throw new RequestRefusal(HELD_ALREADY)
+      if (found.existingId !== null) {
+        throw new RequestRefusal({ reason: REFUSAL_REASONS.held, message: HELD_ALREADY })
+      }
       const arrId = await this.addTo({ type: ask.type, found })
       const commandId = await this.arrs.search({ type: ask.type, arrId })
       this.finish({ ask, title: found.title, arrId, commandId })
@@ -494,19 +513,30 @@ export class DownloadRequests {
     return profile.id
   }
 
+  // Whether someone has requested the title, whoever it was.
+  isRequested({ type, tmdbId }: TitleRequestAsk): boolean {
+    const taken = this.db
+      .prepare<TitleKeyParams, TakenRow>(
+        'SELECT tmdb_id FROM download_requests WHERE type = @type AND tmdb_id = @tmdbId',
+      )
+      .get({ type, tmdbId })
+    return taken !== undefined
+  }
+
   private reserve({ account, isUnlimited, ask, now }: ReserveProps): void {
     this.db.transaction(() => {
-      const taken = this.db
-        .prepare<TitleKeyParams, TakenRow>(
-          'SELECT tmdb_id FROM download_requests WHERE type = @type AND tmdb_id = @tmdbId',
-        )
-        .get({ type: ask.type, tmdbId: ask.tmdbId })
-      if (taken !== undefined) {
-        throw new RequestRefusal('Someone has requested this already')
+      if (this.isRequested(ask)) {
+        throw new RequestRefusal({
+          reason: REFUSAL_REASONS.taken,
+          message: 'Someone has requested this already',
+        })
       }
       const budget = this.budgetOf({ account, isUnlimited, now })
       if (budget.left === 0) {
-        throw new RequestRefusal(`Every one of the ${budget.limit} requests a day is spent`)
+        throw new RequestRefusal({
+          reason: REFUSAL_REASONS.spent,
+          message: `Every one of the ${budget.limit} requests a day is spent`,
+        })
       }
       this.db
         .prepare<InsertParams>(

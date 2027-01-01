@@ -175,6 +175,13 @@ export const DRAWINGS = {
     stroke: `${circle({ cx: 12, cy: 12, r: 8.5 })}M12 11v5.5M12 7.8v.2`,
     fill: circle({ cx: 12, cy: 12, r: 8.5 }),
   },
+  // A shopping cart: the basket on its handle, and two wheels.
+  cart: {
+    stroke: 'M3 4.5h2.5l2.2 10.5h10.3l2-7.5H6.4',
+    fill: 'M6.4 7.5h13.6l-2 7.5H7.7z',
+    marks:
+      'M10 19.5a1.5 1.5 0 1 1-3 0a1.5 1.5 0 1 1 3 0zM18 19.5a1.5 1.5 0 1 1-3 0a1.5 1.5 0 1 1 3 0z',
+  },
   bell: {
     stroke: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0',
     fill: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z',

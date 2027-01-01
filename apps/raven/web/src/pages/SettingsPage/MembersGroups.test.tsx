@@ -75,6 +75,8 @@ const askToRemove = (email: string) => pickAction({ menu: menuOf(email), action:
 describe('MembersGroups', () => {
   const listMembers = spyOn(api, 'listMembers')
   const setMemberStatus = spyOn(api, 'setMemberStatus')
+  const getRequestLimits = spyOn(api, 'getRequestLimits')
+  const setRequestLimit = spyOn(api, 'setRequestLimit')
   const server: { members: Account[] } = { members: EVERYONE }
 
   const rendered: { client: ReturnType<typeof renderWithProviders>['client'] | null } = {
@@ -95,6 +97,11 @@ describe('MembersGroups', () => {
     useAuthSession.setState({ client: fakeAuthClient({ calls: { resetPasswordForEmail } }).client })
     server.members = EVERYONE
     listMembers.mockImplementation(async () => server.members)
+    getRequestLimits.mockImplementation(async () => ({ defaultLimit: 10, limits: [] }))
+    setRequestLimit.mockImplementation(async ({ account, dailyLimit }) => ({
+      defaultLimit: 10,
+      limits: dailyLimit === null ? [] : [{ accountId: account, dailyLimit }],
+    }))
     setMemberStatus.mockImplementation(async ({ id, change }) => {
       const current = server.members.find((member) => member.id === id) ?? OWNER
       const changed = { ...current, status: change.status }
@@ -112,6 +119,8 @@ describe('MembersGroups', () => {
     useAuthSession.setState({ client: null })
     listMembers.mockReset()
     setMemberStatus.mockReset()
+    getRequestLimits.mockReset()
+    setRequestLimit.mockReset()
   })
 
   describe('who sees it', () => {
@@ -159,6 +168,27 @@ describe('MembersGroups', () => {
       expect(await screen.findByText('No one is waiting for approval.')).toBeVisible()
       expect(screen.getByText('No one is suspended or removed.')).toBeVisible()
       expect(within(settingGroup(APPROVED)).queryByText(/^No one/)).toBeNull()
+    })
+  })
+
+  describe('the daily request budget', () => {
+    it('is set for a member who was let in, and given back to the default', async () => {
+      renderUsers()
+
+      await screen.findByText('lee@example.com')
+      const row = within(rowOf('lee@example.com'))
+      await userEvent.type(row.getByLabelText('lee@example.com: requests a day'), '25')
+      await userEvent.click(row.getByRole('button', { name: 'Save' }))
+      expect(setRequestLimit).toHaveBeenLastCalledWith({ account: MEMBER_LEE.id, dailyLimit: 25 })
+      await userEvent.click(await row.findByRole('button', { name: 'Use default' }))
+      expect(setRequestLimit).toHaveBeenLastCalledWith({ account: MEMBER_LEE.id, dailyLimit: null })
+    })
+
+    it('is on no other row', async () => {
+      renderUsers()
+
+      await screen.findByText('lee@example.com')
+      expect(screen.getAllByLabelText(/requests a day$/)).toHaveLength(1)
     })
   })
 

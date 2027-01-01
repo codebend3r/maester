@@ -5,12 +5,14 @@ import os
 import re
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import builds
 import e2e
 import folders
 import kinds
 import line
+import logs
 import page
 import playwright_tests
 import pytest
@@ -112,6 +114,15 @@ def test_the_line_keeps_its_order_and_drops_a_run_whose_process_is_gone(
 def test_a_run_started_outside_the_line_is_known(kind: kinds.Kind, args: str, flags: str | None):
     found = kind.running.match(args)
     assert (found["flags"].strip() if found else None) == flags
+
+
+def test_a_file_was_made_when_last_written_where_the_system_does_not_say(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(Path, "stat", lambda _: SimpleNamespace(st_mtime=7.0))
+    assert logs.born(tmp_path) == 7.0
+    monkeypatch.setattr(Path, "stat", lambda _: SimpleNamespace(st_mtime=7.0, st_birthtime=3.0))
+    assert logs.born(tmp_path) == 3.0
 
 
 def test_two_runs_begun_together_each_find_their_own_folder(

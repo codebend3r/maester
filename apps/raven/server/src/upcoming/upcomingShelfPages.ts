@@ -22,7 +22,7 @@ import {
   type ShelfStream,
   UPCOMING_FRESH_MS,
 } from '@/upcoming/shelfStreams'
-import { isAnime } from '@/upcoming/upcomingKind'
+import { isAnime, upcomingKindOf } from '@/upcoming/upcomingKind'
 import { UpcomingScores } from '@/upcoming/upcomingScores'
 
 // How many results a page of TMDB's discover holds, its last page aside.
@@ -130,6 +130,7 @@ const upcomingTitleOf = ({ type, title, isShown }: Entry): UpcomingTitle[] =>
           title: title.title,
           released: title.released,
           poster: title.poster,
+          kind: upcomingKindOf({ ...title, type }),
           ratings: tmdbRatingsOf(title.rating),
         },
       ]

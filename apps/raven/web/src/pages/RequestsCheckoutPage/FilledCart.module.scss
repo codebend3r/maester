@@ -1,0 +1,46 @@
+.list {
+  display: grid;
+  gap: var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+
+// The budget's line: a bold rule in the leaf's colour with what it means on either side, in colours small words read in.
+.line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'label rule note';
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  color: var(--color-bark);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+
+  &::before {
+    grid-area: rule;
+    border-top: var(--border-thick) dashed var(--color-leaf-bright);
+    content: '';
+  }
+}
+
+.lineLabel {
+  grid-area: label;
+}
+
+.lineNote {
+  grid-area: note;
+  color: var(--color-lichen);
+  font-weight: 400;
+}
+
+// A phone stacks the line's words over and under its rule.
+@media (max-width: 40rem) {
+  .line {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'label'
+      'rule'
+      'note';
+  }
+}
