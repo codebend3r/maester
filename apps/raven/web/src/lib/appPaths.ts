@@ -39,6 +39,7 @@ export const APP_PATHS = {
   comingSoonAdded: '/coming-soon/added',
   comingSoonEveryone: '/coming-soon/everyone',
   comingSoonTitle: `/coming-soon/:${UPCOMING_TITLE_PARAMS.type}/:${UPCOMING_TITLE_PARAMS.tmdbId}`,
+  requestsCheckout: '/requests/checkout',
   favourites: '/favourites',
   history: '/history',
   everyonesHistory: '/history/everyone',

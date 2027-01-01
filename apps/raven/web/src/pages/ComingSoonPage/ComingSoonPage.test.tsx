@@ -1,14 +1,17 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { cleanup, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import {
   ITEM_TYPES,
   type MatchItemType,
   RATING_KINDS,
   RATING_SOURCES,
   type Rating,
+  type RequestCart,
   REQUEST_STATUSES,
   REQUESTS_COPY,
   REQUESTS_PAGES,
+  UPCOMING_KINDS,
   UPCOMING_SHELVES,
   type Upcoming,
   type UpcomingTitle,
@@ -26,6 +29,13 @@ const getRequestHolding = spyOn(api, 'getRequestHolding')
 const getUpcomingDetails = spyOn(api, 'getUpcomingDetails')
 const listEveryonesRequests = spyOn(api, 'listEveryonesRequests')
 const listMembers = spyOn(api, 'listMembers')
+const getRequestCart = spyOn(api, 'getRequestCart')
+const addToRequestCart = spyOn(api, 'addToRequestCart')
+
+const EMPTY_CART: RequestCart = {
+  titles: [],
+  budget: { limit: 10, left: 10, nextAt: null, isUnlimited: false },
+}
 
 type TitleProps = { type: MatchItemType; id: number; name: string }
 
@@ -63,6 +73,8 @@ describe('ComingSoonPage', () => {
     getRequestHolding.mockReset()
     listEveryonesRequests.mockReset()
     listMembers.mockReset()
+    getRequestCart.mockReset()
+    addToRequestCart.mockReset()
   })
 
   it('shelves the movies, the shows and the documentaries, each card opening its own page', async () => {
@@ -191,6 +203,44 @@ describe('ComingSoonPage', () => {
     expect(await within(dune!).findByText('Will download soon')).toBeInTheDocument()
     expect(within(batman!).queryByText('Will download soon')).toBeNull()
     expect(within(dune!).getByText('Requested')).toBeInTheDocument()
+  })
+
+  it('puts a title in the request cart from its card, and offers none already on its way', async () => {
+    getRequestCart.mockImplementation(async () => EMPTY_CART)
+    addToRequestCart.mockImplementation(async (added) => ({ ...EMPTY_CART, titles: [added] }))
+    getRequestHolding.mockImplementation(async ({ tmdbId }) => ({
+      status: tmdbId === '2' ? REQUEST_STATUSES.willDownload : null,
+      libraryItemId: null,
+    }))
+    open({
+      movies: [
+        title({ type: ITEM_TYPES.movie, id: 1, name: 'Dune: Part Three' }),
+        title({ type: ITEM_TYPES.movie, id: 2, name: 'Focker-in-Law' }),
+      ],
+      shows: [],
+      documentaries: [],
+      anime: [
+        {
+          ...title({ type: ITEM_TYPES.show, id: 3, name: 'Frieren' }),
+          kind: UPCOMING_KINDS.animeShow,
+        },
+      ],
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Add to cart: Frieren' }))
+    expect(addToRequestCart).toHaveBeenCalledWith({
+      type: ITEM_TYPES.show,
+      tmdbId: '3',
+      title: 'Frieren',
+      kind: UPCOMING_KINDS.animeShow,
+      released: '2026-12-25',
+      poster: '/poster3.jpg',
+    })
+    expect(
+      await screen.findByRole('button', { name: 'In cart: take Frieren out' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add to cart: Dune: Part Three' })).toBeEnabled()
+    await screen.findByText('Requested')
+    expect(screen.queryByRole('button', { name: 'Add to cart: Focker-in-Law' })).toBeNull()
   })
 
   it('puts a green check on a title its downloader holds already, and none on the rest', async () => {

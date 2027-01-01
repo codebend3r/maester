@@ -9,6 +9,7 @@ import {
   HOLDINGS_FRESH_MS,
   STATUS_FRESH_MS,
 } from '@/requests/downloadRequests'
+import { RequestLimits } from '@/requests/requestLimits'
 import { REQUESTS_ENV } from '@/requests/requestsConfig'
 import { manualClock } from '@/test/clock'
 import { testDatabase } from '@/test/database'
@@ -159,6 +160,7 @@ describe('download requests', () => {
       new ArrClient(config, fakeArrs(state.arr)),
       config,
       time.clock,
+      new RequestLimits(database.get(), config),
     )
 
   beforeAll(() => database.open())
@@ -635,6 +637,7 @@ describe('download requests', () => {
       new ArrClient(offConfig, fakeArrs(state.arr)),
       offConfig,
       time.clock,
+      new RequestLimits(database.get(), offConfig),
     )
     expect((await off.list({ account: TEST_ACCOUNTS.a, isUnlimited: false })).kinds).toEqual({
       movie: false,

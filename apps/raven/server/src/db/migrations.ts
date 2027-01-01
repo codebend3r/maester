@@ -75,6 +75,7 @@ import { MIGRATION_074 } from '@/db/migrations/migration074CreateItemStudios'
 import { MIGRATION_075 } from '@/db/migrations/migration075AddListingIndexes'
 import { MIGRATION_076 } from '@/db/migrations/migration076AddUpcomingAudienceRatings'
 import { MIGRATION_077 } from '@/db/migrations/migration077RepairAddedDates'
+import { MIGRATION_078 } from '@/db/migrations/migration078CreateRequestCarts'
 
 /**
  * raven's schema, one version per entry, a file each; `openSqlite` runs the ones a
@@ -159,4 +160,5 @@ export const MIGRATIONS: readonly string[] = [
   MIGRATION_075,
   MIGRATION_076,
   MIGRATION_077,
+  MIGRATION_078,
 ]

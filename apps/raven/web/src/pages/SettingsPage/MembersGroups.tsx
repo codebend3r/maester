@@ -19,12 +19,13 @@ import { type ComponentType, useRef, useState } from 'react'
 import { RowMenu, type RowMenuAction } from '@/components/SettingRows/RowMenu'
 import { RowProblem, RowSaid, WaitingRows } from '@/components/SettingRows/RowNotes'
 import { SettingGroup } from '@/components/SettingRows/SettingGroup'
-import { RowList, SettingRow } from '@/components/SettingRows/SettingRow'
+import { ROW_FOLDS, RowList, SettingRow } from '@/components/SettingRows/SettingRow'
 import { useDateFormat } from '@/lib/accountPreferences'
 import { api } from '@/lib/api'
 import { ravenQueries } from '@/lib/queries'
 import { usePasswordReset } from '@/lib/usePasswordReset'
 import { useReturnFocus } from '@/lib/useReturnFocus'
+import { MemberBudget } from '@/pages/SettingsPage/MemberBudget'
 import { RemoveAccessDialog } from '@/pages/SettingsPage/RemoveAccessDialog'
 import { SETTINGS_COPY } from '@/pages/SettingsPage/copy'
 import styles from '@/pages/SettingsPage/MembersGroups.module.scss'
@@ -44,9 +45,9 @@ type MemberRowProps = {
 
 /**
  * One account, when it signed up and what can be done to it: let in with a button, the rest in
- * its menu. Remove access asks first, in a dialog, and focus comes back to the menu once it
- * closes. The owner's row has no actions: the owner cannot lose access from here, and resets
- * their own password from the sign-in page.
+ * its menu, and its daily request budget once it is let in. Remove access asks first, in a
+ * dialog, and focus comes back to the menu once it closes. The owner's row has no actions: the
+ * owner cannot lose access from here, and resets their own password from the sign-in page.
  */
 const MemberRow = ({ member, isAsking, onLetIn, onAsk, onReset, isResetting }: MemberRowProps) => {
   const dateFormat = useDateFormat()
@@ -77,13 +78,16 @@ const MemberRow = ({ member, isAsking, onLetIn, onAsk, onReset, isResetting }: M
         ]
       : []),
   ]
+  const hasBudget = member.status === MEMBER_STATUSES.approved && !member.isOwner
   const standing = memberStandingOf({ member, format: dateFormat })
   return (
     <li>
       <SettingRow
         label={member.email}
         hint={standing !== null && <time dateTime={member.signedUpAt}>{standing}</time>}
+        fold={hasBudget ? ROW_FOLDS.control : undefined}
       >
+        {hasBudget && <MemberBudget member={member} />}
         {member.isOwner && <span className={styles.owner}>{ROWS.owner}</span>}
         {letIn !== null && (
           <Button

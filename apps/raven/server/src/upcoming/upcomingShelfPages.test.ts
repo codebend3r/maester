@@ -1,6 +1,7 @@
 import {
   ITEM_TYPES,
   type MatchItemType,
+  UPCOMING_KINDS,
   UPCOMING_PAGE_SIZE,
   UPCOMING_SHELF_SIZES,
   UPCOMING_SHELVES,
@@ -170,6 +171,7 @@ describe('UpcomingShelfPages', () => {
       title: 'Title 1',
       released: '2026-11-10',
       poster: '/p1.jpg',
+      kind: UPCOMING_KINDS.movie,
       metacritic: null,
       ratings: [],
     })
@@ -273,6 +275,10 @@ describe('UpcomingShelfPages', () => {
     expect(anime?.titles.map((title) => `${title.type} ${title.tmdbId}`)).toEqual([
       'show 9',
       'movie 2',
+    ])
+    expect(anime?.titles.map((title) => title.kind)).toEqual([
+      UPCOMING_KINDS.animeShow,
+      UPCOMING_KINDS.animeMovie,
     ])
     expect(asked.some((each) => each.list === UPCOMING_LISTS.anime)).toBe(true)
     expect((await pages.shelves()).anime).toEqual(anime?.titles)

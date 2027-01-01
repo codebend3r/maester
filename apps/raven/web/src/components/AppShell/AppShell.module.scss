@@ -374,6 +374,11 @@
   row-gap: var(--bar-row-gap);
 }
 
+// Room at the bar's end for the request cart, which is fixed to the window over it.
+.withCart {
+  padding-inline-end: calc(var(--field-size) + var(--space-1));
+}
+
 /*
  * Over the page, so nothing the page lifts (the way back, a hero card, a
  * picture's play button) covers the suggestions; higher still while they
@@ -455,7 +460,9 @@
   .awayFromHome {
     --page-start: var(--page-top);
     // What the corner takes of the page's first line, which the way back keeps clear of.
-    --corner-room: calc(2 * var(--field-size) + 2 * var(--space-1));
+    --corner-room: calc(2 * var(--field-size) + 2 * var(--space-1) + var(--cart-room));
+    // The request cart's own share of it, beside the corner.
+    --cart-room: 0rem;
 
     position: relative;
     grid-template-rows: minmax(0, 1fr);
@@ -476,7 +483,11 @@
 
     // Three things in the corner: who is streaming has joined the theme and account buttons.
     &:has(.corner > :nth-child(3)) {
-      --corner-room: calc(3 * var(--field-size) + 4 * var(--space-1));
+      --corner-room: calc(3 * var(--field-size) + 4 * var(--space-1) + var(--cart-room));
+    }
+
+    &:has(.withCart) {
+      --cart-room: calc(var(--field-size) + var(--space-1));
     }
   }
 }

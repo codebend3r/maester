@@ -25,7 +25,9 @@ READ = 24576
 
 
 def born(path: Path) -> float:
-    return path.stat().st_birthtime
+    """When a file was made, or last written where the system does not say, as on Linux."""
+    stat = path.stat()
+    return getattr(stat, "st_birthtime", stat.st_mtime)
 
 
 def text_of(path: Path | None) -> str:

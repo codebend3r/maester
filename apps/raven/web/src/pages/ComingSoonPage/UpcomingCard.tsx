@@ -7,6 +7,7 @@ import {
   upcomingRatingsOf,
 } from '@raven/core'
 import { useQuery } from '@tanstack/react-query'
+import { CartAction } from '@/components/RequestCart/CartAction'
 import { POSTER_SIZES, type PosterSizes } from '@/lib/posters'
 import { requestHoldingQuery, requestsQuery } from '@/lib/queries'
 import { comingSoonTitlePath } from '@/lib/appPaths'
@@ -25,8 +26,8 @@ type UpcomingCardProps = {
  * poster, its name, the day it comes out, its scores once it is out, and
  * where its request stands once someone made one. A title requested through
  * raven, or that its Sonarr or Radarr holds already, wears a green check in
- * the poster's corner. It opens the title's own page, where it can be
- * requested.
+ * the poster's corner; any other has the button that puts it in the viewer's
+ * request cart. It opens the title's own page, where it can be requested.
  */
 export const UpcomingCard = ({
   title,
@@ -37,6 +38,7 @@ export const UpcomingCard = ({
   const request = requestOf({ list, ask: title })
   // A card reads its holding once; the title's own page keeps it fresh.
   const { data: holding } = useQuery({ ...requestHoldingQuery(title), refetchInterval: false })
+  const isRequested = request !== null || (holding?.status ?? null) !== null
   return (
     <TitleCard
       to={comingSoonTitlePath(title)}
@@ -47,7 +49,8 @@ export const UpcomingCard = ({
       ratings={upcomingRatingsOf(title)}
       notes={upcomingNotesOf({ title, isKindShown })}
       standing={request === null ? null : statusStandingOf(shownStatusOf(request))}
-      isRequested={request !== null || (holding?.status ?? null) !== null}
+      isRequested={isRequested}
+      action={!isRequested && <CartAction title={title} />}
     />
   )
 }

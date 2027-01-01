@@ -1,5 +1,6 @@
 import { type AppPath, type CardStanding, type Rating, REQUESTS_COPY } from '@raven/core'
 import { Icon } from '@raven/ui'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { TmdbPoster } from '@/components/PosterImage/PosterImage'
 import { RatingStrip } from '@/components/RatingPanel/RatingStrip'
@@ -23,6 +24,8 @@ type TitleCardProps = {
   standing: CardStanding | null
   // Whether the poster wears the green check: requested, or held by its downloader.
   isRequested?: boolean
+  // A button at the card's foot, as a search's Add to cart.
+  action?: ReactNode
 }
 
 /**
@@ -44,6 +47,7 @@ export const TitleCard = ({
   notes,
   standing,
   isRequested = false,
+  action,
 }: TitleCardProps) => (
   <li className={styles.card}>
     <Link to={to} className={styles.link} title={name}>
@@ -80,5 +84,6 @@ export const TitleCard = ({
         {standing.label}
       </span>
     )}
+    {!!action && <div className={styles.action}>{action}</div>}
   </li>
 )

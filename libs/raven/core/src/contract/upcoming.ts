@@ -88,6 +88,8 @@ export const isUpcomingTitle = object({
   released: isString,
   // TMDB's poster path, served through `/api/images/poster`.
   poster: isString,
+  // What it is, which a request cart keeps; an older server leaves it out.
+  kind: optional(isUpcomingKind),
   metacritic: optional(nullable(isMetascore)),
   ratings: defaulted({ guard: listOf(isRating), fallback: [] }),
 })

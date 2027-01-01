@@ -3,6 +3,8 @@ import {
   type MatchItemType,
   RATING_KINDS,
   RATING_SOURCES,
+  TMDB_GENRES,
+  UPCOMING_KINDS,
   UPCOMING_SEARCH_SIZE,
   requestKeyOf,
 } from '@raven/core'
@@ -15,6 +17,8 @@ type TitleProps = {
   released: string
   popularity: number
   poster?: string | null
+  genreIds?: number[]
+  originalLanguage?: string | null
 }
 
 const found = ({
@@ -22,14 +26,16 @@ const found = ({
   released,
   popularity,
   poster = `/p${id}.jpg`,
+  genreIds = [],
+  originalLanguage = null,
 }: TitleProps): DiscoveredTitle => ({
   tmdbId: String(id),
   title: `Title ${id}`,
   released,
   poster,
   popularity,
-  genreIds: [],
-  originalLanguage: null,
+  genreIds,
+  originalLanguage,
   rating: { value: 7.5, votes: 40 },
 })
 
@@ -99,6 +105,7 @@ describe('UpcomingSearch', () => {
       title: 'Title 4',
       released: '2026-12-01',
       poster: '/p4.jpg',
+      kind: UPCOMING_KINDS.show,
       metacritic: null,
       libraryItemId: null,
       ratings: [
@@ -107,6 +114,35 @@ describe('UpcomingSearch', () => {
     })
     expect(titles[0]?.metacritic).toBe(67)
     expect(asked.toSorted()).toEqual(['movie:gladiator', 'show:gladiator'])
+  })
+
+  it('says what each is, a documentary or anime among them', async () => {
+    const { search } = setUp({
+      answers: {
+        [ITEM_TYPES.movie]: [
+          found({
+            id: 1,
+            released: '2027-01-01',
+            popularity: 90,
+            genreIds: [TMDB_GENRES.documentary],
+          }),
+        ],
+        [ITEM_TYPES.show]: [
+          found({
+            id: 9,
+            released: '2027-01-01',
+            popularity: 30,
+            genreIds: [TMDB_GENRES.animation],
+            originalLanguage: 'ja',
+          }),
+        ],
+      },
+    })
+    const { titles } = await search.search({ query: 'dune', viewer: EVERYONE })
+    expect(titles.map(({ kind }) => kind)).toEqual([
+      UPCOMING_KINDS.documentary,
+      UPCOMING_KINDS.animeShow,
+    ])
   })
 
   it('keeps what a library holds already in its place, with its item there', async () => {

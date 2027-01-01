@@ -29,6 +29,13 @@ export const SETTINGS_COPY = {
     usedAlways: 'Used when light or dark',
   },
   captionPreview: 'Subtitle preview',
+  // The owner's field for how many requests a day a member may make.
+  memberBudget: {
+    labelFor: (email: string) => `${email}: requests a day`,
+    byDefault: (limit: number) => `Default (${limit})`,
+    save: 'Save',
+    reset: 'Use default',
+  },
   sound: {
     // Raven on a computer plays music one file at a time, so it has no crossfade there.
     noCrossfade: 'Not in Raven for computers yet; it works in the browser and in Wren.',

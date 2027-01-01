@@ -1,0 +1,41 @@
+/*
+ * Fixed to the window, not the page: level with the shell's bar, at the
+ * gutter's edge, and over the page as it scrolls. It sits outside the
+ * shell's main column, whose size containment would make it the box a fixed
+ * child is placed in, so the button would scroll away with it.
+ */
+.button {
+  position: fixed;
+  top: var(--side-top, var(--space-5));
+  right: var(--gutter, var(--space-3));
+  z-index: 5;
+  display: grid;
+  grid-template-areas: 'stack';
+  place-items: center;
+  width: var(--field-size);
+  height: var(--field-size);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-canopy);
+  color: var(--color-bark);
+  text-decoration: none;
+
+  > * {
+    grid-area: stack;
+  }
+
+  &:hover {
+    background: var(--color-canopy-hi);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+  }
+}
+
+// The count, over the button's own corner rather than the icon's.
+.badge {
+  align-self: start;
+  justify-self: end;
+  translate: 25% -25%;
+}

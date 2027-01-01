@@ -44,6 +44,8 @@ export const {
   requestsQuery,
   everyonesRequestsQuery,
   requestHoldingQuery,
+  requestCartQuery,
+  requestLimitsQuery,
   mediaQuery,
   nextInSessionQuery,
   markersQuery,

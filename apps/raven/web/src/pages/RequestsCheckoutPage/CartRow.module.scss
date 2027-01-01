@@ -1,0 +1,95 @@
+// The handle, the place, the title, then its buttons at the end.
+.row {
+  display: grid;
+  grid-template-columns: auto 2ch minmax(0, 1fr) auto;
+  grid-template-areas: 'grip place facts actions';
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-canopy);
+}
+
+// Below the budget's line: still in the cart, waiting for another day.
+.over {
+  opacity: var(--opacity-held);
+}
+
+// Lifted while it is dragged.
+.dragged {
+  border-color: var(--color-leaf);
+  background: var(--color-canopy-hi);
+  box-shadow: var(--shadow-menu);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .row {
+    transition:
+      background 150ms var(--ease-out),
+      box-shadow 150ms var(--ease-out),
+      opacity 150ms var(--ease-out);
+  }
+}
+
+// Held by a finger as well as a mouse, so the page must not scroll under it.
+.grip {
+  grid-area: grip;
+  display: grid;
+  place-items: center;
+  width: var(--field-size);
+  height: var(--field-size);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-lichen);
+  cursor: grab;
+  touch-action: none;
+
+  &:hover {
+    background: var(--color-hover);
+    color: var(--color-bark);
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+  }
+}
+
+.place {
+  grid-area: place;
+  color: var(--color-lichen);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.facts {
+  grid-area: facts;
+}
+
+.actions {
+  grid-area: actions;
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: var(--space-0);
+}
+
+// A phone stacks the buttons under the title.
+@media (max-width: 40rem) {
+  .row {
+    grid-template-columns: auto 2ch minmax(0, 1fr);
+    grid-template-areas:
+      'grip place facts'
+      'actions actions actions';
+  }
+
+  .actions {
+    justify-content: end;
+  }
+}

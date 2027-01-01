@@ -8,7 +8,8 @@
     'release'
     'ratings'
     'facts'
-    'status';
+    'status'
+    'action';
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-hair);
@@ -139,6 +140,14 @@
     color: var(--color-moss-line);
     font-size: var(--font-size-2xs);
   }
+}
+
+// What can be done with it, clear of the lines over it.
+.action {
+  grid-area: action;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block-start: var(--space-1);
 }
 
 // Nothing found yet reads as a note, not as good news.

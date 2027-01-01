@@ -11,6 +11,7 @@ import type { Viewer } from '@/lock/lockService'
 import { TmdbClient } from '@/metadata/tmdbClient'
 import { tmdbRatingsOf } from '@/metadata/tmdbShapes'
 import { LibraryTitles } from '@/upcoming/libraryTitles'
+import { upcomingKindOf } from '@/upcoming/upcomingKind'
 import { UpcomingScores } from '@/upcoming/upcomingScores'
 
 // The kinds a search looks among, as Requests' shelves do.
@@ -55,7 +56,16 @@ export class UpcomingSearch {
     const found = await Promise.all(
       SEARCHED_TYPES.map(async (type) =>
         (await this.tmdb.searchDated({ type, query })).flatMap(
-          ({ tmdbId, title, released, poster, popularity, rating }): Ranked[] =>
+          ({
+            tmdbId,
+            title,
+            released,
+            poster,
+            popularity,
+            rating,
+            genreIds,
+            originalLanguage,
+          }): Ranked[] =>
             poster == null
               ? []
               : [
@@ -65,6 +75,7 @@ export class UpcomingSearch {
                     title,
                     released,
                     poster,
+                    kind: upcomingKindOf({ type, genreIds, originalLanguage }),
                     popularity,
                     ratings: tmdbRatingsOf(rating),
                   },

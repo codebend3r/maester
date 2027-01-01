@@ -1,0 +1,30 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  max-width: 60rem;
+}
+
+.header {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.back {
+  justify-self: start;
+}
+
+.heading {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.intro,
+.message {
+  max-width: var(--measure);
+  color: var(--color-lichen);
+}
+
+.budget {
+  color: var(--color-bark);
+}

@@ -14,6 +14,7 @@ import {
   NOTIFICATION_TONES,
   SCROBBLE_SERVICES,
   type MediaItem,
+  UPCOMING_KINDS,
   WATCH_TARGET_KINDS,
   createApiClient,
   isMediaItem,
@@ -491,6 +492,24 @@ describe('each account sees only its own viewing', () => {
     ).resolves.toMatchObject({ message: 'Unplayable' })
     expect((await member.listNotifications()).map(({ id }) => id)).toContain(logged.id)
     expect((await guest.listNotifications()).map(({ id }) => id)).not.toContain(logged.id)
+  })
+
+  it("keeps each account's request cart to itself", async () => {
+    const member = await clientFor({ id: AUTH_TEST_IDS.friend })
+    const guest = await clientFor({ id: AUTH_TEST_IDS.guest })
+    const ask = { type: ITEM_TYPES.movie, tmdbId: '424242' }
+    const wanted = {
+      ...ask,
+      title: 'Wanted',
+      kind: UPCOMING_KINDS.movie,
+      released: '2001-01-01',
+      poster: null,
+    }
+    expect((await member.addToRequestCart(wanted)).titles).toEqual([wanted])
+    expect((await guest.getRequestCart()).titles).toEqual([])
+    expect((await guest.removeFromRequestCart(ask)).titles).toEqual([])
+    expect((await member.getRequestCart()).titles).toEqual([wanted])
+    expect((await member.removeFromRequestCart(ask)).titles).toEqual([])
   })
 
   it('answers per-account reads uncached', async () => {

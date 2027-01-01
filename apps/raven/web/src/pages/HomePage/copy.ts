@@ -14,7 +14,8 @@ export const HOME_COPY = {
   noMatches: (query: string) => `Nothing in any library matches "${query}".`,
   // Under a search's results: the movies and shows no library holds.
   notAvailable: SITE_SEARCH_COPY.notAvailable,
-  notAvailableHint: 'No library holds these yet. Open one to request it.',
+  notAvailableHint:
+    'No library holds these yet. Open one to request it, or fill your cart and request them together.',
   gatheringHero: 'Gathering the newest titles',
   gatheringLibraries: 'Gathering your libraries',
   bare: 'Nothing to show yet. Pin a library in its settings and its newest videos show here, and whatever you start watching waits at the top.',

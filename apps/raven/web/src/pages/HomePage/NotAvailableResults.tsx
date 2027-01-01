@@ -14,9 +14,10 @@ type NotAvailableResultsProps = { query: string }
 /**
  * Under what a search from home found in the libraries: the movies and shows
  * none of them holds, each opening its Coming soon page, where it is
- * requested. Its search is its own, so it shows as it answers, whenever the
- * libraries' does. It sits last and draws nothing until it has a title, so
- * its arrival moves nothing above it; with no TMDB to ask it never shows.
+ * requested, with a button that puts it in the viewer's request cart. Its
+ * search is its own, so it shows as it answers, whenever the libraries' does.
+ * It sits last and draws nothing until it has a title, so its arrival moves
+ * nothing above it; with no TMDB to ask it never shows.
  */
 export const NotAvailableResults = ({ query }: NotAvailableResultsProps) => {
   const headingId = useId()

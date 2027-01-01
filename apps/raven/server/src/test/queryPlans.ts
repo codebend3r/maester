@@ -28,8 +28,10 @@ const stepsOf = (rows: readonly PlanRow[]): PlanStep[] => {
  * account. `play_history`'s are made up, not taken: a hundred accounts with
  * 1,200 entries each, a third of them videos, since no real server has kept one yet;
  * `notifications`' too, a hundred accounts with the 1,000 each keeps, and
- * `download_requests`', 500 requests from fifty accounts, and
- * `album_diagnoses`', fifty unmatched albums hovered.
+ * `download_requests`', 500 requests from fifty accounts,
+ * `album_diagnoses`', fifty unmatched albums hovered, `request_carts`',
+ * fifty accounts with forty titles each, and `request_limits`', ten
+ * members the owner set a budget for.
  * The covering indexes of migration 73 (`media_library_files`,
  * `media_library_dates`, `item_images_source_ref`, `people_photo`) and of
  * migration 75 (`items_lineage`, `media_library_listed`) came after the
@@ -85,6 +87,9 @@ export const PRODUCTION_STATISTICS = [
   ['plays', 'plays_account', '8 8 1 1'],
   ['plays', 'plays_media', '8 1 1'],
   ['ratings', 'sqlite_autoindex_ratings_1', '45400 1 1'],
+  ['request_carts', 'request_carts', '2000 40 20 1'],
+  ['request_carts', 'request_carts_order', '2000 40 1'],
+  ['request_limits', 'request_limits', '10 1'],
   ['reviews', 'reviews_item', '13510 4 1'],
   ['reviews', 'sqlite_autoindex_reviews_1', '13510 1'],
   ['settings', 'sqlite_autoindex_settings_1', '1 1'],
