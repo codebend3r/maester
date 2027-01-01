@@ -20,7 +20,7 @@
     "lint:ts": "oxlint",
     "lint:ts:fix": "oxlint --fix",
     "one-command-per-script": "bash ../../../scripts/check_one_command_per_script.sh",
-    "spellcheck": "uvx typos@1.51.1",
+    "spellcheck": "bash ../../../scripts/spellcheck.sh",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsgo --noEmit"

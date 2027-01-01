@@ -52,8 +52,8 @@ const isUndrawn = (style: unknown): boolean =>
   Array.isArray(style) ? style.some(isUndrawn) : isRecord(style) && style.display === 'none'
 
 const isHidden = ({ props }: HostElement): boolean =>
-  props['aria-hidden'] === true ||
-  props.accessibilityElementsHidden === true ||
+  !!props['aria-hidden'] ||
+  !!props.accessibilityElementsHidden ||
   props.importantForAccessibility === HIDES_ALL ||
   isUndrawn(props.style)
 
@@ -74,7 +74,7 @@ const wordsIn = (value: unknown): readonly string[] => {
  */
 const isHalfHidden = (element: HostElement): boolean => {
   const { props } = element
-  if (props.accessibilityElementsHidden !== true || props['aria-hidden'] === true) return false
+  if (!props.accessibilityElementsHidden || !!props['aria-hidden']) return false
   if (props.importantForAccessibility === HIDES_ALL || isUndrawn(props.style)) return false
   const isSkipped = props.importantForAccessibility === HIDES_ITSELF
   const read = childrenOf(element).filter((child) => !isSkipped || isHostElement(child))
@@ -96,7 +96,7 @@ const isPressable = ({ props }: HostElement): boolean =>
 const isStop = (element: HostElement): boolean => {
   const { type, props } = element
   if (props.accessible === false) return false
-  return props.accessible === true || type === TEXT_INPUT || isPressable(element)
+  return !!props.accessible || type === TEXT_INPUT || isPressable(element)
 }
 
 const saysChecked = ({ props }: HostElement): boolean =>

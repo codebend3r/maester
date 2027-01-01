@@ -2,8 +2,9 @@ import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import { createNodeTimers, listenWebHost } from '@shared/desktop'
+import { SUITE_PORTS } from '@tooling/web/suitePorts'
 import { WEB_DIST } from '@/build/forgeOptions'
-import { PAGE_FIXTURE_ORIGIN, PAGE_SERVED_ON } from '@/e2e/pageHost'
+import { PAGE_FIXTURE_ORIGIN } from '@/e2e/pageHost'
 import { createRavenHostHandler } from '@/main/webHost'
 
 const warn = (message: string): void => console.warn(message)
@@ -21,7 +22,7 @@ await listenWebHost({
     warn,
     info: warn,
   }),
-  port: PAGE_SERVED_ON,
+  port: SUITE_PORTS.ravenDesktopAxe,
   addresses: [FIXTURE_SERVER.host],
   warn,
 })

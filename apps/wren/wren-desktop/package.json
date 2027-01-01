@@ -26,7 +26,7 @@
     "make:forge": "electron-forge make --platform darwin",
     "one-command-per-script": "bash ../../../scripts/check_one_command_per_script.sh",
     "package": "electron-forge package --platform darwin",
-    "spellcheck": "uvx typos@1.51.1",
+    "spellcheck": "bash ../../../scripts/spellcheck.sh",
     "test": "bun test --dots src",
     "test:watch": "bun test --dots --watch src",
     "typecheck": "bun run --parallel typecheck:main typecheck:e2e",
@@ -215,10 +215,7 @@
           "default",
           "^production",
           "againstServer",
-          {
-            "dependentTasksOutputFiles": "**/dist/**/*",
-            "transitive": true
-          }
+          "builtPage"
         ]
       },
       "axe:ci": {
@@ -236,10 +233,7 @@
           "default",
           "^production",
           "againstServer",
-          {
-            "dependentTasksOutputFiles": "**/dist/**/*",
-            "transitive": true
-          }
+          "builtPage"
         ]
       }
     }

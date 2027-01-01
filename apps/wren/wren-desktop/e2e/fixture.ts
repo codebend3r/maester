@@ -11,6 +11,3 @@ export const FIXTURE_ADDRESS = `${FIXTURE_SERVER.host}:${FIXTURE_PORT}`
 
 // The raven the app's `/api` goes to in every test.
 export const FIXTURE_ORIGIN = `http://${FIXTURE_ADDRESS}`
-
-// Where the accessibility suite serves Wren's page, so it runs while Wren itself is open.
-export const PAGE_SERVED_ON = 4194

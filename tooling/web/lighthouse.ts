@@ -334,7 +334,7 @@ const startFixture = async (): Promise<void> => {
   await waitUntilUp()
 }
 
-export type ServeSitesProps = { servers: readonly SiteServer[] }
+export type ServeSitesProps = { servers: readonly [SiteServer, ...SiteServer[]] }
 
 /**
  * Serves every site over HTTP/2 under one certificate, and prints the line each app's
@@ -342,9 +342,7 @@ export type ServeSitesProps = { servers: readonly SiteServer[] }
  * server calls this alone, over a `builtSite` and whatever else its pages ask.
  */
 export const serveSites = async ({ servers }: ServeSitesProps): Promise<void> => {
-  const [first] = servers
-  if (first === undefined) throw new Error('Lighthouse was given no site to serve')
-  const certificate = await makeCertificate(first.site.host)
+  const certificate = await makeCertificate(servers[0].site.host)
   await Promise.all(servers.map((server) => listen({ server, certificate })))
   process.stdout.write(
     `Lighthouse server listening on ${servers.map(({ site }) => originOf(site)).join(' and ')}\n`,

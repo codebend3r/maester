@@ -15,7 +15,7 @@
     "typecheck": "bun run --parallel typecheck:axe typecheck:page",
     "test": "uv run --project ../apps/sparrow/api pytest -q -o console_output_style=classic tests",
     "one-command-per-script": "bash check_one_command_per_script.sh",
-    "spellcheck": "uvx typos@1.51.1",
+    "spellcheck": "bash spellcheck.sh",
     "dead-code": "knip --no-progress --directory .. --workspace scripts",
     "typecheck:axe": "tsc -p tsconfig.json",
     "typecheck:page": "tsc -p live_pages/web"
@@ -46,13 +46,18 @@
       "axe",
       "axe:ci"
     ],
+    "namedInputs": {
+      "livePages": [
+        "{workspaceRoot}/.claude/skills/maester-verify/dashboard/**/*",
+        "{workspaceRoot}/libs/shared/http/src/{guards,http}.ts"
+      ]
+    },
     "targets": {
       "typecheck": {
         "inputs": [
           "default",
           "^production",
-          "{workspaceRoot}/.claude/skills/maester-verify/dashboard/**/*",
-          "{workspaceRoot}/libs/shared/http/src/{guards,http}.ts"
+          "livePages"
         ],
         "dependsOn": [
           "^build"
@@ -67,8 +72,7 @@
         "inputs": [
           "default",
           "^production",
-          "{workspaceRoot}/.claude/skills/maester-verify/dashboard/**/*",
-          "{workspaceRoot}/libs/shared/http/src/{guards,http}.ts",
+          "livePages",
           "{workspaceRoot}/apps/{raven,wren}/*/public/**/*"
         ]
       },
@@ -76,8 +80,7 @@
         "inputs": [
           "default",
           "^production",
-          "{workspaceRoot}/.claude/skills/maester-verify/dashboard/**/*",
-          "{workspaceRoot}/libs/shared/http/src/{guards,http}.ts",
+          "livePages",
           "{workspaceRoot}/apps/{raven,wren}/*/public/**/*"
         ]
       }

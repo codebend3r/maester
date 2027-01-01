@@ -12,6 +12,7 @@
     "./lighthouse": "./lighthouse.ts",
     "./playwright": "./playwright.ts",
     "./reactNative": "./reactNative.tsx",
+    "./suitePorts": "./suitePorts.ts",
     "./versionTag": "./versionTag.ts",
     "./viewport": "./viewport.ts",
     "./viteRaven": "./viteRaven.ts"

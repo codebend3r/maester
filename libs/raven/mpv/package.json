@@ -28,7 +28,7 @@
     "lint:ts:fix": "oxlint --fix",
     "one-command-per-script": "bash ../../../scripts/check_one_command_per_script.sh",
     "record:sources": "bun src/build/recordSources.ts",
-    "spellcheck": "uvx typos@1.51.1",
+    "spellcheck": "bash ../../../scripts/spellcheck.sh",
     "test": "bun test --dots --path-ignore-patterns=native-build src",
     "test:native": "node --import tsx --test --test-timeout=120000 test/native.test.ts",
     "test:native:windows": "node --import tsx --test --test-timeout=120000 test/native.test.ts",

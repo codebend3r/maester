@@ -3,7 +3,8 @@ import type { KnipConfig } from 'knip'
 /**
  * knip finds the dead code CLAUDE.md forbids: files no entry point reaches,
  * exports and types nothing imports, dependencies nothing uses. It runs as each
- * project's `dead-code` target, so in `verify`, `affected` and the PR checks.
+ * project's `dead-code` target and, over every workspace at once, as the root's,
+ * so in `verify`, `affected` and the PR checks.
  * A library's run also loads the configs of the apps that use it, so the target
  * waits for the builds those configs import. Each workspace's entry points come
  * from its package.json, its test files and the plugins knip ships for vite,

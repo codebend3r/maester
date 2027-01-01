@@ -1,6 +1,9 @@
 import { previewSuiteConfig } from '@tooling/web/playwright'
-
-const PORT = 4195
+import { SUITE_PORTS } from '@tooling/web/suitePorts'
 
 // axe-core over every component the library draws by itself, in every theme.
-export default previewSuiteConfig({ port: PORT, serveScript: 'gallery', suite: 'axe' })
+export default previewSuiteConfig({
+  port: SUITE_PORTS.componentsAxe,
+  serveScript: 'gallery',
+  suite: 'axe',
+})

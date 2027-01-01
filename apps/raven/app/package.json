@@ -64,7 +64,7 @@
     "typecheck:app": "tsgo --noEmit -p tsconfig.json",
     "typecheck:node": "tsgo --noEmit -p tsconfig.node.json",
     "one-command-per-script": "bash ../../../scripts/check_one_command_per_script.sh",
-    "spellcheck": "uvx typos@1.51.1",
+    "spellcheck": "bash ../../../scripts/spellcheck.sh",
     "dead-code": "knip --no-progress --directory ../../.. --workspace apps/raven/app"
   },
   "dependencies": {

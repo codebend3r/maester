@@ -1,10 +1,8 @@
 import { previewSuiteConfig } from '@tooling/web/playwright'
-
-// Its own port, beside the dev server's (5190) and the web apps' Lighthouse servers (4173 to 4180).
-const PORT = 4190
+import { SUITE_PORTS } from '@tooling/web/suitePorts'
 
 /**
  * maester.tv in a real browser: the built site, served by `vite preview` as Netlify serves it.
  * Each test answers GitHub itself.
  */
-export default previewSuiteConfig({ port: PORT })
+export default previewSuiteConfig({ port: SUITE_PORTS.splashFlows })

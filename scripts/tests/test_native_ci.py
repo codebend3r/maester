@@ -505,8 +505,8 @@ def test_the_standard_checks_run_every_check_at_once_and_cancel_on_a_failure():
 def test_every_accessibility_check_runs_in_one_of_the_two_jobs():
     workspace = [
         json.loads(path.read_text())
-        for folder in ("apps", "libs")
-        for path in (ROOT / folder).glob("*/*/package.json")
+        for pattern in ("apps/*/*/package.json", "libs/*/*/package.json", "scripts/package.json")
+        for path in ROOT.glob(pattern)
     ]
     checked = [package for package in workspace if "axe" in package.get("scripts", {})]
     defaults = json.loads((ROOT / "nx.json").read_text())["targetDefaults"]

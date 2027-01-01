@@ -1,51 +1,11 @@
 {
   "ci": {
+    "extends": "../../../tooling/lighthouse/base.json",
     "collect": {
-      "startServerCommand": "bun lighthouse/serve.ts",
-      "startServerReadyPattern": "Lighthouse server listening",
-      "startServerReadyTimeout": 60000,
       "url": ["https://127.0.0.1:4179/", "https://127.0.0.1:4180/"],
       "settings": {
-        "chromeFlags": "--ignore-certificate-errors",
         "skipAudits": ["errors-in-console"]
-      },
-      "numberOfRuns": 3
-    },
-    "assert": {
-      "assertions": {
-        "categories:accessibility": [
-          "error",
-          {
-            "minScore": 1,
-            "aggregationMethod": "median-run"
-          }
-        ],
-        "categories:best-practices": [
-          "error",
-          {
-            "minScore": 1,
-            "aggregationMethod": "median-run"
-          }
-        ],
-        "categories:seo": [
-          "error",
-          {
-            "minScore": 1,
-            "aggregationMethod": "median-run"
-          }
-        ],
-        "categories:performance": [
-          "error",
-          {
-            "minScore": 0.9,
-            "aggregationMethod": "median"
-          }
-        ]
       }
-    },
-    "upload": {
-      "target": "filesystem",
-      "outputDir": ".lighthouseci"
     }
   }
 }
