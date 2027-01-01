@@ -1,0 +1,16 @@
+{
+  // The live pages' accessibility suite, which Node runs; live_pages/web/tsconfig.json checks the page itself.
+  "extends": "../tooling/tsconfig/node.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "paths": {
+      "@live/*": ["./live_pages/web/*"],
+      "@verify/*": ["../.claude/skills/maester-verify/dashboard/*"],
+      // Its two files that import nothing, by the paths each page's own tsconfig gives them.
+      "@shared/http/guards": ["../libs/shared/http/src/guards.ts"],
+      "@shared/http/http": ["../libs/shared/http/src/http.ts"]
+    }
+  },
+  "include": ["e2e", "playwright.axe.config.ts"]
+}

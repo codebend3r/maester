@@ -2,7 +2,13 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "extends": ["../../../tooling/oxlint/base.json"],
   "globals": { "Deno": "readonly" },
+  "ignorePatterns": ["test-results", "playwright-report"],
   "overrides": [
+    {
+      // Playwright reads its config through a default export.
+      "files": ["playwright.axe.config.ts"],
+      "rules": { "import/no-default-export": "off" }
+    },
     {
       "files": ["functions/**/*.test.ts"],
       "rules": { "unicorn/consistent-function-scoping": "off" }

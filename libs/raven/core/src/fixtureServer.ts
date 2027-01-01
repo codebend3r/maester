@@ -14,6 +14,8 @@ export const FIXTURE_SERVER = {
   wrenWebPort: 8493,
   // Wren for Mac's suite listens here, so it runs beside the browser suites.
   wrenDesktopPort: 8494,
+  // Raven on the desktop's accessibility suite's listens here; its flows bring a server of their own.
+  ravenDesktopPort: 8495,
   // The Lighthouse fixture's, which the web's Lighthouse server starts and sends `/api` to.
   lighthousePort: 8492,
   host: '127.0.0.1',

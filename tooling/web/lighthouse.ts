@@ -12,7 +12,7 @@ import {
   HTTP_METHODS,
 } from '@raven/core'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
-import { HEADERS } from '@shared/http'
+import { HEADERS, HTTP_STATUSES } from '@shared/http'
 
 /**
  * A web app's production build as Netlify serves it, for Lighthouse CI: over HTTP/2, Brotli for
@@ -22,7 +22,7 @@ import { HEADERS } from '@shared/http'
  * server makes a certificate of its own each run, which each app's lighthouserc.json tells Chrome
  * to accept.
  *
- * It serves the build twice, once for each page an app's lighthouserc.json scores:
+ * `serveLighthouse` serves the build twice, once for each page Raven's and Wren's score:
  * - `signIn`: the sign-in page. The one call it makes before it draws, `/api/auth/config`, is
  *   answered here, so no raven or Supabase has to run.
  * - `home`: Home, signed in. `/api` goes to `@raven/server`'s Lighthouse fixture, which this
@@ -127,20 +127,25 @@ const fileResponse = async ({
 
 type BuiltPathProps = { distDir: string; pathname: string }
 
-// The file a path names inside the build, or index.html for a route the app draws itself.
-const builtPathOf = async ({ distDir, pathname }: BuiltPathProps): Promise<string> => {
-  const path = normalize(pathname)
+// The file a path names inside the build; null when the build holds none.
+const builtPathOf = async ({ distDir, pathname }: BuiltPathProps): Promise<string | null> => {
+  const named = normalize(pathname)
+  // A site of several pages has a folder for each, whose own index.html its address names.
+  const path = named.endsWith('/') ? `${named}${INDEX_FILE}` : named
   const isInside = !path.split('/').includes('..')
-  const isBuilt = isInside && path !== '/' && (await Bun.file(join(distDir, path)).exists())
-  return isBuilt ? path : `/${INDEX_FILE}`
+  const isBuilt = isInside && (await Bun.file(join(distDir, path)).exists())
+  return isBuilt ? path : null
 }
+
+const notHere = (): Response =>
+  Response.json({ message: 'Not here' }, { status: HTTP_STATUSES.notFound })
 
 type SignInApiProps = { pathname: string; authConfig: AuthConfig }
 
 const signInApiResponse = ({ pathname, authConfig }: SignInApiProps): Response =>
   pathname === AUTH_PATHS.config
     ? Response.json(authConfig, { headers: { [HEADERS.cacheControl]: CACHE_POLICIES.noStore } })
-    : Response.json({ message: 'Not here' }, { status: 404 })
+    : notHere()
 
 // The request as the fixture gets it: the same method, headers and body, under its own host.
 const fixtureResponse = async (request: Request): Promise<Response> => {
@@ -158,21 +163,41 @@ const fixtureResponse = async (request: Request): Promise<Response> => {
   })
 }
 
-// What a site answers under `/api/`, and where it reads its files from.
-type SiteServer = {
+type Answer = (request: Request) => Response | Promise<Response>
+
+// One address Chrome asks, and what it answers there.
+export type SiteServer = { site: LighthouseSite; respond: Answer }
+
+export type BuiltSiteProps = {
   site: LighthouseSite
+  // The app's production build, which its `build` target writes.
   distDir: string
-  answerApi: (request: Request) => Response | Promise<Response>
+  // Whether a path with no file is a route the app draws itself, as in Raven's and Wren's; else a 404.
+  hasFallback: boolean
+  // Answers what the page asks for under `/api/`; a site that asks nothing leaves it out.
+  answerApi?: Answer
 }
 
-type RespondProps = { request: Request; server: SiteServer }
-
-const respond = async ({ request, server }: RespondProps): Promise<Response> => {
-  const { pathname } = new URL(request.url)
-  if (pathname.startsWith(API_PREFIX)) return server.answerApi(request)
-  const canTakeBrotli = (request.headers.get(HEADERS.acceptEncoding) ?? '').includes(BROTLI)
-  const path = await builtPathOf({ distDir: server.distDir, pathname })
-  return fileResponse({ distDir: server.distDir, path, canTakeBrotli })
+// A build as Netlify serves it. Throws when there is none.
+export const builtSite = async ({
+  site,
+  distDir,
+  hasFallback,
+  answerApi = notHere,
+}: BuiltSiteProps): Promise<SiteServer> => {
+  const isIndexBuilt = await Bun.file(join(distDir, INDEX_FILE)).exists()
+  if (!isIndexBuilt) throw new Error(`No build in ${distDir}; run the app's build target first`)
+  return {
+    site,
+    respond: async (request) => {
+      const { pathname } = new URL(request.url)
+      if (pathname.startsWith(API_PREFIX)) return answerApi(request)
+      const canTakeBrotli = (request.headers.get(HEADERS.acceptEncoding) ?? '').includes(BROTLI)
+      const built = await builtPathOf({ distDir, pathname })
+      if (built === null && !hasFallback) return notHere()
+      return fileResponse({ distDir, path: built ?? `/${INDEX_FILE}`, canTakeBrotli })
+    },
+  }
 }
 
 // A TLS key and the certificate for it, as `createSecureServer` takes them.
@@ -232,15 +257,14 @@ const answer = async ({ request, response, server }: AnswerProps): Promise<void>
   )
   const gone = new AbortController()
   response.once('close', () => gone.abort())
-  const answered = await respond({
-    request: new Request(`${originOf(server.site)}${request.url}`, {
+  const answered = await server.respond(
+    new Request(`${originOf(server.site)}${request.url}`, {
       method: request.method,
       headers,
       body: await bodyOf(request),
       signal: gone.signal,
     }),
-    server,
-  })
+  )
   response.writeHead(
     answered.status,
     Object.fromEntries(
@@ -310,28 +334,39 @@ const startFixture = async (): Promise<void> => {
   await waitUntilUp()
 }
 
+export type ServeSitesProps = { servers: readonly SiteServer[] }
+
 /**
- * Serves the build at `distDir` on both sites, the home site's `/api` through the Lighthouse
- * fixture, and prints the line each app's lighthouserc.json waits for
- * (`startServerReadyPattern`).
+ * Serves every site over HTTP/2 under one certificate, and prints the line each app's
+ * lighthouserc.json waits for (`startServerReadyPattern`). An app whose pages need no Raven
+ * server calls this alone, over a `builtSite` and whatever else its pages ask.
  */
-export const serveLighthouse = async ({ distDir, sites }: ServeLighthouseProps): Promise<void> => {
-  const isIndexBuilt = await Bun.file(join(distDir, INDEX_FILE)).exists()
-  if (!isIndexBuilt) throw new Error(`No build in ${distDir}; run the app's build target first`)
-  const authConfig = authConfigOf(sites.signIn)
-  const servers: SiteServer[] = [
-    {
-      site: sites.signIn,
-      distDir,
-      answerApi: (request) =>
-        signInApiResponse({ pathname: new URL(request.url).pathname, authConfig }),
-    },
-    { site: sites.home, distDir, answerApi: fixtureResponse },
-  ]
-  const certificate = await makeCertificate(sites.signIn.host)
-  await startFixture()
+export const serveSites = async ({ servers }: ServeSitesProps): Promise<void> => {
+  const [first] = servers
+  if (first === undefined) throw new Error('Lighthouse was given no site to serve')
+  const certificate = await makeCertificate(first.site.host)
   await Promise.all(servers.map((server) => listen({ server, certificate })))
   process.stdout.write(
     `Lighthouse server listening on ${servers.map(({ site }) => originOf(site)).join(' and ')}\n`,
   )
+}
+
+/**
+ * Serves the build at `distDir` on both sites, the home site's `/api` through the Lighthouse
+ * fixture.
+ */
+export const serveLighthouse = async ({ distDir, sites }: ServeLighthouseProps): Promise<void> => {
+  const authConfig = authConfigOf(sites.signIn)
+  const servers = await Promise.all([
+    builtSite({
+      site: sites.signIn,
+      distDir,
+      hasFallback: true,
+      answerApi: (request) =>
+        signInApiResponse({ pathname: new URL(request.url).pathname, authConfig }),
+    }),
+    builtSite({ site: sites.home, distDir, hasFallback: true, answerApi: fixtureResponse }),
+  ])
+  await startFixture()
+  await serveSites({ servers })
 }

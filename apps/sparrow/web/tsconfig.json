@@ -2,13 +2,17 @@
   "extends": "../../../tooling/tsconfig/react.json",
   "compilerOptions": {
     "paths": {
+      "@/e2e/*": ["./e2e/*"],
       "@/*": ["./src/*"]
     }
   },
   // Of the shared web tooling, only what this app's tests use: the rest needs raven's libraries.
   "include": [
     "src",
+    "e2e",
+    "lighthouse",
     "vite.config.ts",
+    "playwright.axe.config.ts",
     "../../../tooling/web/assets.d.ts",
     "../../../tooling/web/matchers.d.ts",
     "../../../tooling/web/scss-modules.ts"

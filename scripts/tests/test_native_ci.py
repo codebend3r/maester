@@ -83,7 +83,10 @@ STANDARD_CHECK_NAMES = {
     "🎨 Oxfmt",
     "🔦 Lighthouse Raven web",
     "🔦 Lighthouse Wren web",
+    "🔦 Lighthouse maester.tv",
+    "🔦 Lighthouse Sparrow web",
     "♿ axe-core",
+    "🗣️ Screen reader",
     "🌐 E2E Raven web",
     "🏠 E2E maester.tv",
     "🧩 One command per script",
@@ -482,20 +485,40 @@ def test_the_standard_checks_run_every_check_at_once_and_cancel_on_a_failure():
     assert "max-parallel" not in job["strategy"]
     assert job["strategy"]["fail-fast"] == "true"
     assert job["steps"][-1] == CANCEL_STEP
-    # Lighthouse and the browser suites run on one web app a runner, through the root script that
-    # names its cached Nx target; every other check runs on every project.
+    # Lighthouse and the browser suites run on one web app a runner, and the screen reader checks on
+    # the React Native projects, through the root script that names their cached Nx targets; every
+    # other check runs on every project.
     scripts = json.loads((ROOT / "package.json").read_text())["scripts"]
     assert {scripts[check["script"]] for check in checks if check["target"] == "lighthouse"} == {
         "nx run @raven/web:lighthouse",
         "nx run @wren/web:lighthouse",
+        "nx run @raven/splash:lighthouse",
+        "nx run @sparrow/web:lighthouse",
     }
     assert {check["target"] for check in checks if "script" in check} == {
         "lighthouse",
+        "axe",
         "e2e:browser",
     }
-    for project in ("apps/raven/web", "apps/wren/wren-web"):
-        targets = json.loads((ROOT / project / "package.json").read_text())["nx"]["targets"]
-        assert targets["lighthouse"]["cache"] is True
+
+
+def test_every_accessibility_check_runs_in_one_of_the_two_jobs():
+    workspace = [
+        json.loads(path.read_text())
+        for folder in ("apps", "libs")
+        for path in (ROOT / folder).glob("*/*/package.json")
+    ]
+    checked = [package for package in workspace if "axe" in package.get("scripts", {})]
+    defaults = json.loads((ROOT / "nx.json").read_text())["targetDefaults"]
+    assert all(defaults[target]["cache"] is True for target in ("axe", "axe:ci", "lighthouse"))
+    native = json.loads((ROOT / "package.json").read_text())["scripts"]["native:axe"]
+    # A browser's check has a script of its own for CI, whose report the job uploads.
+    assert {package["name"] for package in checked if "axe:ci" not in package["scripts"]} == set(
+        native.split("-p ")[1].split(",")
+    )
+    for package in checked:
+        ran = {"axe", "axe:ci"} & set(package["scripts"])
+        assert ran <= set(package["nx"]["includedScripts"]), package["name"]
 
 
 def test_android_releases_ship_wrens_tv_apk_beside_its_phone_apk():

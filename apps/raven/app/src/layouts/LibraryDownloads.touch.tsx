@@ -13,7 +13,7 @@ import {
   underwayHeightOf,
 } from '@/layouts/DownloadRows.touch'
 import type { LibraryDownloadsListProps, ShownGroup } from '@/layouts/downloadsKit'
-import { TouchFactChips } from '@/layouts/FactChips'
+import { TouchFactChips, chipWordsOf } from '@/layouts/FactChips'
 import { IconPlate } from '@/layouts/MusicParts.touch'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { LINE_RATIO } from '@/layouts/textHeights'
@@ -201,6 +201,7 @@ const TitleCard = ({
     onPlay: () => onPlayGroup(group),
     onDelete: () => onDeleteGroup(group),
   }
+  const chips = group.resolution === null ? [] : [wordPart(group.resolution)]
   return (
     <View style={styles.card}>
       <View style={styles.head}>
@@ -208,6 +209,7 @@ const TitleCard = ({
           ref={anchor}
           accessibilityLabel={group.title}
           accessibilityRole="button"
+          accessibilityValue={{ text: [group.line, chipWordsOf(chips)].filter(Boolean).join(', ') }}
           onLongPress={() => openHeldSheet({ ...tools, anchor })}
           onPress={tools.onPlay}
           style={({ pressed }) => [styles.title, pressed && styles.pressed]}
@@ -227,7 +229,7 @@ const TitleCard = ({
                 .filter((part) => part !== null)
                 .join(DOWNLOAD_COPY.separator)}
             </Text>
-            {group.resolution !== null && <TouchFactChips parts={[wordPart(group.resolution)]} />}
+            {chips.length > 0 && <TouchFactChips isInControl parts={chips} />}
           </View>
         </Pressable>
         <TitleTools {...tools} hasFiles={hasFiles} />

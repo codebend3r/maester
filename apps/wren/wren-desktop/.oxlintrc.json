@@ -5,7 +5,7 @@
   "overrides": [
     {
       // Playwright reads its config through a default export.
-      "files": ["playwright.config.ts"],
+      "files": ["playwright.config.ts", "playwright.axe.config.ts"],
       "rules": {
         "import/no-default-export": "off"
       }

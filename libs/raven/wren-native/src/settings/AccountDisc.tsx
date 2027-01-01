@@ -48,7 +48,7 @@ type AccountDiscProps = FaceProps & {
 export function AccountDisc({ style, ...face }: AccountDiscProps) {
   const Face = FACES[profileFaceOf(face.avatar)]
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no" style={style}>
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={style}>
       <Face {...face} />
     </View>
   )

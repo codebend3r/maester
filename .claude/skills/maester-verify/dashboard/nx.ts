@@ -4,7 +4,7 @@
  */
 
 import { isRecord } from '@shared/http/guards'
-import { STATES, UNITS, type Stat, type State, type Task } from '@/model'
+import { STATES, UNITS, type Stat, type State, type Task, type Where } from '@/model'
 
 const ESCAPE = String.fromCharCode(27)
 const ANSI = new RegExp(`${ESCAPE}\\[[0-9;?]*[A-Za-z]`, 'g')
@@ -26,7 +26,7 @@ export const tasksOfGraph = (graph: unknown): readonly Task[] => {
 // `> nx run @raven/web:"lint:ts"  [local cache]`, the line above everything a task printed.
 const HEADING = /^> nx run (\S+)(?:\s+\[(.+)\])?$/
 // Where the tasks end and Nx sums the run up.
-const SUMMARY = /^\s*NX\s{3}\S/
+const SUMMARY = /^\s*NX\s{3}\S|^Performance Profile:/
 
 type Heading = { id: string; isRestored: boolean }
 
@@ -142,3 +142,17 @@ export const timingsOf = (profile: unknown): readonly Timing[] =>
     const state = STATE_OF_STATUS.get(event.args.status) ?? STATES.skipped
     return event.args.status ? [{ id, state, startedAt: ts / 1000, seconds: dur / 1e6 }] : []
   })
+
+type Status = { status: string; worktree: string }
+// Reads `git status --porcelain=v2 --branch`: its `# branch.` headers, then a line a change.
+export const whereOf = ({ status, worktree }: Status): Where => {
+  const lines = status.split('\n').filter(Boolean)
+  const header = (name: string) =>
+    lines.find((line) => line.startsWith(`# ${name} `))?.slice(name.length + 3) ?? ''
+  return {
+    worktree,
+    branch: header('branch.head'),
+    commit: header('branch.oid').slice(0, 9),
+    isChanged: lines.some((line) => !line.startsWith('#')),
+  }
+}

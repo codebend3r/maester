@@ -31,6 +31,8 @@ type PosterCardProps = {
   size?: PosterSize
   // What a person does, said after their name; their photo is a circle, as every Raven draws one. Null for a title.
   job?: string | null
+  // What the words under it add, said after its name, since a card is read as one; null for nothing more.
+  saidFacts?: string | null
   onFocus?: () => void
   // What stands under the poster, which the remote takes with it as one card.
   children?: ReactNode
@@ -113,6 +115,7 @@ export const PosterCard = ({
   isRequested = false,
   size = POSTER,
   job = null,
+  saidFacts = null,
   onFocus,
   children,
 }: PosterCardProps) => (
@@ -122,6 +125,7 @@ export const PosterCard = ({
     onFocus={onFocus}
     accessibilityRole="button"
     accessibilityLabel={posterSaidOf({ title, facts: job, isRequested })}
+    accessibilityValue={saidFacts === null ? undefined : { text: saidFacts }}
     style={[styles.card, { width: size.width }]}
   >
     {({ focused }) => (

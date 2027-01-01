@@ -6,11 +6,14 @@
   "type": "module",
   "main": "dist/main/main.js",
   "scripts": {
+    "axe": "playwright test --config playwright.axe.config.ts",
+    "axe:ci": "playwright test --config playwright.axe.config.ts --reporter=github,html",
     "audit:bundle": "bun src/build/auditBundle.ts",
     "build": "bun run --sequential build:clean build:main build:preload",
     "build:clean": "rm -rf dist",
     "build:main": "bun build src/main/main.ts --target node --format esm --external electron --sourcemap=linked --define process.env.RAVEN_DESKTOP_SERVER_ORIGIN=\\\"$RAVEN_DESKTOP_SERVER_ORIGIN\\\" --define process.env.RAVEN_DESKTOP_LINK_ORIGINS=\\\"$RAVEN_DESKTOP_LINK_ORIGINS\\\" --outdir dist/main",
     "build:preload": "bun build src/preload/preload.ts --target node --format cjs --external electron --outfile dist/preload/preload.cjs",
+    "dead-code": "knip --no-progress --directory ../../.. --workspace apps/raven/desktop",
     "deploy:mac": "./scripts/deploy_mac.sh",
     "dev": "electron .",
     "e2e": "playwright test",
@@ -23,9 +26,11 @@
     "make": "bun run --sequential make:clean make:forge",
     "make:clean": "rm -rf out/make",
     "make:forge": "electron-forge make",
+    "one-command-per-script": "bash ../../../scripts/check_one_command_per_script.sh",
     "package": "electron-forge package",
     "release:assets": "bun src/build/releaseAssets.ts",
     "smoke:packaged": "bun src/build/smokePackaged.ts",
+    "spellcheck": "uvx typos@1.51.1",
     "stage:mpv": "bun src/build/stageMpv.ts",
     "test": "bun test --dots src/main src/shared src/preload src/build e2e",
     "test:native": "node --import tsx --test --test-timeout=120000 test/player.native.ts",
@@ -74,10 +79,15 @@
       "lint:ts:fix",
       "format",
       "format:check",
+      "dead-code",
+      "one-command-per-script",
+      "spellcheck",
       "test",
       "test:watch",
       "test:native",
       "dev",
+      "axe",
+      "axe:ci",
       "e2e",
       "e2e:windows",
       "install:electron",
@@ -256,6 +266,48 @@
       },
       "unpack:made": {
         "cache": false
+      },
+      "axe": {
+        "dependsOn": [
+          "^build",
+          {
+            "projects": [
+              "@raven/web",
+              "@shared/server"
+            ],
+            "target": "build"
+          }
+        ],
+        "inputs": [
+          "default",
+          "^production",
+          "againstServer",
+          {
+            "dependentTasksOutputFiles": "**/dist/**/*",
+            "transitive": true
+          }
+        ]
+      },
+      "axe:ci": {
+        "dependsOn": [
+          "^build",
+          {
+            "projects": [
+              "@raven/web",
+              "@shared/server"
+            ],
+            "target": "build"
+          }
+        ],
+        "inputs": [
+          "default",
+          "^production",
+          "againstServer",
+          {
+            "dependentTasksOutputFiles": "**/dist/**/*",
+            "transitive": true
+          }
+        ]
       }
     }
   },

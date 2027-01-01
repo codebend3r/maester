@@ -33,7 +33,7 @@
   resize: none;
 
   &::placeholder {
-    color: var(--color-moss-line);
+    color: var(--color-lichen);
   }
 
   &:focus-visible {
@@ -61,7 +61,7 @@
 
 .hint {
   grid-area: hint;
-  color: var(--color-moss-line);
+  color: var(--color-lichen);
   font-size: var(--font-size-2xs);
 }
 

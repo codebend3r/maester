@@ -8,5 +8,11 @@
     "paths": { "@/e2e/*": ["./e2e/*"], "@/*": ["./src/*"] },
     "types": ["node", "bun"]
   },
-  "include": ["src/preload", "src/shared", "e2e", "playwright.config.ts"]
+  "include": [
+    "src/preload",
+    "src/shared",
+    "e2e",
+    "playwright.config.ts",
+    "playwright.axe.config.ts"
+  ]
 }

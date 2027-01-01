@@ -6,10 +6,13 @@
   "type": "module",
   "main": "dist/main/main.js",
   "scripts": {
+    "axe": "playwright test --config playwright.axe.config.ts",
+    "axe:ci": "playwright test --config playwright.axe.config.ts --reporter=github,html",
     "build": "bun run --sequential build:clean build:main",
     "build:clean": "rm -rf dist",
     "build:main": "bun build src/main/main.ts --target node --format esm --external electron --sourcemap=linked --define process.env.WREN_DESKTOP_SERVER_ORIGIN=\\\"$WREN_DESKTOP_SERVER_ORIGIN\\\" --outdir dist/main",
     "check:seal": "codesign --verify --deep --strict out/Wren-darwin-arm64/Wren.app",
+    "dead-code": "knip --no-progress --directory ../../.. --workspace apps/wren/wren-desktop",
     "deploy:mac": "./scripts/deploy_mac.sh",
     "dev": "electron .",
     "e2e": "playwright test",
@@ -21,7 +24,9 @@
     "make": "bun run --sequential make:clean make:forge",
     "make:clean": "rm -rf out/make",
     "make:forge": "electron-forge make --platform darwin",
+    "one-command-per-script": "bash ../../../scripts/check_one_command_per_script.sh",
     "package": "electron-forge package --platform darwin",
+    "spellcheck": "uvx typos@1.51.1",
     "test": "bun test --dots src",
     "test:watch": "bun test --dots --watch src",
     "typecheck": "bun run --parallel typecheck:main typecheck:e2e",
@@ -66,9 +71,14 @@
       "lint:ts:fix",
       "format",
       "format:check",
+      "dead-code",
+      "one-command-per-script",
+      "spellcheck",
       "test",
       "test:watch",
       "dev",
+      "axe",
+      "axe:ci",
       "e2e",
       "install:electron",
       "package",
@@ -188,6 +198,48 @@
         "cache": false,
         "dependsOn": [
           "unpack:made"
+        ]
+      },
+      "axe": {
+        "dependsOn": [
+          "^build",
+          {
+            "projects": [
+              "@wren/web",
+              "@shared/server"
+            ],
+            "target": "build"
+          }
+        ],
+        "inputs": [
+          "default",
+          "^production",
+          "againstServer",
+          {
+            "dependentTasksOutputFiles": "**/dist/**/*",
+            "transitive": true
+          }
+        ]
+      },
+      "axe:ci": {
+        "dependsOn": [
+          "^build",
+          {
+            "projects": [
+              "@wren/web",
+              "@shared/server"
+            ],
+            "target": "build"
+          }
+        ],
+        "inputs": [
+          "default",
+          "^production",
+          "againstServer",
+          {
+            "dependentTasksOutputFiles": "**/dist/**/*",
+            "transitive": true
+          }
         ]
       }
     }

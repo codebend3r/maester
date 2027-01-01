@@ -12,8 +12,10 @@
   "include": [
     "src",
     "e2e",
+    "lighthouse",
     "vite.config.ts",
     "playwright.config.ts",
+    "playwright.axe.config.ts",
     "../../../tooling/web/assets.d.ts"
   ]
 }

@@ -4,6 +4,7 @@ address, and does what their buttons ask. There is no password: any device on th
 use the buttons.
 
     serve.py          the server, which any live page starts by itself and which then stays
+    serve.py ensure   starts it unless it runs already, and prints its address
 
 /e2e/, /builds/ and /verify/ are the folders of the live pages' data; whatever updates a page
 writes there.
@@ -13,6 +14,7 @@ import ipaddress
 import json
 import os
 import re
+import sys
 import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -151,5 +153,14 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+def main() -> None:
+    if sys.argv[1:] != ["ensure"]:
+        ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+    address = ensure()
+    if not address:
+        sys.exit(1)
+    print(address)
+
+
 if __name__ == "__main__":
-    ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+    main()

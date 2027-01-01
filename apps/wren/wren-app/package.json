@@ -36,9 +36,13 @@
     "start:watchman": "watchman --version",
     "test": "bun test --dots --path-ignore-patterns=**/*.render.test.tsx src",
     "test:screens": "NODE_PATH=$PWD/node_modules jest",
+    "axe": "NODE_PATH=$PWD/node_modules jest --setupFilesAfterEnv @raven/native/testing/accessibilitySetup ./src/test/jestSetup.ts",
     "typecheck": "bun run --parallel typecheck:app typecheck:node",
     "typecheck:app": "tsgo --noEmit -p tsconfig.json",
-    "typecheck:node": "tsgo --noEmit -p tsconfig.node.json"
+    "typecheck:node": "tsgo --noEmit -p tsconfig.node.json",
+    "one-command-per-script": "bash ../../../scripts/check_one_command_per_script.sh",
+    "spellcheck": "uvx typos@1.51.1",
+    "dead-code": "knip --no-progress --directory ../../.. --workspace apps/wren/wren-app"
   },
   "dependencies": {
     "@babel/runtime": "7.29.7",
@@ -126,8 +130,12 @@
       "lint:ts:fix",
       "format",
       "format:check",
+      "dead-code",
+      "one-command-per-script",
+      "spellcheck",
       "test",
       "test:screens",
+      "axe",
       "e2e",
       "e2e:ipad",
       "e2e:android",

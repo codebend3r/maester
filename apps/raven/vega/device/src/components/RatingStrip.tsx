@@ -1,5 +1,4 @@
 import type { Rating } from '@raven/core'
-import { RATING_PANEL_SHARED_COPY } from '@raven/ui/itemStatus'
 import { StyleSheet, Text, View } from 'react-native'
 
 import { stripScoresOf } from '@/item/scoreCells'
@@ -19,22 +18,17 @@ type RatingStripProps = {
 /**
  * Every score a title has, small enough for its card, as the web's strip: each its number over a
  * thin bar in its source's colour and the source's short name, a quarter of the card wide. A
- * title with none draws nothing, and the remote never lands on one.
+ * title with none draws nothing, and the remote never lands on one. Its card says them, since a
+ * screen reader reads a card as one (`stripScoresOf`'s `said`).
  */
 export const RatingStrip = ({ ratings, width }: RatingStripProps) => {
   const scores = stripScoresOf(ratings)
   const cell = { width: (width - 2 * PANEL.frame) / PER_CARD }
   return (
     scores.length > 0 && (
-      <View style={styles.strip} accessibilityLabel={RATING_PANEL_SHARED_COPY.ratings}>
+      <View style={styles.strip}>
         {scores.map((score, index) => (
-          <View
-            key={score.source}
-            style={[styles.cell, cell, index > 0 && styles.divided]}
-            accessible
-            focusable={false}
-            accessibilityLabel={score.said}
-          >
+          <View key={score.source} style={[styles.cell, cell, index > 0 && styles.divided]}>
             <Text numberOfLines={1} style={styles.figure}>
               {score.figure}
             </Text>

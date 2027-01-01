@@ -1,16 +1,29 @@
 {
   "name": "scripts",
   "private": true,
+  "type": "module",
   "description": "Repo tooling: feature projects, CI drivers, NAS deploy, version bump. Linted and tested with sparrow's pinned ruff, pytest and config",
   "scripts": {
+    "axe": "playwright test --config playwright.axe.config.ts",
+    "axe:ci": "playwright test --config playwright.axe.config.ts --reporter=github,html",
     "format": "uv run --project ../apps/sparrow/api ruff format --config ../apps/sparrow/api/pyproject.toml .",
     "format:check": "uv run --project ../apps/sparrow/api ruff format --config ../apps/sparrow/api/pyproject.toml --check .",
     "lint:py": "uv run --project ../apps/sparrow/api ruff check --config ../apps/sparrow/api/pyproject.toml .",
     "lint:py:fix": "uv run --project ../apps/sparrow/api ruff check --config ../apps/sparrow/api/pyproject.toml --fix .",
-    "lint:ts": "oxlint live_pages",
-    "lint:ts:fix": "oxlint --fix live_pages",
-    "typecheck": "tsc -p live_pages/web",
-    "test": "uv run --project ../apps/sparrow/api pytest -q -o console_output_style=classic tests"
+    "lint:ts": "oxlint live_pages e2e playwright.axe.config.ts",
+    "lint:ts:fix": "oxlint --fix live_pages e2e playwright.axe.config.ts",
+    "typecheck": "bun run --parallel typecheck:axe typecheck:page",
+    "test": "uv run --project ../apps/sparrow/api pytest -q -o console_output_style=classic tests",
+    "one-command-per-script": "bash check_one_command_per_script.sh",
+    "spellcheck": "uvx typos@1.51.1",
+    "dead-code": "knip --no-progress --directory .. --workspace scripts",
+    "typecheck:axe": "tsc -p tsconfig.json",
+    "typecheck:page": "tsc -p live_pages/web"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@tooling/web": "workspace:*",
+    "@types/node": "24.19.5"
   },
   "nx": {
     "projectType": "library",
@@ -23,21 +36,49 @@
       "lint:py:fix",
       "format",
       "format:check",
+      "dead-code",
+      "one-command-per-script",
+      "spellcheck",
       "lint:ts",
       "lint:ts:fix",
       "typecheck",
-      "test"
+      "test",
+      "axe",
+      "axe:ci"
     ],
     "targets": {
       "typecheck": {
         "inputs": [
           "default",
+          "^production",
+          "{workspaceRoot}/.claude/skills/maester-verify/dashboard/**/*",
           "{workspaceRoot}/libs/shared/http/src/{guards,http}.ts"
+        ],
+        "dependsOn": [
+          "^build"
         ]
       },
       "test": {
         "inputs": [
           "{workspaceRoot}/**/*"
+        ]
+      },
+      "axe": {
+        "inputs": [
+          "default",
+          "^production",
+          "{workspaceRoot}/.claude/skills/maester-verify/dashboard/**/*",
+          "{workspaceRoot}/libs/shared/http/src/{guards,http}.ts",
+          "{workspaceRoot}/apps/{raven,wren}/*/public/**/*"
+        ]
+      },
+      "axe:ci": {
+        "inputs": [
+          "default",
+          "^production",
+          "{workspaceRoot}/.claude/skills/maester-verify/dashboard/**/*",
+          "{workspaceRoot}/libs/shared/http/src/{guards,http}.ts",
+          "{workspaceRoot}/apps/{raven,wren}/*/public/**/*"
         ]
       }
     }

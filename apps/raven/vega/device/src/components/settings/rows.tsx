@@ -229,7 +229,8 @@ export const StepRow = ({ label, hint, value, onStep }: StepRowProps) => {
         onBlur={letGo}
         onPress={() => (isChanging ? letGo() : setIsChanging(true))}
         accessibilityRole="adjustable"
-        said={COPY.said({ label, value })}
+        said={label}
+        saidValue={value}
       >
         <Text style={[styles.chevron, isChanging && styles.chevronLit]}>{COPY.less}</Text>
         <Text style={styles.value}>{value}</Text>

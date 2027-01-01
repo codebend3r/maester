@@ -181,6 +181,7 @@ export function SongRow({
         accessibilityLabel={label}
         accessibilityRole="button"
         accessibilityState={{ selected: isCurrent }}
+        accessibilityValue={{ text: isDownloaded ? KIT_COPY.downloaded : undefined }}
         onLongPress={onLongPress}
         onPress={onPress}
         style={pressedStyleOf({ style: styles.main })}
@@ -197,8 +198,9 @@ export function SongRow({
           )}
         </View>
         <View style={styles.end}>
+          {/* The row, read as one, says it as its value. */}
           {isDownloaded && (
-            <View accessibilityLabel={KIT_COPY.downloaded} accessible>
+            <View accessibilityLabel={KIT_COPY.downloaded}>
               <WrenIcon color={colors.text3} name={WREN_ICONS.downloaded} size={SIZE.check} />
             </View>
           )}

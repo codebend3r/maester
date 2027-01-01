@@ -76,6 +76,7 @@ export const ScrollHomeButton = ({ isAway, onPress }: ScrollHomeButtonProps) => 
     DEVICE_KIND_TRAITS[deviceKind()].hasSideMenu && (
       <Animated.View
         accessibilityElementsHidden={!isAway}
+        importantForAccessibility={isAway ? 'auto' : 'no-hide-descendants'}
         pointerEvents={isAway ? 'box-none' : 'none'}
         style={[
           styles.slot,

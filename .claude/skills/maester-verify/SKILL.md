@@ -17,19 +17,22 @@ Run it yourself in the background: a cold run takes about ten minutes. With noth
 | Argument        | Does                                                                    |
 | --------------- | ----------------------------------------------------------------------- |
 | `--no-open`     | Updates the page without opening it, for when it is open in a tab       |
+| `--now`         | Starts beside another Nx run, only when the user says not to wait       |
 | `-p @raven/web` | Anything else goes to `bun verify` as it is: here, one project's checks |
 
 It exits with `bun verify`'s own exit code.
 
 ## The page
 
-`~/.claude/live-pages/verify/index.html`, a file with no server and no port, so it stays readable after the run. A tab left open picks up the next run by itself.
+http://localhost:4488/verify/, on the server every live page shares (`scripts/live_pages/serve.py`). The command starts that server if it is not running, and it then stays, so the page is readable after the run. A tab left open picks up the next run by itself. If another program holds the port, the command says so and opens the page's file, `~/.claude/live-pages/verify/index.html`, instead.
 
+- **The branch**: the one the checks run on, with its worktree, its commit and whether it has uncommitted changes.
+- **History**: every run that is over, the newest first, with its branch, result and time. Open one to see it as it ended. A run stopped while it waited is not kept.
 - **The top**: which checks run now and in which projects, and how far along the run is.
 - **The totals**: time, tasks done, how much came from Nx's cache, tests passed and files checked.
-- **A card for each check**: running, passed, failed or waiting, its time, its projects, its tests, and an Nx icon that is blue for a cache hit and dark when something ran. Click one for its projects, numbered, with each one's time and cache result.
+- **A card for each check**: running, passed, failed or waiting, its time, its projects, its tests, and an Nx icon that is blue for a cache hit and dark when something ran. `install:device` says "Always runs" instead: it installs Fire TV's packages and is never cached. Click one for its projects, numbered, with each one's time and cache result.
 - **What went wrong**: the end of each failed task's output.
-- **What took longest**, and **Project by project**: every project against every check.
+- **What took longest**, and **Project by project**: every project against every check. A dotted box means the check does not apply to that project.
 
 A color always means the same: green ran and passed, blue came from the cache, yellow is running, red failed, gray waits.
 
@@ -45,4 +48,4 @@ It prints a table of every check, then each failure's output. When it finishes, 
 
 ## How it works
 
-`dashboard/run.ts` asks Nx for the run's tasks, starts `bun verify`, and writes `data.js` beside the page. `nx.ts` reads Nx: a task's start from the `NX_TASK_TARGET_*` variables of the processes under the run, its end and output from what Nx prints, and the exact times from the file `NX_PROFILE` names, once the run is over. `checks.ts` names the checks: give a new target of `bun verify` a line there, or it shows under "Needed first" by its target's name.
+`dashboard/run.ts` asks Nx for the run's tasks, starts `bun verify`, and writes `data.js` beside the page. `history.ts` keeps each run that is over in `history/` there, with the log of one that failed. `nx.ts` reads Nx: a task's start from the `NX_TASK_TARGET_*` variables of the processes under the run, its end and output from what Nx prints, and the exact times from the file `NX_PROFILE` names, once the run is over. `checks.ts` names the checks: give a new target of `bun verify` a line there, or it shows under "Needed first" by its target's name.

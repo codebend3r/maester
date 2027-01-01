@@ -115,24 +115,34 @@ const FilledChip = ({ text, fill, styles, label }: FilledChipProps) => (
   </View>
 )
 
-type ChipProps = { part: FactPart; styles: ChipStyles }
+const labelOfPart = ({ kind, text }: FactPart): string => LABELS[kind](text)
+
+// The chips as a control that holds them says them: "Video resolution: 4K, Dolby Vision".
+export const chipWordsOf = (parts: readonly FactPart[]): string => parts.map(labelOfPart).join(', ')
+
+type ChipProps = { part: FactPart; styles: ChipStyles; isInControl: boolean }
 
 // One chip: a tier, HEVC or a range filled in its own colour with the dark ink, the rest on the raised ground.
-const Chip = ({ part, styles }: ChipProps) => (
+const Chip = ({ part, styles, isInControl }: ChipProps) => (
   <FilledChip
     text={part.text}
     fill={FILLS[part.kind](part.text)}
     styles={styles}
-    label={LABELS[part.kind](part.text)}
+    label={isInControl ? null : labelOfPart(part)}
   />
 )
 
-type FactChipRowProps = { parts: readonly FactPart[]; styles: ChipStyles; children?: ReactNode }
+type FactChipRowProps = FactChipsProps & { styles: ChipStyles }
 
-const FactChipRow = ({ parts, styles, children }: FactChipRowProps) => (
+const FactChipRow = ({ parts, styles, isInControl = false, children }: FactChipRowProps) => (
   <View style={styles.row}>
     {parts.map((part) => (
-      <Chip key={`${part.kind}:${part.text}`} part={part} styles={styles} />
+      <Chip
+        key={`${part.kind}:${part.text}`}
+        isInControl={isInControl}
+        part={part}
+        styles={styles}
+      />
     ))}
     {children}
   </View>
@@ -141,6 +151,8 @@ const FactChipRow = ({ parts, styles, children }: FactChipRowProps) => (
 type FactChipsProps = {
   // The chips, as `@raven/core`'s `factParts`, `wordPart` and `pictureParts` read them.
   parts: readonly FactPart[]
+  // Inside a control, which a screen reader reads as one: the control says `chipWordsOf` its chips.
+  isInControl?: boolean
   // What follows the chips on their line: the words of the same facts.
   children?: ReactNode
 }
@@ -149,10 +161,8 @@ type FactChipsProps = {
  * The picture's chips on a wrapping line under the thumb, as the web marks them: the resolution
  * in its tier's colour, HEVC and the range of light in theirs, the rest on the raised ground.
  */
-export const TouchFactChips = ({ parts, children }: FactChipsProps) => (
-  <FactChipRow parts={parts} styles={useTouchChipStyles()}>
-    {children}
-  </FactChipRow>
+export const TouchFactChips = (props: FactChipsProps) => (
+  <FactChipRow {...props} styles={useTouchChipStyles()} />
 )
 
 // The same chips on a TV, sized to be read from the sofa.

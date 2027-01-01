@@ -19,7 +19,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsgo --noEmit",
-    "markers:accuracy": "tsx src/markers/markerAccuracy.ts"
+    "markers:accuracy": "tsx src/markers/markerAccuracy.ts",
+    "one-command-per-script": "bash ../../../scripts/check_one_command_per_script.sh",
+    "spellcheck": "uvx typos@1.51.1",
+    "dead-code": "knip --no-progress --directory ../../.. --workspace apps/raven/server"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.25.0",
@@ -63,6 +66,9 @@
       "lint:ts:fix",
       "format",
       "format:check",
+      "dead-code",
+      "one-command-per-script",
+      "spellcheck",
       "test",
       "test:watch"
     ],

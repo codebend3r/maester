@@ -1,15 +1,29 @@
-import { GLYPHS, SHELVES, checksOf, type Check, type Glyph } from '@/checks'
 import {
+  HISTORY_LINK,
+  LIVE_LINK,
+  VIEWS,
+  readAddress,
+  writeAddress,
+  type Address,
+  type View,
+} from '@/address'
+import { GLYPHS, SHELVES, checksOf, type Check, type Glyph } from '@/checks'
+import { bring, byId, escaped, exact, listed, number, plural, put, since, span } from '@/dom'
+import {
+  CALLS,
   PHASES,
   STATES,
   UNITS,
   isDone,
+  isPastRuns,
   isSnapshot,
+  type PastRun,
   type Snapshot,
   type State,
   type Task,
   type Unit,
 } from '@/model'
+import { PAST_COPY, historyHtml, momentOf, whereHtml } from '@/past'
 
 const COPY = {
   title: 'Maester verify',
@@ -26,6 +40,7 @@ const COPY = {
   stale: 'Nothing new for',
   staleWhy: 'The run has probably stopped.',
   close: 'Close',
+  toLive: 'Latest run',
   time: 'Time',
   tasks: 'Tasks done',
   tests: 'Tests passed',
@@ -36,9 +51,12 @@ const COPY = {
   slowest: 'What took longest',
   projects: 'Project by project',
   project: 'Project',
-  notRun: 'does not have this check',
+  notApplicable: 'does not apply',
+  legend: 'Dotted: the check does not apply to that project.',
+  rootReach: 'Repo rules: whole repo',
   see: 'See the projects of',
   theme: 'Theme',
+  ways: 'Runs',
   waiting: 'Waiting',
   failed: 'Failed',
   didNotRun: 'Did not run',
@@ -54,6 +72,7 @@ const COPY = {
   checkWord: 'check',
   cacheOn: 'Nx cache on',
   allHit: 'All from the Nx cache',
+  alwaysRuns: 'Always runs',
   passedOne: 'Passed',
   hit: 'From the Nx cache',
   miss: 'Ran, now in the Nx cache',
@@ -84,6 +103,8 @@ const THEME_NAMES = {
 } as const satisfies Record<Theme, string>
 const THEME_KEY = 'theme'
 const EVERY_MS = 1000
+const RUNS_EVERY_MS = 15_000
+const FILES = { live: 'data.js', runs: 'history/index.js' } as const
 const STALE_MS = 15_000
 const SLOWEST_SHOWN = 8
 
@@ -93,52 +114,6 @@ const PRODUCTS = [
   { title: 'Sparrow', pattern: /^@sparrow\// },
   { title: 'Shared and tooling', pattern: /^(?!@(?:raven|wren|sparrow)\/)/ },
 ] as const
-
-const byId = (id: string) => {
-  const element = document.getElementById(id)
-  if (!element) throw new Error(`The page has no #${id}`)
-  return element
-}
-
-const ESCAPES: ReadonlyMap<string, string> = new Map([
-  ['&', '&amp;'],
-  ['<', '&lt;'],
-  ['>', '&gt;'],
-  ['"', '&quot;'],
-])
-const escaped = (text: string) => text.replace(/[&<>"]/g, (mark) => ESCAPES.get(mark) ?? mark)
-
-const number = new Intl.NumberFormat('en')
-const listed = new Intl.ListFormat('en', { type: 'conjunction' })
-
-type Counted = { count: number; word: string }
-const plural = ({ count, word }: Counted) => {
-  const ending = word.endsWith('s') ? 'es' : 's'
-  return `${number.format(count)} ${word}${count === 1 ? '' : ending}`
-}
-
-const span = (seconds: number) => {
-  const whole = Math.max(0, Math.floor(seconds))
-  const hours = Math.floor(whole / 3600)
-  const minutes = Math.floor(whole / 60) % 60
-  if (hours) return `${hours}h ${minutes}m`
-  if (minutes) return `${minutes}m ${whole % 60}s`
-  return `${whole}s`
-}
-const exact = (seconds: number) => (seconds < 10 ? `${seconds.toFixed(1)}s` : span(seconds))
-const since = (at: number) => `<time data-since="${at}">${span((Date.now() - at) / 1000)}</time>`
-
-const drawn = new Map<string, string>()
-
-type Drawing = { id: string; html: string }
-// Writes only what changed, so a light in motion is never cut short.
-const put = ({ id, html }: Drawing) => {
-  if (drawn.get(id) === html) return
-  drawn.set(id, html)
-  const element = byId(id)
-  element.innerHTML = html
-  element.hidden = !html
-}
 
 type Words = { text: string; size?: number }
 const lettering = ({ text, size = 34 }: Words) =>
@@ -183,7 +158,13 @@ type CacheLine = { state: CacheState; text: string }
 const cacheLine = ({ state, text }: CacheLine) =>
   `<span class="cache ${state}"><svg viewBox="0 3 24 18" aria-hidden="true"><path d="M11.987 14.138l-3.132 4.923-5.193-8.427-.012 8.822H0V4.544h3.691l5.247 8.833.005-3.998 3.044 4.759zm.601-5.761c.024-.048 0-3.784.008-3.833h-3.65c.002.059-.005 3.776-.003 3.833h3.645zm5.634 4.134a2.061 2.061 0 0 0-1.969 1.336 1.963 1.963 0 0 1 2.343-.739c.396.161.917.422 1.33.283a2.1 2.1 0 0 0-1.704-.88zm3.39 1.061c-.375-.13-.8-.277-1.109-.681-.06-.08-.116-.17-.176-.265a2.143 2.143 0 0 0-.533-.642c-.294-.216-.68-.322-1.18-.322a2.482 2.482 0 0 0-2.294 1.536 2.325 2.325 0 0 1 4.002.388.75.75 0 0 0 .836.334c.493-.105.46.36 1.203.518v-.133c-.003-.446-.246-.55-.75-.733zm2.024 1.266a.723.723 0 0 0 .347-.638c-.01-2.957-2.41-5.487-5.37-5.487a5.364 5.364 0 0 0-4.487 2.418c-.01-.026-1.522-2.39-1.538-2.418H8.943l3.463 5.423-3.379 5.32h3.54l1.54-2.366 1.568 2.366h3.541l-3.21-5.052a.7.7 0 0 1-.084-.32 2.69 2.69 0 0 1 2.69-2.691h.001c1.488 0 1.736.89 2.057 1.308.634.826 1.9.464 1.9 1.541a.707.707 0 0 0 1.066.596z"/></svg>${text}</span>`
 
-const cacheOf = ({ done, hits, tasks }: Check) => {
+const alwaysRunsWords = ({ alwaysRunsTo }: Check) =>
+  alwaysRunsTo ? `${COPY.alwaysRuns}: ${escaped(alwaysRunsTo)}` : null
+
+const cacheOf = (check: Check) => {
+  const { done, hits, tasks } = check
+  const alwaysRuns = alwaysRunsWords(check)
+  if (alwaysRuns) return `<span class="count">${alwaysRuns}</span>`
   if (!done) return cacheLine({ state: CACHE_STATES.on, text: COPY.cacheOn })
   if (hits === tasks.length) return cacheLine({ state: CACHE_STATES.hit, text: COPY.allHit })
   if (hits === done)
@@ -340,12 +321,19 @@ const projectsOf = (tasks: readonly Task[]) =>
     one.localeCompare(other),
   )
 
+// The root project: its repo rules read every project, so most have no task of their own for them.
+const ROOT_PROJECT = 'maester'
+const rowName = (project: string) => {
+  const note = project === ROOT_PROJECT ? `<span class="reach">${COPY.rootReach}</span>` : ''
+  return `${escaped(project)}${note}`
+}
+
 type Cell = { project: string; check: Check }
 const projectsHtml = (checks: readonly Check[]) => {
   const tasks = checks.flatMap((check) => check.tasks)
   const cell = ({ project, check }: Cell) => {
     const task = check.tasks.find((one) => one.project === project)
-    const words = `${project}, ${check.title}: ${task ? STATE_NAMES[task.state] : COPY.notRun}`
+    const words = `${project}, ${check.title}: ${task ? STATE_NAMES[task.state] : COPY.notApplicable}`
     return `<td><span class="square ${task?.state ?? 'none'}" role="img" title="${escaped(words)}" aria-label="${escaped(words)}"></span></td>`
   }
   const bodies = PRODUCTS.map(({ title, pattern }) => ({
@@ -356,14 +344,14 @@ const projectsHtml = (checks: readonly Check[]) => {
     .map(({ title, projects }) => {
       const rows = projects.map(
         (project) =>
-          `<tr><th scope="row">${escaped(project)}</th>${checks.map((check) => cell({ project, check })).join('')}</tr>`,
+          `<tr><th scope="row">${rowName(project)}</th>${checks.map((check) => cell({ project, check })).join('')}</tr>`,
       )
       return `<tbody><tr class="product"><th scope="rowgroup" colspan="${checks.length + 1}">${title}</th></tr>${rows.join('')}</tbody>`
     })
   const heads = checks.map(
     ({ title }) => `<th scope="col"><span class="column">${escaped(title)}</span></th>`,
   )
-  return `<h2>${COPY.projects}</h2><table class="matrix" style="--checks: ${checks.length}"><thead><tr><th scope="col">${COPY.project}</th>${heads.join('')}</tr></thead>${bodies.join('')}</table>`
+  return `<h2>${COPY.projects}</h2><p class="legend">${COPY.legend}</p><table class="matrix" style="--checks: ${checks.length}"><thead><tr><th scope="col">${COPY.project}</th>${heads.join('')}</tr></thead>${bodies.join('')}</table>`
 }
 
 const took = ({ state, startedAt, seconds }: Task) => {
@@ -381,9 +369,22 @@ const TASK_NOTES = {
   [STATES.skipped]: '',
 } as const satisfies Record<State, string>
 
-const view: { snapshot: Snapshot | null; shown: string | null } = {
-  snapshot: null,
-  shown: decodeURIComponent(location.hash.slice(1)) || null,
+type Held = {
+  address: Address
+  live: Snapshot | null
+  past: Snapshot | null
+  runs: readonly PastRun[]
+}
+const view: Held = { address: readAddress(location.hash), live: null, past: null, runs: [] }
+
+// The run on the page: none in the history, nor while a past one is on its way.
+const snapshotShown = () => {
+  const held = {
+    [VIEWS.live]: view.live,
+    [VIEWS.history]: null,
+    [VIEWS.past]: view.past,
+  } as const satisfies Record<View, Snapshot | null>
+  return held[view.address.view]
 }
 
 const sheet = () => {
@@ -392,7 +393,7 @@ const sheet = () => {
 }
 
 const drawSheet = (checks: readonly Check[]) => {
-  const check = checks.find(({ target }) => target === view.shown)
+  const check = checks.find(({ target }) => target === view.address.shown)
   if (!check) return
   const ordered = PRODUCTS.flatMap(({ title, pattern }) =>
     projectsOf(check.tasks)
@@ -412,7 +413,8 @@ const drawSheet = (checks: readonly Check[]) => {
     rows: ordered.filter((row) => row.title === title),
   })).filter(({ rows }) => rows.length > 0)
   const row = ({ task, position }: (typeof ordered)[number]) => {
-    const note = [statWords([task]), TASK_NOTES[task.state]].filter(Boolean).join('. ')
+    const cacheNote = alwaysRunsWords(check) ?? TASK_NOTES[task.state]
+    const note = [statWords([task]), cacheNote].filter(Boolean).join('. ')
     return `<li class="${task.state}"><span class="number">${position}</span><span class="name">${escaped(task.project)}</span><span class="took">${took(task)}</span>${note ? `<span class="note">${note}</span>` : ''}</li>`
   }
   put({
@@ -428,15 +430,18 @@ const drawSheet = (checks: readonly Check[]) => {
 }
 
 const show = (target: string | null) => {
-  view.shown = target
-  history.replaceState(null, '', target ? `#${encodeURIComponent(target)}` : location.pathname)
-  if (target && view.snapshot) drawSheet(checksOf(view.snapshot.tasks))
+  if (view.address.view === VIEWS.history) return
+  view.address = { ...view.address, shown: target }
+  history.replaceState(null, '', writeAddress(view.address))
+  const snapshot = snapshotShown()
+  if (target && snapshot) drawSheet(checksOf(snapshot.tasks))
 }
 
 const draw = (snapshot: Snapshot) => {
   const checks = checksOf(snapshot.tasks)
   const { headline, step, state, shown } = heroOf({ snapshot, checks })
   byId('hero').className = `hero ${state}`
+  put({ id: 'where', html: whereHtml(snapshot) })
   put({ id: 'headline', html: escaped(headline) })
   put({ id: 'step', html: step })
   put({ id: 'art', html: shown.map(picture).join('') })
@@ -447,7 +452,7 @@ const draw = (snapshot: Snapshot) => {
   put({ id: 'trouble', html: troubleHtml(snapshot) })
   put({ id: 'slowest', html: slowestHtml(snapshot.tasks) })
   put({ id: 'projects', html: projectsHtml(checks) })
-  if (view.shown) drawSheet(checks)
+  if (view.address.shown) drawSheet(checks)
 }
 
 const freshness = ({ phase, writtenAt }: Snapshot) => {
@@ -462,36 +467,82 @@ const tick = () => {
   document.querySelectorAll<HTMLElement>('[data-since]').forEach((element) => {
     element.textContent = span((Date.now() - Number(element.dataset.since)) / 1000)
   })
-  if (!view.snapshot) return
-  const { isStale, text } = freshness(view.snapshot)
-  const { tasks, checkout } = view.snapshot
-  byId('fresh').textContent = `${checkout}. ${text}`
+  const snapshot = snapshotShown()
+  byId('fresh').hidden = !snapshot
+  if (!snapshot) return
+  const isPast = view.address.view === VIEWS.past
+  const { isStale, text } = isPast
+    ? { isStale: false, text: `${PAST_COPY.startedOn} ${momentOf(snapshot.startedAt ?? 0)}.` }
+    : freshness(snapshot)
+  const { tasks, where } = snapshot
+  byId('fresh').textContent = text
   byId('fresh').classList.toggle('stale', isStale)
-  document.title = `${tasks.filter(isDone).length} ${COPY.of} ${tasks.length}, ${COPY.title}`
+  document.title = `${tasks.filter(isDone).length} ${COPY.of} ${tasks.length}, ${where.branch}, ${COPY.title}`
 }
 
-// The data file calls this by name; a page opened from disk may not fetch a file, but may run one.
+const LINKS = {
+  live: `<a href="${LIVE_LINK}">${COPY.toLive}</a>`,
+  history: `<a href="${HISTORY_LINK}">${PAST_COPY.history}</a>`,
+} as const
+const WAYS = {
+  [VIEWS.live]: LINKS.history,
+  [VIEWS.history]: LINKS.live,
+  [VIEWS.past]: `${LINKS.live}${LINKS.history}`,
+} as const satisfies Record<View, string>
+
+const redraw = () => {
+  const { view: name, shown } = view.address
+  const snapshot = snapshotShown()
+  put({ id: 'ways', html: WAYS[name] })
+  put({ id: 'history', html: name === VIEWS.history ? historyHtml(view.runs) : '' })
+  // The live run's own words say that it is on its way.
+  byId('run').hidden = name !== VIEWS.live && !snapshot
+  if (snapshot) draw(snapshot)
+  if (!shown) sheet()?.close()
+  if (name === VIEWS.history) document.title = `${PAST_COPY.history}, ${COPY.title}`
+  tick()
+}
+
+const go = () => {
+  view.address = readAddress(location.hash)
+  if (view.address.view === VIEWS.past && (view.past?.id ?? null) !== view.address.id) {
+    view.past = null
+    bring(`history/${view.address.id}.js`)
+  }
+  redraw()
+}
+
+// The data files call these by name.
 const receive = (next: unknown) => {
   if (!isSnapshot(next)) return
-  if (view.snapshot && view.snapshot.design !== next.design) {
+  if (view.live && view.live.design !== next.design) {
     location.reload()
     return
   }
-  const isNew = view.snapshot?.writtenAt !== next.writtenAt
-  view.snapshot = next
-  if (isNew) draw(next)
-  tick()
+  const isNew = (view.live?.writtenAt ?? null) !== next.writtenAt
+  const isJustOver = next.phase === PHASES.over && (view.live?.phase ?? null) !== PHASES.over
+  view.live = next
+  if (isJustOver) bringRuns()
+  if (isNew && view.address.view === VIEWS.live) redraw()
 }
-Object.assign(globalThis, { receive })
+const receivePast = (next: unknown) => {
+  if (!isSnapshot(next) || view.address.view !== VIEWS.past || next.id !== view.address.id) return
+  view.past = next
+  redraw()
+}
+const receiveRuns = (next: unknown) => {
+  if (!isPastRuns(next)) return
+  view.runs = next
+  if (view.address.view === VIEWS.history) redraw()
+}
+Object.assign(globalThis, {
+  [CALLS.live]: receive,
+  [CALLS.past]: receivePast,
+  [CALLS.runs]: receiveRuns,
+})
 
-const load = () => {
-  const script = document.createElement('script')
-  script.src = `data.js?${Date.now()}`
-  const remove = () => script.remove()
-  script.addEventListener('load', remove)
-  script.addEventListener('error', remove)
-  document.head.append(script)
-}
+const load = () => bring(FILES.live)
+const bringRuns = () => bring(FILES.runs)
 
 const useTheme = (theme: string) => {
   if (theme === THEMES.light || theme === THEMES.dark)
@@ -519,6 +570,7 @@ startTheme()
 byId('headline').textContent = COPY.starting
 byId('close').textContent = COPY.close
 byId('theme').setAttribute('aria-label', COPY.theme)
+byId('ways').setAttribute('aria-label', COPY.ways)
 byId('close').addEventListener('click', () => sheet()?.close())
 byId('sheet').addEventListener('close', () => show(null))
 document.addEventListener('click', ({ target }) => {
@@ -527,6 +579,10 @@ document.addEventListener('click', ({ target }) => {
   const open = target.closest('[data-open]')
   if (open instanceof HTMLElement) show(open.dataset.open ?? null)
 })
+window.addEventListener('hashchange', go)
+go()
 load()
+bringRuns()
 setInterval(load, EVERY_MS)
+setInterval(bringRuns, RUNS_EVERY_MS)
 setInterval(tick, EVERY_MS)

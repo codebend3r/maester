@@ -1,0 +1,12 @@
+{
+  // The accessibility suite alone, which Node runs: Deno checks the functions and the other tests.
+  "extends": "../../../tooling/tsconfig/node.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // The one function file it reads, by the name `functions/signup-alert/deno.json` gives it.
+    "paths": { "@/template": ["./functions/signup-alert/template.ts"] },
+    // What a test runs in its page reads the page.
+    "lib": ["ES2023", "DOM", "DOM.Iterable"]
+  },
+  "include": ["e2e/*.axe.ts", "playwright.axe.config.ts"]
+}
