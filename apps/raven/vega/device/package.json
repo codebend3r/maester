@@ -1,6 +1,6 @@
 {
   "name": "@raven/vega-device",
-  "version": "0.12.2",
+  "version": "0.12.3",
   "private": true,
   "dependencies": {
     "@amazon-devices/react-native-async-storage__async-storage": "2.1.9000000000-rn-83",
