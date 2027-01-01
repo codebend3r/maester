@@ -1,8 +1,7 @@
 import {
   ACTING_JOBS,
   type AccountNames,
-  CREDIT_JOBS,
-  type Credit,
+  type FoundTitle,
   type MemberRequest,
   type HeldTitles,
   REQUESTS_COPY,
@@ -16,7 +15,6 @@ import {
   type Upcoming,
   type UpcomingDetails,
   type UpcomingShelf,
-  type UpcomingTitle,
   castMembers,
   everyoneLineOf,
   isLibraryRequest,
@@ -32,7 +30,7 @@ import {
 } from '@raven/core'
 
 import { CARD_CHECKS, CARD_SHAPES, type Pictures, type ShelfCard, pictureAt } from '@/queries/cards'
-import { BLANK_ITEM_PAGE, type ItemPage, personCardOf } from '@/queries/itemPage'
+import { BLANK_ITEM_PAGE, type ItemPage, heroDirectorsOf, personCardOf } from '@/queries/itemPage'
 import type { GridSection } from '@/queries/libraryGrid'
 import { type UpcomingFacts, releaseFactOf } from '@/queries/upcomingFacts'
 import { ROUTE_TARGETS, type RouteTarget, itemTarget } from '@/routes'
@@ -151,7 +149,7 @@ export const upcomingShelfSectionsOf = ({
     ),
   })
 
-type SearchSectionsOfProps = RequestRunProps & { found: readonly UpcomingTitle[] }
+type SearchSectionsOfProps = RequestRunProps & { found: readonly FoundTitle[] }
 
 /**
  * What a search of every movie and show finds: one run of posters, out already or still to come,
@@ -242,24 +240,6 @@ export const everyoneSectionsOf = ({ requests, names }: EveryoneSectionsOfProps)
     ),
   })
 
-// How a run of names is joined, since Hermes has no `Intl.ListFormat`, which words the web's list.
-const NAMES_LIST = { and: ' and ', separator: ', ', lastAnd: ', and ' } as const
-
-// "A", "A and B" or "A, B, and C".
-const namesListOf = (names: readonly string[]): string => {
-  if (names.length <= 2) return names.join(NAMES_LIST.and)
-  return `${names.slice(0, -1).join(NAMES_LIST.separator)}${NAMES_LIST.lastAnd}${names.at(-1) ?? ''}`
-}
-
-// The directors' names as one run of text, each once, or null when TMDB names none.
-const directorsOf = (credits: readonly Credit[]): string | null => {
-  const names = credits
-    .filter((credit) => credit.job === CREDIT_JOBS.director)
-    .map((credit) => credit.name)
-    .filter((name, index, all) => all.indexOf(name) === index)
-  return names.length === 0 ? null : namesListOf(names)
-}
-
 type UpcomingPageOfProps = PosterReads & {
   details: UpcomingDetails
   // What the page says under its request button: where the request stands, who asked, what is left today.
@@ -280,7 +260,6 @@ export const upcomingPageOf = ({
   headersFor,
 }: UpcomingPageOfProps): ItemPage => {
   const credits = details.credits
-  const directors = directorsOf(credits)
   return {
     ...BLANK_ITEM_PAGE,
     hero: {
@@ -288,7 +267,8 @@ export const upcomingPageOf = ({
       logo: null,
       home: null,
       title: details.title,
-      byline: directors === null ? null : REQUESTS_COPY.directedBy(directors),
+      byline: null,
+      directors: heroDirectorsOf(credits),
       rating: null,
       ratings: upcomingRatingsOf(details),
       released: releaseFactOf({ released: details.released, today }),
@@ -309,7 +289,7 @@ export const upcomingPageOf = ({
       notes,
     },
     castTitle: REQUESTS_COPY.cast,
-    // The directors are named in the byline instead.
+    // The directors are named under the title instead.
     cast: castMembers(credits.filter((credit) => ACTING_JOBS.has(credit.job))).map((member) =>
       personCardOf({ member, api, headersFor }),
     ),

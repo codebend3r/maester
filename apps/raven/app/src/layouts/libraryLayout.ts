@@ -19,6 +19,12 @@ export const libraryLayoutOf = (width: number): LibraryLayout => {
   return width >= PILLS_FROM ? LIBRARY_LAYOUTS.pills : LIBRARY_LAYOUTS.picker
 }
 
+type EqualWidthOfProps = { room: number; columns: number; gap: number }
+
+// How wide each of `columns` equal parts stands across `room`.
+export const equalWidthOf = ({ room, columns, gap }: EqualWidthOfProps): number =>
+  Math.floor((room - gap * (columns - 1)) / columns)
+
 type PillColumnsOfProps = { room: number; least: number; gap: number }
 
 // How many pills stand across a row, and how wide each is.
@@ -27,5 +33,5 @@ type PillColumns = { columns: number; width: number }
 // How many equal pills fit across `room`, each at least `least` wide, and how wide each then stands.
 export const pillColumnsOf = ({ room, least, gap }: PillColumnsOfProps): PillColumns => {
   const columns = Math.max(1, Math.floor((room + gap) / (least + gap)))
-  return { columns, width: Math.floor((room - gap * (columns - 1)) / columns) }
+  return { columns, width: equalWidthOf({ room, columns, gap }) }
 }

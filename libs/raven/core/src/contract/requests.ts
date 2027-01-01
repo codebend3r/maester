@@ -132,18 +132,24 @@ export const isTitleRequests = object({
 export type TitleRequests = Infer<typeof isTitleRequests>
 
 /**
- * `GET` on `REQUEST_HOLDING_PATH`: whether the title's Sonarr or Radarr
- * holds it already, so it downloads once it can and nobody needs to request
- * it. `status` is where it stands there, or null while the arr does not hold
- * it (or its kind is off).
+ * `GET` on `REQUEST_HOLDING_PATH`: whether a library or the title's Sonarr
+ * or Radarr holds it already, so nobody needs to request it. `status` is
+ * where it stands in its arr, or null while the arr does not hold it (or its
+ * kind is off); a title in a library reads as downloaded, which an older app
+ * shows in place of the button.
  */
 export const isTitleHolding = object({
   status: nullable(isRequestStatus),
   // As a request's: the title is not out yet. An older server leaves it out.
   isAwaitingRelease: optional(isBoolean),
+  // The library's item for the title, or null while no library the caller sees holds it. An older server leaves it out.
+  libraryItemId: defaulted({ guard: nullable(isNumber), fallback: null }),
 })
 
 export type TitleHolding = Infer<typeof isTitleHolding>
+
+// Where a title stands in its arr alone, whichever library holds it.
+export type ArrStanding = Omit<TitleHolding, 'libraryItemId'>
 
 // An upcoming movie or show as its own page shows it, from TMDB.
 export const isUpcomingDetails = object({

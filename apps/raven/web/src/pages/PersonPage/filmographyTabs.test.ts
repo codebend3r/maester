@@ -6,6 +6,7 @@ import {
   isFilmographyTab,
   selfCount,
   tabCounts,
+  tabsShownOf,
 } from '@/pages/PersonPage/filmographyTabs'
 
 const credit = (overrides: Partial<FilmographyCredit> = {}): FilmographyCredit => ({
@@ -91,6 +92,26 @@ describe('tabCounts', () => {
       writing: 1,
       producing: 1,
     })
+  })
+})
+
+describe('tabsShownOf', () => {
+  it('shows All and each kind of work with something on it', () => {
+    expect(tabsShownOf(tabCounts({ entries: ENTRIES, isSelfShown: false }))).toEqual([
+      'all',
+      'acting',
+      'writing',
+      'producing',
+    ])
+  })
+
+  it('shows none for one kind of work, and All beside it where All lists more', () => {
+    const crew = entry({ tmdbId: '3', credits: [credit({ department: 'crew' })] })
+    expect(tabsShownOf(tabCounts({ entries: [SCREENPLAY], isSelfShown: false }))).toEqual([])
+    expect(tabsShownOf(tabCounts({ entries: [SCREENPLAY, crew], isSelfShown: false }))).toEqual([
+      'all',
+      'writing',
+    ])
   })
 })
 

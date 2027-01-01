@@ -1,8 +1,11 @@
 import {
   ACTING_JOBS,
-  type Credit,
   CREDIT_JOBS,
+  type CreditedPerson,
+  DIRECTORS_COPY,
   isTitleRequestAsk,
+  peopleInJob,
+  personWorkPath,
   REQUESTS_COPY,
   type TitleRequestAsk,
   titleNotesOf,
@@ -12,8 +15,8 @@ import {
 } from '@raven/core'
 import { QueryView } from '@raven/ui/headless'
 import { useQuery } from '@tanstack/react-query'
-import { useId } from 'react'
-import { useParams } from 'react-router-dom'
+import { Fragment, useId } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import { BackButton } from '@/components/BackButton/BackButton'
 import { CastRow } from '@/components/CastRow/CastRow'
 import { TmdbPoster } from '@/components/PosterImage/PosterImage'
@@ -36,13 +39,32 @@ const BACK_TO_REQUESTS = { to: APP_PATHS.comingSoon, label: REQUESTS_COPY.title 
 
 const NAME_LIST = new Intl.ListFormat(undefined, { type: 'conjunction' })
 
-// The directors' names as one run of text, or null when TMDB names none.
-const directorsOf = (credits: readonly Credit[]): string | null => {
-  const names = credits
-    .filter((credit) => credit.job === CREDIT_JOBS.director)
-    .map((credit) => credit.name)
-    .filter((name, index, all) => all.indexOf(name) === index)
-  return names.length > 0 ? NAME_LIST.format(names) : null
+type DirectorsProps = { directors: readonly CreditedPerson[] }
+
+// "Directed by A and B", each name a link to that person's page.
+const Directors = ({ directors }: DirectorsProps) => {
+  const byId = new Map(directors.map((director) => [String(director.personId), director]))
+  // Laid out by id, since two directors may share a name; what is no id is the words between them.
+  const parts = NAME_LIST.formatToParts(byId.keys())
+  return (
+    <p className={styles.directors}>
+      {DIRECTORS_COPY.lead}{' '}
+      {parts.map(({ value }, index) => {
+        const director = byId.get(value)
+        return (
+          // oxlint-disable-next-line react/no-array-index-key -- the parts are a fixed list, and the words between two names repeat
+          <Fragment key={index}>
+            {!director && value}
+            {director && (
+              <Link to={personWorkPath(director)} className={styles.director}>
+                {director.name}
+              </Link>
+            )}
+          </Fragment>
+        )
+      })}
+    </p>
+  )
 }
 
 // The backdrop runs the page's width in a box always wider than 16:9, so it is drawn as wide as its box.
@@ -65,7 +87,7 @@ type TitleDetailsProps = {
 const TitleDetails = ({ ask, details }: TitleDetailsProps) => {
   const headingId = useId()
   const credits = details.credits
-  const directors = directorsOf(credits)
+  const directors = peopleInJob({ credits, job: CREDIT_JOBS.director })
   const facts = titleNotesOf(details)
   return (
     <>
@@ -96,9 +118,7 @@ const TitleDetails = ({ ask, details }: TitleDetailsProps) => {
             ))}
           </ul>
           <RatingPanel ratings={upcomingRatingsOf(details)} />
-          {directors !== null && (
-            <p className={styles.directors}>{REQUESTS_COPY.directedBy(directors)}</p>
-          )}
+          {directors.length > 0 && <Directors directors={directors} />}
           <RequestControl ask={ask} />
           {details.summary !== null && <p className={styles.summary}>{details.summary}</p>}
           <a className={styles.tmdb} href={tmdbTitleUrl(details)} target="_blank" rel="noreferrer">

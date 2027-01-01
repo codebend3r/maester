@@ -65,8 +65,8 @@ export type GridProps = {
   toolbar: ReactNode
   /**
    * A TV's own row under the name, for a page that searches there: the studios', and Requests',
-   * which looks through what no library holds, as Home's search cannot. The touch grid has `search`
-   * and `toolbar`.
+   * which looks through all of TMDB, as Home's search cannot. The touch grid has `search` and
+   * `toolbar`.
    */
   finder?: ReactNode
   /**

@@ -36,11 +36,74 @@ type PosterCardProps = {
   children?: ReactNode
 }
 
+type PosterFrameProps = Pick<PosterCardProps, 'title' | 'poster'> & {
+  size: PosterSize
+  isPerson?: boolean
+  isRequested?: boolean
+  isFocused: boolean
+}
+
 /**
- * One title on a shelf: its poster, outlined in Raven's red while the remote is on it. A poster
- * that fails to load gives way to the title, as a title with none shows. A requested title wears
- * a green check in its bottom right corner. Vega scrolls only as far as the whole of what the
- * remote is on, so the words under a poster are inside its press, never beside it.
+ * A title's poster, outlined in Raven's red while the remote is on it. One that fails to load
+ * gives way to the title, as a title with none shows. A requested title wears a green check in
+ * its bottom right corner.
+ */
+export const PosterFrame = ({
+  title,
+  poster,
+  size,
+  isPerson = false,
+  isRequested = false,
+  isFocused,
+}: PosterFrameProps) => {
+  const [hasFailed, setHasFailed] = useState(false)
+  const picture = hasFailed ? null : poster
+  const grown = { transform: [{ scale: 1 + POSTER_GROWTH / size.height }] }
+  return (
+    <View
+      style={[
+        styles.frame,
+        size,
+        isPerson && styles.round,
+        isFocused && styles.focused,
+        isFocused && grown,
+      ]}
+    >
+      {picture !== null && (
+        <ServerImage
+          drawnWidth={size.width}
+          uri={picture}
+          style={styles.poster}
+          onError={() => setHasFailed(true)}
+        />
+      )}
+      {picture === null && (
+        <View style={styles.blank}>
+          <Text style={[styles.title, isPerson && styles.initials]}>
+            {isPerson ? initialsOf(title) : title}
+          </Text>
+        </View>
+      )}
+      {isRequested && (
+        <View pointerEvents="none" style={styles.check}>
+          <Text style={styles.tick}>{REQUESTED_MARK.tick}</Text>
+        </View>
+      )}
+    </View>
+  )
+}
+
+type PosterSaidProps = { title: string; facts?: string | null; isRequested: boolean }
+
+// A title as it is read out, with what it says beside its name and that it is requested: "Dune, 2021, Requested".
+export const posterSaidOf = ({ title, facts = null, isRequested }: PosterSaidProps): string =>
+  [title, facts, isRequested ? REQUESTED_MARK.said : null]
+    .filter((part) => part !== null)
+    .join(', ')
+
+/**
+ * One title on a shelf, all of it what the remote is on. Vega scrolls only as far as the whole
+ * of that, so the words under a poster are inside its press, never beside it.
  */
 export const PosterCard = ({
   title,
@@ -52,61 +115,30 @@ export const PosterCard = ({
   job = null,
   onFocus,
   children,
-}: PosterCardProps) => {
-  const [hasFailed, setHasFailed] = useState(false)
-  const picture = hasFailed ? null : poster
-  const isPerson = job !== null
-  const said = [title, job, isRequested ? REQUESTED_MARK.said : null]
-    .filter((part) => part !== null)
-    .join(', ')
-  const grown = { transform: [{ scale: 1 + POSTER_GROWTH / size.height }] }
-  return (
-    <Pressable
-      hasTVPreferredFocus={hasTVPreferredFocus}
-      onPress={onPress}
-      onFocus={onFocus}
-      accessibilityRole="button"
-      accessibilityLabel={said}
-      style={[styles.card, { width: size.width }]}
-    >
-      {({ focused }) => (
-        <>
-          <View
-            style={[
-              styles.frame,
-              size,
-              isPerson && styles.round,
-              focused && styles.focused,
-              focused && grown,
-            ]}
-          >
-            {picture !== null && (
-              <ServerImage
-                drawnWidth={size.width}
-                uri={picture}
-                style={styles.poster}
-                onError={() => setHasFailed(true)}
-              />
-            )}
-            {picture === null && (
-              <View style={styles.blank}>
-                <Text style={[styles.title, isPerson && styles.initials]}>
-                  {isPerson ? initialsOf(title) : title}
-                </Text>
-              </View>
-            )}
-            {isRequested && (
-              <View pointerEvents="none" style={styles.check}>
-                <Text style={styles.tick}>{REQUESTED_MARK.tick}</Text>
-              </View>
-            )}
-          </View>
-          {children}
-        </>
-      )}
-    </Pressable>
-  )
-}
+}: PosterCardProps) => (
+  <Pressable
+    hasTVPreferredFocus={hasTVPreferredFocus}
+    onPress={onPress}
+    onFocus={onFocus}
+    accessibilityRole="button"
+    accessibilityLabel={posterSaidOf({ title, facts: job, isRequested })}
+    style={[styles.card, { width: size.width }]}
+  >
+    {({ focused }) => (
+      <>
+        <PosterFrame
+          title={title}
+          poster={poster}
+          size={size}
+          isPerson={job !== null}
+          isRequested={isRequested}
+          isFocused={focused}
+        />
+        {children}
+      </>
+    )}
+  </Pressable>
+)
 
 const styles = StyleSheet.create({
   card: { gap: REQUEST_CARD.gap },

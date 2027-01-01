@@ -4,13 +4,15 @@ import {
   FILMOGRAPHY_STATES,
   type FilmographyEntry,
   type ItemSummary,
+  PERSON_VIEWS,
   type PersonDetails,
+  type PersonView,
   creditGroupsOf,
   itemPath,
   personEyebrowOf,
   routeState,
 } from '@raven/core'
-import { type ReactNode, useId } from 'react'
+import { type ComponentType, type ReactNode, useId } from 'react'
 import { Link } from 'react-router-dom'
 import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
 import { RouteView } from '@/components/RouteState/RouteState'
@@ -22,9 +24,12 @@ import { personQuery } from '@/lib/queries'
 import { useRouteId } from '@/lib/routeQuery'
 import { PERSON_COPY } from '@/pages/PersonPage/copy'
 import { Filmography, FilmographySkeleton } from '@/pages/PersonPage/Filmography'
-import { FilmographyBones } from '@/pages/PersonPage/FilmographyTable'
+import { FilmographyBones } from '@/pages/PersonPage/FilmographyGrid'
 import { PersonHeader } from '@/pages/PersonPage/PersonHeader'
 import styles from '@/pages/PersonPage/PersonPage.module.scss'
+import { PersonTimeline } from '@/pages/PersonPage/PersonTimeline'
+import { PersonViewToggle } from '@/pages/PersonPage/PersonViewToggle'
+import { usePersonView } from '@/stores/personView'
 import { ViewportImage } from '@/components/ViewportImage/ViewportImage'
 
 // Whether a card shows its poster or, with none, its title's initial.
@@ -111,14 +116,16 @@ const HeldCredits = ({ person, groups }: HeldCreditsProps) => {
   )
 }
 
-type FilmographySectionProps = { children: ReactNode }
+type FilmographySectionProps = { aside?: ReactNode; children: ReactNode }
 
-// Their filmography under its heading.
-const FilmographySection = ({ children }: FilmographySectionProps) => {
+// Their filmography under its heading, with the switch between its two views at the right.
+const FilmographySection = ({ aside, children }: FilmographySectionProps) => {
   const id = useId()
   return (
     <section className={styles.filmography} aria-labelledby={id}>
-      <SectionHeading id={id}>{PERSON_COPY.filmography}</SectionHeading>
+      <SectionHeading id={id} aside={aside}>
+        {PERSON_COPY.filmography}
+      </SectionHeading>
       {children}
     </section>
   )
@@ -126,11 +133,43 @@ const FilmographySection = ({ children }: FilmographySectionProps) => {
 
 type ReadyFilmographyProps = { name: string; entries: readonly FilmographyEntry[] }
 
-const ReadyFilmography = ({ name, entries }: ReadyFilmographyProps) => (
+const PERSON_VIEW_COMPONENTS = {
+  [PERSON_VIEWS.timeline]: PersonTimeline,
+  [PERSON_VIEWS.films]: Filmography,
+} as const satisfies Record<PersonView, ComponentType<ReadyFilmographyProps>>
+
+// Their work as a career timeline or as films by kind of work, whichever the viewer last picked.
+const ListedWork = ({ name, entries }: ReadyFilmographyProps) => {
+  const view = usePersonView((state) => state.view)
+  const View = PERSON_VIEW_COMPONENTS[view]
+  return (
+    <FilmographySection aside={<PersonViewToggle />}>
+      <View name={name} entries={entries} />
+    </FilmographySection>
+  )
+}
+
+// A filmography TMDB lists nothing on.
+const NoWork = ({ name }: ReadyFilmographyProps) => (
   <FilmographySection>
-    <Filmography name={name} entries={entries} />
+    <p className={styles.message}>{PERSON_COPY.noTitles(name)}</p>
   </FilmographySection>
 )
+
+// Whether TMDB lists any titles for them.
+const WORK_KEYS = { empty: 'empty', listed: 'listed' } as const
+
+type WorkKey = (typeof WORK_KEYS)[keyof typeof WORK_KEYS]
+
+const WORK_VIEWS = {
+  [WORK_KEYS.empty]: NoWork,
+  [WORK_KEYS.listed]: ListedWork,
+} as const satisfies Record<WorkKey, ComponentType<ReadyFilmographyProps>>
+
+const ReadyFilmography = ({ name, entries }: ReadyFilmographyProps) => {
+  const Work = WORK_VIEWS[entries.length === 0 ? WORK_KEYS.empty : WORK_KEYS.listed]
+  return <Work name={name} entries={entries} />
+}
 
 type PendingFilmographyProps = { name: string }
 
@@ -199,9 +238,9 @@ const PersonSkeleton = () => (
   </>
 )
 
-type PersonViewProps = { person: PersonDetails }
+type PersonBodyProps = { person: PersonDetails }
 
-const PersonView = ({ person }: PersonViewProps) => {
+const PersonBody = ({ person }: PersonBodyProps) => {
   const id = useId()
   const groups = creditGroupsOf(person.credits)
   return (
@@ -226,7 +265,7 @@ export const PersonPage = () => {
   return (
     <RouteView page={page} noun={PERSON_COPY.noun} shape={<PersonSkeleton />}>
       {/* Keyed, so another person's page opens with their own toggle, sort and biography. */}
-      {(person) => <PersonView key={person.id} person={person} />}
+      {(person) => <PersonBody key={person.id} person={person} />}
     </RouteView>
   )
 }

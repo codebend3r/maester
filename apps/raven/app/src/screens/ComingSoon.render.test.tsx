@@ -6,6 +6,7 @@ import {
   REQUESTS_PAGES,
   REQUEST_STATUSES,
   type RequestsPage,
+  type TitleHolding,
   type TitleRequestAsk,
   type TitleRequests,
   type Upcoming,
@@ -16,7 +17,7 @@ import {
 import type * as Native from '@raven/native'
 import { fireEvent, screen, within } from '@testing-library/react-native'
 
-import { APP_ROUTES, APP_ROUTE_PARAMS } from '@/routes'
+import { APP_ROUTES, APP_ROUTE_PARAMS, hrefOf, itemTarget } from '@/routes'
 import { ComingSoon } from '@/screens/ComingSoon'
 import { ComingSoonTitle } from '@/screens/ComingSoonTitle'
 import { useActiveServer } from '@/stores/activeServer'
@@ -36,7 +37,7 @@ const DUNE: UpcomingTitle = {
 
 const UPCOMING: Upcoming = { movies: [DUNE], shows: [], documentaries: [], anime: [] }
 
-// A title out years ago that no library holds, as the search of every movie and show finds it.
+// A title out years ago, as the search of every movie and show finds it.
 const ARRIVAL: UpcomingTitle = {
   type: ITEM_TYPES.movie,
   tmdbId: '329865',
@@ -85,6 +86,7 @@ const REQUESTED: TitleRequests = {
 }
 
 let mockRequests: TitleRequests = NO_REQUESTS
+let mockHolding: TitleHolding = { status: null, libraryItemId: null }
 let mockDetails: UpcomingDetails = DETAILS
 const mockAsked = jest.fn<(ask: TitleRequestAsk) => void>()
 const mockPush = jest.fn()
@@ -95,10 +97,10 @@ const mockApi = jest.fn((): ApiClient => ({
   getUpcoming: async () => mockUpcoming,
   getUpcomingDetails: async () => mockDetails,
   listRequests: async () => mockRequests,
-  getRequestHolding: async () => ({ status: null }),
+  getRequestHolding: async () => mockHolding,
   searchUpcoming: async (query) => {
     mockSearched(query)
-    return { titles: [ARRIVAL] }
+    return { titles: [{ ...ARRIVAL, libraryItemId: null }] }
   },
   requestDownload: async (ask) => {
     mockAsked(ask)
@@ -176,7 +178,7 @@ describe('Coming soon on a phone or tablet', () => {
     expect(documentaries.length).toBeLessThan(8)
   })
 
-  it('searches every movie and show no library holds, out already or still to come, and opens what it finds', async () => {
+  it('searches every movie and show, out already or still to come, and opens what it finds', async () => {
     await renderScreen({ ui: <ComingSoon /> })
     await screen.findByRole('button', { name: cardNamed(DUNE.title) })
     await fireEvent.changeText(screen.getByLabelText(REQUESTS_COPY.search.label), 'arrival')
@@ -246,11 +248,23 @@ describe("An upcoming title's page on a phone or tablet", () => {
     jest.clearAllMocks()
     mockRequests = NO_REQUESTS
     mockDetails = DETAILS
+    mockHolding = { status: null, libraryItemId: null }
     mockParams.mockReturnValue({
       [APP_ROUTE_PARAMS.type]: DUNE.type,
       [APP_ROUTE_PARAMS.tmdbId]: DUNE.tmdbId,
     })
     useActiveServer.setState({ servers: [NAS], activeId: NAS.id })
+  })
+
+  it('leads to the title in its library in place of the button once one holds it', async () => {
+    mockHolding = { status: REQUEST_STATUSES.downloaded, libraryItemId: 40 }
+    await renderScreen({ ui: <ComingSoonTitle /> })
+    await fireEvent.press(
+      await screen.findByRole('button', { name: REQUESTS_COPY.request.inLibrary }),
+    )
+    expect(mockPush).toHaveBeenCalledWith(hrefOf(itemTarget(40)))
+    expect(screen.queryByRole('button', { name: REQUESTS_COPY.request.request })).toBeNull()
+    expect(mockAsked).not.toHaveBeenCalled()
   })
 
   it('describes the title and asks for it, then says where the request stands', async () => {

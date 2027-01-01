@@ -18,12 +18,15 @@ import type { ComponentType } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { ActionButton } from '@/components/ActionButton'
+import { Directors } from '@/components/Directors'
 import { QueryBody } from '@/components/QueryBody'
 import { ReleaseDate } from '@/components/ReleaseDate'
 import { ScoresPanel } from '@/components/ScoresPanel'
 import { ServerImage } from '@/components/ServerImage'
 import { scoreCellsOf } from '@/item/scoreCells'
+import { useNavigation } from '@/navigation/navigation'
 import { type Screen, SCREEN_KINDS } from '@/navigation/screens'
+import { useOpeningDirector } from '@/navigation/useOpeningDirector'
 import {
   REQUESTS_REFETCH_MS,
   queries,
@@ -38,27 +41,43 @@ import {
 import { api } from '@/server/server'
 import { COLOURS, FONT_SIZES, PAGE_PICTURES, RADII, SPACE } from '@/theme/tokens'
 
-type RequestButtonProps = { isRequesting: boolean; onRequest: () => void }
+type RequestButtonProps = {
+  isRequesting: boolean
+  onRequest: () => void
+  // Opens the title's own page, in the library that holds it.
+  onOpenInLibrary: () => void
+  // Whether the page opens with the remote on it.
+  isOpening: boolean
+}
 
 const nothing = (): void => undefined
 
 // Request download while the title is free to ask for; Requesting while the ask is on its way.
-const OpenButton = ({ isRequesting, onRequest }: RequestButtonProps) => (
+const OpenButton = ({ isRequesting, onRequest, isOpening }: RequestButtonProps) => (
   <ActionButton
     label={isRequesting ? REQUESTS_COPY.request.requesting : REQUESTS_COPY.request.request}
     onPress={onRequest}
     isDisabled={isRequesting}
-    hasTVPreferredFocus
+    hasTVPreferredFocus={isOpening}
   />
 )
 
 // Requested already: the button stays on, its press doing nothing, as the web's checked button.
-const RequestedButton = () => (
+const RequestedButton = ({ isOpening }: RequestButtonProps) => (
   <ActionButton
     label={REQUESTS_COPY.request.requested}
     onPress={nothing}
     isOn
-    hasTVPreferredFocus
+    hasTVPreferredFocus={isOpening}
+  />
+)
+
+// The way to the title's own page, in the button's place, once a library holds it.
+const InLibraryButton = ({ onOpenInLibrary, isOpening }: RequestButtonProps) => (
+  <ActionButton
+    label={REQUESTS_COPY.request.inLibrary}
+    onPress={onOpenInLibrary}
+    hasTVPreferredFocus={isOpening}
   />
 )
 
@@ -67,17 +86,18 @@ const RequestedButton = () => (
  * as the web's is once the day is spent, so the remote always has somewhere to land and scroll
  * from; the notes under it say why.
  */
-const GreyedButton = () => (
+const GreyedButton = ({ isOpening }: RequestButtonProps) => (
   <ActionButton
     label={REQUESTS_COPY.request.request}
     onPress={nothing}
     isDisabled
-    hasTVPreferredFocus
+    hasTVPreferredFocus={isOpening}
   />
 )
 
 const REQUEST_BUTTONS = {
   [REQUEST_STATES.loading]: GreyedButton,
+  [REQUEST_STATES.inLibrary]: InLibraryButton,
   [REQUEST_STATES.off]: GreyedButton,
   [REQUEST_STATES.spent]: GreyedButton,
   [REQUEST_STATES.requested]: RequestedButton,
@@ -89,11 +109,13 @@ type RequestPanelProps = {
   // Every account's requests and the members' emails, read for the owner alone to name another account's request.
   everyone: readonly MemberRequest[] | undefined
   names: AccountNames
+  isOpening: boolean
 }
 
 // The title's request: the button, where it stands, who asked and when, what is left today, or why it cannot ask.
-const RequestPanel = ({ ask, everyone, names }: RequestPanelProps) => {
+const RequestPanel = ({ ask, everyone, names, isOpening }: RequestPanelProps) => {
   const queryClient = useQueryClient()
+  const open = useNavigation((state) => state.open)
   const list = useRequests()
   const holding = useQuery({ ...requestHoldingQuery(ask), refetchInterval: REQUESTS_REFETCH_MS })
   const me = useMe()
@@ -119,7 +141,15 @@ const RequestPanel = ({ ask, everyone, names }: RequestPanelProps) => {
   const Button = REQUEST_BUTTONS[control.state]
   return (
     <View style={styles.request}>
-      <Button isRequesting={request.isPending} onRequest={() => request.mutate()} />
+      <Button
+        isOpening={isOpening}
+        isRequesting={request.isPending}
+        onRequest={() => request.mutate()}
+        onOpenInLibrary={() => {
+          if (control.libraryItemId === null) return
+          open({ kind: SCREEN_KINDS.item, itemId: control.libraryItemId })
+        }}
+      />
       {control.notes.map((note) => (
         <Text key={note} style={styles.note}>
           {note}
@@ -129,20 +159,27 @@ const RequestPanel = ({ ask, everyone, names }: RequestPanelProps) => {
   )
 }
 
-type ViewerRequestProps = { ask: TitleRequestAsk }
+type ViewerRequestProps = Pick<RequestPanelProps, 'ask' | 'isOpening'>
 
 const NO_NAMES: AccountNames = new Map()
 
 // A member's view of the request: another account's is "someone", since only the owner may read whose it was.
-const MemberRequestPanel = ({ ask }: ViewerRequestProps) => (
-  <RequestPanel ask={ask} everyone={undefined} names={NO_NAMES} />
+const MemberRequestPanel = ({ ask, isOpening }: ViewerRequestProps) => (
+  <RequestPanel ask={ask} everyone={undefined} names={NO_NAMES} isOpening={isOpening} />
 )
 
 // The owner's view of the request, which names the member who asked by their email.
-const OwnerRequestPanel = ({ ask }: ViewerRequestProps) => {
+const OwnerRequestPanel = ({ ask, isOpening }: ViewerRequestProps) => {
   const everyone = useEveryonesRequests()
   const members = useMembers()
-  return <RequestPanel ask={ask} everyone={everyone.data} names={accountNamesOf(members.data)} />
+  return (
+    <RequestPanel
+      ask={ask}
+      everyone={everyone.data}
+      names={accountNamesOf(members.data)}
+      isOpening={isOpening}
+    />
+  )
 }
 
 // Whose view of the request the page shows: the owner reads every account's requests, a member only their own.
@@ -155,15 +192,21 @@ const REQUEST_PANELS = {
   [VIEWERS.member]: MemberRequestPanel,
 } as const satisfies Record<Viewer, ComponentType<ViewerRequestProps>>
 
-type TitlePageProps = { ask: TitleRequestAsk; details: UpcomingDetails }
+type RequestTitleScreenProps = { screen: Screen<typeof SCREEN_KINDS.requestTitle> }
+
+type TitlePageProps = RequestTitleScreenProps & {
+  details: UpcomingDetails
+  // The director the remote opens on, back from their page.
+  opening: number | null
+}
 
 /**
- * A movie or show no library holds yet, as the web's title page: its poster, its name and
+ * A movie or show as TMDB describes it, as the web's title page: its poster, its name and
  * tagline, the day it comes out, its kind, length and genres, its scores in the panel a library's
- * title has, and its request: the button, where it stands, who asked and what is left today. Its
- * summary comes last.
+ * title has, its directors, and its request: the button, where it stands, who asked and what is
+ * left today, or the way to it in its library once one holds it. Its summary comes last.
  */
-const TitlePage = ({ ask, details }: TitlePageProps) => {
+const TitlePage = ({ screen, details, opening }: TitlePageProps) => {
   const Panel = REQUEST_PANELS[useIsOwner() ? VIEWERS.owner : VIEWERS.member]
   const facts = requestsLineOf(titleNotesOf(details))
   const scores = scoreCellsOf({ type: details.type, ratings: upcomingRatingsOf(details) })
@@ -186,7 +229,8 @@ const TitlePage = ({ ask, details }: TitlePageProps) => {
           <ReleaseDate released={details.released} isLarge />
           {facts !== null && <Text style={styles.facts}>{facts}</Text>}
           <ScoresPanel scores={scores} />
-          <Panel ask={ask} />
+          <Directors credits={details.credits} screen={screen} opening={opening} />
+          <Panel ask={screen.ask} isOpening={opening === null} />
         </View>
       </View>
       {details.summary !== null && <Text style={styles.summary}>{details.summary}</Text>}
@@ -194,14 +238,15 @@ const TitlePage = ({ ask, details }: TitlePageProps) => {
   )
 }
 
-type RequestTitleScreenProps = { screen: Screen<typeof SCREEN_KINDS.requestTitle> }
-
 // A title's own Requests page, read from TMDB through the server.
 export const RequestTitleScreen = ({ screen }: RequestTitleScreenProps) => {
   const details = useQuery(upcomingDetailsQuery(screen.ask))
+  const opening = useOpeningDirector(screen)
   return (
     <QueryBody query={details}>
-      {details.data !== undefined && <TitlePage ask={screen.ask} details={details.data} />}
+      {details.data !== undefined && (
+        <TitlePage screen={screen} details={details.data} opening={opening} />
+      )}
     </QueryBody>
   )
 }

@@ -22,7 +22,7 @@ export const POSTER_SIZES = {
    */
   grid: 'auto, (max-width: 48rem) 12.5rem, (max-width: 64rem) 14.625rem, 16.25rem',
   /**
-   * `CoverGrid`'s posters, columns of 136 px at least with 8 px between, 104
+   * `CoverGrid`'s posters, and a wide timeline's, columns of 136 px at least with 8 px between, 104
    * px under 48rem. Two columns that just miss fitting a third are the
    * widest it lays out, half a column and a gap wider than the least: 160 px
    * under 48rem and 208 px past it.
@@ -62,6 +62,8 @@ export const POSTER_SIZES = {
   sagaFilm: 'auto, 5rem',
   // A row of a Movies or TV library's list: `2.25rem`.
   list: '2.25rem',
+  // A row of a person's timeline on a phone.
+  timeline: '3rem',
   // A row of the Binge page's list: `4.5rem`, `3rem` on a phone.
   bingeRow: '(max-width: 30rem) 3rem, 4.5rem',
   // A movie on the Duplicates tab.

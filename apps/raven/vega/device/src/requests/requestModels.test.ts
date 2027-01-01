@@ -154,12 +154,23 @@ describe("a title's day and scores", () => {
 
 describe('searchShelvesOf', () => {
   it('lays what a search found out as one run naming each kind, and none for nothing found', () => {
-    const [run] = searchShelvesOf({ found: [DUNE, SILO], list: undefined, held: new Set() })
+    const [run] = searchShelvesOf({
+      found: [
+        { ...DUNE, libraryItemId: null },
+        { ...SILO, libraryItemId: 40 },
+      ],
+      list: undefined,
+      held: new Set(),
+    })
     expect(run?.title).toBeNull()
     expect(run?.shelf).toBeNull()
     expect(run?.cards.map((card) => card.notes)).toEqual([
       REQUESTS_COPY.kinds.movie,
       REQUESTS_COPY.kinds.show,
+    ])
+    expect(run?.cards.map((card) => card.standing?.label)).toEqual([
+      undefined,
+      REQUESTS_COPY.requests.inLibrary,
     ])
     expect(searchShelvesOf({ found: [], list: undefined, held: new Set() })).toEqual([])
   })

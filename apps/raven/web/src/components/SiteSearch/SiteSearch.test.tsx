@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { HomeSearch, PersonMatch, Rating, UpcomingTitle } from '@raven/core'
+import {
+  type FoundTitle,
+  type HomeSearch,
+  type PersonMatch,
+  type Rating,
+  REQUESTS_COPY,
+} from '@raven/core'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import { SEARCH_ASK, SiteSearch } from '@/components/SiteSearch/SiteSearch'
 import { api } from '@/lib/api'
@@ -31,13 +37,22 @@ const FOUND: HomeSearch = [
   },
 ]
 
-const GLADIATOR: UpcomingTitle = {
+const GLADIATOR: FoundTitle = {
   type: 'movie',
   tmdbId: '558449',
   title: 'Gladiator III',
   released: '2027-11-19',
   poster: '/g3.jpg',
   ratings: [],
+  libraryItemId: null,
+}
+
+// The film a library holds already.
+const GLADIATOR_HELD: FoundTitle = {
+  ...GLADIATOR,
+  tmdbId: '98',
+  title: 'Gladiator',
+  libraryItemId: 40,
 }
 
 const open = (route: string) =>
@@ -89,16 +104,7 @@ describe('SiteSearch', () => {
 
   it('searches every movie and show on Coming soon, and Enter opens the first title', async () => {
     spies.upcoming.mockImplementation(async () => ({
-      titles: [
-        {
-          type: 'movie',
-          tmdbId: '558449',
-          title: 'Gladiator III',
-          released: '2027-11-19',
-          poster: '/g3.jpg',
-          ratings: [],
-        },
-      ],
+      titles: [GLADIATOR, GLADIATOR_HELD],
     }))
     open('/coming-soon')
     const box = screen.getByRole('combobox', { name: 'Search all movies and shows' })
@@ -106,6 +112,8 @@ describe('SiteSearch', () => {
     await userEvent.type(box, 'gladiator')
     const list = await screen.findByRole('listbox', { name: 'Suggestions' })
     expect(await within(list).findByText('Gladiator III')).toBeInTheDocument()
+    const [, owned] = within(list).getAllByRole('option')
+    expect(owned).toHaveTextContent(REQUESTS_COPY.requests.inLibrary)
     expect(within(list).queryByText(/See all results/)).toBeNull()
     expect(spies.search).not.toHaveBeenCalled()
     expect(spies.upcoming).toHaveBeenLastCalledWith('gladiator')
@@ -281,12 +289,13 @@ describe('SiteSearch', () => {
 
     it('lists what the libraries hold under Available, then what none holds under Not available', async () => {
       serve()
-      spies.upcoming.mockImplementation(async () => ({ titles: [GLADIATOR] }))
+      spies.upcoming.mockImplementation(async () => ({ titles: [GLADIATOR_HELD, GLADIATOR] }))
       open('/movies/1')
       await userEvent.type(searchbox(), 'bus')
       const list = await screen.findByRole('listbox', { name: 'Suggestions' })
       const available = await within(list).findByRole('group', { name: 'Available' })
       const unavailable = within(list).getByRole('group', { name: 'Not available' })
+      expect(within(unavailable).getAllByRole('option')).toHaveLength(1)
       expect(
         [...list.querySelectorAll('[role="group"]')].map((group) =>
           group.getAttribute('aria-labelledby'),
@@ -353,7 +362,7 @@ describe('SiteSearch', () => {
         'K4Keanu 4Actor, producer12 titles',
       ])
       await userEvent.click(within(people).getByRole('option', { name: /Keanu Reeves/ }))
-      await waitFor(() => expect(address()).toHaveTextContent(/^\/people\/1$/))
+      await waitFor(() => expect(address()).toHaveTextContent('/people/1?credits=acting'))
     })
 
     it('has no People section when no name matches, or when that search fails', async () => {

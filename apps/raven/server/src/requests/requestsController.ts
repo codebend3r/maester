@@ -18,6 +18,7 @@ import {
   type TitleRequests,
   REQUEST_HOLDING_PATH,
   REQUEST_PATHS,
+  REQUEST_STATUSES,
   UPCOMING_TITLE_PARAMS,
   type TitleRequestAsk,
   ROUTES,
@@ -27,10 +28,13 @@ import type { FastifyRequest } from 'fastify'
 import { AdminOnly, ForViewers } from '@/admin/adminGuard'
 import { Management } from '@/auth/management'
 import { Public } from '@/lock/lockGuard'
+import type { Viewer } from '@/lock/lockService'
+import { RequestViewer } from '@/lock/requestViewerParam'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 import { ViewingAccount } from '@/media/viewingAccountParam'
 import { ARR_ERROR_KINDS, ArrError } from '@/requests/arrClient'
 import { DownloadRequests, RequestRefusal } from '@/requests/downloadRequests'
+import { LIBRARY_HOLDINGS, LibraryTitles } from '@/upcoming/libraryTitles'
 import { titleAskOf } from '@/upcoming/titleAsk'
 import { routeBody } from '@/routeBody'
 
@@ -44,12 +48,18 @@ const answerOf = (error: unknown): never => {
   throw error
 }
 
+type Requests = Pick<DownloadRequests, 'list' | 'everyone' | 'holding' | 'request'>
+
+// What a title held only by a library locked to the caller answers: what one nobody holds does.
+const UNTOLD = { status: null, libraryItemId: null } as const satisfies TitleHolding
+
 // Coming soon's requests: members ask for a title to be downloaded for everyone.
 @Controller()
 export class RequestsController {
   constructor(
-    @Inject(DownloadRequests) private readonly requests: DownloadRequests,
+    @Inject(DownloadRequests) private readonly requests: Requests,
     @Inject(Management) private readonly management: Pick<Management, 'canManage'>,
+    @Inject(LibraryTitles) private readonly library: Pick<LibraryTitles, 'holdingOf'>,
   ) {}
 
   // Every request and where it stands, and the caller's own budget. No library holds any of it.
@@ -71,18 +81,34 @@ export class RequestsController {
   }
 
   /**
-   * Whether the title's arr holds it already, so the page says it is
-   * requested instead of offering the button. Public to the PIN lock: no
-   * library holds it.
+   * Whether a library or the title's arr holds it already, so the page opens
+   * it or says it is requested instead of offering the button. A title in a
+   * library asks its arr nothing. Public to the PIN lock: a title only a
+   * library locked to the caller holds reads as one no library does, and its
+   * arr is not asked either, since a finished download would give it away.
    */
   @Header(HEADERS.cacheControl, CACHE_POLICIES.noStore)
   @Get(REQUEST_HOLDING_PATH)
   @Public()
-  holding(
+  async holding(
     @Param(UPCOMING_TITLE_PARAMS.type) type: string,
     @Param(UPCOMING_TITLE_PARAMS.tmdbId) tmdbId: string,
+    @RequestViewer() viewer: Pick<Viewer, 'seenItems'>,
   ): Promise<TitleHolding> {
-    return this.requests.holding(titleAskOf({ type, tmdbId })).catch(answerOf)
+    const ask = titleAskOf({ type, tmdbId })
+    const held = this.library.holdingOf({ ask, viewer })
+    switch (held.kind) {
+      case LIBRARY_HOLDINGS.seen:
+        return { status: REQUEST_STATUSES.downloaded, libraryItemId: held.itemId }
+      case LIBRARY_HOLDINGS.hidden:
+        return UNTOLD
+      case LIBRARY_HOLDINGS.none:
+        return { ...(await this.requests.holding(ask).catch(answerOf)), libraryItemId: null }
+      default: {
+        const unknown: never = held
+        return unknown
+      }
+    }
   }
 
   // Asks for `{ type, tmdbId }` to be downloaded; 409 once someone has or its arr holds it already, or while the caller's budget is spent, which whoever manages Raven has none of.

@@ -292,7 +292,7 @@ const ServerComingSoon = ({ session }: ServerComingSoonProps) => {
  * way, under how many requests are left today; Requests Added is those a library holds now or that
  * have downloaded; and the owner has All requests, every account's and whose each was, a row each.
  * A card opens the title's own page, or the title in its library once it is there. Its search box
- * looks through every movie and show on TMDB that no library holds, out already or still to come,
+ * looks through every movie and show on TMDB, in a library or not, out already or still to come,
  * and its results stand in for the page while it holds a query. Each server gets a page of its own.
  */
 export const ComingSoon = () => {

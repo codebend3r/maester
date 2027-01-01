@@ -1,4 +1,4 @@
-import { type CastMember, personPath } from '@raven/core'
+import { type CastMember, personWorkPath } from '@raven/core'
 import { BUTTON_TONES, Button } from '@raven/ui'
 import { useId, useRef } from 'react'
 import { Link } from 'react-router-dom'
@@ -61,7 +61,7 @@ export const PeopleRow = ({ members, title, earlier, later }: PeopleRowProps) =>
       <ul ref={list} className={styles.row} tabIndex={0} aria-labelledby={id}>
         {members.map((member) => (
           <li key={member.personId} className={styles.person}>
-            <Link to={personPath(member.personId)} className={styles.personLink}>
+            <Link to={personWorkPath(member)} className={styles.personLink}>
               <span className={styles.photo}>
                 <PersonPhoto person={member} />
               </span>

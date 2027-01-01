@@ -2,6 +2,7 @@ import {
   PEOPLE_SEARCH_COPY,
   type PersonMatch,
   jobLineOf,
+  searchedDepartmentOf,
   searchedPeopleOf,
   workShelvesOf,
 } from '@raven/core'
@@ -29,7 +30,11 @@ const foundPersonCard = ({ person, api, headersFor }: FoundPersonCardProps): She
   progress: 0,
   subject: null,
   check: null,
-  target: { kind: ROUTE_TARGETS.person, personId: person.id },
+  target: {
+    kind: ROUTE_TARGETS.person,
+    personId: person.id,
+    department: searchedDepartmentOf(person),
+  },
 })
 
 type SearchShelfProps = Pick<ShelfView, 'key' | 'title' | 'cards' | 'page'>
@@ -60,11 +65,11 @@ export const peopleShelvesOf = ({ found, ...pictures }: PeopleShelvesOfProps): S
       title: PEOPLE_SEARCH_COPY.title,
       cards: people.map((person) => foundPersonCard({ person, ...pictures })),
     }),
-    ...workShelvesOf(people).map(({ key, personId, title, seeAll, items }) =>
+    ...workShelvesOf(people).map(({ key, personId, department, title, seeAll, items }) =>
       searchShelf({
         key,
         title,
-        page: { target: { kind: ROUTE_TARGETS.person, personId }, seeAll },
+        page: { target: { kind: ROUTE_TARGETS.person, personId, department }, seeAll },
         cards: items.map((item) =>
           heldCard({ credit: { item, role: null }, group: key, ...pictures }),
         ),

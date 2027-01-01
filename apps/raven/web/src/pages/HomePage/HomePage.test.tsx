@@ -675,6 +675,16 @@ describe('HomePage', () => {
             released: '2027-11-19',
             poster: '/g3.jpg',
             ratings: [],
+            libraryItemId: null,
+          },
+          {
+            type: 'movie',
+            tmdbId: '98',
+            title: 'Gladiator',
+            released: '2000-05-04',
+            poster: '/g1.jpg',
+            ratings: [],
+            libraryItemId: 40,
           },
         ],
       }))
@@ -690,6 +700,7 @@ describe('HomePage', () => {
           'href',
           '/coming-soon/movie/558449',
         )
+        expect(screen.queryByRole('link', { name: 'Gladiator' })).toBeNull()
         expect(upcoming).toHaveBeenCalledWith('bus')
       } finally {
         upcoming.mockRestore()
@@ -731,13 +742,13 @@ describe('HomePage', () => {
       ])
       expect(within(shelf('People')).getByRole('link', { name: /Keanu Reeves/ })).toHaveAttribute(
         'href',
-        '/people/1',
+        '/people/1?credits=acting',
       )
       const starring = shelf('Starring Keanu Reeves')
       expect(within(starring).getByText('11 titles')).toBeInTheDocument()
       expect(within(starring).getByRole('link', { name: 'Starring Keanu Reeves' })).toHaveAttribute(
         'href',
-        '/people/1',
+        '/people/1?credits=acting',
       )
       expect(within(starring).getByRole('link', { name: /The Matrix/ })).toHaveAttribute(
         'href',

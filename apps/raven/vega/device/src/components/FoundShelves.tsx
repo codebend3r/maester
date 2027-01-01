@@ -46,7 +46,12 @@ const linkOf = ({ shelf: { title, person, cards }, onOpen }: LinkOfProps): Shelf
         said: `${person.seeAll}: ${title}`,
         onPress: () =>
           onOpen({
-            screen: { kind: SCREEN_KINDS.person, personId: person.id, leftFrom: null },
+            screen: {
+              kind: SCREEN_KINDS.person,
+              personId: person.id,
+              department: person.department,
+              leftFrom: null,
+            },
             leftFrom: cards[0]?.key ?? null,
           }),
       }

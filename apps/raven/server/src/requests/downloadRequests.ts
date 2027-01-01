@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import {
   type MemberRequest,
-  type TitleHolding,
+  type ArrStanding,
   type TitleRequest,
   type TitleRequestAsk,
   type TitleRequests,
@@ -130,7 +130,7 @@ type SearchedParams = TitleKeyParams & { commandId: number; status: string }
 type AddToProps = { type: MatchItemType; found: ArrTitle }
 
 // The holding of a title its arr does not hold, or whose kind is off.
-const NOT_HELD = { status: null } as const satisfies TitleHolding
+const NOT_HELD = { status: null } as const satisfies ArrStanding
 
 // The statement parameters naming one request: its title's type and TMDB id.
 type TitleKeyParams = { type: string; tmdbId: string }
@@ -181,7 +181,7 @@ export class DownloadRequests {
   // Each request's status read from its arr, at most once every `STATUS_FRESH_MS`.
   private readonly statusReads: FreshReads<void>
   // Each title's holding as its arr answered it, at most once every `STATUS_FRESH_MS`.
-  private readonly holdingReads: FreshReads<TitleHolding>
+  private readonly holdingReads: FreshReads<ArrStanding>
   // Each arr's held titles still to come, at most once every `HOLDINGS_FRESH_MS`.
   private readonly holdingLists: FreshReads<ArrHolding[]>
 
@@ -351,12 +351,12 @@ export class DownloadRequests {
   }
 
   // Whether the title's arr holds it already, and where it stands there; read at most once every `STATUS_FRESH_MS`.
-  holding(ask: TitleRequestAsk): Promise<TitleHolding> {
+  holding(ask: TitleRequestAsk): Promise<ArrStanding> {
     if (!this.arrs.isOn(ask.type)) return Promise.resolve(NOT_HELD)
     return this.holdingReads.read({ key: requestKeyOf(ask), read: () => this.readHolding(ask) })
   }
 
-  private async readHolding(ask: TitleRequestAsk): Promise<TitleHolding> {
+  private async readHolding(ask: TitleRequestAsk): Promise<ArrStanding> {
     const arrId = await this.arrs.heldId(ask)
     if (arrId === null) return NOT_HELD
     const progress = await this.arrs.progress({ type: ask.type, arrId, today: this.today() })

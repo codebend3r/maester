@@ -515,7 +515,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
         staleTime: UPCOMING_STALE_MS,
       }),
 
-    // Upcoming movies and shows a search finds that no library holds; a blank one asks for nothing.
+    // Every movie and show a search finds, in a library or not; a blank one asks for nothing.
     upcomingSearchQuery: (query: string) =>
       queryOptions({
         queryKey: [...KEY_PREFIXES.upcoming, R.search, query],

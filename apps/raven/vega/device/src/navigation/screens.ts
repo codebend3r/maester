@@ -1,4 +1,4 @@
-import type { MediaItem, TitleRequestAsk, UpcomingShelf } from '@raven/core'
+import type { FilmographyDepartment, MediaItem, TitleRequestAsk, UpcomingShelf } from '@raven/core'
 
 export const SCREEN_KINDS = {
   home: 'home',
@@ -16,21 +16,26 @@ export const SCREEN_KINDS = {
 // What each screen is opened with.
 type ScreenParams = {
   [SCREEN_KINDS.home]: Record<never, never>
-  [SCREEN_KINDS.item]: { itemId: number }
+  // A title's page, and the director whose page it was left for, so Back lands on their name.
+  [SCREEN_KINDS.item]: { itemId: number; director?: number }
   [SCREEN_KINDS.player]: { media: MediaItem }
   [SCREEN_KINDS.requests]: Record<never, never>
   // One of Discover's shelves on a page of its own, and the key of the card it was last left from; null until a title is opened.
   [SCREEN_KINDS.requestShelf]: { shelf: UpcomingShelf; leftFrom: string | null }
-  // A movie or show no library holds yet, on its own page, where it can be requested.
-  [SCREEN_KINDS.requestTitle]: { ask: TitleRequestAsk }
+  // A movie or show on its own page, where it can be requested, or opened in the library that holds it; `director` as an item's page has it.
+  [SCREEN_KINDS.requestTitle]: { ask: TitleRequestAsk; director?: number }
   // Who is streaming now, the owner's alone.
   [SCREEN_KINDS.streams]: Record<never, never>
   // Who this TV is signed in as, and Sign out.
   [SCREEN_KINDS.account]: Record<never, never>
   // The search through every library: what it last asked for, and the key of the card it was left from; null until one is opened.
   [SCREEN_KINDS.search]: { query: string; leftFrom: string | null }
-  // Someone's titles in the libraries, and the key of the card their page was last left from.
-  [SCREEN_KINDS.person]: { personId: number; leftFrom: string | null }
+  // Someone's work, the kind of it their films open on, and the key of the card their page was last left from.
+  [SCREEN_KINDS.person]: {
+    personId: number
+    department: FilmographyDepartment
+    leftFrom: string | null
+  }
 }
 
 export type ScreenKind = keyof ScreenParams

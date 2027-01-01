@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test'
 import {
+  PERSON_VIEWS,
   DEFAULT_THEME,
   DEFAULT_THEME_CHOICE,
   LIBRARY_DOWNLOADS_SORTS,
@@ -49,6 +50,7 @@ const prefsOf = () => {
     downloadsGrouping,
     libraryDownloadsSort,
     isHidingRequested,
+    personView,
   } = useAppPrefs.getState()
   return {
     themeMode,
@@ -62,13 +64,14 @@ const prefsOf = () => {
     downloadsGrouping,
     libraryDownloadsSort,
     isHidingRequested,
+    personView,
   }
 }
 
 describe('useAppPrefs', () => {
   beforeEach(() => useAppPrefs.setState(DEFAULT_APP_PREFS))
 
-  it('starts on the one default theme, preferring direct play, transcoding, 1080p away, medium grids and every download in one list', () => {
+  it('starts on the one default theme, preferring direct play, transcoding, 1080p away, medium grids and every download in one list, a person on their timeline', () => {
     expect(prefsOf()).toEqual({
       ...DEFAULT_THEME_CHOICE,
       shouldPreferDirectPlay: true,
@@ -78,6 +81,7 @@ describe('useAppPrefs', () => {
       downloadsGrouping: DOWNLOAD_GROUPINGS.all,
       libraryDownloadsSort: LIBRARY_DOWNLOADS_SORTS.newest,
       isHidingRequested: false,
+      personView: PERSON_VIEWS.timeline,
     })
   })
 
@@ -93,6 +97,7 @@ describe('useAppPrefs', () => {
     change({ downloadsGrouping: DOWNLOAD_GROUPINGS.byLibrary })
     change({ libraryDownloadsSort: LIBRARY_DOWNLOADS_SORTS.title })
     change({ isHidingRequested: true })
+    change({ personView: PERSON_VIEWS.films })
 
     // What the next launch reads is what this one wrote, before anything there changes it.
     const relaunch = memoryStorage([...items])
@@ -110,6 +115,7 @@ describe('useAppPrefs', () => {
       downloadsGrouping: DOWNLOAD_GROUPINGS.byLibrary,
       libraryDownloadsSort: LIBRARY_DOWNLOADS_SORTS.title,
       isHidingRequested: true,
+      personView: PERSON_VIEWS.films,
     })
   })
 
@@ -127,6 +133,7 @@ describe('useAppPrefs', () => {
         downloadsGrouping: 'byShelf',
         libraryDownloadsSort: 'loudest',
         isHidingRequested: 'yes',
+        personView: 'map',
       },
       version: 0,
     }

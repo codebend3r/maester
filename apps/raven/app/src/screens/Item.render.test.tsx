@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import {
   HTTP_METHODS,
   APP_CLIENT_CALLS,
+  DIRECTORS_COPY,
   SESSION_KINDS,
   SESSION_PARAMS,
   STUDIOS_COPY,
@@ -175,7 +176,7 @@ describe('Item on a phone or tablet', () => {
         includeHiddenElements: true,
       }),
     ).toBeTruthy()
-    expect(screen.getByText('Directed by Mark Kimball')).toBeTruthy()
+    expect(screen.getByRole('link', { name: DIRECTORS_COPY.person('Mark Kimball') })).toBeTruthy()
     expect(
       screen.getByText('Two busboys at a downtown steakhouse plan one last perfect shift.'),
     ).toBeTruthy()

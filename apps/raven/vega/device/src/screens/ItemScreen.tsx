@@ -12,6 +12,7 @@ import { type ComponentType, createElement, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { ActionButton } from '@/components/ActionButton'
+import { Directors } from '@/components/Directors'
 import { QueryBody } from '@/components/QueryBody'
 import { RatingSheet } from '@/components/RatingSheet'
 import { ScoresPanel } from '@/components/ScoresPanel'
@@ -22,19 +23,23 @@ import { isStatusUnder, scoreCellsOf } from '@/item/scoreCells'
 import { timeLeftIn } from '@/item/underWay'
 import { useNavigation } from '@/navigation/navigation'
 import { type Screen, SCREEN_KINDS } from '@/navigation/screens'
+import { useOpeningDirector } from '@/navigation/useOpeningDirector'
 import { useVegaWarmUp } from '@/player/warmUp'
 import { useItem, useSetItemRating } from '@/queries/queries'
 import { COLOURS, FONT_SIZES, SPACE } from '@/theme/tokens'
 
 type DetailsProps = { item: ItemDetails }
 
-type PlayRowProps = { media: MediaItem }
+// `isOpening`: whether the page opens with the remote on its way in.
+type ActionsProps = DetailsProps & { isOpening: boolean }
+
+type PlayRowProps = Pick<ActionsProps, 'isOpening'> & { media: MediaItem }
 
 /**
  * Play, or Resume with the spot the video stopped at and how long is left of it. Resume is said
  * without its spot, which the time left beside it says.
  */
-const PlayRow = ({ media }: PlayRowProps) => {
+const PlayRow = ({ media, isOpening }: PlayRowProps) => {
   const open = useNavigation((state) => state.open)
   // Play opens at once: the video is readied once the page has stood a moment.
   useVegaWarmUp({ media })
@@ -46,7 +51,7 @@ const PlayRow = ({ media }: PlayRowProps) => {
         label={isStarted ? VEGA_COPY.resumeAt(formatDuration(media.position)) : VEGA_COPY.play}
         accessibilityLabel={isStarted ? VEGA_COPY.resume : VEGA_COPY.play}
         onPress={() => open({ kind: SCREEN_KINDS.player, media })}
-        hasTVPreferredFocus
+        hasTVPreferredFocus={isOpening}
       />
       {left !== null && <Text style={styles.left}>{left}</Text>}
     </View>
@@ -54,9 +59,9 @@ const PlayRow = ({ media }: PlayRowProps) => {
 }
 
 // A movie's or an episode's way in, on the version Play starts; nothing for one with no file.
-const PlayActions = ({ item }: DetailsProps) => {
+const PlayActions = ({ item, isOpening }: ActionsProps) => {
   const media = primaryVersion(item.versions)
-  return media !== undefined && <PlayRow media={media} />
+  return media !== undefined && <PlayRow media={media} isOpening={isOpening} />
 }
 
 type ChildrenByType = { [C in ItemChild as C['type']]: C }
@@ -125,7 +130,7 @@ const ACTIONS = {
   [ITEM_TYPES.episode]: PlayActions,
   [ITEM_TYPES.show]: ChildActions,
   [ITEM_TYPES.season]: ChildActions,
-} as const satisfies Record<ItemType, ComponentType<DetailsProps>>
+} as const satisfies Record<ItemType, ComponentType<ActionsProps>>
 
 // The picture beside a title: a film's poster or an episode's still, each with its file's marks; none for a show or a season.
 const PICTURES = {
@@ -135,12 +140,20 @@ const PICTURES = {
   [ITEM_TYPES.season]: null,
 } as const satisfies Record<ItemType, ComponentType<DetailsProps> | null>
 
+type ItemScreenProps = { screen: Screen<typeof SCREEN_KINDS.item> }
+
+type ItemPageProps = DetailsProps &
+  ItemScreenProps & {
+    // The director the remote opens on, back from their page.
+    opening: number | null
+  }
+
 /**
- * A title's page: its facts, its review scores beside the viewer's own marks (under them once
+ * A title's page: its facts, a movie's directors, its review scores beside the viewer's own marks (under them once
  * four scores fill the row), its summary, and the way into it. It opens with the focus on the
  * way in, the marks one press up; Your rating opens the rating sheet over the page.
  */
-const ItemPage = ({ item }: DetailsProps) => {
+const ItemPage = ({ item, screen, opening }: ItemPageProps) => {
   const Actions = ACTIONS[item.type]
   const Picture = PICTURES[item.type]
   const scores = scoreCellsOf(item)
@@ -158,12 +171,15 @@ const ItemPage = ({ item }: DetailsProps) => {
         <View style={styles.facts}>
           <Text style={styles.title}>{item.title}</Text>
           {item.year !== null && <Text style={styles.year}>{item.year}</Text>}
+          {item.type === ITEM_TYPES.movie && (
+            <Directors credits={item.credits} screen={screen} opening={opening} />
+          )}
           <View style={isStatusUnder(scores) ? styles.panelsStacked : styles.panels}>
             <ScoresPanel scores={scores} />
             <StatusPanel item={item} onRate={() => setIsRating(true)} ratingCell={ratingCell} />
           </View>
           {item.summary !== null && <Text style={styles.summary}>{item.summary}</Text>}
-          <Actions item={item} />
+          <Actions item={item} isOpening={opening === null} />
         </View>
       </ScrollView>
       {isRating && (
@@ -180,13 +196,14 @@ const ItemPage = ({ item }: DetailsProps) => {
   )
 }
 
-type ItemScreenProps = { screen: Screen<typeof SCREEN_KINDS.item> }
-
 // A title's page: what it is, and the way into it.
 export const ItemScreen = ({ screen }: ItemScreenProps) => {
   const item = useItem(screen.itemId)
+  const opening = useOpeningDirector(screen)
   return (
-    <QueryBody query={item}>{item.data !== undefined && <ItemPage item={item.data} />}</QueryBody>
+    <QueryBody query={item}>
+      {item.data !== undefined && <ItemPage item={item.data} screen={screen} opening={opening} />}
+    </QueryBody>
   )
 }
 

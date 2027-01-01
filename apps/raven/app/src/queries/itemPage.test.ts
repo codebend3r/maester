@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import {
+  FILMOGRAPHY_DEPARTMENTS,
   AUTH_HEADERS,
   FACT_PART_KINDS,
   ITEM_TYPES,
@@ -59,7 +60,18 @@ describe('playablePage', () => {
       logo: null,
       home: null,
       title: 'Busboys',
-      byline: 'Directed by Mark Kimball',
+      byline: null,
+      directors: [
+        {
+          key: '1',
+          name: 'Mark Kimball',
+          target: {
+            kind: ROUTE_TARGETS.person,
+            personId: 1,
+            department: FILMOGRAPHY_DEPARTMENTS.directing,
+          },
+        },
+      ],
       rating: 'R',
       ratings: BUSBOYS.ratings,
       facts: movieFacts({ details: BUSBOYS, primary: BUSBOYS_FILE }),
@@ -101,7 +113,11 @@ describe('playablePage', () => {
         role: 'Rudy / Director',
         initials: 'MK',
         picture: at('/api/pictures/people/1/k1'),
-        target: { kind: ROUTE_TARGETS.person, personId: 1 },
+        target: {
+          kind: ROUTE_TARGETS.person,
+          personId: 1,
+          department: FILMOGRAPHY_DEPARTMENTS.acting,
+        },
       },
       {
         key: '2',
@@ -109,7 +125,11 @@ describe('playablePage', () => {
         role: 'Lena',
         initials: 'AO',
         picture: null,
-        target: { kind: ROUTE_TARGETS.person, personId: 2 },
+        target: {
+          kind: ROUTE_TARGETS.person,
+          personId: 2,
+          department: FILMOGRAPHY_DEPARTMENTS.acting,
+        },
       },
     ])
   })

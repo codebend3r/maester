@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 
 import {
+  FILMOGRAPHY_DEPARTMENTS,
   CREDIT_JOBS,
   ITEM_TYPES,
   REQUESTS_COPY,
@@ -237,13 +238,22 @@ describe('upcomingShelfSectionsOf', () => {
 describe('searchSectionsOf', () => {
   it('lays what a search found out as one run of posters naming their kinds, and checks the requested', () => {
     const list = listOf({ requests: [requestOf({})] })
-    const [run] = searchSectionsOf({ found: [DUNE, SILO], list, held: new Set(), ...pictures })
+    const [run] = searchSectionsOf({
+      found: [
+        { ...DUNE, libraryItemId: null },
+        { ...SILO, libraryItemId: 40 },
+      ],
+      list,
+      held: new Set(),
+      ...pictures,
+    })
     expect(run?.title).toBeNull()
     expect(run?.cards.map((card) => [card.title, card.check])).toEqual([
       [DUNE.title, CARD_CHECKS.requested],
       [SILO.title, null],
     ])
     expect(run?.cards[1]?.upcoming?.notes).toEqual([REQUESTS_COPY.kinds.show])
+    expect(run?.cards[1]?.upcoming?.standing?.label).toBe(REQUESTS_COPY.requests.inLibrary)
     expect(run?.cards[1]?.target).toEqual({
       kind: ROUTE_TARGETS.upcoming,
       title: { type: SILO.type, tmdbId: SILO.tmdbId },
@@ -336,7 +346,18 @@ describe('upcomingPageOf', () => {
     const page = upcomingPageOf({ details: DETAILS, notes: ['A note'], ...pictures })
     expect(page.hero).toMatchObject({
       title: DUNE.title,
-      byline: REQUESTS_COPY.directedBy('Denis Villeneuve'),
+      byline: null,
+      directors: [
+        {
+          key: '1',
+          name: 'Denis Villeneuve',
+          target: {
+            kind: ROUTE_TARGETS.person,
+            personId: 1,
+            department: FILMOGRAPHY_DEPARTMENTS.directing,
+          },
+        },
+      ],
       tagline: DETAILS.tagline,
       summary: DETAILS.summary,
       notes: ['A note'],
@@ -356,7 +377,7 @@ describe('upcomingPageOf', () => {
     expect(page.hero.backdrop?.uri).toContain('/api/images/backdrop/dune-wide.jpg')
     expect(page.cast.map(({ name }) => name)).toEqual(['Zendaya'])
     expect(page.cast.map(({ target }) => target)).toEqual([
-      { kind: ROUTE_TARGETS.person, personId: 2 },
+      { kind: ROUTE_TARGETS.person, personId: 2, department: FILMOGRAPHY_DEPARTMENTS.acting },
     ])
   })
 })

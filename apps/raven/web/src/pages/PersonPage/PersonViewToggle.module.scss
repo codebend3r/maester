@@ -1,0 +1,28 @@
+// A well holding a button for each view, the chosen one lit in moss, as a show's season views are.
+.views {
+  display: grid;
+  grid-auto-flow: column;
+  padding: calc((var(--field-size) - var(--control-size)) / 2);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-canopy);
+}
+
+.view {
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--color-lichen);
+
+  &:hover:not(:disabled) {
+    color: var(--color-bark);
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--color-moss);
+    color: var(--color-bark);
+  }
+
+  &[aria-pressed='true']:hover:not(:disabled) {
+    background: var(--color-moss-hi);
+  }
+}

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common'
+import { AccessModule } from '@/auth/accessModule'
 import { CatalogModule } from '@/catalogModule'
 import { SourcesModule } from '@/metadata/sourcesModule'
 import { LibraryTitles } from '@/upcoming/libraryTitles'
@@ -12,8 +13,9 @@ export const UPCOMING_CONTROLLERS = [UpcomingController] as const
 
 // What is coming out, its shelves, search and scores.
 @Module({
-  imports: [CatalogModule, SourcesModule],
+  imports: [AccessModule, CatalogModule, SourcesModule],
   controllers: [...UPCOMING_CONTROLLERS],
   providers: [UpcomingShelfPages, UpcomingSearch, UpcomingScores, LibraryTitles],
+  exports: [LibraryTitles],
 })
 export class UpcomingModule {}

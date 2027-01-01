@@ -30,8 +30,14 @@ describe('what a search found, as shelves', () => {
     const shelves = foundShelvesOf({ titles: [], libraries: [], people: [DIRECTOR] })
     expect(shelves.map(({ title, person }) => ({ title, person }))).toEqual([
       { title: 'People', person: null },
-      { title: 'Directed by Denis Villeneuve', person: { id: 12, seeAll: 'See all 57' } },
-      { title: 'Produced by Denis Villeneuve', person: { id: 12, seeAll: 'See all' } },
+      {
+        title: 'Directed by Denis Villeneuve',
+        person: { id: 12, department: FILMOGRAPHY_DEPARTMENTS.directing, seeAll: 'See all 57' },
+      },
+      {
+        title: 'Produced by Denis Villeneuve',
+        person: { id: 12, department: FILMOGRAPHY_DEPARTMENTS.producing, seeAll: 'See all' },
+      },
     ])
     expect(shelves[0]?.cards).toEqual([
       {
@@ -39,7 +45,12 @@ describe('what a search found, as shelves', () => {
         title: 'Denis Villeneuve',
         job: 'Director, producer',
         picture: null,
-        opens: { kind: SCREEN_KINDS.person, personId: 12, leftFrom: null },
+        opens: {
+          kind: SCREEN_KINDS.person,
+          personId: 12,
+          department: FILMOGRAPHY_DEPARTMENTS.directing,
+          leftFrom: null,
+        },
       },
     ])
     const keys = shelves.flatMap(({ cards }) => cards.map(({ key }) => key))

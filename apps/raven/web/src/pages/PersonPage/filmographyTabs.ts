@@ -7,7 +7,7 @@ import {
 } from '@raven/core'
 
 /**
- * The tabs a filmography table offers, in order: All, then core's departments in their order but
+ * The tabs a filmography offers, in order: All, then core's departments in their order but
  * `crew`, whose credits show on All only.
  */
 export const FILMOGRAPHY_TAB_NAMES = {
@@ -18,7 +18,7 @@ export const FILMOGRAPHY_TAB_NAMES = {
   producing: FILMOGRAPHY_DEPARTMENTS.producing,
 } as const
 
-export const FILMOGRAPHY_TABS = Object.values(FILMOGRAPHY_TAB_NAMES)
+const FILMOGRAPHY_TABS = Object.values(FILMOGRAPHY_TAB_NAMES)
 
 export const isFilmographyTab = oneOf(FILMOGRAPHY_TABS)
 
@@ -58,6 +58,17 @@ export const tabCounts = ({
   writing: entriesOn({ entries, tab: FILMOGRAPHY_TAB_NAMES.writing, isSelfShown }).length,
   producing: entriesOn({ entries, tab: FILMOGRAPHY_TAB_NAMES.producing, isSelfShown }).length,
 })
+
+/**
+ * The tabs shown: All, then each kind of work with something on it; none for someone whose one
+ * kind of work is everything All would list.
+ */
+export const tabsShownOf = (counts: Record<FilmographyTab, number>): FilmographyTab[] => {
+  const { all } = FILMOGRAPHY_TAB_NAMES
+  const kinds = FILMOGRAPHY_TABS.filter((tab) => tab !== all && counts[tab] > 0)
+  const isOneKind = kinds.length < 2 && kinds.every((tab) => counts[tab] === counts[all])
+  return isOneKind ? [] : [all, ...kinds]
+}
 
 // The entries whose every credit is as themselves: what the toggle hides.
 export const selfCount = (entries: readonly FilmographyEntry[]): number =>

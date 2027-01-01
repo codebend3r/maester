@@ -1,7 +1,9 @@
 import {
+  type FilmographyDepartment,
   ITEM_TYPES,
   type ItemDetails,
   type ItemSummary,
+  type MatchItemType,
   type ShowEntry,
   type MediaItem,
   SESSION_KINDS,
@@ -38,6 +40,15 @@ export const libraryTabPath = ({ libraryId, tab }: LibraryTabPathProps): AppPath
 
 // A person's page.
 export const personPath = (personId: number): AppPath => `/people/${personId}`
+
+// What a person's page reads from its address: the kind of work its films open on.
+export const PERSON_PARAMS = { credits: 'credits' } as const
+
+type PersonWorkPathProps = { personId: number; department: FilmographyDepartment }
+
+// A person's page, its films opening on the work they were pressed for.
+export const personWorkPath = ({ personId, department }: PersonWorkPathProps): AppPath =>
+  `${personPath(personId)}?${toQueryString({ [PERSON_PARAMS.credits]: department })}`
 
 // An album's page.
 export const albumPath = (albumId: number): AppPath => `/albums/${albumId}`
@@ -79,6 +90,12 @@ export const itemPath = (item: ItemSummary): AppPath | null => {
  */
 export const titleHomePath = (item: ItemSummary): AppPath | null =>
   item.show == null ? itemPath(item) : showPath(item.show.id)
+
+type TitlePathProps = { type: MatchItemType; itemId: number }
+
+// A movie's or a show's own page, by its item's id alone.
+export const titlePath = ({ type, itemId }: TitlePathProps): AppPath =>
+  type === ITEM_TYPES.movie ? moviePath(itemId) : showPath(itemId)
 
 type InLibraryProps = {
   page: AppPath

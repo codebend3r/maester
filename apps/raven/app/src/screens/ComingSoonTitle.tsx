@@ -25,14 +25,19 @@ import { upcomingPageOf } from '@/queries/upcomingCards'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { ServerScreen } from '@/screens/ServerScreen'
 import { usePictures } from '@/queries/usePictures'
-import { APP_ROUTE_PARAMS, type RouteTarget, hrefOf } from '@/routes'
+import { APP_ROUTE_PARAMS, type RouteTarget, hrefOf, itemTarget } from '@/routes'
 import { type RouteViewProps, routeViewOf, routeViewsOf } from '@/screens/routeView'
 import { useToday } from '@/screens/useToday'
 import { APP_ICONS } from '@/theme/icons'
 
 const REQUEST_KEY = 'request'
 
-type RequestActionOfProps = { isAsking: boolean; onRequest: () => void }
+type RequestActionOfProps = {
+  isAsking: boolean
+  onRequest: () => void
+  // Opens the title's own page, in the library that holds it.
+  onOpenInLibrary: () => void
+}
 
 const nothing = (): void => undefined
 
@@ -45,6 +50,17 @@ const openAction = ({ isAsking, onRequest }: RequestActionOfProps): ItemAction =
   text: isAsking ? REQUESTS_COPY.request.requesting : REQUESTS_COPY.request.request,
   onPress: isAsking ? nothing : onRequest,
   isBusy: isAsking,
+})
+
+// The way to the title's own page, in the button's place, once a library holds it.
+const inLibraryAction = ({ onOpenInLibrary }: RequestActionOfProps): ItemAction => ({
+  kind: ITEM_ACTIONS.play,
+  key: REQUEST_KEY,
+  icon: APP_ICONS.check,
+  label: REQUESTS_COPY.request.inLibrary,
+  text: REQUESTS_COPY.request.inLibrary,
+  onPress: onOpenInLibrary,
+  isBusy: false,
 })
 
 type GreyedActionProps = { isRequested: boolean }
@@ -70,6 +86,7 @@ const greyedAction = ({ isRequested }: GreyedActionProps): ItemAction => {
 // The page's one action in each state of its request; none while it is read.
 const REQUEST_ACTIONS = {
   [REQUEST_STATES.loading]: () => [],
+  [REQUEST_STATES.inLibrary]: (props) => [inLibraryAction(props)],
   [REQUEST_STATES.open]: (props) => [openAction(props)],
   [REQUEST_STATES.requested]: () => [greyedAction({ isRequested: true })],
   [REQUEST_STATES.spent]: () => [greyedAction({ isRequested: false })],
@@ -107,6 +124,7 @@ const UpcomingTitle = ({ session, ask, details, pictures, onBack }: UpcomingTitl
       ),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queries.requestsQuery.queryKey }),
   })
+  const open = (target: RouteTarget) => router.push(hrefOf(target))
   const control = requestControlOf({
     ask,
     list: list.data,
@@ -124,11 +142,14 @@ const UpcomingTitle = ({ session, ask, details, pictures, onBack }: UpcomingTitl
       actions={REQUEST_ACTIONS[control.state]({
         isAsking: request.isPending,
         onRequest: () => request.mutate(),
+        onOpenInLibrary: () => {
+          if (control.libraryItemId !== null) open(itemTarget(control.libraryItemId))
+        },
       })}
       isPlayPending={control.state === REQUEST_STATES.loading}
       links={[]}
       onBack={onBack}
-      onOpen={(target: RouteTarget) => router.push(hrefOf(target))}
+      onOpen={open}
       page={upcomingPageOf({ details, notes: control.notes, today, ...pictures })}
     />
   )
@@ -195,8 +216,8 @@ const TitleRoute = ({ session }: TitleRouteProps) => {
  * `/coming-soon/[type]/[tmdbId]`: a movie or show still to come, as TMDB describes it and as an
  * item's page is laid out: its backdrop and poster, name, tagline, the day it comes out, its
  * kind, length and genres, its directors, its summary and its cast, with the button that asks
- * for it to be downloaded for everyone, or where that request stands, who asked and when. An
- * address that names no title says so.
+ * for it to be downloaded for everyone, where that request stands, who asked and when, or the way
+ * to the title in its library once one holds it. An address that names no title says so.
  */
 export const ComingSoonTitle = () => {
   return <ServerScreen>{({ session }) => <TitleRoute session={session} />}</ServerScreen>

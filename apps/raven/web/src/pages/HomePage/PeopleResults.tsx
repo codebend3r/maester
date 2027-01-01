@@ -1,7 +1,7 @@
 import {
   PEOPLE_SEARCH_COPY,
   type PersonMatch,
-  personPath,
+  personWorkPath,
   searchedMemberOf,
   workShelvesOf,
 } from '@raven/core'
@@ -28,10 +28,14 @@ export const PeopleResults = ({ people }: PeopleResultsProps) =>
         earlier={HOME_COPY.earlierPeople}
         later={HOME_COPY.laterPeople}
       />
-      {workShelvesOf(people).map(({ key, personId, title, titles, items }) => (
+      {workShelvesOf(people).map(({ key, personId, department, title, titles, items }) => (
         <Shelf
           key={key}
-          title={<ShelfHeadingLink to={personPath(personId)}>{title}</ShelfHeadingLink>}
+          title={
+            <ShelfHeadingLink to={personWorkPath({ personId, department })}>
+              {title}
+            </ShelfHeadingLink>
+          }
           aside={PEOPLE_SEARCH_COPY.titles(titles)}
           items={items}
           renderCard={(item) => <TitleCard key={item.id} item={item} sizes={POSTER_SIZES.row} />}

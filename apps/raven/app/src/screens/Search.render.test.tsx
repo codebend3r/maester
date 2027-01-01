@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { SEARCH_DELAY_MS } from '@raven/core'
+import { FILMOGRAPHY_DEPARTMENTS, SEARCH_DELAY_MS } from '@raven/core'
 import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
 import type { AppServer } from '@raven/native/headless'
@@ -221,7 +221,11 @@ describe('Search on a phone or tablet', () => {
     expect(screen.getByText('Director, producer')).toBeTruthy()
     expect(screen.queryByText(/^Nothing in any library matches/)).toBeNull()
 
-    const personPage = hrefOf({ kind: ROUTE_TARGETS.person, personId: DIRECTOR.id })
+    const personPage = hrefOf({
+      kind: ROUTE_TARGETS.person,
+      personId: DIRECTOR.id,
+      department: FILMOGRAPHY_DEPARTMENTS.directing,
+    })
     await fireEvent.press(
       screen.getByRole('button', { name: `${DIRECTOR.name}, Director, producer` }),
     )

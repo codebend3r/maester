@@ -9,10 +9,10 @@
   gap: var(--space-3);
 }
 
-// The search, the toggle beside it while there is room.
+// The search, the sort and the toggle beside it while there is room.
 .find {
   display: grid;
-  grid-template-columns: minmax(0, 26.25rem) auto;
+  grid-template-columns: minmax(0, 26.25rem) auto auto;
   justify-content: start;
   align-items: center;
   gap: var(--space-2) var(--space-4);
@@ -41,6 +41,11 @@
   padding-inline-start: var(--space-6);
 }
 
+// As wide as its choice, even where the search and the toggle take a line each.
+.sort {
+  justify-self: start;
+}
+
 // The box and its words, as tall as a finger needs.
 .toggle {
   display: grid;
@@ -60,82 +65,44 @@
   }
 }
 
-/*
- * The tabs as one row over a hairline, the open one underlined in the leaf.
- * A narrow screen scrolls the row sideways, so each tab draws its focus ring
- * inside itself, where the scrolling cannot clip it.
- */
-.tabsNav {
-  min-width: 0;
-}
-
+// The tabs as pills with their counts, wrapping onto another line where they do not fit one.
 .tabs {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: max-content;
-  gap: var(--space-0);
-  border-bottom: 1px solid var(--color-line);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.tabItem {
-  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, max-content));
+  gap: var(--space-1);
 }
 
 .tab {
-  position: relative;
   display: grid;
   grid-auto-flow: column;
-  gap: var(--space-1);
+  justify-content: center;
   align-items: baseline;
+  gap: var(--space-1);
   padding: var(--space-2) var(--space-3);
-  color: var(--color-lichen);
-  font-weight: 500;
+  border-radius: var(--radius-pill);
+  background: var(--color-moss);
+  color: var(--color-bark);
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
 
   &:hover {
-    color: var(--color-bark);
+    background: var(--color-moss-hi);
   }
 
   &[aria-current='page'] {
-    color: var(--color-bark);
-
-    &::after {
-      scale: 1 1;
-    }
-  }
-
-  // The open tab's underline, a layer that grows from the middle when the tab opens.
-  &::after {
-    position: absolute;
-    inset: auto 0 0;
-    height: var(--border-thick);
-    background: var(--color-leaf);
-    scale: 0 1;
-    content: '';
-    pointer-events: none;
-  }
-
-  &:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: -2px;
+    background: var(--color-bark);
+    color: var(--color-night);
   }
 }
 
 .tabCount {
-  color: var(--color-lichen);
   font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .tab {
-    transition: color 120ms ease-out;
-  }
-
-  .tab::after {
-    transition: scale 120ms ease-out;
+    transition: background-color 120ms ease-out;
   }
 }

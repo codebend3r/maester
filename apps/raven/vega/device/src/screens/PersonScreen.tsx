@@ -1,68 +1,73 @@
 import {
-  PERSON_COPY,
+  FILMOGRAPHY_STATES,
+  type FilmographyDepartment,
+  type FilmographyEntry,
   type PersonDetails,
-  lifeLineOf,
-  localDayOf,
-  personEyebrowOf,
+  type FilmTab,
+  filmTabsOf,
+  filmsOpenOn,
 } from '@raven/core'
-import { useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { type ComponentType, useMemo } from 'react'
 
-import { FoundShelves } from '@/components/FoundShelves'
+import { PersonCareer } from '@/components/PersonCareer'
+import { PersonCredits } from '@/components/PersonCredits'
 import { QueryBody } from '@/components/QueryBody'
-import { Message } from '@/components/StatusViews'
-import { useNavigation } from '@/navigation/navigation'
-import { type Screen, SCREEN_KINDS } from '@/navigation/screens'
+import type { Screen, SCREEN_KINDS } from '@/navigation/screens'
 import { usePerson } from '@/queries/queries'
-import { creditShelvesOf } from '@/search/searchShelves'
-import { COLOURS, FONT_SIZES, SPACE } from '@/theme/tokens'
-
-type PersonPageProps = { person: PersonDetails; leftFrom: string | null }
-
-const PersonPage = ({ person, leftFrom }: PersonPageProps) => {
-  const open = useNavigation((state) => state.open)
-  const replace = useNavigation((state) => state.replace)
-  const [today] = useState(() => localDayOf(new Date()))
-  const shelves = creditShelvesOf(person)
-  const eyebrow = personEyebrowOf(person)
-  const life = lifeLineOf({ profile: person.profile, today })
-  return (
-    <ScrollView contentContainerStyle={styles.page}>
-      <View style={styles.header}>
-        {eyebrow !== null && <Text style={styles.line}>{eyebrow}</Text>}
-        <Text accessibilityRole="header" style={styles.name}>
-          {person.name}
-        </Text>
-        {life !== null && <Text style={styles.line}>{life}</Text>}
-      </View>
-      {shelves.length === 0 && <Message message={PERSON_COPY.nothingCredits(person.name)} />}
-      <FoundShelves
-        shelves={shelves}
-        openingKey={leftFrom ?? shelves[0]?.cards[0]?.key ?? null}
-        onOpen={(opened) => {
-          replace({ kind: SCREEN_KINDS.person, personId: person.id, leftFrom: opened.leftFrom })
-          open(opened.screen)
-        }}
-      />
-    </ScrollView>
-  )
-}
 
 type PersonScreenProps = { screen: Screen<typeof SCREEN_KINDS.person> }
 
-// Someone's page: who they are, then the titles in the libraries they act in, direct, write or produce.
-export const PersonScreen = ({ screen: { personId, leftFrom } }: PersonScreenProps) => {
-  const person = usePerson(personId)
+type PersonPageProps = PersonScreenProps & { person: PersonDetails }
+
+type PersonViewProps = PersonPageProps & {
+  entries: readonly FilmographyEntry[]
+  tabs: readonly FilmTab[]
+  // The kind of work the films open on; null with no filmography to show.
+  opensOn: FilmographyDepartment | null
+}
+
+const CareerView = ({ person, screen, entries, tabs, opensOn }: PersonViewProps) =>
+  opensOn !== null && (
+    <PersonCareer
+      person={person}
+      entries={entries}
+      tabs={tabs}
+      opensOn={opensOn}
+      leftFrom={screen.leftFrom}
+    />
+  )
+
+// What the page shows: their whole filmography, or what the libraries hold of theirs without one.
+const PAGE_VIEWS = { career: 'career', credits: 'credits' } as const
+
+type PageView = (typeof PAGE_VIEWS)[keyof typeof PAGE_VIEWS]
+
+const PERSON_PAGES = {
+  [PAGE_VIEWS.career]: CareerView,
+  [PAGE_VIEWS.credits]: PersonCredits,
+} as const satisfies Record<PageView, ComponentType<PersonViewProps>>
+
+const NO_ENTRIES: readonly FilmographyEntry[] = []
+
+const PersonPage = ({ person, screen }: PersonPageProps) => {
+  const { filmography } = person
+  const entries = filmography.state === FILMOGRAPHY_STATES.ready ? filmography.entries : NO_ENTRIES
+  const tabs = useMemo(() => filmTabsOf(entries), [entries])
+  const opensOn = filmsOpenOn({ tabs, asked: screen.department })
+  const View = PERSON_PAGES[opensOn === null ? PAGE_VIEWS.credits : PAGE_VIEWS.career]
+  return <View person={person} screen={screen} entries={entries} tabs={tabs} opensOn={opensOn} />
+}
+
+/**
+ * Someone's page: who they are, then everything TMDB credits them on, as their career timeline or
+ * as their films by kind of work; what the libraries hold of theirs until that is read, or where
+ * TMDB cannot be reached.
+ */
+export const PersonScreen = ({ screen }: PersonScreenProps) => {
+  const person = usePerson(screen.personId)
   return (
     <QueryBody query={person}>
-      {person.data !== undefined && <PersonPage person={person.data} leftFrom={leftFrom} />}
+      {person.data !== undefined && <PersonPage person={person.data} screen={screen} />}
     </QueryBody>
   )
 }
-
-const styles = StyleSheet.create({
-  page: { gap: SPACE.large, paddingVertical: SPACE.edge },
-  header: { gap: SPACE.small, paddingHorizontal: SPACE.edge },
-  name: { color: COLOURS.bark, fontSize: FONT_SIZES.hero },
-  line: { color: COLOURS.lichen, fontSize: FONT_SIZES.body },
-})

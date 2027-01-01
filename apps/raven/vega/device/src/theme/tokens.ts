@@ -172,3 +172,17 @@ export const POSTER_GRID = {
   // The bars that stand in for a card's name and line while it is read.
   bars: { height: 18, name: 180, line: 120 },
 } as const
+
+/**
+ * A person's career timeline: how many films stand on each run of the line across the screen's
+ * 1920 points between its edges, the width of each one's place, its poster, and how tall what
+ * stands over the line is, a poster over two rows of its name and two of what they did.
+ */
+export const CAREER_LINE = {
+  columns: 8,
+  place: 224,
+  poster: { width: 192, height: 288 },
+  over: 404,
+  rule: 3,
+  words: { fontSize: 18, lineHeight: 24 },
+} as const

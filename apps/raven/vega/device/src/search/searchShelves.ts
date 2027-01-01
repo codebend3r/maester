@@ -1,4 +1,5 @@
 import {
+  type FilmographyDepartment,
   HOME_SHELF_TYPES,
   type HomeSearch,
   type HomeShelf,
@@ -9,6 +10,7 @@ import {
   type PersonMatch,
   creditGroupsOf,
   jobLineOf,
+  searchedDepartmentOf,
   searchedPeopleOf,
   workShelvesOf,
 } from '@raven/core'
@@ -36,10 +38,10 @@ export type FoundShelf = {
   key: string
   title: string
   /**
-   * Whose page the shelf's name opens, and the words of the way in, which count the titles where
+   * Whose page the shelf's name opens, on which of their work, and the words of the way in, which count the titles where
    * there are more than it shows; null for a shelf with no page.
    */
-  person: { id: number; seeAll: string } | null
+  person: { id: number; department: FilmographyDepartment; seeAll: string } | null
   cards: FoundCard[]
 }
 
@@ -58,7 +60,12 @@ const personCard = (person: PersonMatch): FoundCard => ({
   title: person.name,
   job: jobLineOf(person),
   picture: api.photoUrl({ personId: person.id, photoVersion: person.photoVersion }),
-  opens: { kind: SCREEN_KINDS.person, personId: person.id, leftFrom: null },
+  opens: {
+    kind: SCREEN_KINDS.person,
+    personId: person.id,
+    department: searchedDepartmentOf(person),
+    leftFrom: null,
+  },
 })
 
 type LibraryCardsProps = { key: string; shelf: HomeShelf }
@@ -104,10 +111,10 @@ export const foundShelvesOf = ({
       return { key, title, person: null, cards: libraryCards({ key, shelf }) }
     }),
     ...(found.length > 0 ? [peopleShelf] : []),
-    ...workShelvesOf(found).map(({ key, title, personId, seeAll, items }) => ({
+    ...workShelvesOf(found).map(({ key, title, personId, department, seeAll, items }) => ({
       key,
       title,
-      person: { id: personId, seeAll },
+      person: { id: personId, department, seeAll },
       cards: items.map((item) => titleCard({ shelf: key, item })),
     })),
   ]
