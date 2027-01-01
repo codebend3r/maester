@@ -1,0 +1,16 @@
+appId: tv.maester.raven
+name: In Settings, move the remote Down the list onto the section named SECTION, which shows it
+# The list shows each section's settings beside it as the remote lands on it. TIMES is how many
+# presses at most reach it.
+---
+- repeat:
+    while:
+      notVisible:
+        text: ${SECTION}
+        focused: true
+    times: ${TIMES}
+    commands:
+      - pressKey: Remote Dpad Down
+- assertVisible:
+    text: ${SECTION}
+    focused: true

@@ -1,14 +1,10 @@
-import { REQUESTS_COPY as REQUESTS_PAGE_COPY, type UsernameProblem } from '@raven/core'
+import { REQUESTS_COPY as REQUESTS_PAGE_COPY } from '@raven/core'
 import {
   BINGE_SHARED_COPY,
   FAVOURITES_SHARED_COPY,
   LIBRARIES_SHARED_COPY,
-  PIN_LIST_COPY,
-  PROFILE_SHARED_COPY,
-  REQUESTS_COPY,
-  type RangeHintProps,
+  LIBRARY_ACTIONS_SHARED_COPY,
   SAGA_SHARED_COPY,
-  playbackPrefsCopy,
 } from '@raven/ui/headless'
 
 import { LIBRARIES_ENTRY } from '@/layouts/copy'
@@ -180,63 +176,6 @@ export const LIBRARIES_COPY = {
   pinName: (library: string) => `Pin ${library}`,
 } as const
 
-export const SETTINGS_COPY = {
-  title: 'Settings',
-  account: 'Account',
-  signedInAs: (email: string) => `Signed in as ${email}.`,
-  signOut: 'Sign out',
-  // Opens the screen that approves the code a TV shows, so it signs in as this account.
-  signInTv: 'Sign in a TV',
-  themeNote: 'How raven looks on this device.',
-  playback: 'Playback',
-  preferDirect: 'Prefer direct play',
-  preferDirectHint:
-    'Plays a file this device may refuse as it is first, and has the server convert it only if that fails.',
-  allowTranscode: 'Allow transcoding',
-  allowTranscodeHint:
-    "Lets the server re-encode what this device can't play. Off, such a file doesn't play here.",
-  away: 'Away from home',
-  awayNote: 'The largest picture a transcode is sent at when raven is reached over the internet.',
-  // What the away cap is called, as the web's server settings name the same heights.
-  heights: { uhd: '4K', fullHd: '1080p', hd: '720p' },
-  subtitles: 'Subtitles',
-  subtitlesNote: 'How subtitles look on this device, on every video. Each device keeps its own.',
-  subtitleSize: 'Size',
-  subtitleColour: 'Colour',
-  // How the account writes its dates, in the web's words.
-  dates: {
-    heading: 'Dates',
-    help: 'How dates are written, on album cards and wherever else a date is short. Your choice follows your account to every app.',
-    format: 'Date format',
-    failed: (message: string) => `Could not save your date format: ${message}`,
-  },
-  // Settings' tabs, the web's, each a group of related settings; the owner's Admin and Users last.
-  tabs: {
-    label: 'Settings',
-    playback: 'Playback',
-    subtitles: 'Subtitles',
-    servers: 'Servers',
-    account: 'Account',
-    thisApp: 'This app',
-    advanced: 'Advanced',
-    requests: 'Requests',
-    admin: 'Admin',
-    users: 'Users',
-  },
-  ...playbackPrefsCopy({ press: 'press' }),
-  upNext: 'Up next',
-  // The section that picks how Now Playing's cover draws its equalizer.
-  nowPlaying: 'Now Playing',
-  advanced: {
-    heading: 'Advanced',
-    help: 'For this device only.',
-    linger: "Hide the player's controls after",
-    lingerHint: ({ min, max }: RangeHintProps) =>
-      `How long the controls stay over the video once the screen or the remote goes quiet, from ${min} to ${max} seconds.`,
-  },
-  requests: REQUESTS_COPY,
-} as const
-
 type DeviceAskProps = { device: string; email: string }
 
 // Approving the code a TV shows, in the words of Raven web's `/link`, which does the same.
@@ -273,67 +212,16 @@ export const LINK_COPY = {
   tryAgain: 'Try again',
 } as const
 
-// Settings' Profile, at the top of Account: the account's username and picture, which follow it to every app.
-export const PROFILE_COPY = {
-  ...PROFILE_SHARED_COPY,
-  help: 'Your username and picture follow your account to every app. Choose a picture in Raven on the web.',
-  tvHelp:
-    'Your username and picture follow your account to every app. Change them in Raven on a phone or the web.',
-  noUsername: 'None yet',
-  pictureOf: (name: string) => `Profile picture of ${name}`,
-  save: 'Save username',
-  saved: 'Username saved.',
-  problems: {
-    ...PROFILE_SHARED_COPY.problems,
-    characters: 'A username uses only letters, digits, dots, dashes and underscores.',
-  } as const satisfies Record<UsernameProblem, string>,
-} as const
+type NamedActionProps = { label: string; library: string }
 
-// Settings' Pinned libraries, in the web's words.
-export const PINS_COPY = {
-  ...PIN_LIST_COPY,
-  help: 'The libraries in your menu and on Home, in this order, on every device, whichever server is in use.',
-  up: 'Up',
-  down: 'Down',
-  unpin: 'Unpin',
-} as const
+const albumWordOf = (count: number): string => (count === 1 ? 'album' : 'albums')
 
-// Settings' Servers section, in the web's words but the https ones, which a device has no page to need.
-export const SERVERS_COPY = {
-  heading: 'Servers',
-  help: 'Where this app finds its media. The server in use gives every library, picture and stream; your servers follow your account to every device, and the libraries the owner pins show on every one.',
-  home: 'Home',
-  inUse: 'In use',
-  tags: (tags: readonly string[]) => tags.join(' · '),
-  use: 'Use',
-  switchToName: (name: string) => `Use ${name}`,
-  rename: 'Rename',
-  renameName: (name: string) => `Rename ${name}`,
-  newName: 'New name',
-  save: 'Save',
-  cancel: 'Cancel',
-  remove: 'Remove',
-  removeName: (name: string) => `Remove ${name}`,
-  badName: 'A name needs 1 to 80 characters, with no hidden ones.',
-  noAccount: 'Sign in to keep a name on your account.',
-  add: 'Add server',
-  adding: 'Checking',
-  address: 'Server address',
-  addressHint: 'Its address, as https://raven.example.com:8443.',
-  signInToAdd: 'Sign in to keep more servers on your account.',
-  showPinServers: 'Show the server on pinned libraries',
-  showPinServersHint:
-    'While you keep more than one server, each pinned library names its server under it in the menu.',
-  failed: (message: string) => `That did not work: ${message}`,
-  problems: {
-    address:
-      'That is not a server address. Type its http or https address, with its port if it has one.',
-    listed: 'That server is already on your list.',
-    full: 'Your list is full. Remove a server first.',
-    unreachable: 'That server did not answer. Check the address and try again.',
-    tooOld: 'That server is too old to switch to. Update it first.',
-    signedOut: 'Sign in to keep more servers on your account.',
-  },
+// A library's long actions, the web's library actions' words.
+export const LIBRARY_ACTIONS_COPY = {
+  ...LIBRARY_ACTIONS_SHARED_COPY,
+  named: ({ label, library }: NamedActionProps) => `${label} ${library}`,
+  noAlbumsMerged: 'No duplicate albums found.',
+  albumsMerged: (count: number) => `Merged ${count} duplicate ${albumWordOf(count)}.`,
 } as const
 
 export const SIGN_IN_COPY = {

@@ -33,5 +33,18 @@ const PLAY_EVENTS = new Set<string>([REMOTE_EVENTS.select, REMOTE_EVENTS.playPau
 // Whether a button plays or pauses the video.
 export const isPlayButton = (eventType: string): boolean => PLAY_EVENTS.has(eventType)
 
+// A press of the remote, as Vega tells it.
+export type RemoteEvent = { eventType: string; eventKeyAction?: number }
+
+// Vega's `eventKeyAction` for a key going down, which it repeats while held; anything else is its release.
+export const KEY_DOWN = 0
+
+// Whether the event is Select coming up, which is when a press of it counts.
+export const isSelectRelease = ({ eventType, eventKeyAction }: RemoteEvent): boolean =>
+  eventType === REMOTE_EVENTS.select && eventKeyAction !== KEY_DOWN
+
 // How often the player tells the server where playback got to.
 export const PROGRESS_EVERY_MS = 10_000
+
+// How often the player looks at where the video stands, for what it draws over it.
+export const PLAYHEAD_EVERY_MS = 500

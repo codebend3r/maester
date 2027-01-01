@@ -9,7 +9,6 @@ import { CURATE_COPY } from '@/pages/CuratePage/copy'
 import { CONTINUE_WATCHING_COPY } from '@/pages/ContinueWatchingPage/copy'
 import { NOTIFICATIONS_COPY } from '@/pages/NotificationsPage/copy'
 import { PLAY_HISTORY_COPY } from '@/pages/PlayHistoryPage/copy'
-import { ADMIN_COPY } from '@/pages/SettingsPage/adminCopy'
 import type { TabTarget } from '@/components/TabStrip/TabStrip'
 import { DOWNLOADS_PATHS } from '@/downloads/paths'
 
@@ -55,7 +54,6 @@ export const NAV_PLACES = {
     icon: 'libraries',
     label: COMMON_COPY.libraries,
   },
-  admin: placeAt({ to: APP_PATHS.admin, icon: 'settings', label: ADMIN_COPY.heading }),
   streams: placeAt({ to: APP_PATHS.streams, icon: 'playback', label: APP_SHELL_COPY.streams }),
   reports: placeAt({ to: APP_PATHS.reports, icon: 'alert', label: APP_SHELL_COPY.bugReports }),
   curate: placeAt({ to: APP_PATHS.curate, icon: 'pin', label: CURATE_COPY.title }),

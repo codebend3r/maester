@@ -173,6 +173,15 @@ describe('mediaAccessFor', () => {
       expect(sourceOf(await media.source(resumed)).uri).not.toContain(HLS_PARAMS.prepared)
     })
 
+    it('claims a session warmed at the preferred size only for a play at that size', async () => {
+      const { media } = setUp()
+      const asked: SourceRequest = { ...transcode, preferred: LOW_720 }
+      await media.warm(asked)
+      expect(sourceOf(await media.source(transcode)).uri).not.toContain(HLS_PARAMS.prepared)
+      await media.warm(asked)
+      expect(sourceOf(await media.source(asked)).uri).toContain(HLS_PARAMS.prepared)
+    })
+
     it('opens no master for a direct play, only reading its origin and ticket', async () => {
       const { media, opened, heard } = setUp()
       await media.warm(direct)
@@ -355,6 +364,20 @@ describe('mediaAccessFor', () => {
     })
     const outcome = await media.source({ ...transcode, burn: 'embedded-1', quality: LOW_720 })
     expect(sourceOf(outcome).uri).toBe(`${LAN.url}${masterPath}?${query}`)
+  })
+
+  it('asks the preferred size where none was picked, and the away cap where that spends fewer bits', async () => {
+    const preferred: SourceRequest = { ...transcode, preferred: MEDIUM_720 }
+    const home = setUp()
+    expect(qualityOf(await home.media.source(preferred))).toBe(MEDIUM_720)
+    expect(qualityOf(await home.media.source({ ...preferred, quality: LOW_1080 }))).toBe(LOW_1080)
+    expect(qualityOf(await home.media.source({ ...remux, preferred: MEDIUM_720 }))).toBeNull()
+    const { media, away } = setUp({ elapsedMs: AWAY })
+    expect(qualityOf(await media.source(preferred))).toBe(MEDIUM_720)
+    away.maxHeight = MAX_HEIGHTS.hd
+    expect(qualityOf(await media.source(preferred))).toBe(LOW_720)
+    away.maxHeight = MAX_HEIGHTS.uhd
+    expect(qualityOf(await media.source(preferred))).toBe(MEDIUM_720)
   })
 
   it('asks no picked size of a remux, which the server sizes not', async () => {

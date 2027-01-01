@@ -1,0 +1,27 @@
+appId: tv.maester.raven
+name: In Settings, with the remote on the list at or above Playback, go in to Playback's row named ROW
+# Right goes in from the list to the section's first row, and Down moves along its rows: how
+# large a picture is asked for, what happens as a video ends, then how long the controls stay.
+---
+- runFlow:
+    file: settingsSection.dpad.yaml
+    env:
+      SECTION: Playback
+      TIMES: 4
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: 'Video quality: .*'
+      focused: true
+    timeout: 10000
+- repeat:
+    while:
+      notVisible:
+        text: ${ROW}
+        focused: true
+    times: 10
+    commands:
+      - pressKey: Remote Dpad Down
+- assertVisible:
+    text: ${ROW}
+    focused: true

@@ -110,6 +110,7 @@ export {
   type SidecarSource,
   type SourceOutcome,
   type SourceRequest,
+  awayCappedQualityOf,
   mediaAccessFor,
 } from '@/servers/mediaAccess'
 export { SIGNAL_EVENTS, probeFetchOf } from '@/servers/mediaProbe'

@@ -185,8 +185,8 @@ const CuratePage = lazyPage(() =>
 const loadSettingsPage = () =>
   import('@/pages/SettingsPage/SettingsPage').then((page) => page.SettingsPage)
 const SettingsPage = lazyPage(loadSettingsPage)
-const AdminPage = lazyPage(() =>
-  import('@/pages/SettingsPage/AdminPage').then((page) => page.AdminPage),
+const AdminRedirect = lazyPage(() =>
+  import('@/pages/SettingsPage/AdminRedirect').then((page) => page.AdminRedirect),
 )
 const ShortcutsPage = lazyPage(() =>
   import('@/pages/ShortcutsPage/ShortcutsPage').then((page) => page.ShortcutsPage),
@@ -383,7 +383,7 @@ export const AppRoutes = () => {
                 <Route path={APP_PATHS.curate} element={<CuratePage />} />
                 <Route path={APP_PATHS.notifications} element={<NotificationsPage />} />
                 <Route path={APP_PATHS.settings} element={<SettingsPage />} />
-                <Route path={APP_PATHS.admin} element={<AdminPage />} />
+                <Route path={APP_PATHS.admin} element={<AdminRedirect />} />
                 <Route path={APP_PATHS.shortcuts} element={<ShortcutsPage />} />
                 <Route path={APP_PATHS.design} element={<DesignPage />} />
                 {host !== null && <Route path={DOWNLOADS_PATHS.page} element={<DownloadsPage />} />}

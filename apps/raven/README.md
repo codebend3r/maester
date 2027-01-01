@@ -16,7 +16,7 @@ With Docker, from `apps/raven/` ([Run it with Docker](docs/docker.md) has the de
 1. Mount each media folder read-only under `/media` in `docker-compose.yml`.
 2. Copy `.env.example` to `.env` and set `ADMIN_PASSWORD`, and `TMDB_API_TOKEN` for posters and details.
 3. `docker compose up -d --build`
-4. Open `http://<host>:8484`, turn the admin lock off at the foot of **Settings**, and choose **Add library**.
+4. Open `http://<host>:8484`, turn the admin lock off in **Settings**, **Users**, and choose **Add library**.
 
 In development, from the repo root ([Develop](docs/development.md) has the rest):
 

@@ -1,5 +1,6 @@
 import { ApiError } from '@/apiClient/transport'
 import { type Account, type AuthConfig, AUTH_REFUSALS, MEMBER_STATUSES } from '@/contract'
+import { type DateFormat, formatMomentDay } from '@/dateFormats'
 
 // Where a suspended member writes to ask for their access back, unless the server's `RAVEN_ADMIN_EMAIL` names another.
 export const DEFAULT_ADMIN_EMAIL = 'admin@maester.tv'
@@ -55,31 +56,23 @@ const MEMBERSHIP_COPY = { signedUp: 'Signed up' } as const
 
 type SignedUpLabelProps = {
   signedUpAt: string | undefined
-  // The zone to read it in; left out, the viewer's own.
-  timeZone?: string
+  // How the account writes its dates.
+  format: DateFormat
 }
 
 /**
- * "Signed up Nov 28, 2026, 9:04 AM": when an account signed up, on a 12 hour clock in the
- * viewer's time zone. Null when the server sent no time, as an older one does, or one that is
+ * "Signed up Nov 28, 2026, 9:04 AM": when an account signed up, its day as the viewer writes
+ * dates and its time on a 12 hour clock, in the viewer's time zone. Null when the server sent no time, as an older one does, or one that is
  * not a date.
  */
-export const signedUpLabel = ({ signedUpAt, timeZone }: SignedUpLabelProps): string | null => {
+export const signedUpLabel = ({ signedUpAt, format }: SignedUpLabelProps): string | null => {
   if (signedUpAt === undefined) return null
-  const at = new Date(signedUpAt)
-  if (Number.isNaN(at.getTime())) return null
-  // Formatted apart, since ICU joins a date and a time with "at" in some versions and not others.
-  const date = new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone,
-  }).format(at)
+  const day = formatMomentDay({ value: signedUpAt, format })
+  if (day === null) return null
   const time = new Intl.DateTimeFormat('en-US', {
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
-    timeZone,
-  }).format(at)
-  return `${MEMBERSHIP_COPY.signedUp} ${date}, ${time}`
+  }).format(new Date(signedUpAt))
+  return `${MEMBERSHIP_COPY.signedUp} ${day}, ${time}`
 }

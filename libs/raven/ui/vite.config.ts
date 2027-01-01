@@ -30,6 +30,7 @@ export default defineConfig({
         itemStatus: fileURLToPath(new URL('./src/itemStatus.ts', import.meta.url)),
         canPlay: fileURLToPath(new URL('./src/lib/canPlay.ts', import.meta.url)),
         designTokens: fileURLToPath(new URL('./src/styles/designTokens.ts', import.meta.url)),
+        settings: fileURLToPath(new URL('./src/settings.ts', import.meta.url)),
         iconDrawings: fileURLToPath(new URL('./src/components/Icon/drawings.ts', import.meta.url)),
       },
       formats: ['es'],

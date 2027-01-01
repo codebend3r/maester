@@ -94,20 +94,22 @@ final class RemoteFlowTests: RemoteTestCase {
     /// A library's other pages, a button apiece, named for where each goes.
     static let showFavourites = "Show Favourites"
     static let showDownloads = "Show Downloads"
-    /// Settings' tabs, in their order, and a word each one's settings show.
-    static let playbackTab = "Playback"
-    static let preferDirect = "Prefer direct play"
-    static let subtitlesTab = "Subtitles"
-    static let subtitleSize = "Size: "
-    static let serversTab = "Servers"
-    static let signInToAdd = "Sign in to keep more servers on your account."
-    static let accountTab = "Account"
+    /// Settings' sections, in their order, and a word each one's settings show.
+    static let accountSection = "Account"
     static let signOut = "Sign out"
-    static let thisAppTab = "This app"
-    static let advancedTab = "Advanced"
-    static let linger = "Hide the player's controls after: "
-    /// The server's tab says how many requests the viewer made: "Requests, 0".
-    static let requestsTab = "Requests"
+    static let appearanceSection = "Appearance"
+    static let playbackSection = "Playback"
+    static let videoQuality = "Video quality: "
+    static let subtitlesSection = "Subtitles"
+    static let subtitleSize = "Size: "
+    static let audioSection = "Audio"
+    static let coverEqualizer = "Cover equalizer: "
+    static let serversSection = "Servers and libraries"
+    static let signInToAdd = "Sign in to keep more servers on your account."
+    static let requestsSection = "Requests"
+    static let yourRequests = "Your requests"
+    static let aboutSection = "About"
+    static let version = "Version: "
   }
 
   override func setUp() {
@@ -593,40 +595,51 @@ final class RemoteFlowTests: RemoteTestCase {
     attachScreenshot(named: "search-director")
   }
 
-  /// Settings, in the side menu, opens on Playback, and the focus landing on a tab chooses it,
-  /// so Right along the band opens each tab's settings in turn. Menu goes back to the row that
-  /// opened it.
-  func testSettingsOpensEachOfItsTabs() throws {
+  /// Settings, in the side menu, opens on Account, and the focus landing on a section shows its
+  /// settings beside the list, so Down the list shows each in turn. Right goes in to a section's
+  /// rows and Left comes back to the list. Menu goes back to the row that opened it.
+  func testSettingsShowsEachOfItsSections() throws {
     launchHome()
     moveToMenuRow(Copy.settings)
     press(.select)
 
+    // The fixture has no accounts, so Account only signs out and Servers asks for a sign-in.
     XCTAssertTrue(
-      waitForFocus(timeout: 30) { $0 == Copy.playbackTab },
-      "Settings opens on its first tab"
+      waitForFocus(timeout: 30) { $0 == Copy.accountSection },
+      "Settings opens on its first section"
     )
-    XCTAssertTrue(shows(Copy.preferDirect), "Playback holds how this device plays a file")
-
-    XCTAssertTrue(waitForFocus(pressing: .right, tries: 2) { $0 == Copy.subtitlesTab })
-    XCTAssertTrue(shows(startingWith: Copy.subtitleSize), "Subtitles holds their size")
-
-    // The fixture has no accounts, so Servers asks for a sign-in and Account only signs out.
-    XCTAssertTrue(waitForFocus(pressing: .right, tries: 2) { $0 == Copy.serversTab })
-    XCTAssertTrue(shows(Copy.signInToAdd), "Servers says a sign-in keeps more of them")
-
-    XCTAssertTrue(waitForFocus(pressing: .right, tries: 2) { $0 == Copy.accountTab })
     XCTAssertTrue(shows(Copy.signOut), "Account holds Sign out")
 
-    XCTAssertTrue(waitForFocus(pressing: .right, tries: 2) { $0 == Copy.thisAppTab })
-    XCTAssertTrue(shows(startingWith: Copy.themeRow), "This app holds the theme")
+    XCTAssertTrue(waitForFocus(pressing: .down, tries: 2) { $0 == Copy.appearanceSection })
+    XCTAssertTrue(shows(startingWith: Copy.themeRow), "Appearance holds the theme")
 
-    XCTAssertTrue(waitForFocus(pressing: .right, tries: 2) { $0 == Copy.advancedTab })
-    XCTAssertTrue(shows(startingWith: Copy.linger), "Advanced holds the controls' linger")
-
+    XCTAssertTrue(waitForFocus(pressing: .down, tries: 2) { $0 == Copy.playbackSection })
+    XCTAssertTrue(shows(startingWith: Copy.videoQuality), "Playback holds the video quality")
+    press(.right)
     XCTAssertTrue(
-      waitForFocus(pressing: .right, tries: 2) { $0.hasPrefix(Copy.requestsTab) },
-      "The server's Requests tab follows the device's own"
+      waitForFocus(timeout: 10) { $0.hasPrefix(Copy.videoQuality) },
+      "Right goes in to the section's first row"
     )
+    press(.left)
+    XCTAssertTrue(
+      waitForFocus(timeout: 10) { $0 == Copy.playbackSection },
+      "Left comes back to the section in the list"
+    )
+
+    XCTAssertTrue(waitForFocus(pressing: .down, tries: 2) { $0 == Copy.subtitlesSection })
+    XCTAssertTrue(shows(startingWith: Copy.subtitleSize), "Subtitles holds their size")
+
+    XCTAssertTrue(waitForFocus(pressing: .down, tries: 2) { $0 == Copy.audioSection })
+    XCTAssertTrue(shows(startingWith: Copy.coverEqualizer), "Audio holds the cover's equalizer")
+
+    XCTAssertTrue(waitForFocus(pressing: .down, tries: 2) { $0 == Copy.serversSection })
+    XCTAssertTrue(shows(Copy.signInToAdd), "Servers says a sign-in keeps more of them")
+
+    XCTAssertTrue(waitForFocus(pressing: .down, tries: 2) { $0 == Copy.requestsSection })
+    XCTAssertTrue(shows(Copy.yourRequests), "Requests lists the viewer's own")
+
+    XCTAssertTrue(waitForFocus(pressing: .down, tries: 2) { $0 == Copy.aboutSection })
+    XCTAssertTrue(shows(startingWith: Copy.version), "About names the version")
     attachScreenshot(named: "settings")
 
     press(.menu)

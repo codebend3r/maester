@@ -10,8 +10,8 @@ import packageJson from '#package'
  * `paths`, and Node's resolver adds no `.ts`, so the modules it shares with
  * the app come in by their relative path and extension.
  */
-import { CAMERA_MODULE } from './src/config/cameraLinking.ts'
 import { APP_SCHEME } from './src/config/linkScheme.ts'
+import { CAMERA_MODULE, PICTURE_MODULE } from './src/config/phoneModules.ts'
 import { TV_ENV, isTvPrebuild } from './src/config/tvPrebuild.ts'
 import { PALETTE_TOKENS } from './src/theme/tokenNames.ts'
 import { withAndroidFonts } from './plugins/withAndroidFonts.ts'
@@ -19,7 +19,7 @@ import { withTvBannerDensities } from './plugins/withTvBannerDensities.ts'
 import { withTvRemoteTests } from './plugins/withTvRemoteTests.ts'
 import { withTvTopShelf } from './plugins/withTvTopShelf.ts'
 import { withoutTvAudioService } from './plugins/withoutTvAudioService.ts'
-import { withoutTvCamera } from './plugins/withoutTvCamera.ts'
+import { withoutTvPhoneModules } from './plugins/withoutTvPhoneModules.ts'
 import { withUploadSigning } from './plugins/withUploadSigning.ts'
 
 const APP_ID = 'tv.maester.raven'
@@ -46,8 +46,22 @@ const CAMERA_USE = {
   recordAudioAndroid: false,
 } as const
 
+/**
+ * What the photo picker is for: the profile's picture. The system's own picker hands over the
+ * one photo chosen, so nothing is asked for; the words are there because Apple wants them of any
+ * app that links the photo library. The camera's are `CAMERA_USE`'s, and no microphone is used.
+ */
+const PICTURE_USE = {
+  photosPermission: 'Raven uses your photos only to let you choose your profile picture.',
+  cameraPermission: CAMERA_USE.cameraPermission,
+  microphonePermission: false,
+} as const
+
 // The plugins only a phone's or a tablet's native project takes.
-const PHONE_PLUGINS: NonNullable<ExpoConfig['plugins']> = [[CAMERA_MODULE, CAMERA_USE]]
+const PHONE_PLUGINS: NonNullable<ExpoConfig['plugins']> = [
+  [CAMERA_MODULE, CAMERA_USE],
+  [PICTURE_MODULE, PICTURE_USE],
+]
 
 // Where `scripts/tv_apple_icons.sh` draws the Apple TV's icon layers and Top Shelf images.
 const APPLE_TV_IMAGES = './assets/images/tv_apple'
@@ -170,7 +184,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
        * pauses when the app leaves the screen without it (`playInBackground` off): this is video.
        */
       ['react-native-video', { enableBackgroundAudio: true, enableAndroidPictureInPicture: !isTv }],
-      // A TV has no camera, so only a phone's or a tablet's project asks for one.
+      // A TV has no camera and no photos, so only a phone's or a tablet's project asks for them.
       ...(isTv ? [] : PHONE_PLUGINS),
       // Held up by `AppRoot` until the stores are read, so the theme picked is the first frame.
       ['expo-splash-screen', { backgroundColor: ground }],
@@ -195,10 +209,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   /**
    * The Apple TV's remote-driven end to end test and its Top Shelf extension join only the TV's
    * native project, and the Android TV's banner at each density and its manifest without the
-   * phone's music service only the TV's; neither TV links the phones' camera.
+   * phone's music service only the TV's; neither TV links the phones' camera or photo picker.
    */
   const withTests = isTv
-    ? withoutTvCamera(
+    ? withoutTvPhoneModules(
         withoutTvAudioService(
           withTvTopShelf(withTvRemoteTests(withTvBannerDensities(app), REMOTE_TESTS), {
             signIn: TOP_SHELF_SIGN_IN,

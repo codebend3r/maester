@@ -1,69 +1,64 @@
 appId: tv.maester.raven
-name: On a TV Settings opens each of its tabs as the remote moves along them, and a setting changed there is kept across a relaunch
+name: On a TV Settings shows each of its sections as the remote moves along its list, and a setting changed there is kept across a relaunch
 tags:
   - dpad
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/healHome.dpad.yaml
-# Settings opens on Playback, and the remote landing on a tab chooses it, so Right along the
-# band opens each in turn: this device's own first, then the server's Requests. The fixture has
-# no accounts, so Servers asks for a sign-in and there is no Admin or Users.
+# Settings opens on Account, and the remote landing on a section shows its settings beside the
+# list, so Down the list shows each in turn. A TV keeps no downloads, so it has no Downloads, and
+# the fixture has no accounts, so Servers and libraries asks for a sign-in and nothing of the
+# server's is offered.
 - runFlow: steps/openSettings.dpad.yaml
-- assertVisible: Prefer direct play
-- assertVisible: Allow transcoding
+- assertVisible: Sign out
 - runFlow:
-    file: steps/settingsTab.dpad.yaml
+    file: steps/settingsSection.dpad.yaml
     env:
-      TAB: Subtitles
+      SECTION: Appearance
+      TIMES: 2
+- assertVisible: 'Theme: .*'
+- runFlow:
+    file: steps/settingsSection.dpad.yaml
+    env:
+      SECTION: Playback
+      TIMES: 2
+- assertVisible: 'Video quality: .*'
+- assertVisible: Allow conversion
+- runFlow:
+    file: steps/settingsSection.dpad.yaml
+    env:
+      SECTION: Subtitles
       TIMES: 2
 - assertVisible: 'Size: .*'
 - assertVisible: 'Colour: .*'
 - runFlow:
-    file: steps/settingsTab.dpad.yaml
+    file: steps/settingsSection.dpad.yaml
     env:
-      TAB: Servers
+      SECTION: Audio
+      TIMES: 2
+- assertVisible: 'Cover equalizer: .*'
+- runFlow:
+    file: steps/settingsSection.dpad.yaml
+    env:
+      SECTION: Servers and libraries
       TIMES: 2
 - assertVisible: Sign in to keep more servers on your account\.
 - runFlow:
-    file: steps/settingsTab.dpad.yaml
+    file: steps/settingsSection.dpad.yaml
     env:
-      TAB: Account
-      TIMES: 2
-- assertVisible: Sign out
-- runFlow:
-    file: steps/settingsTab.dpad.yaml
-    env:
-      TAB: This app
-      TIMES: 2
-- assertVisible: 'Theme: .*'
-- runFlow:
-    file: steps/settingsTab.dpad.yaml
-    env:
-      TAB: Advanced
-      TIMES: 2
-- assertVisible: "Hide the player's controls after: 3 seconds"
-- runFlow:
-    file: steps/settingsTab.dpad.yaml
-    env:
-      TAB: Requests.*
+      SECTION: Requests
       TIMES: 2
 - extendedWaitUntil:
     visible: Your requests
     timeout: 30000
-# How long the player's controls linger is this device's to keep: set to ten seconds, it reads
-# ten seconds again once the app has been closed and opened.
 - runFlow:
-    file: steps/controlsLinger.dpad.yaml
+    file: steps/settingsSection.dpad.yaml
     env:
-      SECONDS: 10
-- runFlow: steps/reopen.dpad.yaml
-- runFlow: steps/openSettings.dpad.yaml
-- runFlow:
-    file: steps/settingsTab.dpad.yaml
-    env:
-      TAB: Advanced
-      TIMES: 8
-- assertVisible: "Hide the player's controls after: 10 seconds"
+      SECTION: About
+      TIMES: 2
+- assertVisible: 'Version: .*'
+- assertNotVisible: This server
+- assertNotVisible: Downloads
 # Back from Settings lands on the side menu's row that opened it.
 - pressKey: Back
 - extendedWaitUntil:
@@ -71,3 +66,22 @@ tags:
       text: Settings
       focused: true
     timeout: 30000
+# How long the player's controls linger is this device's to keep: set to ten seconds, it reads
+# ten seconds again once the app has been closed and opened.
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Account
+      focused: true
+    timeout: 30000
+- runFlow:
+    file: steps/controlsLinger.dpad.yaml
+    env:
+      SECONDS: 10
+- runFlow: steps/reopen.dpad.yaml
+- runFlow: steps/openSettings.dpad.yaml
+- runFlow:
+    file: steps/playbackRow.dpad.yaml
+    env:
+      ROW: Hide controls after
+- assertVisible: 10 seconds

@@ -1,0 +1,66 @@
+// The picture, the name and address beside it, and what changes the picture at the end.
+.who {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'face names buttons'
+    'problem problem problem';
+  align-items: center;
+  column-gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.face {
+  grid-area: face;
+  width: var(--space-7);
+  height: var(--space-7);
+  background: var(--color-moss);
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+}
+
+.names {
+  grid-area: names;
+  display: grid;
+  gap: var(--space-hair);
+}
+
+.name {
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  line-height: var(--line-heading);
+  overflow-wrap: anywhere;
+}
+
+.email {
+  color: var(--color-lichen);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  grid-area: buttons;
+  display: grid;
+  grid-auto-flow: column;
+  gap: var(--space-1);
+}
+
+.problem {
+  grid-area: problem;
+  padding-top: var(--space-2);
+}
+
+@container (max-width: 40rem) {
+  .who {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'face names'
+      'buttons buttons'
+      'problem problem';
+    row-gap: var(--space-2);
+  }
+
+  .buttons {
+    justify-content: start;
+  }
+}

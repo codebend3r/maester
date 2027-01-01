@@ -11,8 +11,8 @@ const DEFAULT_ADMIN_EMAIL = 'admin@maester.tv'
 // The name every email is sent under.
 const SENDER_NAME = 'Raven'
 
-// raven web's ADMIN_PATH, where the owner's Users section approves and removes members.
-const ADMIN_PATH = '/admin'
+// Opens Users in Raven's Settings, where the owner approves and removes members; an older Raven opens it on its Admin page.
+const ADMIN_PATH = '/admin?tab=users'
 
 // raven web's home, which asks a signed-out member to sign in.
 const HOME_PATH = '/'

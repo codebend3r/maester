@@ -75,7 +75,7 @@ const SCROBBLING_COPY = {
   unknownToken: 'ListenBrainz does not know this token.',
   listenBrainzAway: 'ListenBrainz could not be reached.',
   lastFmOff: 'Last.fm is not set up on this server.',
-  badReturn: 'returnTo must be Settings or Wren',
+  badReturn: 'returnTo must be Settings, Wren or Raven',
   callbackParts: 'token and state are both needed',
   staleSignIn: 'This sign-in has expired or was already used.',
   signInAgain: 'Sign in to raven again, then link Last.fm again.',
@@ -145,14 +145,15 @@ export class ScrobblingController {
   /**
    * Where a named return sends the browser: the web's Settings on the web
    * address this server knows, or null while it knows none, and Wren's
-   * screen as it is.
+   * screen or Raven's as it is.
    */
   private addressOf(returnTo: ScrobbleReturn): string | null {
     switch (returnTo) {
       case SCROBBLE_RETURNS.web:
         return this.publicOrigin === null ? null : `${this.publicOrigin}${SCROBBLE_WEB_PATH}`
       case SCROBBLE_RETURNS.wren:
-        return SCROBBLE_RETURNS.wren
+      case SCROBBLE_RETURNS.raven:
+        return returnTo
       default: {
         const unreachable: never = returnTo
         return unreachable

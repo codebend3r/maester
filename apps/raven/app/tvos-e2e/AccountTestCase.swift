@@ -19,8 +19,8 @@ enum AccountFixture {
   static let ownerOffer = "true"
 }
 
-/// What the tests that sign the Apple TV in share: the stand-in's own routes, Settings' Account
-/// tab, and a TV left signed out and a fixture left accountless however a test ends.
+/// What the tests that sign the Apple TV in share: the stand-in's own routes, Settings'
+/// Account, and a TV left signed out and a fixture left accountless however a test ends.
 class AccountTestCase: RemoteTestCase {
   private enum Links {
     static let signIn = "raven://sign-in"
@@ -32,8 +32,7 @@ class AccountTestCase: RemoteTestCase {
     static let heroPlay = "Play "
     /// The code is read out a letter at a time: "Code B C D F G H J K".
     static let codeLabel = "Code "
-    static let playbackTab = "Playback"
-    static let accountTab = "Account"
+    static let accountSection = "Account"
     static let signOut = "Sign out"
   }
 
@@ -86,15 +85,16 @@ class AccountTestCase: RemoteTestCase {
       waitForFocus(timeout: 30) { $0.hasPrefix(Copy.heroPlay) }, "The approved TV lands on Home")
   }
 
-  /// Opens Settings by its link and moves along its tabs to Account.
+  /// Opens Settings by its link, which opens on Account.
   func openAccountSettings() -> Bool {
     open(Links.settings)
-    guard waitForFocus(timeout: 30, { $0 == Copy.playbackTab }) else { return false }
-    return waitForFocus(pressing: .right, tries: 5) { $0 == Copy.accountTab }
+    return waitForFocus(timeout: 30) { $0 == Copy.accountSection }
   }
 
-  /// From Account's tab, moves down to Sign out and presses it; true once the account has gone.
+  /// From Account in the list, goes in to its rows, moves down to Sign out and presses it; true
+  /// once the account has gone.
   func signOut() -> Bool {
+    press(.right)
     guard waitForFocus(pressing: .down, tries: 8, { $0 == Copy.signOut }) else { return false }
     press(.select)
     let deadline = Date().addingTimeInterval(15)

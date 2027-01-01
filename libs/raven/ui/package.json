@@ -51,6 +51,10 @@
       "types": "./dist/components/Icon/drawings.d.ts",
       "default": "./dist/iconDrawings.js"
     },
+    "./settings": {
+      "types": "./dist/settings.d.ts",
+      "default": "./dist/settings.js"
+    },
     "./styles.css": "./dist/styles.css"
   },
   "scripts": {

@@ -42,7 +42,7 @@ type MemberStatus = (typeof MEMBER_STATUSES)[keyof typeof MEMBER_STATUSES]
 // Every email comes from this address: Auth's through config.toml's [local_smtp], the function's by its default.
 const SENDER = 'admin@maester.tv'
 
-// seed.sql's owner, who approves and suspends through the same RPC Raven's Admin page calls.
+// seed.sql's owner, who approves and suspends through the same RPC Raven's Settings calls.
 const OWNER = { email: 'owner@maester.test', password: 'RavenLocal123!' } as const
 
 const PASSWORD = 'RavenSignUp1234'

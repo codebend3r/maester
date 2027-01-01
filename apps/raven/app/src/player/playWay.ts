@@ -4,13 +4,13 @@ import {
   type MediaTracks,
   PLAYBACK_MODES,
   type PlayNetwork,
-  type PlaybackPlan,
   type PlaybackPolicy,
+  type PlaybackSettings,
 } from '@raven/core'
 import type { MediaSources } from '@raven/native/headless'
 
 import { DEVICE_PLATFORM } from '@/platform/devicePlatform'
-import { type PlaybackPrefs, planFor } from '@/platform/playbackPlan'
+import { type PlayPlan, type PlaybackPrefs, planFor } from '@/platform/playbackPlan'
 
 // A video downloaded to this device, as the player opens it.
 export type LocalCopy = {
@@ -21,7 +21,7 @@ export type LocalCopy = {
 }
 
 // A download plays as it is, the one way there is: no remux or transcode of a file on the device.
-const LOCAL_PLAN: PlaybackPlan = { modes: [PLAYBACK_MODES.direct], problems: [] }
+const LOCAL_PLAN: PlayPlan = { modes: [PLAYBACK_MODES.direct], problems: [], preferred: null }
 
 /**
  * How a video is played: the ladder of ways, where each way's source comes from, the tracks the
@@ -29,7 +29,7 @@ const LOCAL_PLAN: PlaybackPlan = { modes: [PLAYBACK_MODES.direct], problems: [] 
  * download on the device each make one, and the player tells them apart no further.
  */
 export type PlayWay = {
-  plan: PlaybackPlan
+  plan: PlayPlan
   sources: MediaSources
   tracks: MediaTracks | null
   hasQuality: boolean
@@ -39,6 +39,8 @@ type ServerWayOfProps = {
   media: MediaItem
   tracks: MediaTracks | null
   policy: PlaybackPolicy
+  // The height the server's settings cap a transcode at.
+  maxHeight: PlaybackSettings['maxHeight']
   prefs: PlaybackPrefs
   network: PlayNetwork
   sources: MediaSources
@@ -49,11 +51,12 @@ export const serverWayOf = ({
   media,
   tracks,
   policy,
+  maxHeight,
   prefs,
   network,
   sources,
 }: ServerWayOfProps): PlayWay => ({
-  plan: planFor({ platform: DEVICE_PLATFORM, media, policy, prefs, network }),
+  plan: planFor({ platform: DEVICE_PLATFORM, media, policy, maxHeight, prefs, network }),
   sources,
   tracks,
   hasQuality: true,

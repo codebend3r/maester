@@ -117,7 +117,7 @@ const ownerAlert = ({ event, links }: SignedUpWordingProps): Wording => {
           heading: 'A new member joined Raven',
           paragraphs: [
             signedUp,
-            'They signed up before the approval window closed, so Raven approved them automatically. To remove their access, sign in as the owner and open Users on the Admin page.',
+            'They signed up before the approval window closed, so Raven approved them automatically. To remove their access, sign in as the owner and open Users in Settings.',
           ],
           features: [],
           action: users,
@@ -130,7 +130,7 @@ const ownerAlert = ({ event, links }: SignedUpWordingProps): Wording => {
           heading: 'Someone is waiting for your approval',
           paragraphs: [
             signedUp,
-            'They cannot use Raven until you approve them. To approve them, sign in as the owner and open Users on the Admin page.',
+            'They cannot use Raven until you approve them. To approve them, sign in as the owner and open Users in Settings.',
           ],
           features: [],
           action: users,

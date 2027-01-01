@@ -78,7 +78,7 @@ export const isRemoteLimit = oneOf([REMOTE_LIMITS.original, ...isStreamQuality.v
 
 export type RemoteLimit = Infer<typeof isRemoteLimit>
 
-// How raven is reached from outside the home network, set by the owner in Admin.
+// How Raven is reached from outside the home network, set by the owner in Settings.
 export const isRemoteAccessSettings = object({
   // Whether raven offers its public origin at all.
   isEnabled: isBoolean,
@@ -158,7 +158,7 @@ export type ReachabilityReport = Infer<typeof isReachabilityReport>
 
 const CHECKED_FIELDS = { ...SEEN_FIELDS, checkedAt: isString }
 
-// Whether raven is reachable from outside its network, as the Admin page shows it.
+// Whether Raven is reachable from outside its network, as Settings shows it.
 export const isRemoteAccessStatus = union(
   object({ state: literal(REMOTE_ACCESS_STATES.disabled) }),
   object({ state: literal(REMOTE_ACCESS_STATES.unconfigured) }),

@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
+import { SETTINGS_NAV_COPY, type SettingsSectionId } from '@raven/ui/headless'
 import { APP_SHELL_COPY } from '@/components/AppShell/copy'
 import { COMMON_COPY } from '@/lib/copy'
 import { LIBRARIES_COPY } from '@/pages/LibrariesPage/copy'
@@ -96,6 +97,25 @@ export const openFromShelf = async ({ page, library, title }: OpenFromShelfProps
 }
 
 type PageProps = { page: Page }
+
+type SettingsSectionProps = PageProps & { section: SettingsSectionId }
+
+// A section's link in Settings' own list, which is marked while it is open.
+export const settingsSection = ({ page, section }: SettingsSectionProps): Locator =>
+  page
+    .getByRole('navigation', { name: SETTINGS_NAV_COPY.title })
+    .getByRole('link', { name: SETTINGS_NAV_COPY.sections[section], exact: true })
+
+// Opens one of Settings' sections, and waits for it.
+export const openSettingsSection = async (props: SettingsSectionProps) => {
+  await settingsSection(props).click()
+  await expect(
+    props.page.getByRole('heading', {
+      level: 2,
+      name: SETTINGS_NAV_COPY.sections[props.section],
+    }),
+  ).toBeVisible()
+}
 
 /**
  * Marks the open title watched and then not, which also clears any spot saved for it, so the

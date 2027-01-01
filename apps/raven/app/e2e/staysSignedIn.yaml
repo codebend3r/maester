@@ -27,21 +27,23 @@ onFlowComplete:
     file: steps/openMorePage.touch.yaml
     env:
       PAGE: Settings
-- extendedWaitUntil:
-    visible: Prefer direct play
-    timeout: 30000
 - runFlow:
-    file: steps/settingsTab.touch.yaml
+    file: steps/settingsSection.touch.yaml
     env:
-      TAB: Account
+      SECTION: Account
+- extendedWaitUntil:
+    visible: friend@maester\.test
+    timeout: 30000
+# Sign out leaves the device as the flow found it, with no account. The button stands right of
+# the sentence under its row's name, which is its name too.
 - scrollUntilVisible:
-    element: Sign out
+    element: Only on this device\.
     direction: DOWN
     centerElement: true
     timeout: 30000
-- assertVisible: Signed in as friend@maester\.test\.
-# Sign out leaves the device as the flow found it, with no account.
-- tapOn: Sign out
+- tapOn:
+    text: Sign out
+    rightOf: Only on this device\.
 - extendedWaitUntil:
-    notVisible: Signed in as .*
+    notVisible: friend@maester\.test
     timeout: 30000

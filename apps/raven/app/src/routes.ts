@@ -10,6 +10,7 @@ import {
   type ViewingSession,
   sessionQueryOf,
 } from '@raven/core'
+import type { SettingsSectionId } from '@raven/ui/headless'
 
 import { LIBRARY_PAGES, type LibraryPage } from '@/libraryPages'
 
@@ -42,18 +43,22 @@ export const APP_ROUTES = {
   studios: STUDIO_PATHS.all,
   studio: '/studios/[key]',
   settings: '/settings',
+  // One section of Settings, which a phone opens over the list of them.
+  settingsSection: '/settings/[section]',
   downloads: '/downloads',
   // Who is streaming now, the owner's alone.
   streams: '/streams',
   // Where a phone or a tablet approves the code a TV shows, the path raven web approves it at.
   link: DEVICE_LINK_PATH,
+  // Where Last.fm's sign-in in the browser comes back to, `SCROBBLE_RETURNS.raven`.
+  scrobbling: '/scrobbling',
 } as const
 
 /**
  * The params the routes carry, as `useLocalSearchParams` reads them: the ids their file names
  * hold, an item page's library and file, which ride in its query as the web's `?library=`
  * and `?file=` do, the search a library opens on, as the web's `?q=`, the page of it, the studio
- * an item's page was opened from, and the spot the player starts at, as the desktop's play link's
+ * an item's page was opened from, the section of Settings, and the spot the player starts at, as the desktop's play link's
  * `?at=`.
  */
 export const APP_ROUTE_PARAMS = {
@@ -72,6 +77,7 @@ export const APP_ROUTE_PARAMS = {
   studio: 'studio',
   // The kind of work a person's films open on, as the web's `?credits=`.
   credits: PERSON_PARAMS.credits,
+  section: 'section',
 } as const
 
 // Where `?from=` starts the player: from the very beginning, whatever spot was saved.
@@ -102,9 +108,11 @@ export const APP_SCREENS = {
   studios: 'studios/index',
   studio: 'studios/[key]',
   settings: 'settings',
+  settingsSection: 'settings/[section]',
   downloads: 'downloads',
   streams: 'streams',
   link: 'link',
+  scrobbling: 'scrobbling',
 } as const
 
 /**
@@ -338,4 +346,10 @@ export const studiosHrefOf = ({ libraryId }: StudiosHrefOfProps): Href =>
 export const searchHrefOf = (query: string): Href => ({
   pathname: APP_ROUTES.search,
   params: paramOf({ name: APP_ROUTE_PARAMS.query, value: query }),
+})
+
+// One section of Settings.
+export const settingsHrefOf = (section: SettingsSectionId): Href => ({
+  pathname: APP_ROUTES.settingsSection,
+  params: { [APP_ROUTE_PARAMS.section]: section },
 })

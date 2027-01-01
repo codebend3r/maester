@@ -1,21 +1,7 @@
-// The status line over what to do about it.
+// The status and what to put right, read out as a check changes them.
 .status {
   display: grid;
-  gap: var(--space-1);
-}
-
-.headline {
-  display: grid;
-  grid-auto-flow: column;
-  justify-content: start;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-md);
-  font-weight: 600;
-}
-
-.plain {
-  color: var(--color-bark);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .good {
@@ -23,84 +9,26 @@
 }
 
 .bad {
-  color: var(--color-amber);
+  color: var(--color-leaf-bright);
 }
 
-/*
- * Private, then public, then the internet, each hop on a card, an arrow
- * pointing back from each to the one before it as Plex draws the way in.
- */
-.route {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, max-content);
-  justify-content: start;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0;
-  list-style: none;
-}
-
-.hop {
-  display: grid;
-  grid-auto-flow: column;
-  align-items: center;
-  gap: var(--space-2);
-
-  & + &::before {
-    color: var(--color-lichen);
-    content: '\2190';
-  }
-}
-
-.hopLabel {
-  color: var(--color-lichen);
-  font-size: var(--font-size-sm);
-}
-
-.hopValue {
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-md);
-  background: var(--color-canopy);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
-.form {
-  display: grid;
-  gap: var(--space-5);
-}
-
-// A field's label over its input, what it means under that.
-.field {
-  display: grid;
-  gap: var(--space-1);
-  max-width: 28rem;
-}
-
-.fieldLabel {
-  font-weight: 600;
-}
-
-.input {
-  background-color: var(--color-deep);
-}
-
-.fieldHint {
-  color: var(--color-lichen);
+// What to put right, under the status it belongs to.
+.warning {
+  padding: 0 var(--space-3) var(--space-2);
+  color: var(--color-birch);
   font-size: var(--font-size-sm);
   text-wrap: pretty;
 }
 
-.actions {
+// Two groups in one form, as far apart as any two.
+.form {
   display: grid;
-  grid-auto-flow: column;
-  justify-content: start;
-  gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
 }
 
-@media (max-width: 30rem) {
-  .route {
-    grid-auto-flow: row;
-  }
+.apply {
+  display: grid;
+  justify-content: end;
+  padding: var(--space-2) var(--space-3);
 }

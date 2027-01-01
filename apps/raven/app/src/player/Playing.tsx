@@ -4,6 +4,7 @@ import {
   ITEM_IMAGE_KINDS,
   ITEM_TYPES,
   type MediaItem,
+  PLAYBACK_MODES,
   type ViewingSession,
   activeCues,
   asksServerForNext,
@@ -225,6 +226,7 @@ export const Playing = ({
     at: resumeAt,
     audio: preferredAudio({ tracks, language: audioLanguage }),
     problems: plan.problems,
+    preferred: plan.preferred,
     sources,
     sidecars: sidecarIds,
     /**
@@ -256,6 +258,8 @@ export const Playing = ({
   )
   const mode = modeOf(state)
   const ladder = state.phase === SESSION_PHASES.failed ? null : state
+  // The size a transcode was asked for: the one picked, else the one this device's video quality asks.
+  const sizeAsked = ladder?.quality ?? (mode === PLAYBACK_MODES.transcode ? plan.preferred : null)
   const audioPlaying = ladder?.audio ?? tracks?.defaultAudio ?? null
   useProgressReport({
     state: video,
@@ -483,9 +487,9 @@ export const Playing = ({
           ladder === null || !hasQuality
             ? null
             : {
-                choice: qualityChoiceOf({ mode, quality: ladder.quality }),
+                choice: qualityChoiceOf({ mode, quality: sizeAsked }),
                 options: qualityOptions,
-                value: qualityKeyOf({ mode, quality: ladder.quality }),
+                value: qualityKeyOf({ mode, quality: sizeAsked }),
                 onChoose: pickQuality,
               }
         }

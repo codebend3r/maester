@@ -2,6 +2,7 @@ import {
   type MediaItem,
   PLAYBACK_MODES,
   type PlaybackMode,
+  type StreamQuality,
   SESSION_EVENTS,
   SESSION_PHASES,
   type SessionEvent,
@@ -50,6 +51,8 @@ type UsePlaybackSessionProps = {
   at: number
   audio: number | null
   problems: readonly string[]
+  // The size a transcode asks while the viewer has picked none: the plan's own; null for the server's.
+  preferred: StreamQuality | null
   sources: MediaSources
   // The sidecar subtitle tracks the player loads beside a file played as it is, by id.
   sidecars: readonly string[]
@@ -77,6 +80,7 @@ export const usePlaybackSession = ({
   at,
   audio,
   problems,
+  preferred,
   sources,
   sidecars,
   isWaiting,
@@ -112,6 +116,7 @@ export const usePlaybackSession = ({
         audio: state.audio,
         burn: isTranscode ? state.burn : null,
         quality: isTranscode ? state.quality : null,
+        preferred,
         start: from,
       }),
       sources.sidecars({ mediaId: media.id, trackIds }),

@@ -18,6 +18,7 @@ import { useQuery } from '@tanstack/react-query'
 import { type ComponentType, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
+import { useAccountDateFormat } from '@/account/accountData'
 import { ActionButton } from '@/components/ActionButton'
 import { QueryBody } from '@/components/QueryBody'
 import { RequestPoster } from '@/components/RequestPoster'
@@ -131,7 +132,8 @@ type RequestedPosterProps = { request: TitleRequest }
 // One of the caller's requests as a poster, read from its title's own details.
 const RequestedPoster = ({ request }: RequestedPosterProps) => {
   const { data: details } = useQuery(upcomingDetailsQuery(askOf(request)))
-  return <RequestPoster card={requestCardOf({ request, details })} />
+  const dateFormat = useAccountDateFormat()
+  return <RequestPoster card={requestCardOf({ request, dateFormat, details })} />
 }
 
 type RequestsListProps = { page: RequestsListPage }

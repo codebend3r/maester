@@ -9,12 +9,13 @@ import {
   freshUserData,
   removeDir,
   requestFromPage,
-  sideLink,
   stubBrowser,
   withApp,
 } from '@/e2e/harness'
 import { e2eTarget } from '@/e2e/platform'
 import { type ReleasesFixture, startReleasesFixture } from '@/e2e/releasesFixture'
+import { WEB_COPY } from '@/e2e/webCopy'
+import { openSettings, openSettingsSection } from '@/e2e/webPages'
 import { appAssetNameFor } from '@/main/updates'
 
 const CONFIG_FILE = 'desktop-config.json'
@@ -53,11 +54,12 @@ const release = ({ tag, isPrerelease = false, hasApp = false }: ReleaseProps) =>
 // The toast main's notice of a newer release raises, over whatever page is open.
 const updateNotice = (page: Page) => page.getByText(/^Raven [\d.]+ is out\. Settings has/u)
 
-// Settings' Updates section, from the side menu of the frame a launch with no server opens.
+// Settings' About section, from the side menu of the frame a launch with no server opens.
 const openUpdates = async (page: Page) => {
   await expectOffline({ page })
-  await sideLink({ page, name: 'Settings' }).click()
-  const updates = page.getByRole('region', { name: 'Updates' })
+  await openSettings({ page })
+  await openSettingsSection({ page, name: WEB_COPY.sections.about })
+  const updates = page.getByRole('region', { name: WEB_COPY.about, exact: true })
   await expect(updates).toBeVisible()
   return updates
 }
@@ -229,7 +231,7 @@ test.describe('the release check', () => {
           run: async ({ page }) => {
             await expect.poll(() => fixture.requests(), { timeout: NOTICE_WAIT_MS }).toBe(1)
             const updates = await openUpdates(page)
-            const box = updates.getByRole('checkbox', { name: 'Check for updates once a day' })
+            const box = updates.getByRole('switch', { name: WEB_COPY.checkDaily })
             await expect(box).toBeChecked()
             await box.uncheck()
             await expect(box).not.toBeChecked()
@@ -249,7 +251,7 @@ test.describe('the release check', () => {
             expect(fixture.requests()).toBe(1)
             const updates = await openUpdates(page)
             await expect(
-              updates.getByRole('checkbox', { name: 'Check for updates once a day' }),
+              updates.getByRole('switch', { name: WEB_COPY.checkDaily }),
             ).not.toBeChecked()
           },
         })

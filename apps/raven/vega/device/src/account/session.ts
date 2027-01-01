@@ -1,13 +1,8 @@
-import AsyncStorage from '@amazon-devices/react-native-async-storage__async-storage'
-import {
-  accountSessionStoreFor,
-  secretStateStorage,
-  settle,
-  tokenRenewalFor,
-} from '@raven/native/account'
+import { accountSessionStoreFor, settle, tokenRenewalFor } from '@raven/native/account'
 import { create } from 'zustand'
 
 import { RAVEN_SERVER } from '@/server/ravenServer'
+import { deviceStorage } from '@/storage/deviceStorage'
 
 const STORAGE_KEY = 'raven-account'
 
@@ -19,13 +14,7 @@ const STORAGE_KEY = 'raven-account'
 export const useAccountSession = accountSessionStoreFor({
   storageKey: STORAGE_KEY,
   origin: RAVEN_SERVER.origin,
-  storage: secretStateStorage({
-    store: {
-      getItemAsync: (key) => AsyncStorage.getItem(key),
-      setItemAsync: (key, value) => AsyncStorage.setItem(key, value),
-      deleteItemAsync: (key) => AsyncStorage.removeItem(key),
-    },
-  }),
+  storage: deviceStorage,
 })
 
 // Renews the account's token before it ends, for as long as the app is open.

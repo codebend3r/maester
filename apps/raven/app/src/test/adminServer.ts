@@ -12,8 +12,13 @@ import {
   type PlaybackSettingsState,
   REMOTE_ACCESS_STATES,
   type RemoteAccessState,
+  type Library,
+  SCROBBLE_SERVICES,
+  SCROBBLING_PATHS,
+  type ScrobbleStatus,
   createApiClient,
   isPlaybackSettingsChange,
+  isRemoteAccessChange,
 } from '@raven/core'
 import type { AppServer } from '@raven/native/headless'
 import {
@@ -60,14 +65,29 @@ export const PLAYBACK: PlaybackSettingsState = {
   effective: { encoder: ENCODER_KINDS.software, tonemapAvailable: true },
 }
 
-const REMOTE_ACCESS: RemoteAccessState = {
+// Remote access as a server has it before its owner turns it on.
+export const REMOTE_ACCESS: RemoteAccessState = {
   settings: DEFAULT_REMOTE_ACCESS_SETTINGS,
   privateAddress: '192.168.1.20',
   publicOrigin: null,
   status: { state: REMOTE_ACCESS_STATES.disabled },
 }
 
-const { get, put, post } = HTTP_METHODS
+const { get, put, post, delete: remove } = HTTP_METHODS
+
+// The services as an account that linked none has them, Last.fm's keys missing.
+export const UNLINKED: ScrobbleStatus[] = [
+  { service: SCROBBLE_SERVICES.listenBrainz, isAvailable: true, username: null },
+  { service: SCROBBLE_SERVICES.lastFm, isAvailable: false, username: null },
+]
+
+// The same once ListenBrainz is linked.
+export const LISTEN_BRAINZ_LINKED: ScrobbleStatus[] = UNLINKED.map((status) =>
+  status.service === SCROBBLE_SERVICES.listenBrainz ? { ...status, username: 'ada_99' } : status,
+)
+
+// Last.fm's sign-in page, as the server names it.
+export const LAST_FM_PAGE = 'https://www.last.fm/api/auth?token=test'
 
 // What the test server holds, read at each request, so a test can change it as it goes.
 export type AdminServerState = {
@@ -76,6 +96,12 @@ export type AdminServerState = {
   playback: PlaybackSettingsState
   // Every request the server heard, in order.
   heard: HeardRequest[]
+  // Remote access as the server holds it; left out, off.
+  remoteAccess?: RemoteAccessState
+  // The libraries and what runs over them; left out, Films and Series at rest.
+  libraries?: Library[]
+  // The services the account scrobbles to; left out, none linked.
+  scrobbling?: ScrobbleStatus[]
   // The address `GET /api/auth/config` names for a suspended account; left out, as an older server does.
   adminEmail?: string
 }
@@ -85,8 +111,8 @@ const bodyOf = (body: string | undefined): unknown =>
 
 /**
  * A client for `NAS` as its owner's settings answer: the account, the server's playback and
- * display settings, Remote Access, the two libraries and the members, with a playback change
- * answered as the server would.
+ * display settings, Remote Access, scrobbling, the two libraries and the members, with a playback or
+ * Remote Access change answered as the server would.
  */
 export const adminApi =
   (state: AdminServerState) =>
@@ -104,6 +130,13 @@ export const adminApi =
             ...state.playback,
             settings: { ...state.playback.settings, ...body },
           }
+        const isRemoteSave = method === put && path === APP_CLIENT_CALLS.setRemoteAccess.path
+        const remoteAccess = state.remoteAccess ?? REMOTE_ACCESS
+        if (isRemoteSave && isRemoteAccessChange(body))
+          state.remoteAccess = {
+            ...remoteAccess,
+            settings: { ...remoteAccess.settings, ...body },
+          }
         const answers: Record<string, unknown> = {
           [`${get} ${APP_CLIENT_CALLS.getMe.path}`]: state.account,
           [`${get} ${APP_CLIENT_CALLS.getAuthConfig.path}`]: {
@@ -113,8 +146,14 @@ export const adminApi =
           [`${get} ${APP_CLIENT_CALLS.getPlaybackSettings.path}`]: state.playback,
           [`${put} ${APP_CLIENT_CALLS.setPlaybackSettings.path}`]: state.playback,
           [`${get} ${APP_CLIENT_CALLS.getDisplaySettings.path}`]: DEFAULT_DISPLAY_SETTINGS,
-          [`${get} ${APP_CLIENT_CALLS.getRemoteAccess.path}`]: REMOTE_ACCESS,
-          [`${get} ${APP_CLIENT_CALLS.listLibraries.path}`]: [FILMS, SERIES],
+          [`${put} ${APP_CLIENT_CALLS.setDisplaySettings.path}`]: DEFAULT_DISPLAY_SETTINGS,
+          [`${get} ${APP_CLIENT_CALLS.getRemoteAccess.path}`]: state.remoteAccess ?? REMOTE_ACCESS,
+          [`${put} ${APP_CLIENT_CALLS.setRemoteAccess.path}`]: state.remoteAccess,
+          [`${get} ${APP_CLIENT_CALLS.listLibraries.path}`]: state.libraries ?? [FILMS, SERIES],
+          [`${get} ${APP_CLIENT_CALLS.getScrobbling.path}`]: state.scrobbling ?? UNLINKED,
+          [`${put} ${APP_CLIENT_CALLS.linkListenBrainz.path}`]: LISTEN_BRAINZ_LINKED,
+          [`${remove} ${SCROBBLING_PATHS.root}/${SCROBBLE_SERVICES.listenBrainz}`]: UNLINKED,
+          [`${post} ${APP_CLIENT_CALLS.startLastFm.path}`]: { url: LAST_FM_PAGE },
           [`${post} ${pathWithId({ path: APP_CLIENT_CALLS.quickScanLibrary.path, id: FILMS.id })}`]:
             FILMS,
           [`${get} ${APP_CLIENT_CALLS.listMembers.path}?pageSize=100&pageOffset=0`]: [

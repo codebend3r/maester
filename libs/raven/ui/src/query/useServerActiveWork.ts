@@ -11,7 +11,7 @@ type UseServerActiveWorkProps = {
 }
 
 /**
- * Admin's Library scans on one server: the libraries, read again every two seconds, the work
+ * Settings' running scans on one server: the libraries, read again every two seconds, the work
  * running across them (each by its kind, for the host to name), and the one press that stops
  * it all. `error` is the read's or the cancel's.
  */

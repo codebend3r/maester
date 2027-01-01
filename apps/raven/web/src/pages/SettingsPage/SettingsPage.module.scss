@@ -1,416 +1,196 @@
-// The page fills the content area so its tabs have the whole row; each section keeps its own measure.
+// The page is a container, so the list and the section fold by the room the side menu leaves them.
 .page {
+  container: settings-page / inline-size;
+}
+
+// The list of sections, and the one open beside it, no wider than reads well.
+.layout {
+  display: grid;
+  grid-template-columns: 13.5rem minmax(0, var(--measure-form-wide));
+  grid-template-areas: 'nav detail';
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.nav {
+  grid-area: nav;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
+  gap: var(--space-3);
 }
 
-/*
- * The way back, then the title with Reset to defaults at its right. The way
- * back takes the corner row, so the theme button clears the rest.
- */
-.header {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas:
-    'back back'
-    'title reset';
-  align-items: end;
-  gap: var(--space-4) var(--space-3);
-}
-
-.back {
-  grid-area: back;
-}
-
+// Level with the section's heading beside it; the links' own padding sets how far in it starts.
 .title {
-  grid-area: title;
+  padding: 0 var(--space-2);
 }
 
-.reset {
-  grid-area: reset;
-}
-
-/*
- * The question Reset to defaults asks first, over its two answers, which
- * take the button's place; the question wraps to their width.
- */
-.asking {
-  grid-area: reset;
-  display: grid;
-  grid-template-columns: auto auto;
-  grid-template-areas:
-    'confirm confirm'
-    'all cancel';
-  gap: var(--space-1) var(--space-2);
-}
-
-.confirm {
-  grid-area: confirm;
-  width: 0;
-  min-width: 100%;
-  color: var(--color-birch);
-  font-size: var(--font-size-sm);
-  text-align: end;
-  text-wrap: balance;
-}
-
-.resetAll {
-  grid-area: all;
-}
-
-.cancel {
-  grid-area: cancel;
-}
-
-// Says the reset is done; empty, it takes no room.
-.status {
-  color: var(--color-lichen);
-  font-size: var(--font-size-sm);
-
-  &:empty {
-    display: none;
+.title,
+.heading {
+  &:focus {
+    outline: none;
   }
 }
 
-.section {
+.listGroup {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-0);
 }
 
-// A tab's sections, spaced as the page spaced them before it had tabs.
-.panel {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
-}
-
-// A section's title in the large serif and a line of help, ruled off from its settings.
-.sectionHead {
-  display: grid;
-  gap: var(--space-1);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--color-line);
-}
-
-.heading,
-.legend,
-.subheading {
-  display: grid;
-  grid-auto-flow: column;
-  justify-content: start;
-  align-items: center;
-  gap: var(--space-2);
-
-  svg {
-    color: var(--color-lichen);
-  }
-}
-
-// The icon grows with the heading it leads.
-.heading svg {
-  width: 0.7em;
-  height: 0.7em;
-}
-
-.help {
-  max-width: var(--measure);
+.listHeading {
+  padding: 0 var(--space-2);
   color: var(--color-lichen);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
 }
 
-.scanList {
+.list {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-hair);
   padding: 0;
   list-style: none;
 }
 
-/*
- * A run of settings, spaced as the section around it: a section's own, held
- * in one fieldset so the admin lock or a reset disables them all at once,
- * and this device's subtitle settings under their heading.
- */
-.settings {
-  display: grid;
-  gap: var(--space-5);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.hint {
-  color: var(--color-lichen);
-  font-size: var(--font-size-sm);
-}
-
-.error {
-  color: var(--color-leaf-bright);
-}
-
-.setting {
-  display: grid;
-  gap: var(--space-1);
-  padding: 0;
-  border: 0;
-}
-
-// The slider as wide as reads well, its value in words at its end.
-.slider {
-  display: grid;
-  grid-template-columns: minmax(0, 20rem) auto;
-  grid-template-areas: 'range value';
-  justify-content: start;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.range {
-  grid-area: range;
-  width: 100%;
-}
-
-.sliderValue {
-  grid-area: value;
-  font-variant-numeric: tabular-nums;
-}
-
-// A legend sits outside its fieldset's grid, so no gap reaches it.
-.legend {
-  padding: 0 0 var(--space-2);
-  font-size: var(--font-size-md);
-  font-weight: 600;
-}
-
-// What this browser keeps for itself, headed as a setting's legend reads.
-.subheading {
-  font-family: var(--font-body);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  line-height: var(--line-body);
-}
-
-.choices {
-  display: grid;
-  gap: var(--space-1);
-}
-
-/*
- * A choice as a card: its radio or checkbox, its label, and what it means
- * under that. The chosen card is filled and ruled.
- */
-.choice {
+.link {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas:
-    'input label'
-    '. hint';
   align-items: center;
-  gap: var(--space-0) var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
-  cursor: pointer;
+  gap: var(--space-2);
+  min-height: var(--control-size);
+  padding: var(--space-0) var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--color-birch);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  text-decoration: none;
 
-  @media (prefers-reduced-motion: no-preference) {
-    transition:
-      background-color 150ms ease,
-      border-color 150ms ease;
+  svg {
+    color: var(--color-lichen);
   }
 
-  input {
-    grid-area: input;
-    width: 1.25rem;
-    height: 1.25rem;
-    border-width: var(--border-thick);
-
-    &:checked {
-      border-color: var(--color-leaf-bright);
-    }
-
-    &::before {
-      background: var(--color-leaf-bright);
-    }
-  }
-
-  &:hover:not(:has(input:disabled)) {
+  &:hover {
     background: var(--color-hover);
   }
 
-  &:has(input:checked) {
-    border-color: var(--color-line-strong);
-    background: var(--color-canopy);
-  }
-
-  &:has(input:focus-visible) {
+  &:focus-visible {
     outline: var(--focus-ring);
-    outline-offset: 2px;
-  }
-
-  // Kept as they are: the chosen card still shows, the others step back.
-  &:has(input:disabled) {
-    cursor: not-allowed;
-
-    input {
-      opacity: 1;
-    }
-  }
-
-  &:has(input:disabled:not(:checked)) {
-    opacity: 0.6;
   }
 }
 
-// The radio's own focus ring gives way to the card's.
-.choice input:focus-visible {
-  outline: none;
-}
-
-// Checked, a radio is a ring around a dot in the accent, and a checkbox a ring around a tick.
-.choice input[type='radio']::before {
-  width: 0.625rem;
-  height: 0.625rem;
-}
-
-.choice input[type='checkbox']:checked {
-  background: transparent;
-}
-
-.choiceLabel {
-  grid-area: label;
+// The section open, marked beside the list.
+.open {
+  background: var(--color-moss);
+  color: var(--color-bark);
   font-weight: 600;
+
+  svg {
+    color: var(--color-bark);
+  }
 }
 
-.choiceHint {
-  grid-area: hint;
-  color: var(--color-lichen);
-  font-size: var(--font-size-sm);
-  text-wrap: pretty;
+// The way on, drawn only where the list is on its own.
+.forward {
+  display: none;
 }
 
-// The admin lock: a switch on a card of its own.
-.lock {
+.detail {
+  grid-area: detail;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas:
-    'input label'
-    'input hint';
-  align-items: center;
-  gap: 0 var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-lg);
-  background: var(--color-canopy);
-  cursor: pointer;
-
-  &:has(input:disabled) {
-    cursor: not-allowed;
-  }
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  container-type: inline-size;
 }
 
-// A track with a knob that slides across, in the accent while the lock is on.
-.switch {
-  --track: 1.75rem;
-  --knob: 1.375rem;
-  --inset: calc((var(--track) - var(--knob)) / 2);
-
-  grid-area: input;
-  place-content: center start;
-  width: 3rem;
-  height: var(--track);
-  padding-inline: var(--inset);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-moss-hi);
-
-  &::before {
-    width: var(--knob);
-    height: var(--knob);
-    border-radius: 50%;
-    background: var(--color-lichen);
-    clip-path: none;
-    transform: none;
-  }
-
-  &:checked {
-    background: var(--color-leaf);
-  }
-
-  &:checked::before {
-    background: var(--color-on-leaf);
-    translate: calc(3rem - var(--knob) - 2 * var(--inset)) 0;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    transition: background-color 200ms ease;
-
-    &::before {
-      transition:
-        translate 300ms var(--ease-spring),
-        background-color 200ms ease;
-    }
-  }
-}
-
-/*
- * The admin password, asked for under the switch it turns off: the field
- * beside its buttons, which drop under it on a phone.
- */
-.password {
+.head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'label label'
-    'input actions'
-    'error error';
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg);
-
-  .error {
-    grid-area: error;
-  }
-}
-
-.passwordLabel {
-  grid-area: label;
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-}
-
-.passwordInput {
-  grid-area: input;
-  background-color: var(--color-deep);
-}
-
-.actions {
-  grid-area: actions;
-  display: grid;
-  grid-auto-flow: column;
-  justify-content: start;
+  justify-items: start;
   gap: var(--space-1);
 }
 
-@media (max-width: 40rem) {
-  .header {
+.heading {
+  font-size: var(--font-size-xl);
+}
+
+.back {
+  display: none;
+}
+
+// One at a time: the list on cards, or the section with the way back to the list.
+@container settings-page (max-width: 48rem) {
+  .layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'back'
-      'title'
-      'reset';
-    justify-items: start;
+    grid-template-areas: 'nav';
   }
 
-  .confirm {
-    text-align: start;
+  .layout[data-open='false'] .detail,
+  .layout[data-open='true'] .nav {
+    display: none;
   }
 
-  .password {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'label'
-      'input'
-      'error'
-      'actions';
+  .detail {
+    grid-area: nav;
+  }
+
+  .nav {
+    gap: var(--space-4);
+  }
+
+  .title,
+  .listHeading {
+    padding: 0 var(--space-0);
+  }
+
+  .listGroup {
+    gap: var(--space-1);
+  }
+
+  .listHeading {
+    color: var(--color-bark);
+    font-size: var(--font-size-md);
+  }
+
+  .list {
+    gap: 0;
+    border-radius: var(--radius-lg);
+    background: var(--color-canopy);
+
+    > li + li {
+      border-top: 1px solid var(--color-line);
+    }
+  }
+
+  .link {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    min-height: var(--control-size-large);
+    padding: var(--space-1) var(--space-3);
+    color: var(--color-bark);
+    font-size: var(--font-size-md);
+  }
+
+  // On its own the list marks nothing: none of its sections shows.
+  .open {
+    background: none;
+    font-weight: 500;
+
+    svg {
+      color: var(--color-lichen);
+    }
+  }
+
+  .forward {
+    display: grid;
+  }
+
+  .back {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: var(--space-0);
+    min-height: var(--field-size);
+    color: var(--color-birch);
+    text-decoration: none;
+
+    &:focus-visible {
+      outline: var(--focus-ring);
+    }
   }
 }

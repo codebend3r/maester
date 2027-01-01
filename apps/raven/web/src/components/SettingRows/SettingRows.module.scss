@@ -1,0 +1,558 @@
+// A group: its heading and whom it is for, its card of rows, and a line about them all.
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'heading scope';
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: 0 var(--space-0);
+}
+
+.heading {
+  grid-area: heading;
+  font-family: var(--font-body);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  line-height: var(--line-body);
+}
+
+.scope {
+  grid-area: scope;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: var(--space-0);
+  color: var(--color-lichen);
+  font-size: var(--font-size-xs);
+}
+
+.card,
+.rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+
+  // Every row but the first is ruled off from the one over it.
+  > * + * {
+    border-top: 1px solid var(--color-line);
+  }
+}
+
+.card {
+  border-radius: var(--radius-lg);
+  background: var(--color-canopy);
+}
+
+.rows {
+  padding: 0;
+  list-style: none;
+}
+
+.note {
+  padding: 0 var(--space-0);
+  font-size: var(--font-size-sm);
+  color: var(--color-lichen);
+  text-wrap: pretty;
+}
+
+// What became of the row over it, on the card with no rule between them; empty, it takes no room.
+.rowNote {
+  padding: 0 var(--space-3) var(--space-2);
+  border-top: 0;
+  font-size: var(--font-size-sm);
+  text-wrap: pretty;
+
+  &:first-child {
+    padding-top: var(--space-2);
+  }
+
+  &:empty {
+    display: none;
+  }
+}
+
+.said {
+  color: var(--color-lichen);
+}
+
+// Rows on their way, one grey line each.
+.waiting {
+  padding: var(--space-3);
+}
+
+// What a row that is no single setting draws: a gallery, a preview, a mixing desk.
+.block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+// A row: what the setting is at the left, its control at the right.
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'words control';
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  min-height: var(--control-size-large);
+  padding: var(--space-2) var(--space-3);
+}
+
+.marked {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'mark words control';
+  column-gap: var(--space-2);
+}
+
+.pressable {
+  cursor: pointer;
+
+  &:has(input:disabled) {
+    cursor: not-allowed;
+  }
+}
+
+// A row that is a link to a page of its own; the corners are the card's.
+.link {
+  border-radius: var(--radius-lg);
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--color-hover);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: -2px;
+  }
+}
+
+.forward {
+  grid-area: control;
+  display: grid;
+  color: var(--color-lichen);
+}
+
+.mark {
+  grid-area: mark;
+  display: grid;
+  color: var(--color-lichen);
+}
+
+.words {
+  grid-area: words;
+  display: grid;
+  gap: var(--space-hair);
+  min-width: 0;
+}
+
+.label {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  color: var(--color-lichen);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.control {
+  grid-area: control;
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: end;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.fact {
+  color: var(--color-birch);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+.code {
+  font-family: var(--font-mono);
+}
+
+// A track with a knob that slides across, in the accent while the setting is on.
+.switch {
+  --track: 1.5rem;
+  --knob: 1.125rem;
+  --inset: calc((var(--track) - var(--knob)) / 2);
+
+  grid-area: control;
+  place-content: center start;
+  width: 2.625rem;
+  height: var(--track);
+  padding-inline: var(--inset);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-moss-hi);
+
+  &::before {
+    width: var(--knob);
+    height: var(--knob);
+    border-radius: 50%;
+    background: var(--color-lichen);
+    clip-path: none;
+    transform: none;
+  }
+
+  &:checked {
+    background: var(--color-leaf);
+  }
+
+  &:checked::before {
+    background: var(--color-on-leaf);
+    translate: calc(2.625rem - var(--knob) - 2 * var(--inset)) 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color 200ms ease;
+
+    &::before {
+      transition:
+        translate 300ms var(--ease-spring),
+        background-color 200ms ease;
+    }
+  }
+}
+
+// What a button's list hangs from, by its right edge.
+.picker {
+  position: relative;
+  display: grid;
+}
+
+.value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-size-compact);
+  padding: var(--space-0) var(--space-1) var(--space-0) var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-night);
+  color: var(--color-bark);
+  font-size: var(--font-size-sm);
+  text-align: start;
+  cursor: pointer;
+
+  svg {
+    color: var(--color-lichen);
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-line-strong);
+  }
+
+  &[aria-expanded='true'] {
+    border-color: var(--color-bark);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.valueText {
+  overflow-wrap: anywhere;
+}
+
+.choices {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 40;
+  display: grid;
+  width: min(26rem, calc(100vw - 2 * var(--space-5)));
+  max-height: min(32rem, 70vh);
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-canopy-hi);
+  box-shadow: var(--shadow-popover);
+  list-style: none;
+
+  > li + li {
+    border-top: 1px solid var(--color-line);
+  }
+
+  &[data-above='true'] {
+    top: auto;
+    bottom: calc(100% + var(--space-1));
+  }
+}
+
+// A choice's name over what it means, with a tick at the end of the one chosen.
+.choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1.125rem;
+  grid-template-areas:
+    'name tick'
+    'hint tick';
+  align-items: center;
+  gap: var(--space-hair) var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--color-bark);
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-hover);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: -2px;
+  }
+}
+
+.choiceLabel {
+  grid-area: name;
+  font-size: var(--font-size-md);
+  font-weight: 500;
+}
+
+.choiceHint {
+  grid-area: hint;
+  color: var(--color-lichen);
+  font-size: var(--font-size-sm);
+  text-wrap: pretty;
+}
+
+.tick {
+  grid-area: tick;
+  display: grid;
+}
+
+// A server's or an account's other actions: a narrower list of commands.
+.actions {
+  width: max-content;
+  min-width: 12rem;
+  max-width: calc(100vw - 2 * var(--space-5));
+}
+
+.more {
+  display: grid;
+  place-items: center;
+  width: var(--control-size-compact);
+  height: var(--control-size-compact);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-lichen);
+  cursor: pointer;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background: var(--color-moss);
+    color: var(--color-bark);
+  }
+}
+
+.action {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--field-size);
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--color-bark);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--color-hover);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: -2px;
+  }
+}
+
+.danger {
+  color: var(--color-leaf-bright);
+}
+
+// A few short choices side by side in one well, the one chosen raised.
+.segments {
+  display: grid;
+  grid-auto-flow: column;
+  gap: var(--space-hair);
+  min-width: 0;
+  padding: var(--space-hair);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-night);
+}
+
+.segment {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  place-content: center;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-lichen);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  text-align: center;
+
+  &:hover {
+    color: var(--color-bark);
+  }
+
+  &:has(:checked) {
+    background: var(--color-moss-hi);
+    color: var(--color-bark);
+  }
+
+  &:has(:focus-visible) {
+    outline: var(--focus-ring);
+  }
+}
+
+// The browser's radio, unseen over what its choice draws: the whole choice picks it.
+.radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--color-line-strong);
+}
+
+// The slider, its value in words at its end in a width of its own, so the slider stays put.
+.slider {
+  display: grid;
+  grid-template-columns: 10rem 5.5rem;
+  grid-template-areas: 'range value';
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.range {
+  grid-area: range;
+  width: 100%;
+}
+
+.sliderValue {
+  grid-area: value;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 15rem;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.input {
+  min-width: 0;
+  background-color: var(--color-deep);
+}
+
+/*
+ * Where the words and the control cannot share a line, the control goes under them, as wide as
+ * the row; a few choices side by side share that width.
+ */
+@container (max-width: 40rem) {
+  .stacking {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'words'
+      'control';
+
+    .control {
+      grid-template-columns: minmax(0, 1fr);
+      justify-content: stretch;
+    }
+  }
+
+  .slider {
+    grid-template-columns: minmax(0, 1fr) 5.5rem;
+  }
+
+  .field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 30rem) {
+  // A name and its value share the first line, each breaking only between words, over the sentence.
+  .picking {
+    grid-template-columns: minmax(min-content, 1fr) minmax(0, auto);
+    grid-template-areas:
+      'label control'
+      'hint hint';
+    row-gap: var(--space-0);
+
+    .words {
+      display: contents;
+    }
+
+    .label {
+      grid-area: label;
+      overflow-wrap: break-word;
+    }
+
+    .hint {
+      grid-area: hint;
+    }
+
+    .valueText {
+      overflow-wrap: break-word;
+    }
+  }
+
+  .segments {
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  .segment {
+    padding: var(--space-0);
+    font-size: var(--font-size-xs);
+  }
+
+  .row {
+    column-gap: var(--space-3);
+  }
+}

@@ -5,14 +5,15 @@ export type AppClientCall = Pick<Route, 'method' | 'path'>
 
 /**
  * The routes the server keeps for the owner that the app calls, and only for the signed-in
- * account `GET /api/me` names the owner: the web's Admin page, as the owner asked for it on
- * every device, and a video's Delete on its card's menu. The server stays the authority: each
+ * account `GET /api/me` names the owner: Settings' This server sections, which every
+ * device has, and a video's Delete on its card's menu. The server stays the authority: each
  * answers 403 to anyone else.
  */
 export const APP_OWNER_CALLS = {
   setPlaybackSettings: ROUTES.setPlaybackSettings,
   setDisplaySettings: ROUTES.setDisplaySettings,
   getRemoteAccess: ROUTES.getRemoteAccess,
+  setRemoteAccess: ROUTES.setRemoteAccess,
   listMembers: ROUTES.listMembers,
   setMemberStatus: ROUTES.setMemberStatus,
   quickScanLibrary: ROUTES.quickScanLibrary,

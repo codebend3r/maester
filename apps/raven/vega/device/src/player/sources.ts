@@ -4,6 +4,7 @@ import {
   type MediaItem,
   PLAYBACK_MODES,
   type PlaybackMode,
+  type StreamQuality,
 } from '@raven/core'
 
 import type { Api } from '@/server/server'
@@ -17,6 +18,8 @@ type SourceProps = {
   access: MediaAccess | null
   // A warm-up the master holds a session for, or claims; null or left out for neither.
   warm?: HlsWarm | null
+  // The size a transcode is held to; null or left out for the server's own.
+  quality?: StreamQuality | null
 }
 
 /**
@@ -29,8 +32,8 @@ type HlsMode = Parameters<Api['hlsUrl']>[0]['mode']
 // The server's HLS master for a way that copies or converts the file.
 const hlsOf =
   (mode: HlsMode) =>
-  ({ api, media, start, access, warm = null }: SourceProps): string =>
-    api.hlsUrl({ id: media.id, mode, audio: null, quality: null, access, start, warm })
+  ({ api, media, start, access, warm = null, quality = null }: SourceProps): string =>
+    api.hlsUrl({ id: media.id, mode, audio: null, quality, access, start, warm })
 
 const SOURCES = {
   [PLAYBACK_MODES.direct]: ({ api, media, access }) => api.fileUrl({ id: media.id, access }),

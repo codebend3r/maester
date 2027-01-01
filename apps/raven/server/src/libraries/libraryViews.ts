@@ -12,7 +12,7 @@ export const LOCKED_SCAN_ERROR = 'The last scan ran into trouble. Enter the PIN 
 
 // A scan's failure for a viewer the admin lock holds, so who may not see the folders it names.
 export const HIDDEN_SCAN_ERROR =
-  'The last scan ran into trouble. Turn the admin lock off in Admin to see what.'
+  'The last scan ran into trouble. Turn the admin lock off in Settings to see what.'
 
 // A scan's failure for a member once accounts are on: only the owner sees the folders it names.
 export const OWNER_SCAN_ERROR = 'The last scan ran into trouble. Only the owner can see what.'

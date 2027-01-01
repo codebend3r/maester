@@ -1,267 +1,137 @@
-import { myRequestCountOf } from '@raven/core'
-import { useQuery } from '@tanstack/react-query'
-import { type ComponentType, useId } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { AUTOPLAY_COUNTDOWN_SECONDS, usePlayerPrefs } from '@raven/ui/headless'
-import { BackButton, HOME } from '@/components/BackButton/BackButton'
-import { Tabs } from '@/components/Tabs/Tabs'
-import { ACCESS_KINDS, type AccessState, useAccessState } from '@/lib/accessState'
-import { requestsQuery } from '@/lib/queries'
+import { SCROBBLE_PARAMS } from '@raven/core'
+import { Icon, classNames } from '@raven/ui'
+import {
+  SETTINGS_NAV_COPY,
+  SETTINGS_SECTIONS,
+  SETTINGS_SECTION_ICONS,
+  type SettingsSectionGroup,
+  type SettingsSectionId,
+} from '@raven/ui/headless'
+import { type ComponentType, useEffect, useId, useRef } from 'react'
+import { Link, NavigationType, useNavigationType, useSearchParams } from 'react-router-dom'
+import { DownloadsSection } from '@/downloads/DownloadsSection'
+import { SETTINGS_SECTION_PARAM } from '@/lib/appPaths'
+import { AboutSection } from '@/pages/SettingsPage/AboutSection'
 import { AccountSection } from '@/pages/SettingsPage/AccountSection'
-import { AdvancedSection } from '@/pages/SettingsPage/AdvancedSection'
-import { CaptionSettings } from '@/pages/SettingsPage/CaptionSettings'
-import { DateFormatSection } from '@/pages/SettingsPage/DateFormatSection'
-import { ProfileSection } from '@/pages/SettingsPage/ProfileSection'
-import { RequestsTab } from '@/pages/SettingsPage/RequestsTab'
-import { ScrobblingSection } from '@/pages/SettingsPage/ScrobblingSection'
-import { PinsSection } from '@/pages/SettingsPage/PinsSection'
-import { ServerSection } from '@/pages/SettingsPage/ServerSection'
-import { SoundSettings } from '@/pages/SettingsPage/SoundSettings'
-import { Titled } from '@/pages/SettingsPage/Titled'
-import { VideoQualitySetting } from '@/pages/SettingsPage/VideoQualitySetting'
-import { SETTINGS_COPY } from '@/pages/SettingsPage/copy'
-import { HostSettings } from '@/pages/SettingsPage/HostSettings'
-import { type AppHost, useAppHost } from '@/stores/appHost'
-import { useDownloadsHostOrNone } from '@/stores/downloadsHost'
-import { useServerReach } from '@/stores/serverReach'
+import { AppearanceSection } from '@/pages/SettingsPage/AppearanceSection'
+import { AudioSection } from '@/pages/SettingsPage/AudioSection'
+import { LibrarySection } from '@/pages/SettingsPage/LibrarySection'
+import { PlaybackSection } from '@/pages/SettingsPage/PlaybackSection'
+import { RemoteAccessSection } from '@/pages/SettingsPage/RemoteAccessSection'
+import { RequestsSection } from '@/pages/SettingsPage/RequestsSection'
+import { ServersSection } from '@/pages/SettingsPage/ServersSection'
+import { StreamingSection } from '@/pages/SettingsPage/StreamingSection'
+import { SubtitlesSection } from '@/pages/SettingsPage/SubtitlesSection'
+import { UsersSection } from '@/pages/SettingsPage/UsersSection'
+import { sectionNamed, useSettingsGroups } from '@/pages/SettingsPage/sections'
 import styles from '@/pages/SettingsPage/SettingsPage.module.scss'
-import { PageTitle } from '@/components/PageTitle/PageTitle'
-import { COMMON_COPY } from '@/lib/copy'
-import { ToggleChoice } from '@/pages/SettingsPage/ToggleChoice'
 
-/**
- * Playback that this browser, or Raven, keeps for itself: the video quality it
- * prefers, autoplay and how long its countdown runs, skipping intros, and in a
- * browser Open videos in Raven. Open videos in Raven is off by default: a page cannot tell whether Raven is installed, and a
- * `raven://` link nothing handles does nothing in Chrome and shows an error
- * in Safari.
- */
-const BrowserPlayback = () => {
-  const host = useAppHost()
-  const countdownId = useId()
-  const opensInRavenPlayer = usePlayerPrefs((prefs) => prefs.opensInRavenPlayer)
-  const setOpensInRavenPlayer = usePlayerPrefs((prefs) => prefs.setOpensInRavenPlayer)
-  const autoplay = usePlayerPrefs((prefs) => prefs.autoplay)
-  const setAutoplay = usePlayerPrefs((prefs) => prefs.setAutoplay)
-  const countdownSeconds = usePlayerPrefs((prefs) => prefs.autoplayCountdownSeconds)
-  const setCountdownSeconds = usePlayerPrefs((prefs) => prefs.setAutoplayCountdownSeconds)
-  const autoSkipIntro = usePlayerPrefs((prefs) => prefs.autoSkipIntro)
-  const setAutoSkipIntro = usePlayerPrefs((prefs) => prefs.setAutoSkipIntro)
-  const countdownWords = SETTINGS_COPY.secondsFor(countdownSeconds)
-  // Headed rather than grouped: the section's groups are the server's settings.
+const SECTION_VIEWS = {
+  [SETTINGS_SECTIONS.account]: AccountSection,
+  [SETTINGS_SECTIONS.appearance]: AppearanceSection,
+  [SETTINGS_SECTIONS.playback]: PlaybackSection,
+  [SETTINGS_SECTIONS.subtitles]: SubtitlesSection,
+  [SETTINGS_SECTIONS.audio]: AudioSection,
+  [SETTINGS_SECTIONS.downloads]: DownloadsSection,
+  [SETTINGS_SECTIONS.servers]: ServersSection,
+  [SETTINGS_SECTIONS.requests]: RequestsSection,
+  [SETTINGS_SECTIONS.about]: AboutSection,
+  [SETTINGS_SECTIONS.streaming]: StreamingSection,
+  [SETTINGS_SECTIONS.library]: LibrarySection,
+  [SETTINGS_SECTIONS.remoteAccess]: RemoteAccessSection,
+  [SETTINGS_SECTIONS.users]: UsersSection,
+} as const satisfies Record<SettingsSectionId, ComponentType>
+
+type SectionLinksProps = SettingsSectionGroup & { open: SettingsSectionId }
+
+// One group of the list: its name, and a link to each of its sections, the one open marked.
+const SectionLinks = ({ group, sections, open }: SectionLinksProps) => {
+  const headingId = useId()
   return (
-    <section className={styles.setting}>
-      <h3 className={styles.subheading}>
-        <Titled icon="globe">{SETTINGS_COPY.hostHeading[host.kind]}</Titled>
-      </h3>
-      <VideoQualitySetting />
-      <ToggleChoice
-        label={SETTINGS_COPY.autoplay}
-        hint={SETTINGS_COPY.autoplayHint}
-        isChecked={autoplay}
-        onChange={setAutoplay}
-      />
-      <label htmlFor={countdownId} className={styles.legend}>
-        <Titled icon="playback">{SETTINGS_COPY.countdown}</Titled>
-      </label>
-      <div className={styles.slider}>
-        <input
-          id={countdownId}
-          type="range"
-          className={styles.range}
-          min={AUTOPLAY_COUNTDOWN_SECONDS.min}
-          max={AUTOPLAY_COUNTDOWN_SECONDS.max}
-          step={1}
-          value={countdownSeconds}
-          aria-valuetext={countdownWords}
-          onChange={(event) => setCountdownSeconds(Number(event.target.value))}
-        />
-        {/* The slider's own value text says it to a screen reader. */}
-        <span className={styles.sliderValue} aria-hidden="true">
-          {countdownWords}
-        </span>
-      </div>
-      <p className={styles.hint}>
-        {SETTINGS_COPY.countdownHint({
-          min: AUTOPLAY_COUNTDOWN_SECONDS.min,
-          max: AUTOPLAY_COUNTDOWN_SECONDS.max,
-        })}
+    <div className={styles.listGroup}>
+      <p id={headingId} className={styles.listHeading}>
+        {SETTINGS_NAV_COPY.groups[group]}
       </p>
-      <ToggleChoice
-        label={SETTINGS_COPY.skipIntros}
-        hint={SETTINGS_COPY.skipIntrosHint}
-        isChecked={autoSkipIntro}
-        onChange={setAutoSkipIntro}
-      />
-      {host.canHandOffToRaven && (
-        <ToggleChoice
-          label={SETTINGS_COPY.openInRaven}
-          hint={SETTINGS_COPY.openInRavenHint}
-          isChecked={opensInRavenPlayer}
-          onChange={setOpensInRavenPlayer}
-        />
-      )}
-    </section>
+      <ul className={styles.list} aria-labelledby={headingId}>
+        {sections.map((section) => (
+          <li key={section}>
+            <Link
+              to={{ search: `${SETTINGS_SECTION_PARAM}=${section}` }}
+              className={classNames([styles.link, section === open && styles.open])}
+              aria-current={section === open ? 'page' : undefined}
+            >
+              <Icon name={SETTINGS_SECTION_ICONS[section]} size={20} />
+              {SETTINGS_NAV_COPY.sections[section]}
+              <span className={styles.forward}>
+                <Icon name="next" size={16} />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
 /**
- * Settings while the server cannot be reached: what the app and this
- * browser keep for themselves, and the servers, so another one can be
- * switched to.
+ * Every setting Raven has, in sections: the list of them at the left and the one open beside
+ * it. Where there is no room for both, the address says which of the two shows: the list until
+ * it names a section, then the section alone with the way back to the list.
  */
-const OfflineSettings = () => {
-  const titleId = useId()
-  return (
-    <section className={styles.page} aria-labelledby={titleId}>
-      <header className={styles.header}>
-        <PageTitle id={titleId} icon="settings" className={styles.title}>
-          {COMMON_COPY.settings}
-        </PageTitle>
-      </header>
-      <ServerSection />
-      <HostSettings />
-      <AdvancedSection />
-    </section>
-  )
-}
-
-type PanelProps = { access: AccessState }
-
-// The account, its profile and how it writes dates, for an approved one, and its scrobbling, which a server without accounts keeps too.
-const AccountPanel = ({ access }: PanelProps) => (
-  <>
-    {access.kind === ACCESS_KINDS.approved && <AccountSection account={access.account} />}
-    {access.kind === ACCESS_KINDS.approved && <ProfileSection account={access.account} />}
-    <DateFormatSection />
-    <ScrobblingSection />
-  </>
-)
-
-// Where the media comes from, and the pinned libraries, which open from any of the servers.
-const ServersPanel = () => (
-  <>
-    <ServerSection />
-    <PinsSection />
-  </>
-)
-
-// Settings' tabs, each a group of related settings, and the titles asked Coming soon for.
-const SETTINGS_TABS = {
-  playback: 'playback',
-  subtitles: 'subtitles',
-  audio: 'audio',
-  servers: 'servers',
-  account: 'account',
-  host: 'host',
-  advanced: 'advanced',
-  requests: 'requests',
-} as const
-
-type SettingsTab = (typeof SETTINGS_TABS)[keyof typeof SETTINGS_TABS]
-
-// The address's key for the tab open, so a reload or a link opens the same one.
-const SETTINGS_TAB_PARAM = 'tab'
-
-const SETTINGS_PANELS = {
-  [SETTINGS_TABS.playback]: BrowserPlayback,
-  [SETTINGS_TABS.subtitles]: CaptionSettings,
-  [SETTINGS_TABS.audio]: SoundSettings,
-  [SETTINGS_TABS.servers]: ServersPanel,
-  [SETTINGS_TABS.account]: AccountPanel,
-  [SETTINGS_TABS.host]: HostSettings,
-  [SETTINGS_TABS.advanced]: AdvancedSection,
-  [SETTINGS_TABS.requests]: RequestsTab,
-} as const satisfies Record<SettingsTab, ComponentType<PanelProps>>
-
-const isSettingsTab = (value: unknown): value is SettingsTab =>
-  Object.values(SETTINGS_TABS).some((tab) => tab === value)
-
-type TabsShownProps = {
-  access: AccessState
-  hasHost: boolean
-  host: AppHost
-  requestCount: number | undefined
-}
-
-/**
- * The tabs this viewer has: Account while there is an account or scrobbling to show, and the
- * downloads host's own (Raven's sections, or a browser's Downloads) where there is one.
- */
-const tabsShown = ({ access, hasHost, host, requestCount }: TabsShownProps) => {
-  const hasAccount = access.kind === ACCESS_KINDS.approved || access.kind === ACCESS_KINDS.disabled
-  const copy = SETTINGS_COPY.tabs
-  return [
-    { value: SETTINGS_TABS.playback, label: copy.playback },
-    { value: SETTINGS_TABS.subtitles, label: copy.subtitles },
-    { value: SETTINGS_TABS.audio, label: copy.audio },
-    { value: SETTINGS_TABS.servers, label: copy.servers },
-    ...(hasAccount ? [{ value: SETTINGS_TABS.account, label: copy.account }] : []),
-    ...(hasHost ? [{ value: SETTINGS_TABS.host, label: copy.host[host.kind] }] : []),
-    { value: SETTINGS_TABS.advanced, label: copy.advanced },
-    {
-      value: SETTINGS_TABS.requests,
-      label: copy.requests,
-      ...(requestCount === undefined ? {} : { count: requestCount }),
-    },
-  ]
-}
-
-const ViewerSettings = () => {
-  const titleId = useId()
-  const host = useAppHost()
-  const access = useAccessState()
-  const hasHost = useDownloadsHostOrNone() !== null
-  const [params, setParams] = useSearchParams()
-  const { data: requests } = useQuery(requestsQuery)
-  const tabs = tabsShown({
-    access,
-    hasHost,
-    host,
-    requestCount: myRequestCountOf(requests),
-  })
-  const asked = params.get(SETTINGS_TAB_PARAM)
-  const tab =
-    tabs.find((shown) => isSettingsTab(asked) && shown.value === asked)?.value ??
-    SETTINGS_TABS.playback
-  const choose = (chosen: SettingsTab) =>
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current)
-        next.set(SETTINGS_TAB_PARAM, chosen)
-        return next
-      },
-      { replace: true },
-    )
-  const Panel = SETTINGS_PANELS[tab]
-  return (
-    <section className={styles.page} aria-labelledby={titleId}>
-      <header className={styles.header}>
-        <BackButton fallback={HOME} className={styles.back} />
-        <PageTitle id={titleId} icon="settings" className={styles.title}>
-          {COMMON_COPY.settings}
-        </PageTitle>
-      </header>
-      <Tabs label={SETTINGS_COPY.tabs.label} tabs={tabs} chosen={tab} onChoose={choose}>
-        <div className={styles.panel}>
-          <Panel access={access} />
-        </div>
-      </Tabs>
-    </section>
-  )
-}
-
-const REACH_STATES = { offline: 'offline', online: 'online' } as const
-type ReachState = (typeof REACH_STATES)[keyof typeof REACH_STATES]
-
-const SETTINGS_VIEWS = {
-  [REACH_STATES.offline]: OfflineSettings,
-  [REACH_STATES.online]: ViewerSettings,
-} as const satisfies Record<ReachState, ComponentType>
-
-// Personal preferences and account settings, never server administration.
 export const SettingsPage = () => {
-  const isOffline = useServerReach((state) => state.isOffline)
-  const View = SETTINGS_VIEWS[isOffline ? REACH_STATES.offline : REACH_STATES.online]
-  return <View />
+  const titleId = useId()
+  const [params] = useSearchParams()
+  const navigationType = useNavigationType()
+  const groups = useSettingsGroups()
+  const shown = groups.flatMap(({ sections }) => sections)
+  const asked = params.get(SETTINGS_SECTION_PARAM)
+  // Last.fm's sign-in comes back to Settings with how it went and no section named.
+  const isBackFromLastFm = params.has(SCROBBLE_PARAMS.outcome)
+  const isOneAsked = asked !== null || isBackFromLastFm
+  const named = isBackFromLastFm ? SETTINGS_SECTIONS.account : sectionNamed(asked)
+  const open =
+    shown.find((section) => section === named) ?? shown[0] ?? SETTINGS_SECTIONS.appearance
+  const Section = SECTION_VIEWS[open]
+  const heading = useRef<HTMLHeadingElement>(null)
+  const title = useRef<HTMLHeadingElement>(null)
+  const last = useRef(asked)
+
+  /**
+   * A section opened from the list starts at its top, and where only one of the two shows, the
+   * link that was pressed is gone, so the heading of what took its place holds the focus.
+   */
+  useEffect(() => {
+    if (last.current === asked) return
+    last.current = asked
+    if (navigationType !== NavigationType.Pop) window.scrollTo({ top: 0 })
+    const isFocusGone = (document.activeElement?.getClientRects().length ?? 0) === 0
+    if (isFocusGone) (asked === null ? title : heading).current?.focus()
+  }, [asked, navigationType])
+
+  return (
+    <section className={styles.page} aria-labelledby={titleId}>
+      <div className={styles.layout} data-open={isOneAsked}>
+        <nav className={styles.nav} aria-labelledby={titleId}>
+          <h1 ref={title} id={titleId} className={styles.title} tabIndex={-1}>
+            {SETTINGS_NAV_COPY.title}
+          </h1>
+          {groups.map((entry) => (
+            <SectionLinks key={entry.group} {...entry} open={open} />
+          ))}
+        </nav>
+        <div className={styles.detail}>
+          <header className={styles.head}>
+            <Link to={{ search: '' }} className={styles.back}>
+              <Icon name="back" size={20} />
+              {SETTINGS_NAV_COPY.title}
+            </Link>
+            <h2 ref={heading} className={styles.heading} tabIndex={-1}>
+              {SETTINGS_NAV_COPY.sections[open]}
+            </h2>
+          </header>
+          <Section key={open} />
+        </div>
+      </div>
+    </section>
+  )
 }

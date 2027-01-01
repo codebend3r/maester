@@ -56,6 +56,11 @@ export type SourceRequest = {
    */
   quality?: StreamQuality | null
   /**
+   * The size the viewer's own video quality holds the file to, which a transcode asks where none
+   * was picked; away from home, the away cap's where that is the smaller. Null or left out for none.
+   */
+  preferred?: StreamQuality | null
+  /**
    * Where the player opens a stream, in seconds; null or left out for its start. A remux's or a
    * transcode's session converts from there first, so a resume never waits on the opening.
    */
@@ -73,6 +78,21 @@ const awayQualityOf = (maxHeight: MaxHeight): StreamQuality | null =>
   isStreamQuality.values
     .filter((key) => STREAM_QUALITIES[key].height === maxHeight)
     .toSorted((a, b) => STREAM_QUALITIES[a].bitrate - STREAM_QUALITIES[b].bitrate)[0] ?? null
+
+type AwayCappedProps = { preferred: StreamQuality | null; maxHeight: MaxHeight }
+
+/**
+ * The size a transcode nobody picked a size for asks away from home: the viewer's preferred one or
+ * the away cap's, whichever spends fewer bits; null where neither names one.
+ */
+export const awayCappedQualityOf = ({
+  preferred,
+  maxHeight,
+}: AwayCappedProps): StreamQuality | null => {
+  const capped = awayQualityOf(maxHeight)
+  if (preferred === null || capped === null) return preferred ?? capped
+  return STREAM_QUALITIES[preferred].bitrate < STREAM_QUALITIES[capped].bitrate ? preferred : capped
+}
 
 // A track to play: the file itself (`kbps` null), or the server's AAC transcode of it at `kbps`.
 type TrackRequest = { mediaId: number; kbps: AudioBitrate | null }
@@ -146,13 +166,13 @@ type WarmAskOfProps = { request: SourceRequest }
 
 // What a source request asks of the server, as a warm-up and its claim compare it.
 const warmAskOf = ({
-  request: { media, mode, audio, burn, quality = null, start = null },
+  request: { media, mode, audio, burn, quality = null, preferred = null, start = null },
 }: WarmAskOfProps): WarmAsk => ({
   mediaId: media.id,
   mode,
   audio,
   burn,
-  quality,
+  quality: quality ?? preferred,
   start: start ?? 0,
 })
 
@@ -208,8 +228,8 @@ type MediaAccessForProps = {
  * out no ticket (the 503 of one without `RAVEN_MEDIA_SECRET`) plays from its own address with
  * its cookies as headers, which `cookieHeadersFor` gives only to its own API. A transcode from
  * the `public` origin, away from home, asks for the size `awayMaxHeight` reads at the moment,
- * Settings' cap, unless the viewer picked a size (`SourceRequest['quality']`), which it asks
- * wherever it plays; the server holds every transcode away from home to its remote limit itself.
+ * Settings' cap, or the viewer's preferred size where that is smaller (`awayCappedQualityOf`);
+ * unless the viewer picked a size (`SourceRequest['quality']`), which it asks wherever it plays; the server holds every transcode away from home to its remote limit itself.
  * `networkFor` tells the plan where the play is. A track never goes through the pick:
  * `trackSource` plays from the server's own address at home and away alike, so music never waits
  * on a probe. A signed-in account (`readAccessToken`) that has no origin to play from plays from
@@ -233,11 +253,19 @@ export const mediaAccessFor = ({
   const ticketFor = ticketCacheFor({ api, server, now })
   const warmUps = warmLedgerFor({ now, newKey: warmKey })
 
-  // A transcode's size: capped away from home, from the `public` origin, and else the server's.
-  const transcodeQualityOf = (access: MediaAccess | null): StreamQuality | null =>
+  type TranscodeQualityOfProps = {
+    access: MediaAccess | null
+    preferred: StreamQuality | null
+  }
+
+  // The size of a transcode nobody picked one for: the viewer's preferred one or the server's, capped from the `public` origin.
+  const transcodeQualityOf = ({
+    access,
+    preferred,
+  }: TranscodeQualityOfProps): StreamQuality | null =>
     access !== null && access.origin.kind === MEDIA_ORIGIN_KINDS.public
-      ? awayQualityOf(awayMaxHeight())
-      : null
+      ? awayCappedQualityOf({ preferred, maxHeight: awayMaxHeight() })
+      : preferred
 
   // The address one piece of media is at, on the origin `access` names or on the server's own.
   type UriOf = (access: MediaAccess | null) => string
@@ -250,7 +278,7 @@ export const mediaAccessFor = ({
   }
 
   const uriFor = ({
-    request: { media, mode, audio, burn, quality = null, start = null },
+    request: { media, mode, audio, burn, quality = null, preferred = null, start = null },
     access,
     warm = null,
   }: UriForProps): string => {
@@ -264,7 +292,7 @@ export const mediaAccessFor = ({
           id: media.id,
           mode,
           audio,
-          quality: quality ?? transcodeQualityOf(access),
+          quality: quality ?? transcodeQualityOf({ access, preferred }),
           access,
           burn,
           start,

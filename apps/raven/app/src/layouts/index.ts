@@ -160,21 +160,27 @@ export const { SearchField, SearchLayout } = byInput({
 })
 
 /**
- * Settings: plates the remote moves down through and the TV's picker lists on a TV, a rename in
- * a sheet that Menu or Back closes; the system's switches and sheets under the thumb.
+ * Settings: the sections down a list beside the one the remote is on, on a TV, each choice in a
+ * panel; a list that opens each as a page on a phone and stands beside it on a tablet, each
+ * choice in a sheet.
  */
 export const {
-  SettingsPage,
-  SettingsSection,
+  SettingsLayout,
+  SettingsGroup,
   SettingsToggle,
-  SettingsButton,
-  SettingsLine,
-  SettingsFact,
   SettingsChoice,
-  SettingsTabs,
+  SettingsSlider,
+  SettingsFact,
+  SettingsAction,
+  SettingsItem,
+  SettingsLink,
+  SettingsField,
+  SettingsNotice,
   SettingsProfile,
-  canEditProfile,
-  canSignInTv,
+  SettingsPins,
+  SettingsUsage,
+  SettingsCaption,
+  canEditSettings,
 } = byInput({ [INPUT_KINDS.focus]: focusSettings, [INPUT_KINDS.touch]: touchSettings })
 
 /**

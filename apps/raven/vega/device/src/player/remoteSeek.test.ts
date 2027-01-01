@@ -1,13 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from 'bun:test'
 
 import { REMOTE_EVENTS } from '@/player/remote'
-import {
-  HOLD_AFTER_MS,
-  SEEK_MARKS,
-  SKIP_SHOWN_MS,
-  type SeekShown,
-  remoteSeekFor,
-} from '@/player/remoteSeek'
+import { HOLD_AFTER_MS, SEEK_MARKS, type SeekShown, remoteSeekFor } from '@/player/remoteSeek'
+
+// How long the foot lingers in these tests, as Settings might have it.
+const LINGER_MS = 4_000
 
 const KEY = { down: 0, up: 1 } as const
 
@@ -35,7 +32,11 @@ const remoteOver = ({ at = 100, duration = 7_200, paused = false }: PlayerProps 
     },
   }
   const shown: (SeekShown | null)[] = []
-  const remote = remoteSeekFor({ videoOf: () => video, onShown: (next) => shown.push(next) })
+  const remote = remoteSeekFor({
+    videoOf: () => video,
+    onShown: (next) => shown.push(next),
+    lingerMsOf: () => LINGER_MS,
+  })
   const press = (eventType: string) => {
     remote.respond({ eventType, eventKeyAction: KEY.down })
     remote.respond({ eventType, eventKeyAction: KEY.up })
@@ -57,7 +58,7 @@ describe('remoteSeekFor', () => {
     expect(video.currentTime).toBe(110)
   })
 
-  it('skips 10, 20 and then 30 seconds on quick presses, and shows each a moment', () => {
+  it('skips 10, 20 and then 30 seconds on quick presses, and shows each for as long as the controls linger', () => {
     const { video, press, latest } = remoteOver()
     const spots = [1, 2, 3].map(() => {
       press(REMOTE_EVENTS.right)
@@ -69,7 +70,9 @@ describe('remoteSeekFor', () => {
       from: 130,
       at: 160,
     })
-    jest.advanceTimersByTime(SKIP_SHOWN_MS)
+    jest.advanceTimersByTime(LINGER_MS - 1)
+    expect(latest()).not.toBeNull()
+    jest.advanceTimersByTime(1)
     expect(latest()).toBeNull()
     press(REMOTE_EVENTS.left)
     expect(video.currentTime).toBe(150)
@@ -102,10 +105,11 @@ describe('remoteSeekFor', () => {
     remote.respond({ eventType: REMOTE_EVENTS.right, eventKeyAction: KEY.up })
     expect(video.currentTime).toBeGreaterThan(600)
     expect(video.paused).toBe(false)
-    expect(latest()).toBeNull()
     const landed = video.currentTime
-    jest.advanceTimersByTime(1_000)
+    expect(latest()).toMatchObject({ mark: { kind: SEEK_MARKS.still }, at: landed })
+    jest.advanceTimersByTime(LINGER_MS)
     expect(video.currentTime).toBe(landed)
+    expect(latest()).toBeNull()
   })
 
   it('stays paused on the new spot when it was paused before the hold', () => {
@@ -127,6 +131,18 @@ describe('remoteSeekFor', () => {
     jest.advanceTimersByTime(HOLD_AFTER_MS)
     press(REMOTE_EVENTS.playPause)
     expect(video.paused).toBe(true)
+  })
+
+  it('keeps the time up while paused, and lets it go once the video plays on', () => {
+    const { press, latest } = remoteOver({ at: 250 })
+    press(REMOTE_EVENTS.playPause)
+    press(REMOTE_EVENTS.right)
+    jest.advanceTimersByTime(LINGER_MS * 3)
+    expect(latest()).toMatchObject({ mark: { kind: SEEK_MARKS.still }, at: 260 })
+    press(REMOTE_EVENTS.playPause)
+    expect(latest()).not.toBeNull()
+    jest.advanceTimersByTime(LINGER_MS)
+    expect(latest()).toBeNull()
   })
 
   it('leaves the video alone once stopped', () => {

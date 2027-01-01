@@ -1,5 +1,5 @@
 appId: tv.maester.raven
-name: Settings opens each of its tabs, and the theme picked there is kept across a relaunch
+name: Settings opens each of its sections, and the theme picked there is kept across a relaunch
 tags:
   - touch
 ---
@@ -8,41 +8,23 @@ tags:
     file: steps/openMorePage.touch.yaml
     env:
       PAGE: Settings
-# Settings opens on Playback, the first of its tabs.
-- extendedWaitUntil:
-    visible: Prefer direct play
-    timeout: 30000
-- assertVisible: Allow transcoding
-# Subtitles: how they look on this device, each a row said with its choice.
-- tapOn: Subtitles
-- extendedWaitUntil:
-    visible: 'Size: .*'
-    timeout: 10000
-- assertVisible: 'Colour: .*'
-# Servers: the fixture, and with no account a line asking for a sign-in before more are kept.
-- tapOn: Servers
-- extendedWaitUntil:
-    visible: Sign in to keep more servers on your account\.
-    timeout: 10000
-# The tabs are one row that scrolls sideways where a phone is too narrow for them all, so the
-# later ones are drawn onto the screen before they are pressed.
 # Account: with no one signed in, only the way out.
 - runFlow:
-    file: steps/settingsTab.touch.yaml
+    file: steps/settingsSection.touch.yaml
     env:
-      TAB: Account
+      SECTION: Account
 - extendedWaitUntil:
-    visible: Sign out
-    timeout: 10000
-# This app: the theme this device wears, a row said with its choice. It opens the system's sheet
-# on an iPhone or iPad and raven's own on Android, each option a theme's name. A press that
-# lands while the row is still settling from the swipe opens nothing, so it is made once more.
+    visible: Only on this device\.
+    timeout: 30000
+- runFlow: steps/settingsList.touch.yaml
+# Appearance: the theme this device wears, a row said with its choice, which opens Raven's own
+# sheet, each option a theme's name.
 - runFlow:
-    file: steps/settingsTab.touch.yaml
+    file: steps/settingsSection.touch.yaml
     env:
-      TAB: This app
+      SECTION: Appearance
 - extendedWaitUntil:
-    visible: 'Theme: Verdigris'
+    visible: 'Theme mode: One theme'
     timeout: 10000
 - retry:
     maxRetries: 1
@@ -55,27 +37,93 @@ tags:
 - extendedWaitUntil:
     visible: 'Theme: Patina'
     timeout: 10000
-# Advanced: how long the player's controls stay up.
+- runFlow: steps/settingsList.touch.yaml
+# Playback: how large a picture this device asks for, whose sheet says what each choice means.
 - runFlow:
-    file: steps/settingsTab.touch.yaml
+    file: steps/settingsSection.touch.yaml
     env:
-      TAB: Advanced
+      SECTION: Playback
 - extendedWaitUntil:
-    visible: 'Hide the player.s controls after: 3 seconds'
+    visible: Allow conversion
     timeout: 10000
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: 'Video quality: Highest available'
+      - extendedWaitUntil:
+          visible: 1080p
+          timeout: 10000
+- tapOn: 1080p
+- extendedWaitUntil:
+    visible: 'Video quality: 1080p'
+    timeout: 10000
+- runFlow: steps/settingsList.touch.yaml
+# Subtitles: how they look on this device, each a row said with its choice, over a line that wears it.
+- runFlow:
+    file: steps/settingsSection.touch.yaml
+    env:
+      SECTION: Subtitles
+- extendedWaitUntil:
+    visible: 'Size: .*'
+    timeout: 10000
+- assertVisible: 'Colour: .*'
+- assertVisible: This is how your subtitles look\.
+- runFlow: steps/settingsList.touch.yaml
+- runFlow:
+    file: steps/settingsSection.touch.yaml
+    env:
+      SECTION: Audio
+- extendedWaitUntil:
+    visible: 'Cover equalizer: .*'
+    timeout: 10000
+- runFlow: steps/settingsList.touch.yaml
+# Downloads: a clean install holds none, so there is nothing to delete.
+- runFlow:
+    file: steps/settingsSection.touch.yaml
+    env:
+      SECTION: Downloads
+- extendedWaitUntil:
+    visible: Nothing is downloaded\.
+    timeout: 10000
+- runFlow: steps/settingsList.touch.yaml
+# Servers and libraries: the fixture, and with no account a line asking for a sign-in before more
+# are kept.
+- runFlow:
+    file: steps/settingsSection.touch.yaml
+    env:
+      SECTION: Servers and libraries
+- extendedWaitUntil:
+    visible: Sign in to keep more servers on your account\.
+    timeout: 10000
+- runFlow: steps/settingsList.touch.yaml
+- runFlow:
+    file: steps/settingsSection.touch.yaml
+    env:
+      SECTION: Requests
+- extendedWaitUntil:
+    visible: Your requests
+    timeout: 30000
+- runFlow: steps/settingsList.touch.yaml
+- runFlow:
+    file: steps/settingsSection.touch.yaml
+    env:
+      SECTION: About
+- extendedWaitUntil:
+    visible: 'Version: .*'
+    timeout: 10000
+# The fixture has no owner signed in, so nothing of the server's is offered.
+- runFlow: steps/settingsList.touch.yaml
+- assertNotVisible: This server
 # Closed and opened again with nothing cleared, the app still wears the theme picked.
 - runFlow: steps/relaunch.touch.yaml
 - runFlow:
     file: steps/openMorePage.touch.yaml
     env:
       PAGE: Settings
-- extendedWaitUntil:
-    visible: Prefer direct play
-    timeout: 30000
 - runFlow:
-    file: steps/settingsTab.touch.yaml
+    file: steps/settingsSection.touch.yaml
     env:
-      TAB: This app
+      SECTION: Appearance
 - extendedWaitUntil:
     visible: 'Theme: Patina'
     timeout: 10000

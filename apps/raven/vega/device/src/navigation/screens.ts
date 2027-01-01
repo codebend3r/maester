@@ -1,4 +1,5 @@
 import type { FilmographyDepartment, MediaItem, TitleRequestAsk, UpcomingShelf } from '@raven/core'
+import type { SettingsSectionId } from '@raven/ui/settings'
 
 export const SCREEN_KINDS = {
   home: 'home',
@@ -8,7 +9,7 @@ export const SCREEN_KINDS = {
   requestShelf: 'requestShelf',
   requestTitle: 'requestTitle',
   streams: 'streams',
-  account: 'account',
+  settings: 'settings',
   search: 'search',
   person: 'person',
 } as const
@@ -26,8 +27,8 @@ type ScreenParams = {
   [SCREEN_KINDS.requestTitle]: { ask: TitleRequestAsk; director?: number }
   // Who is streaming now, the owner's alone.
   [SCREEN_KINDS.streams]: Record<never, never>
-  // Who this TV is signed in as, and Sign out.
-  [SCREEN_KINDS.account]: Record<never, never>
+  // Settings, on the section last opened; null until one is.
+  [SCREEN_KINDS.settings]: { section: SettingsSectionId | null }
   // The search through every library: what it last asked for, and the key of the card it was left from; null until one is opened.
   [SCREEN_KINDS.search]: { query: string; leftFrom: string | null }
   // Someone's work, the kind of it their films open on, and the key of the card their page was last left from.
@@ -51,7 +52,10 @@ export const REQUESTS_SCREEN = { kind: SCREEN_KINDS.requests } as const satisfie
 
 export const STREAMS_SCREEN = { kind: SCREEN_KINDS.streams } as const satisfies Screen
 
-export const ACCOUNT_SCREEN = { kind: SCREEN_KINDS.account } as const satisfies Screen
+export const SETTINGS_SCREEN = {
+  kind: SCREEN_KINDS.settings,
+  section: null,
+} as const satisfies Screen
 
 export const SEARCH_SCREEN = {
   kind: SCREEN_KINDS.search,

@@ -1,9 +1,10 @@
-import type { MediaItem, PlaybackPolicy } from '@raven/core'
+import type { MediaItem, PlaybackSettings } from '@raven/core'
 import { useWarmUp } from '@raven/ui/warmUp'
 
-import { planFor } from '@/playback/plan'
+import { type PlaybackPrefs, planFor, wayOf } from '@/playback/plan'
 import { readMediaAccess } from '@/player/mediaAccess'
 import { warmUpsFor } from '@/player/warmUps'
+import { usePlaybackPrefs } from '@/prefs/prefs'
 import { usePlaybackSettings } from '@/queries/queries'
 import { api } from '@/server/server'
 
@@ -17,12 +18,13 @@ export const vegaWarmUps = warmUpsFor({
   now: Date.now,
 })
 
-type WarmVideoProps = { media: MediaItem; policy: PlaybackPolicy }
+type WarmVideoProps = { media: MediaItem; settings: PlaybackSettings; prefs: PlaybackPrefs }
 
 // Readies a video the way the player first plays it, by the same plan; one with no way readies nothing.
-const warmVideo = async ({ media, policy }: WarmVideoProps): Promise<void> => {
-  const [mode] = planFor({ media, policy }).modes
-  if (mode !== undefined) await vegaWarmUps.warm({ media, mode })
+const warmVideo = async ({ media, settings, prefs }: WarmVideoProps): Promise<void> => {
+  const plan = planFor({ media, settings, prefs })
+  const [mode] = plan.modes
+  if (mode !== undefined) await vegaWarmUps.warm({ media, ...wayOf({ plan, mode }) })
 }
 
 type UseVegaWarmUpProps = {
@@ -36,8 +38,9 @@ type UseVegaWarmUpProps = {
  * which picks the way, is known.
  */
 export const useVegaWarmUp = ({ media }: UseVegaWarmUpProps): void => {
-  const policy = usePlaybackSettings().data?.settings ?? null
-  const ready = media === null || policy === null ? null : { media, policy }
+  const settings = usePlaybackSettings().data?.settings ?? null
+  const prefs = usePlaybackPrefs()
+  const ready = media === null || settings === null ? null : { media, settings, prefs }
   useWarmUp({
     target: ready === null ? null : { mediaId: ready.media.id, at: null },
     warm: () => (ready === null ? Promise.resolve() : warmVideo(ready)),

@@ -4,12 +4,15 @@ import {
   REACHABILITY_PROBLEMS,
   REMOTE_ACCESS_STATES,
   type RemoteAccessState,
+  type StreamQuality,
 } from '@raven/core'
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { remoteLimitLabelOf } from '@raven/ui/headless'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { api } from '@/lib/api'
 import { RemoteAccessSection } from '@/pages/SettingsPage/RemoteAccessSection'
 import { renderWithProviders } from '@/test/render'
+import { choiceButton, pickChoice } from '@/test/settingRows'
 
 const read = spyOn(api, 'getRemoteAccess')
 const save = spyOn(api, 'setRemoteAccess')
@@ -47,57 +50,55 @@ const REACHABLE: RemoteAccessState = {
   status: { state: REMOTE_ACCESS_STATES.reachable, isClientAddressForwarded: true, ...SEEN },
 }
 
-const section = async () => {
-  renderWithProviders({ ui: <RemoteAccessSection /> })
-  return screen.findByRole('region', { name: 'Remote Access' })
-}
+const PICKS = { high720: 'high720' } as const satisfies Partial<
+  Record<StreamQuality, StreamQuality>
+>
+
+const renderSection = () => renderWithProviders({ ui: <RemoteAccessSection /> })
+
+// The value a fact row shows, by the row's name.
+const factOf = (name: string) => screen.getByText(name).parentElement?.nextElementSibling ?? null
 
 describe('RemoteAccessSection', () => {
   it('says remote access is off and shows the way in, private first', async () => {
     read.mockResolvedValue(OFF)
-    const region = await section()
-    expect(await within(region).findByText('Remote access is off.')).toBeInTheDocument()
-    const route = within(region).getByRole('list', { name: 'How raven is reached' })
-    expect(within(route).getByText('raven.home.example:No port')).toBeInTheDocument()
-    expect(within(route).getByText('Not known yet:No port')).toBeInTheDocument()
-    expect(within(route).getByText('Internet')).toBeInTheDocument()
-    expect(within(region).getByLabelText('Limit remote stream bitrate')).toHaveValue('original')
+    renderSection()
+    expect(await screen.findByText('Remote access is off.')).toBeInTheDocument()
+    expect(factOf('On your network')).toHaveTextContent(/^raven\.home\.example$/u)
+    expect(factOf('From outside')).toHaveTextContent(/^Not known yet$/u)
+    expect(choiceButton({ label: 'Stream limit', choice: 'Original (No limit)' })).toBeEnabled()
   })
 
   it('applies every field at once and shows what the check found', async () => {
     read.mockResolvedValue(OFF)
     save.mockResolvedValue(REACHABLE)
-    const region = await section()
-    await userEvent.click(await within(region).findByLabelText(/Enable remote access/))
-    await userEvent.type(
-      within(region).getByLabelText('Public hostname'),
-      ' Raven.Example.Synology.me ',
-    )
-    await userEvent.type(within(region).getByLabelText('Manually specify public port'), '8443')
-    await userEvent.type(within(region).getByLabelText('Internet upload speed (Mbps)'), '20')
-    await userEvent.selectOptions(
-      within(region).getByLabelText('Limit remote stream bitrate'),
-      'high720',
-    )
+    renderSection()
+    await userEvent.click(await screen.findByRole('switch', { name: 'Remote access' }))
+    await userEvent.type(screen.getByLabelText('Public hostname'), ' Raven.Example.Synology.me ')
+    await userEvent.type(screen.getByLabelText('Public port'), '8443')
+    await userEvent.type(screen.getByLabelText('Upload speed (Mbps)'), '20')
+    await pickChoice({
+      label: 'Stream limit',
+      from: 'Original (No limit)',
+      choice: remoteLimitLabelOf(PICKS.high720),
+    })
     expect(
-      within(region).getByText(
-        'Remote transcodes are held to 720p HD (High), 4.0 Mb/s; your upload carries 5 at once.',
+      screen.getByText(
+        'Remote streams are held to 720p HD (High), 4.0 Mb/s; your upload carries 5 at once.',
       ),
     ).toBeInTheDocument()
-    await userEvent.click(within(region).getByRole('button', { name: 'Apply' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Apply and check' }))
     expect(save).toHaveBeenCalledWith({
       isEnabled: true,
       hostname: 'raven.example.synology.me',
       publicPort: 8443,
       privatePort: null,
       uploadMbps: 20,
-      remoteLimit: 'high720',
+      remoteLimit: PICKS.high720,
     })
-    expect(
-      await within(region).findByText('Fully accessible outside your network'),
-    ).toBeInTheDocument()
-    expect(within(region).getByText('203.0.113.9:8443')).toBeInTheDocument()
-    expect(within(region).getByText('raven.home.example:8443')).toBeInTheDocument()
+    expect(await screen.findByText('Reachable from outside')).toBeInTheDocument()
+    expect(screen.getByText('203.0.113.9:8443')).toBeInTheDocument()
+    expect(screen.getByText('raven.home.example:8443')).toBeInTheDocument()
   })
 
   it('says why raven is not reachable, and checks again with no change', async () => {
@@ -110,16 +111,12 @@ describe('RemoteAccessSection', () => {
       },
     })
     save.mockResolvedValue(REACHABLE)
-    const region = await section()
-    expect(
-      await within(region).findByText('Not reachable outside your network'),
-    ).toBeInTheDocument()
-    expect(within(region).getByText(/Nothing answered in time/)).toBeInTheDocument()
-    await userEvent.click(within(region).getByRole('button', { name: 'Check again' }))
+    renderSection()
+    expect(await screen.findByText('Not reachable outside your network')).toBeInTheDocument()
+    expect(screen.getByText(/Nothing answered in time/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Check again' }))
     expect(save).toHaveBeenCalledWith({})
-    await waitFor(() =>
-      expect(within(region).getByText('Fully accessible outside your network')).toBeInTheDocument(),
-    )
+    await waitFor(() => expect(screen.getByText('Reachable from outside')).toBeInTheDocument())
   })
 
   it('warns when the reverse proxy forwards no client address', async () => {
@@ -127,21 +124,21 @@ describe('RemoteAccessSection', () => {
       ...REACHABLE,
       status: { state: REMOTE_ACCESS_STATES.reachable, isClientAddressForwarded: false, ...SEEN },
     })
-    const region = await section()
-    expect(await within(region).findByText(/Add an X-Forwarded-For header/)).toBeInTheDocument()
+    renderSection()
+    expect(await screen.findByText(/Add an X-Forwarded-For header/)).toBeInTheDocument()
   })
 
   it('shows a refused change and a failed read', async () => {
     read.mockResolvedValue(OFF)
     save.mockRejectedValue(new Error('Each setting must be one of the values it takes.'))
-    const region = await section()
-    await userEvent.click(await within(region).findByRole('button', { name: 'Apply' }))
-    expect(await within(region).findByRole('alert')).toHaveTextContent(
+    renderSection()
+    await userEvent.click(await screen.findByRole('button', { name: 'Apply and check' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
       'Could not save: Each setting must be one of the values it takes.',
     )
     cleanup()
     read.mockRejectedValue(new Error('Server unavailable'))
-    const failed = await section()
-    expect(await within(failed).findByRole('alert')).toHaveTextContent('Server unavailable')
+    renderSection()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server unavailable')
   })
 })

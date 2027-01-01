@@ -75,6 +75,7 @@ type SortableRowProps = {
   // How far the lifted row has been dragged.
   dy: Animated.Value
   height: number
+  isHandleFirst: boolean
   handlers: DragHandlers
   onStep: (step: MoveStep) => void
   children: ReactNode
@@ -92,6 +93,7 @@ const SortableRow = ({
   shift,
   dy,
   height,
+  isHandleFirst,
   handlers,
   onStep,
   children,
@@ -137,7 +139,15 @@ const SortableRow = ({
     ? [{ translateY: dy }, { scale: liftScale }]
     : [{ translateY: shiftValue }]
   return (
-    <Animated.View style={[styles.row, { height }, isLifted && liftedStyle, { transform }]}>
+    <Animated.View
+      style={[
+        styles.row,
+        isHandleFirst && styles.handleFirst,
+        { height },
+        isLifted && liftedStyle,
+        { transform },
+      ]}
+    >
       <View style={styles.content}>{children}</View>
       {isMovable && (
         <View
@@ -177,6 +187,8 @@ export type SortableListProps<T> = {
   rowHeight: number
   // The gap between rows.
   gap: number
+  // Whether the handle stands before the row rather than after it.
+  isHandleFirst?: boolean
   onMove: (move: RowMove) => void
   // Hears a row lift and drop, so the page stops scrolling under the drag.
   onDragChange: (isDragging: boolean) => void
@@ -197,6 +209,7 @@ export const SortableList = <T,>({
   movableCount,
   rowHeight,
   gap,
+  isHandleFirst = false,
   onMove,
   onDragChange,
 }: SortableListProps<T>) => {
@@ -238,6 +251,7 @@ export const SortableList = <T,>({
           handlers={handlersOf(index)}
           height={rowHeight}
           index={index}
+          isHandleFirst={isHandleFirst}
           isLifted={(drag?.from ?? null) === index}
           isMovable={isMovableAt({ index, pinnedCount, movableCount })}
           onStep={(step) => onStep({ index, step })}
@@ -255,6 +269,7 @@ export const SortableList = <T,>({
 const useStyles = themedStyles((colours) =>
   StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'center', borderRadius: SIZES.radius },
+    handleFirst: { flexDirection: 'row-reverse' },
     content: { flex: 1, height: '100%' },
     handle: {
       minWidth: SIZES.fieldHeight,

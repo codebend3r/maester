@@ -11,7 +11,7 @@ import { DEVICE_RPC_PATHS, FIXTURE_ACCOUNT } from '@/e2e/fixtureAuth'
 import { requestsTo } from '@/e2e/fixtureRequests'
 import { heading, signIn } from '@/e2e/harness'
 import { WEB_COPY } from '@/e2e/webCopy'
-import { openSettings, settingsTab } from '@/e2e/webPages'
+import { openSettings, openSettingsSection } from '@/e2e/webPages'
 import { webSession } from '@/e2e/webSession'
 
 // The TVs asking to be signed in: the code each shows and the name it gave itself.
@@ -48,8 +48,8 @@ test.describe.serial('the account in Raven', () => {
     fixture.showDeviceCode(TVS.approved)
 
     await openSettings({ page })
-    await settingsTab({ page, name: WEB_COPY.tabs.account }).click()
-    await page.getByRole('link', { name: WEB_COPY.signInTv, exact: true }).click()
+    await openSettingsSection({ page, name: WEB_COPY.sections.account })
+    await page.getByRole('link', { name: WEB_COPY.enterCode, exact: true }).click()
     await expect(heading({ page, name: WEB_COPY.link.enterTitle })).toBeVisible()
     await expect(page).toHaveURL(LINK_URL)
 

@@ -2,12 +2,12 @@ import {
   type HlsWarm,
   type MediaItem,
   PLAYBACK_MODES,
-  type PlaybackMode,
   type WarmAsk,
   resumeAtFor,
   warmLedgerFor,
 } from '@raven/core'
 
+import type { PlayWay } from '@/playback/plan'
 import type { AccessOutcome } from '@/player/mediaAccess'
 import { sourceFor } from '@/player/sources'
 import type { Api } from '@/server/server'
@@ -23,17 +23,17 @@ type WarmUpsProps = {
   newKey?: () => string
 }
 
-type WarmProps = { media: MediaItem; mode: PlaybackMode }
+type WarmProps = PlayWay & { media: MediaItem }
 
 type ClaimProps = WarmProps & { start: number }
 
-// What Vega's player asks: the video, its way and where it opens, with the server's own audio and size.
-const askOf = ({ media, mode, start }: ClaimProps): WarmAsk => ({
+// What Vega's player asks: the video, its way, its size and where it opens, with the server's own audio.
+const askOf = ({ media, mode, quality, start }: ClaimProps): WarmAsk => ({
   mediaId: media.id,
   mode,
   audio: null,
   burn: null,
-  quality: null,
+  quality,
   start,
 })
 
@@ -45,14 +45,14 @@ const askOf = ({ media, mode, start }: ClaimProps): WarmAsk => ({
 export const warmUpsFor = ({ api, readAccess, open, now, newKey }: WarmUpsProps) => {
   const ledger = warmLedgerFor({ now, newKey })
 
-  const warm = async ({ media, mode }: WarmProps): Promise<void> => {
-    if (mode === PLAYBACK_MODES.direct) return
+  const warm = async ({ media, ...way }: WarmProps): Promise<void> => {
+    if (way.mode === PLAYBACK_MODES.direct) return
     const start = resumeAtFor({ at: 0, media })
     const read = await readAccess(media.id)
     if (!read.ok) return
     const prepare = ledger.prepare()
-    await open(sourceFor({ api, media, mode, start, access: read.access, warm: prepare }))
-    ledger.hold({ ask: askOf({ media, mode, start }), warm: prepare })
+    await open(sourceFor({ api, media, ...way, start, access: read.access, warm: prepare }))
+    ledger.hold({ ask: askOf({ media, ...way, start }), warm: prepare })
   }
 
   // The warm-up the player's address claims, taken once and only while its session is still held.
