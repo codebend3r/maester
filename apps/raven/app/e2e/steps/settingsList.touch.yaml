@@ -1,0 +1,10 @@
+appId: tv.maester.raven
+name: From a section of Settings, go back to the list
+# A phone's section is a page whose back row is named Settings, as the list it returns to is. An
+# iPad never leaves its list.
+---
+- runFlow:
+    when:
+      true: ${output.isPhone !== false}
+    commands:
+      - tapOn: Settings

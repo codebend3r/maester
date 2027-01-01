@@ -29,9 +29,11 @@ describe('scrobbling', () => {
     expect(isListenBrainzLink({ token: 'a'.repeat(129) })).toBe(false)
   })
 
-  it('takes a return by name: the web, or Wren, and nothing else', () => {
+  it("takes a return by name: the web, Wren or Raven's app, and nothing else", () => {
     expect(isLastFmStart({ returnTo: SCROBBLE_RETURNS.web })).toBe(true)
     expect(isLastFmStart({ returnTo: SCROBBLE_RETURNS.wren })).toBe(true)
+    expect(isLastFmStart({ returnTo: SCROBBLE_RETURNS.raven })).toBe(true)
+    expect(isLastFmStart({ returnTo: 'raven://settings' })).toBe(false)
     expect(isLastFmStart({ returnTo: 'https://raven.example/settings' })).toBe(false)
     expect(isLastFmStart({ returnTo: '/settings' })).toBe(false)
     expect(isLastFmStart({})).toBe(false)

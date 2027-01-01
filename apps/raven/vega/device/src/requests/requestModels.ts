@@ -1,9 +1,11 @@
 import {
   type AccountNames,
   type CardStanding,
+  type DateFormat,
   type FoundTitle,
   type HeldTitles,
   type MemberRequest,
+  REQUESTS_COPY,
   REQUESTS_SEARCH_PLACE,
   type Rating,
   type RequestTitleCard,
@@ -15,10 +17,10 @@ import {
   type UpcomingShelf,
   askOf,
   everyoneLineOf,
+  formatMomentDay,
   isLibraryRequest,
   requestCardStandingOf,
   requestKeyOf,
-  requestNotesOf,
   requestsLineOf,
   searchRunOf,
   upcomingRatingsOf,
@@ -118,21 +120,52 @@ export const searchShelvesOf = (props: SearchShelvesOfProps): RequestShelf[] =>
         },
       ]
 
-type RequestCardOfProps = {
+type AskedForProps = {
   request: TitleRequest
+  // How the account writes its dates.
+  dateFormat: DateFormat
+}
+
+// The day a request was made; null for a time that cannot be read.
+const askedDayOf = ({ request, dateFormat }: AskedForProps): string | null =>
+  formatMomentDay({ value: request.requestedAt, format: dateFormat })
+
+type RequestCardOfProps = AskedForProps & {
   // The title's TMDB details: its poster, the day it comes out and its scores; undefined while they are read.
   details: UpcomingDetails | undefined
 }
 
+const requestedOnOf = (props: AskedForProps): string | null => {
+  const day = askedDayOf(props)
+  return day === null ? null : REQUESTS_COPY.requests.requestedOn(day)
+}
+
+// One of the caller's requests as Settings' row: its title over its kind and day, where it stands, and the screen it opens.
+export type RequestRow = { label: string; hint: string | null; value: string; opens: Screen }
+
+export const requestRowOf = ({ request, dateFormat }: AskedForProps): RequestRow => ({
+  label: request.title,
+  hint: requestsLineOf([REQUESTS_COPY.kinds[request.type], askedDayOf({ request, dateFormat })]),
+  value: requestCardStandingOf(request).label,
+  opens: opensOf(request),
+})
+
 // One of the caller's requests as a poster: its kind and the day it was asked for, then where it stands.
-export const requestCardOf = ({ request, details }: RequestCardOfProps): RequestCard => ({
+export const requestCardOf = ({
+  request,
+  dateFormat,
+  details,
+}: RequestCardOfProps): RequestCard => ({
   key: `request:${requestKeyOf(request)}`,
   title: request.title,
   poster: details?.poster ?? null,
   released: details?.released ?? null,
   isReleaseReading: details === undefined,
   ratings: details === undefined ? [] : upcomingRatingsOf(details),
-  notes: requestsLineOf(requestNotesOf(request)),
+  notes: requestsLineOf([
+    REQUESTS_COPY.kinds[request.type],
+    requestedOnOf({ request, dateFormat }),
+  ]),
   standing: requestCardStandingOf(request),
   isRequested: false,
   opens: opensOf(request),

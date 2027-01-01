@@ -1,0 +1,20 @@
+appId: tv.maester.raven
+name: In Settings, open the section named SECTION from its list
+# A phone opens Settings on a list, one row a section, each with what it is set to at its end, and
+# a section is a page over it; an iPad keeps the list down the left, the section shown beside it.
+# An iPhone says a row whole, "Playback Highest available", so the section is matched by how it
+# begins. The rows at a phone's foot stand under the tab bar until the list is scrolled.
+---
+- extendedWaitUntil:
+    visible: Appearance.*
+    timeout: 30000
+- runFlow:
+    when:
+      true: ${output.isPhone !== false}
+    commands:
+      - scrollUntilVisible:
+          element: ${SECTION}.*
+          direction: DOWN
+          centerElement: true
+          timeout: 30000
+- tapOn: ${SECTION}.*

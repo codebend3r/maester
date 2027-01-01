@@ -29,7 +29,9 @@ export const TOUCH_TABS_COPY = {
 // How many tiles stand in each row of the More sheet.
 export const MORE_COLUMNS = 3
 
+// Where the addresses of any one library, and of any one section of Settings, begin.
 const LIBRARY_PREFIX = APP_ROUTES.library.slice(0, APP_ROUTES.library.indexOf('['))
+const SETTINGS_PREFIX = APP_ROUTES.settingsSection.slice(0, APP_ROUTES.settingsSection.indexOf('['))
 
 // The tab each page lights; More stands for the pages only its sheet opens.
 const TAB_OF_PAGE: ReadonlyMap<string, TouchTab> = new Map([
@@ -49,11 +51,12 @@ const TAB_OF_PAGE: ReadonlyMap<string, TouchTab> = new Map([
 type ActiveTabOfProps = { pathname: string; isMoreOpen: boolean }
 
 /**
- * The tab lit for the page: More while its sheet is up, Libraries on any one library, the
- * page's own tab where it has one, and none on a page no tab opens (an item, an album).
+ * The tab lit for the page: More while its sheet is up, Libraries on any one library,
+ * More on any section of Settings, the page's own tab where it has one, and none on a page no tab opens (an item, an album).
  */
 export const activeTabOf = ({ pathname, isMoreOpen }: ActiveTabOfProps): TouchTab | null => {
   if (isMoreOpen) return TOUCH_TABS.more
   if (pathname.startsWith(LIBRARY_PREFIX)) return TOUCH_TABS.libraries
+  if (pathname.startsWith(SETTINGS_PREFIX)) return TOUCH_TABS.more
   return TAB_OF_PAGE.get(pathname) ?? null
 }

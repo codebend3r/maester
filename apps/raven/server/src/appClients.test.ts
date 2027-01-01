@@ -72,6 +72,7 @@ const WRITES = [
   APP_CLIENT_CALLS.lock,
   APP_OWNER_CALLS.setPlaybackSettings,
   APP_OWNER_CALLS.setDisplaySettings,
+  APP_OWNER_CALLS.setRemoteAccess,
   APP_OWNER_CALLS.setMemberStatus,
   APP_OWNER_CALLS.quickScanLibrary,
   APP_OWNER_CALLS.cancelQuickScan,
@@ -193,6 +194,7 @@ describe('the calls raven’s app may make', () => {
       api.lock(),
       api.setPlaybackSettings({ transcoding: TRANSCODINGS.remuxOnly }),
       api.setDisplaySettings({ titles: TITLE_DISPLAYS.text }),
+      api.setRemoteAccess({}),
       api.setMemberStatus({
         id: '0f8fad5b-d9cb-469f-a165-70867728950e',
         change: { status: MEMBER_STATUSES.approved },

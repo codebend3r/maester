@@ -48,21 +48,14 @@ onFlowComplete:
 - openLink: raven://settings
 - extendedWaitUntil:
     visible:
-      text: Playback
+      text: Account
       focused: true
     timeout: 30000
-- repeat:
-    while:
-      notVisible:
-        text: Account
-        focused: true
-    times: 6
-    commands:
-      - pressKey: Remote Dpad Right
 - extendedWaitUntil:
     visible: friend@maester.test
     timeout: 30000
-# Sign out leaves the TV as the flow found it, with no account.
+# Sign out leaves the TV as the flow found it, with no account. Right goes in to the section's rows.
+- pressKey: Remote Dpad Right
 - repeat:
     while:
       notVisible:

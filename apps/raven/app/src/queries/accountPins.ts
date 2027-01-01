@@ -3,15 +3,20 @@ import { activePinServerIdOf } from '@raven/native/headless'
 import {
   type PinList,
   type PinToggle,
+  afterPins,
+  edit,
   libraryPinsQuery,
+  mutationKeys,
   pinsCustomQuery,
+  useOptimisticMutation,
   usePinList as usePinListOn,
   usePinToggle as usePinToggleOn,
 } from '@raven/ui/headless'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { useAccountSession } from '@/account/session'
+import { type PinPlacement, pinsPlaced } from '@/queries/pinsPlaced'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { accountServers, useActiveServer } from '@/stores/activeServer'
 
@@ -36,6 +41,31 @@ export const usePinList = (): PinList =>
     setPins: accountServers.setPins,
     resetPins: accountServers.resetPins,
   })
+
+/**
+ * Drops a pin anywhere in the account's list, as a finger drags it: shown at once and put back if
+ * the account refuses it, in turn with every other change to the pins. Nothing is written before
+ * the pins are read, since a list built from none would replace them all.
+ */
+export const usePinPlacement = () => {
+  const queryClient = useQueryClient()
+  const pinsQuery = libraryPinsQuery({ client: accountServers, userId: useUserId() })
+  const held = useQuery(pinsQuery).data
+  const write = useOptimisticMutation({
+    mutationKey: mutationKeys.pin,
+    mutationFn: accountServers.setPins,
+    edits: (next: readonly LibraryPin[]) => [
+      edit({ queryKey: pinsQuery.queryKey, update: () => [...next] }),
+    ],
+    settle: () => afterPins(queryClient),
+  })
+  return {
+    place: (placement: PinPlacement): void => {
+      if (held !== undefined) write.mutate(pinsPlaced({ pins: held, ...placement }))
+    },
+    failure: write.failure,
+  }
+}
 
 type PinnedHereProps = Pick<AppQueries, 'queries'>
 

@@ -22,14 +22,14 @@ const isAtDefaults = <T extends Record<string, unknown>>({
 type UseServerSettingsSavesProps = {
   api: ApiClient
   queries: Pick<RavenQueries, 'playbackSettingsQuery' | 'displaySettingsQuery'>
-  // Called once Reset to defaults has landed on both, so the host can stop asking.
-  onReset: () => void
+  // Called once Reset server settings has landed on both, so a host that asked first can stop asking.
+  onReset?: () => void
 }
 
 /**
- * The owner's server settings and their saves, as every Admin page holds them: playback and
- * display each save optimistically, one change at a time, and a refusal puts it back; Reset to
- * defaults sets both at once. `isAllAtDefaults` counts a setting not read yet as at its default.
+ * The owner's server settings and their saves, as every app's Settings holds them: playback and
+ * display each save optimistically, one change at a time, and a refusal puts it back; Reset
+ * server settings sets both at once. `isAllAtDefaults` counts a setting not read yet as at its default.
  */
 export const useServerSettingsSaves = ({ api, queries, onReset }: UseServerSettingsSavesProps) => {
   const queryClient = useQueryClient()
@@ -74,7 +74,7 @@ export const useServerSettingsSaves = ({ api, queries, onReset }: UseServerSetti
     onSuccess: ([played, shown]) => {
       queryClient.setQueryData(queries.playbackSettingsQuery.queryKey, played)
       queryClient.setQueryData(queries.displaySettingsQuery.queryKey, shown)
-      onReset()
+      onReset?.()
     },
     // A reset may land on one and fail on the other, so both are read again either way.
     onSettled: () =>

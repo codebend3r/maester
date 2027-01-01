@@ -11,7 +11,7 @@ import { COLOURS, DISPLAY_FONT, FONT_SIZES, RADII, SEEK_LINE, SPACE } from '@/th
 // The skip's seconds or the hold's speed, "+10" or "4×", and the same in words for the screen reader.
 type SeekWords = { figure: string; said: string; isBack: boolean }
 
-const seekWordsOf = (mark: SeekShown['mark']): SeekWords => {
+const seekWordsOf = (mark: SeekShown['mark']): SeekWords | null => {
   switch (mark.kind) {
     case SEEK_MARKS.skip: {
       const { direction, seconds } = mark.step
@@ -29,6 +29,9 @@ const seekWordsOf = (mark: SeekShown['mark']): SeekWords => {
         isBack: direction < 0,
       }
     }
+    // Playing and pausing move nothing, so the foot has no words for them but the time.
+    case SEEK_MARKS.still:
+      return null
     default: {
       const unknown: never = mark
       return unknown
@@ -60,12 +63,19 @@ const SeekChip = ({ figure, said, isBack }: SeekWords) => (
   </View>
 )
 
-type SeekViewProps = Pick<SeekShown, 'from' | 'at'> & { words: SeekWords; film: Film | null }
+// Where a seek runs from and to, in seconds.
+type FootSpot = Pick<SeekShown, 'from' | 'at'>
 
-// How far or how fast over the line, beside the time the video goes to.
+type SeekViewProps = FootSpot & {
+  // Null while nothing seeks.
+  words: SeekWords | null
+  film: Film | null
+}
+
+// How far or how fast over the line, beside the time the video goes to; the time alone while nothing seeks.
 const SeekWordsRow = ({ words, at }: SeekViewProps) => (
   <View style={styles.words}>
-    <SeekChip {...words} />
+    {words !== null && <SeekChip {...words} />}
     <Text style={styles.time}>{formatDuration(at)}</Text>
   </View>
 )
@@ -76,7 +86,7 @@ const StripStage = ({ words, from, at, film }: SeekViewProps) => (
     {film !== null && <FilmStrip at={at} film={film} />}
     <View style={styles.words}>
       <Text style={styles.time}>{formatDuration(at)}</Text>
-      <SeekChip {...words} />
+      {words !== null && <SeekChip {...words} />}
       <Text style={styles.length}>{holdSpanOf({ from, at })}</Text>
     </View>
   </View>
@@ -92,18 +102,28 @@ const SEEK_VIEWS = {
   [SEEK_LOOKS.strip]: StripStage,
 } as const satisfies Record<SeekLook, ComponentType<SeekViewProps>>
 
+type FootSpotOfProps = Pick<SeekOverlayProps, 'shown' | 'now'>
+
+// Where the foot's line runs from and to: a seek's own, or where the video now is once nothing seeks.
+const footSpotOf = ({ shown, now }: FootSpotOfProps): FootSpot =>
+  shown.mark.kind === SEEK_MARKS.still ? { from: now, at: now } : shown
+
 type SeekOverlayProps = {
   shown: SeekShown
+  // Where the video is as this is drawn, in seconds.
+  now: number
   // The video's frames for a held key's strip; null while the server has made none.
   film: Film | null
 }
 
 /**
- * The foot of the picture while the remote seeks: how far or how fast, the time the video goes
- * to, and the line, with the stretch just crossed paler than what was played. A held key shows the
- * video's own frames over it once the server has made some.
+ * The foot of the picture while the remote seeks, and for a while after each press: how far or
+ * how fast, the time the video goes to, and the line, with the stretch just crossed paler than
+ * what was played. A held key shows the video's own frames over it once the server has made some.
  */
-export const SeekOverlay = ({ shown: { mark, from, at, duration }, film }: SeekOverlayProps) => {
+export const SeekOverlay = ({ shown, now, film }: SeekOverlayProps) => {
+  const { mark, duration } = shown
+  const { from, at } = footSpotOf({ shown, now })
   const look = mark.kind === SEEK_MARKS.hold && film !== null ? SEEK_LOOKS.strip : SEEK_LOOKS.words
   const SeekView = SEEK_VIEWS[look]
   return (

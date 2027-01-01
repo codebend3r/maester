@@ -6,6 +6,7 @@ import {
   type MediaItem,
   type MediaTracks,
   type PictureCue,
+  DEFAULT_PLAYBACK_SETTINGS,
   type PlayNetwork,
   ROUTE_STATES,
   type RouteQuery,
@@ -21,6 +22,7 @@ import {
   type ViewsOf,
   useAudioQueue,
   usePlaybackPolicy,
+  usePlayerPrefs,
 } from '@raven/ui/headless'
 import { useServerUnlock } from '@raven/native'
 import { type UseQueryResult, useQuery } from '@tanstack/react-query'
@@ -150,6 +152,11 @@ const useServerWay = ({
 }: UseServerWayProps): PlayWay | null => {
   const shouldPreferDirectPlay = useAppPrefs((prefs) => prefs.shouldPreferDirectPlay)
   const isTranscodeAllowed = useAppPrefs((prefs) => prefs.isTranscodeAllowed)
+  const awayMaxHeight = useAppPrefs((prefs) => prefs.awayMaxHeight)
+  const videoQuality = usePlayerPrefs((prefs) => prefs.videoQuality)
+  // The same query the policy is read from, already answered: its height caps the size asked.
+  const settings = useQuery(session.queries.playbackSettingsQuery)
+  const maxHeight = settings.data?.settings.maxHeight ?? DEFAULT_PLAYBACK_SETTINGS.maxHeight
   // One per server, so the picture and its subtitles reach the video the same way.
   const sources = mediaSourcesFor(session.server)
   const isKnown = !tracks.isPending && !network.isPending
@@ -163,7 +170,8 @@ const useServerWay = ({
             media,
             tracks: tracksKnown,
             policy,
-            prefs: { shouldPreferDirectPlay, isTranscodeAllowed },
+            maxHeight,
+            prefs: { shouldPreferDirectPlay, isTranscodeAllowed, awayMaxHeight, videoQuality },
             network: networkKnown,
             sources,
           }),
@@ -172,8 +180,11 @@ const useServerWay = ({
       isKnown,
       media,
       tracksKnown,
+      maxHeight,
       shouldPreferDirectPlay,
       isTranscodeAllowed,
+      awayMaxHeight,
+      videoQuality,
       networkKnown,
       sources,
     ],

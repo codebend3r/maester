@@ -107,6 +107,10 @@ export const DRAWINGS = {
     fill: roundRect({ x: 9, y: 4, w: 4, h: 16, r: 1.2 }),
   },
   heart: { stroke: HEART, fill: HEART },
+  user: {
+    stroke: `${circle({ cx: 12, cy: 8, r: 4 })}M4.5 20a7.5 7.5 0 0 1 15 0`,
+    fill: circle({ cx: 12, cy: 8, r: 4 }),
+  },
   settings: {
     stroke: `M4 7.5h8M18 7.5h2M4 16.5h2M12 16.5h8${circle({ cx: 15, cy: 7.5, r: 2.5 })}${circle({ cx: 9, cy: 16.5, r: 2.5 })}`,
     fill: `${circle({ cx: 15, cy: 7.5, r: 2.5 })}${circle({ cx: 9, cy: 16.5, r: 2.5 })}`,

@@ -179,6 +179,7 @@ export {
 export type { ServerEventSource } from '@/query/useServerEvents'
 export { useServerWatchedToggle, watchedChangeFor } from '@/query/useWatchedChange'
 export { useServerActiveWork } from '@/query/useServerActiveWork'
+export { useServerMembers } from '@/query/useServerMembers'
 export { useServerRemoteAccess } from '@/query/useServerRemoteAccess'
 export { useServerLibraryActions } from '@/query/useServerLibraryActions'
 export { useServerSettingsSaves } from '@/query/useServerSettingsSaves'
@@ -202,27 +203,27 @@ export { AUDIO_HOST_COPY } from '@/components/AudioHost/copy'
 export {
   PIN_LIST_COPY,
   REQUESTS_COPY,
-  type RangeHintProps,
   THEME_CHOICE_COPY,
   pinStandingOf,
-  playbackPrefsCopy,
   themePickerLabelOf,
 } from '@/settings/copy'
 export {
-  ADMIN_CHOICE_LABELS,
-  ADMIN_SHARED_COPY,
   ENCODER_NAMES,
   LIBRARY_ACTIONS_SHARED_COPY,
-  MEMBER_STATUS_NAMES,
   REACHABILITY_PROBLEM_COPY,
-  REMOTE_ACCESS_SHARED_COPY,
   REMOTE_ACCESS_STATUS_COPY,
-  SERVER_SETTINGS_COPY,
   USERS_ACTION_COPY,
-  USERS_NOBODY_COPY,
-  RESET_NOTICE_COPY,
 } from '@/settings/adminCopy'
-export { PROFILE_SHARED_COPY } from '@/settings/profileCopy'
+export { SETTINGS_FORM_COPY } from '@/settings/formCopy'
+export { memberGroupsOf, memberOfferOf, memberStandingOf } from '@/settings/members'
+export { SCROBBLE_STATES, type ScrobbleState, scrobbleStateOf } from '@/settings/scrobbling'
+export {
+  remoteAddressLinesOf,
+  remoteCheckedLineOf,
+  remoteLimitLabelOf,
+  remoteStreamsNoteOf,
+  remoteWarningOf,
+} from '@/settings/remoteAccess'
 export {
   BINGE_SHARED_COPY,
   CONTINUE_WATCHING_SHARED_COPY,
@@ -277,3 +278,22 @@ export {
 } from '@/lib/deviceLink'
 export { useDeviceLink } from '@/lib/useDeviceLink'
 export { QR_COLOURS, type QrDrawing, qrDrawingOf } from '@/lib/qrDrawing'
+export {
+  SETTINGS_GROUPS,
+  SETTINGS_NAV_COPY,
+  SETTINGS_SECTIONS,
+  SETTINGS_SECTION_ICONS,
+  SETTING_SCOPES,
+  SETTING_SCOPE_NAMES,
+  isSettingsSection,
+  settingsGroupsOf,
+} from '@/settings/sections'
+export type {
+  SettingScope,
+  SettingsGroupId,
+  SettingsSectionGroup,
+  SettingsSectionId,
+} from '@/settings/sections'
+export { EQ_CHOICE_NAMES, HEIGHT_CHOICES, SETTING_CHOICES } from '@/settings/choices'
+export type { SettingChoices } from '@/settings/choices'
+export { SETTING_ROWS, profileStandingOf } from '@/settings/rows'

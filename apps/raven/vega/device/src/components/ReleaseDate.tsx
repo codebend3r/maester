@@ -2,12 +2,14 @@ import {
   RELEASE_STATES,
   REQUESTS_COPY,
   type ReleaseState,
+  formatCalendarDate,
   localDayOf,
   releaseOf,
 } from '@raven/core'
 import { useState } from 'react'
 import { StyleSheet, Text } from 'react-native'
 
+import { useAccountDateFormat } from '@/account/accountData'
 import { COLOURS, FONT_SIZES, REQUEST_CARD } from '@/theme/tokens'
 
 // Out already reads as good news, still to come as a note, as on the web.
@@ -26,11 +28,13 @@ type ReleaseDateProps = {
 }
 
 /**
- * The day a title comes out: a word saying whether it has come, then the day itself. A title TMDB
- * has no day for says so; one still being read holds the line, so nothing under it moves.
+ * The day a title comes out: a word saying whether it has come, then the day itself as the
+ * account writes its dates. A title TMDB has no day for says so; one still being read holds the
+ * line, so nothing under it moves.
  */
 export const ReleaseDate = ({ released, isReading = false, isLarge = false }: ReleaseDateProps) => {
   const [today] = useState(() => localDayOf(new Date()))
+  const format = useAccountDateFormat()
   const release = releaseOf({ released, today })
   return (
     <Text numberOfLines={1} style={[styles.release, isLarge && styles.large]}>
@@ -45,7 +49,7 @@ export const ReleaseDate = ({ released, isReading = false, isLarge = false }: Re
           >
             {REQUESTS_COPY.release[release.state]}
           </Text>{' '}
-          <Text style={styles.day}>{release.day}</Text>
+          <Text style={styles.day}>{formatCalendarDate({ value: release.date, format })}</Text>
         </>
       )}
       {release === null && !isReading && REQUESTS_COPY.release.unannounced}

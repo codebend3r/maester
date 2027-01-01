@@ -6,8 +6,9 @@ import { APP_STATES, type AppState, appStateOf } from '@/account/appState'
 import { loadSession, useAccountSession, useSessionLoad, useTokenRenewal } from '@/account/session'
 import { Loading } from '@/components/StatusViews'
 import { useNavigation } from '@/navigation/navigation'
+import { loadPrefs, usePrefsLoad } from '@/prefs/prefs'
 import { queries } from '@/queries/queries'
-import { HeldAccountScreen } from '@/screens/AccountScreen'
+import { HeldAccountScreen } from '@/screens/HeldAccountScreen'
 import { Router } from '@/screens/Router'
 import { SignInScreen } from '@/screens/SignInScreen'
 import { IS_SIGN_IN_BYPASSED } from '@/server/ravenServer'
@@ -33,12 +34,14 @@ const APP_VIEWS = {
 const AppView = () => {
   const isSignedIn = useAccountSession((state) => state.session !== null)
   const isLoaded = useSessionLoad((state) => state.isLoaded)
+  const hasPrefs = usePrefsLoad((state) => state.isLoaded)
   const me = useQuery({ ...queries.meQuery, enabled: isSignedIn })
   useTokenRenewal()
   const Shown =
     APP_VIEWS[
       appStateOf({
         isBypassed: IS_SIGN_IN_BYPASSED,
+        hasPrefs,
         isLoaded,
         isSignedIn,
         account: me.data,
@@ -51,6 +54,7 @@ const AppView = () => {
 
 export const App = () => {
   useEffect(() => {
+    void loadPrefs()
     // A test build's server is never sent an account a real build left on this TV.
     if (!IS_SIGN_IN_BYPASSED) void loadSession()
   }, [])

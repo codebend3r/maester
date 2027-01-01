@@ -233,6 +233,7 @@ describe('scrobbling on a server with accounts', () => {
         WEB_SETTINGS,
         SCROBBLE_WEB_PATH,
         'wren://scrobbling/x',
+        'raven://settings',
         '',
       ].map((returnTo) => startRaw({ id: AUTH_TEST_IDS.friend, returnTo })),
     )
@@ -264,6 +265,10 @@ describe('scrobbling on a server with accounts', () => {
     const unknown = await started({ api: member, returnTo: SCROBBLE_RETURNS.wren })
     const failed = await callback({ token: FM_TOKENS.unknown, state: unknown })
     expect(failed.headers.location).toBe(`${SCROBBLE_RETURNS.wren}?scrobbling=failed`)
+
+    const fromApp = await started({ api: member, returnTo: SCROBBLE_RETURNS.raven })
+    const refused = await callback({ token: FM_TOKENS.unknown, state: fromApp })
+    expect(refused.headers.location).toBe(`${SCROBBLE_RETURNS.raven}?scrobbling=failed`)
   })
 
   it("forwards a music track's play to each linked service, and a film's to none", async () => {

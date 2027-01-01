@@ -1,267 +1,224 @@
-import type { TabEntry } from '@raven/ui/headless'
+import { Icon } from '@raven/native'
+import {
+  SETTINGS_NAV_COPY,
+  SETTINGS_SECTION_ICONS,
+  type SettingsSectionId,
+} from '@raven/ui/headless'
+import { type ComponentRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
-import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { FocusBand } from '@/layouts/FocusBand'
-import { HomePlate } from '@/layouts/HomePlate.focus'
-import { PickerList, usePickerList } from '@/layouts/Picker.focus'
+import { ScenePreview } from '@/layouts/ScenePreview'
+import {
+  SettingsAction,
+  SettingsChoice,
+  SettingsFact,
+  SettingsField,
+  SettingsItem,
+  SettingsLink,
+  SettingsPins,
+  SettingsSlider,
+  SettingsToggle,
+} from '@/layouts/SettingsRows.focus'
+import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { useOpeningFocus, useScreenFocusScope } from '@/layouts/focus'
-import { chosenLabelOf } from '@/layouts/gridKit'
-import type {
-  SettingsButtonProps,
-  SettingsChoiceProps,
-  SettingsFactProps,
-  SettingsKit,
-  SettingsPageProps,
-  SettingsTabsProps,
-  SettingsToggleProps,
-} from '@/layouts/settingsKit'
-import { tabA11yOf } from '@/layouts/settingsKit'
-import { usePlateStyles } from '@/layouts/tvControls'
-import { OPACITIES } from '@/theme/appTheme'
-import { CODE_FONT } from '@/theme/fonts'
-import { TV_GUTTER, TV_SIZES } from '@/theme/tvSizes'
-import { themedStyles } from '@/theme/useTheme'
-import { type SettingsPartStyles, settingsPartsFor } from '@/layouts/settingsParts'
+import type { SettingsCaptionProps, SettingsKit, SettingsLayoutProps } from '@/layouts/settingsKit'
+import { SettingsGroup, SettingsNotice, SettingsProfile } from '@/layouts/settingsParts.focus'
+import { shownSectionOf } from '@/layouts/settingsSections'
+import { TV_CAPTION_BASE, TV_CAPTION_WIDTH } from '@/player/captionLook'
+import { TV_SIZES, tvSize } from '@/theme/tvSizes'
+import { themedStyles, useTheme } from '@/theme/useTheme'
 
-// A function, since `useStyles` is made further down, after the parts are.
-const usePartStyles = (): SettingsPartStyles => useStyles()
+const LIST_WIDTH = tvSize(440)
+const SCENE_HEIGHT = tvSize(300)
 
-const { SettingsSection, SettingsLine, SettingsProfile } = settingsPartsFor({
-  useStyles: usePartStyles,
-})
-
-// What a TV toggle says it is set to.
-const TOGGLE_STATES = { on: 'On', off: 'Off' } as const
-
-/**
- * Settings on a TV: one column within the title-safe margin, read from the sofa. Menu or Back
- * leaves it, as the native stack pops it. The remote opens on the chosen tab, once: anything
- * here taking the focus spends the opening focus.
- */
-const SettingsPage = ({ title, children }: SettingsPageProps) => {
-  useScreenFocusScope()
-  const styles = useStyles()
-  return (
-    <ScrollView contentContainerStyle={styles.page} style={styles.ground}>
-      <HomePlate />
-      <Text variant={TEXT_VARIANTS.display} accessibilityRole="header" style={styles.title}>
-        {title}
-      </Text>
-      {children}
-    </ScrollView>
-  )
+type SectionItemProps = {
+  section: SettingsSectionId
+  isChosen: boolean
+  onChoose: (section: SettingsSectionId) => void
+  // Hands over the view of the chosen section, which the list lands the remote on.
+  onView: (view: ComponentRef<typeof View> | null) => void
 }
 
-/**
- * A setting the remote turns on and off: the whole row is one plate, pressed to change it, and
- * says where it stands. tvOS has no switch.
- */
-const SettingsToggle = ({ label, hint, isOn, onToggle }: SettingsToggleProps) => {
-  const { settle } = useOpeningFocus()
+// A section in the list, filled while its settings show; the remote landing on it shows them.
+const SectionItem = ({ section, isChosen, onChoose, onView }: SectionItemProps) => {
+  const { isOpening, settle } = useOpeningFocus()
   const styles = useStyles()
-  const plateStyles = usePlateStyles()
+  const { text, muted } = useTheme((theme) => theme.palette)
   return (
     <Pressable
-      accessibilityLabel={label}
-      accessibilityRole="switch"
-      accessibilityState={{ checked: isOn }}
-      onFocus={settle}
-      onPress={() => onToggle(!isOn)}
-      style={({ focused }) => [plateStyles.plate, styles.setting, focused && plateStyles.focused]}
+      ref={isChosen ? onView : undefined}
+      accessibilityLabel={SETTINGS_NAV_COPY.sections[section]}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: isChosen }}
+      hasTVPreferredFocus={isChosen && isOpening}
+      onFocus={() => {
+        settle()
+        onChoose(section)
+      }}
+      onPress={() => onChoose(section)}
+      style={({ focused }) => [
+        styles.item,
+        isChosen && styles.itemChosen,
+        focused && styles.itemFocused,
+      ]}
     >
-      <View style={styles.words}>
-        <Text style={plateStyles.label}>{label}</Text>
-        <Text style={styles.line}>{hint}</Text>
-      </View>
-      <Text style={plateStyles.label}>{isOn ? TOGGLE_STATES.on : TOGGLE_STATES.off}</Text>
+      <Icon
+        colour={isChosen ? text : muted}
+        name={SETTINGS_SECTION_ICONS[section]}
+        size={tvSize(30)}
+      />
+      <Text style={[styles.itemName, isChosen && styles.itemNameChosen]}>
+        {SETTINGS_NAV_COPY.sections[section]}
+      </Text>
     </Pressable>
   )
 }
 
-// A button at the start of its line, in a band as wide as the page.
-const SettingsButton = ({ text, isDisabled, onPress, name = text }: SettingsButtonProps) => {
-  const { settle } = useOpeningFocus()
+/**
+ * Settings on a TV: the sections down the left, the one the remote is on or last left shown beside
+ * them. Right goes in among its rows and Left comes back to it. The screen opens once on the
+ * chosen section; Menu or Back leaves, as the native stack pops it.
+ */
+const SettingsLayout = ({ groups, asked, Section }: SettingsLayoutProps) => {
+  useScreenFocusScope()
   const styles = useStyles()
-  const plateStyles = usePlateStyles()
+  const [picked, setPicked] = useState(asked)
+  const [landing, setLanding] = useState<ComponentRef<typeof View> | null>(null)
+  const chosen = shownSectionOf({ groups, asked: picked })
   return (
-    <FocusBand>
-      <Pressable
-        accessibilityLabel={name}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: isDisabled }}
-        disabled={isDisabled}
-        focusable={!isDisabled}
-        onFocus={settle}
-        onPress={onPress}
-        style={({ focused }) => [
-          plateStyles.plate,
-          styles.button,
-          focused && plateStyles.focused,
-          isDisabled && styles.off,
-        ]}
+    <View style={styles.page}>
+      <ScrollView
+        contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
+        style={styles.listRoom}
       >
-        <Text style={plateStyles.label}>{text}</Text>
-      </Pressable>
-    </FocusBand>
-  )
-}
-
-// A fact the remote passes by: laid out as a setting is, with no plate, since nothing opens.
-const SettingsFact = ({ label, value, isCode = false }: SettingsFactProps) => {
-  const styles = useStyles()
-  return (
-    <View accessibilityLabel={`${label}: ${value}`} accessible style={styles.fact}>
-      <Text style={styles.factLabel}>{label}</Text>
-      <Text style={[styles.factValue, isCode && styles.code]}>{value}</Text>
+        <Text
+          accessibilityRole="header"
+          style={[styles.title, styles.inset]}
+          variant={TEXT_VARIANTS.display}
+        >
+          {SETTINGS_NAV_COPY.title}
+        </Text>
+        <FocusBand isColumn landing={landing}>
+          <View accessibilityLabel={SETTINGS_NAV_COPY.title} accessibilityRole="tablist">
+            {groups.map(({ group, sections }) => (
+              <View key={group} style={styles.items}>
+                <Text style={styles.groupName}>{SETTINGS_NAV_COPY.groups[group]}</Text>
+                {sections.map((section) => (
+                  <SectionItem
+                    key={section}
+                    isChosen={section === chosen}
+                    onChoose={setPicked}
+                    onView={setLanding}
+                    section={section}
+                  />
+                ))}
+              </View>
+            ))}
+          </View>
+        </FocusBand>
+      </ScrollView>
+      {/* Keyed by the section, so each opens from its top and the remote enters on its first row. */}
+      <ScrollView
+        key={chosen}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        style={styles.contentRoom}
+      >
+        <FocusBand isColumn>
+          <View style={styles.section}>
+            <Text
+              accessibilityRole="header"
+              style={styles.sectionTitle}
+              variant={TEXT_VARIANTS.display}
+            >
+              {SETTINGS_NAV_COPY.sections[chosen]}
+            </Text>
+            <Section section={chosen} />
+          </View>
+        </FocusBand>
+      </ScrollView>
     </View>
   )
 }
 
-/**
- * A setting picked from a list: one plate laid out as a toggle is, the label at the start and
- * what is chosen now at the end, that opens the TV's picker list.
- */
-const SettingsChoice = <K extends string>(props: SettingsChoiceProps<K>) => {
-  const { settle } = useOpeningFocus()
-  const { open, label, list } = usePickerList(props)
-  const styles = useStyles()
-  const plateStyles = usePlateStyles()
-  return (
-    <>
-      <Pressable
-        accessibilityLabel={label}
-        accessibilityRole="button"
-        onFocus={settle}
-        onPress={open}
-        style={({ focused }) => [plateStyles.plate, styles.setting, focused && plateStyles.focused]}
-      >
-        <Text style={[plateStyles.label, styles.choiceLabel]}>{props.label}</Text>
-        <Text style={plateStyles.label}>{chosenLabelOf(props)}</Text>
-      </Pressable>
-      <PickerList {...list} />
-    </>
-  )
-}
+const SettingsCaption = (props: SettingsCaptionProps) => (
+  <ScenePreview
+    {...props}
+    baseSize={TV_CAPTION_BASE}
+    height={SCENE_HEIGHT}
+    maxWidth={TV_CAPTION_WIDTH}
+  />
+)
 
-type TabPlateProps<T extends string> = {
-  tab: TabEntry<T>
-  isChosen: boolean
-  onChoose: (value: T) => void
-}
+// A TV downloads nothing, so it has no room to account for.
+const SettingsUsage = () => null
 
-// A tab on a plate, filled in the primary tone while chosen; the remote landing on it chooses it.
-const TabPlate = <T extends string>({ tab, isChosen, onChoose }: TabPlateProps<T>) => {
-  const { isOpening, settle } = useOpeningFocus()
-  const styles = useStyles()
-  const plateStyles = usePlateStyles()
-  return (
-    <Pressable
-      {...tabA11yOf({ tab, isChosen })}
-      hasTVPreferredFocus={isChosen && isOpening}
-      onFocus={() => {
-        settle()
-        onChoose(tab.value)
-      }}
-      onPress={() => onChoose(tab.value)}
-      style={({ focused }) => [
-        plateStyles.plate,
-        isChosen && plateStyles.on,
-        focused && plateStyles.focused,
-      ]}
-    >
-      <Text style={[plateStyles.label, isChosen && styles.onAccent]}>{tab.label}</Text>
-      {tab.count !== undefined && (
-        <Text style={[styles.tabCount, isChosen && styles.onAccent]}>{tab.count}</Text>
-      )}
-    </Pressable>
-  )
-}
-
-/**
- * The web's tabs as a band of plates under the title. Moving along it chooses as it goes, as the
- * web's arrow keys do, and the band hands the remote back to the chosen tab from below, since it
- * is the one the remote last left there.
- */
-const SettingsTabs = <T extends string>({
-  label,
-  tabs,
-  chosen,
-  onChoose,
-}: SettingsTabsProps<T>) => {
-  const styles = useStyles()
-  return (
-    <FocusBand>
-      <View accessibilityLabel={label} accessibilityRole="tablist" style={styles.tabs}>
-        {tabs.map((tab) => (
-          <TabPlate key={tab.value} isChosen={tab.value === chosen} onChoose={onChoose} tab={tab} />
-        ))}
-      </View>
-    </FocusBand>
-  )
-}
-
-// Settings on a TV: plates the remote moves down through, and the TV's picker lists.
+// Settings on a TV: rows the remote moves down through, and panels beside them for every choice.
 export const focusSettings: SettingsKit = {
-  SettingsPage,
-  SettingsSection,
+  SettingsLayout,
+  SettingsGroup,
   SettingsToggle,
-  SettingsButton,
-  SettingsLine,
-  SettingsFact,
   SettingsChoice,
-  SettingsTabs,
+  SettingsSlider,
+  SettingsFact,
+  SettingsAction,
+  SettingsItem,
+  SettingsLink,
+  SettingsField,
+  SettingsNotice,
   SettingsProfile,
-  canEditProfile: false,
-  canSignInTv: false,
+  SettingsPins,
+  SettingsUsage,
+  SettingsCaption,
+  canEditSettings: false,
 }
 
 const useStyles = themedStyles((colours) =>
   StyleSheet.create({
-    ground: { flex: 1, backgroundColor: colours.ground },
     page: {
-      gap: TV_SIZES.space5,
-      paddingVertical: TV_SIZES.space6,
-      paddingHorizontal: TV_GUTTER,
+      flex: 1,
+      flexDirection: 'row',
+      gap: tvSize(72),
+      paddingHorizontal: tvSize(80),
+      backgroundColor: colours.ground,
     },
-    title: { color: colours.text, fontSize: TV_SIZES.textXl, fontWeight: 'bold' },
-    profile: { flexDirection: 'row', alignItems: 'center', gap: TV_SIZES.space4 },
-    avatar: { width: TV_SIZES.space8, height: TV_SIZES.space8, borderRadius: TV_SIZES.radiusPill },
-    initialPlate: {
-      width: TV_SIZES.space8,
-      height: TV_SIZES.space8,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: TV_SIZES.radiusPill,
-      backgroundColor: colours.quiet,
-    },
-    initial: { color: colours.text, fontSize: TV_SIZES.textXl, fontWeight: '600' },
-    profileName: {
-      flexShrink: 1,
-      color: colours.text,
-      fontSize: TV_SIZES.textXl,
+    listRoom: { flexGrow: 0, flexShrink: 0, width: LIST_WIDTH },
+    list: { gap: TV_SIZES.space2, paddingVertical: TV_SIZES.space6 },
+    inset: { paddingHorizontal: tvSize(22) },
+    title: { color: colours.text, fontSize: tvSize(48) },
+    items: { gap: tvSize(2) },
+    groupName: {
+      paddingTop: tvSize(14),
+      paddingBottom: TV_SIZES.space0,
+      paddingHorizontal: tvSize(22),
+      color: colours.muted,
+      fontSize: tvSize(20),
       fontWeight: '600',
     },
-    section: { gap: TV_SIZES.space3 },
-    heading: { color: colours.text, fontSize: TV_SIZES.textXl, fontWeight: 'bold' },
-    note: { color: colours.muted, fontSize: TV_SIZES.text },
-    words: { flexShrink: 1, flexGrow: 1, gap: TV_SIZES.space0 },
-    choiceLabel: { flexShrink: 1, flexGrow: 1 },
-    line: { color: colours.muted, fontSize: TV_SIZES.text },
-    fact: { flexDirection: 'row', justifyContent: 'space-between', gap: TV_SIZES.space4 },
-    factLabel: { flexShrink: 1, flexGrow: 1, color: colours.muted, fontSize: TV_SIZES.text },
-    factValue: { flexShrink: 1, color: colours.text, fontSize: TV_SIZES.text },
-    code: { fontFamily: CODE_FONT },
-    setting: {
+    item: {
       flexDirection: 'row',
-      justifyContent: 'space-between',
-      gap: TV_SIZES.space4,
-      paddingVertical: TV_SIZES.space2,
+      alignItems: 'center',
+      gap: tvSize(20),
+      minHeight: tvSize(62),
+      paddingHorizontal: tvSize(18),
+      borderWidth: TV_SIZES.tvFocusRing,
+      borderColor: 'transparent',
+      borderRadius: TV_SIZES.radiusLg,
     },
-    button: { alignSelf: 'flex-start' },
-    tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: TV_SIZES.space2 },
-    tabCount: { color: colours.muted, fontSize: TV_SIZES.text },
-    onAccent: { color: colours.onAccent },
-    off: { opacity: OPACITIES.disabled },
+    itemChosen: { backgroundColor: colours.quiet },
+    itemFocused: { borderColor: colours.text },
+    itemName: {
+      flexShrink: 1,
+      color: colours.soft,
+      fontSize: tvSize(26),
+      fontWeight: '500',
+    },
+    itemNameChosen: { color: colours.text, fontWeight: '600' },
+    contentRoom: { flex: 1 },
+    content: { paddingVertical: TV_SIZES.space6 },
+    section: { gap: tvSize(36) },
+    sectionTitle: { paddingTop: TV_SIZES.space1, color: colours.text, fontSize: tvSize(40) },
   }),
 )

@@ -51,9 +51,17 @@ export const openSettings = async ({ page }: PageProps): Promise<void> => {
   await expect(heading({ page, name: WEB_COPY.settings })).toBeVisible()
 }
 
-// One of Settings' tabs, by its exact name.
-export const settingsTab = ({ page, name }: NamedProps): Locator =>
-  page.getByRole('tab', { name, exact: true })
+// A section's link in Settings' own list, by its exact name; it is marked while it is open.
+export const settingsSection = ({ page, name }: NamedProps): Locator =>
+  page
+    .getByRole('navigation', { name: WEB_COPY.settings, exact: true })
+    .getByRole('link', { name, exact: true })
+
+// Opens one of Settings' sections, and waits for it.
+export const openSettingsSection = async ({ page, name }: NamedProps): Promise<void> => {
+  await settingsSection({ page, name }).click()
+  await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible()
+}
 
 // A toggle of a title's page (its heart, its watched mark), by its exact name.
 export const toggle = ({ page, name }: NamedProps): Locator =>

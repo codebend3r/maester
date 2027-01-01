@@ -54,7 +54,7 @@ type CannotManageNoteProps = {
 // Why a viewer who may not manage cannot `action`, and with the admin lock, how to.
 export const cannotManageNote = ({ mode, action }: CannotManageNoteProps): string =>
   mode === MANAGEMENT_MODES.adminLock
-    ? `Turn the admin lock off in Admin to ${action}.`
+    ? `Turn the admin lock off in Settings to ${action}.`
     : `Only the owner can ${action}.`
 
 export const useManagement = (): ReturnType<typeof managementOf> =>

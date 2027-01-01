@@ -6,6 +6,7 @@ import {
   SESSION_EVENTS,
   SESSION_PHASES,
   type SessionState,
+  type StreamQuality,
   modeOf,
   sourcedOf,
 } from '@raven/core'
@@ -17,12 +18,16 @@ import { LOAD_TIMEOUT_MS, STALL_REOPEN_MS, usePlaybackSession } from '@/player/u
 
 const { direct, remux, transcode } = PLAYBACK_MODES
 
+const PICKS = { high720: 'high720', sd480: 'sd480' } as const satisfies Partial<
+  Record<StreamQuality, StreamQuality>
+>
+
 // Sources that answer at once, each naming the way it was asked for.
 const SOURCES: MediaSources = {
-  source: async ({ mode }: SourceRequest) => ({
-    ok: true,
-    source: { uri: `http://nas:8080/${mode}`, headers: {} },
-  }),
+  source: async (request: SourceRequest) => {
+    requested.push(request)
+    return { ok: true, source: { uri: `http://nas:8080/${request.mode}`, headers: {} } }
+  },
   trackSource: async () => ({ ok: true, source: { uri: 'http://nas:8080/track', headers: {} } }),
   downloadSource: async () => ({ ok: true, source: { uri: 'http://nas:8080/copy', headers: {} } }),
   sidecars: async ({ mediaId, trackIds }) =>
@@ -32,6 +37,9 @@ const SOURCES: MediaSources = {
   warm: async () => undefined,
   close: () => undefined,
 }
+
+// What each source was asked for, oldest first.
+const requested: SourceRequest[] = []
 
 // The file's one sidecar, which a player that draws the subtitles itself loads beside it.
 const SIDECAR_IDS = ['external-0'] as const
@@ -44,9 +52,13 @@ type RenderSessionProps = { isWaiting: boolean; clock?: number }
 // A server that has let go of every stalled file, as a lapsed pass leaves it.
 const LET_GO: IsServed = async () => false
 
-type SessionOfProps = { modes: readonly PlaybackMode[]; isServed?: IsServed }
+type SessionOfProps = {
+  modes: readonly PlaybackMode[]
+  isServed?: IsServed
+  preferred?: StreamQuality | null
+}
 
-const renderSession = ({ modes, isServed = LET_GO }: SessionOfProps) =>
+const renderSession = ({ modes, isServed = LET_GO, preferred = null }: SessionOfProps) =>
   renderHook(
     ({ isWaiting, clock = 0 }: RenderSessionProps) =>
       usePlaybackSession({
@@ -55,6 +67,7 @@ const renderSession = ({ modes, isServed = LET_GO }: SessionOfProps) =>
         at: 0,
         audio: null,
         problems: [],
+        preferred,
         sources: SOURCES,
         sidecars: SIDECAR_IDS,
         isWaiting,
@@ -70,6 +83,7 @@ const settle = async () => act(async () => undefined)
 describe('usePlaybackSession', () => {
   beforeEach(() => {
     jest.useFakeTimers()
+    requested.length = 0
   })
 
   afterEach(() => {
@@ -85,6 +99,26 @@ describe('usePlaybackSession', () => {
     const stream = await renderSession({ modes: [remux] })
     await settle()
     expect(sourcedOf(stream.result.current.state)?.sidecars).toEqual([])
+  })
+
+  it("asks the plan's own size until the viewer picks one, which it then asks instead", async () => {
+    const { result } = await renderSession({ modes: [transcode, direct], preferred: PICKS.high720 })
+    await settle()
+    expect(requested.at(-1)).toMatchObject({
+      mode: transcode,
+      quality: null,
+      preferred: PICKS.high720,
+    })
+    await act(async () => {
+      result.current.dispatch({
+        type: SESSION_EVENTS.qualityPicked,
+        quality: PICKS.sd480,
+        burn: null,
+        at: 30,
+      })
+    })
+    await settle()
+    expect(requested.at(-1)).toMatchObject({ mode: transcode, quality: PICKS.sd480 })
   })
 
   it('takes no late load for a way it timed out, and times the next way afresh', async () => {

@@ -2,14 +2,13 @@ import {
   CAPTION_COLOURS,
   CAPTION_COLOUR_VALUES,
   CAPTION_SIZES,
-  CAPTION_SIZE_SCALES,
-  type CaptionStyle,
   VIDEO_QUALITIES,
   oneOf,
 } from '@raven/core'
 import { classNames } from '@raven/ui'
 import { CAPTION_COLOUR_NAMES, CAPTION_SIZE_NAMES, VIDEO_QUALITY_NAMES } from '@raven/ui/headless'
-import { useEffect, useId, useRef } from 'react'
+import { useId } from 'react'
+import { CaptionPreview } from '@/components/CaptionPreview/CaptionPreview'
 import { type WelcomeChoices, audioNameOf } from '@/components/WelcomeDialog/choices'
 import {
   QUALITY_SEGMENTS,
@@ -197,22 +196,6 @@ export const SubtitlesPanel = ({ choices: { subtitles }, onChange }: PanelProps)
   )
 }
 
-type CaptionPreviewProps = { look: CaptionStyle }
-
-// A strip of a little screen with one subtitle on it, drawn in the size and colour picked, as the player draws them.
-const CaptionPreview = ({ look }: CaptionPreviewProps) => {
-  const screen = useRef<HTMLElement>(null)
-  useEffect(() => {
-    screen.current?.style.setProperty('--caption-scale', String(CAPTION_SIZE_SCALES[look.size]))
-    screen.current?.style.setProperty('--caption-colour', CAPTION_COLOUR_VALUES[look.colour])
-  }, [look])
-  return (
-    <figure ref={screen} className={styles.preview} aria-label={COPY.preview}>
-      <p className={styles.cue}>{COPY.previewLine}</p>
-    </figure>
-  )
-}
-
 export const LookPanel = ({ choices: { captionStyle }, onChange }: PanelProps) => {
   const group = useId()
   return (
@@ -249,7 +232,7 @@ export const LookPanel = ({ choices: { captionStyle }, onChange }: PanelProps) =
           </div>
         </fieldset>
       </div>
-      <CaptionPreview look={captionStyle} />
+      <CaptionPreview look={captionStyle} label={COPY.preview} line={COPY.previewLine} />
     </>
   )
 }

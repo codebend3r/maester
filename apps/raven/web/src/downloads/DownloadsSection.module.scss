@@ -1,0 +1,23 @@
+// What downloads take at the left, and what is left of the disk at the right.
+.usage {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.used {
+  font-weight: 500;
+}
+
+.free {
+  color: var(--color-lichen);
+  font-size: var(--font-size-sm);
+  text-align: end;
+}
+
+.bar {
+  width: 100%;
+  height: var(--space-1);
+}

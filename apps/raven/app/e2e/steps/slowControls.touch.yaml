@@ -9,27 +9,25 @@ name: From Home, have the player's controls linger ten seconds, and come back to
     file: openMorePage.touch.yaml
     env:
       PAGE: Settings
-- extendedWaitUntil:
-    visible: Prefer direct play
-    timeout: 30000
 - runFlow:
-    file: settingsTab.touch.yaml
+    file: settingsSection.touch.yaml
     env:
-      TAB: Advanced
-- extendedWaitUntil:
-    visible: 'Hide the player.s controls after: .*'
-    timeout: 10000
-# A press that lands while the row is still settling from the swipe opens nothing, so it is made
-# once more.
+      SECTION: Playback
+- scrollUntilVisible:
+    element: Hide controls after
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+# The track's id is its row's name, which the row's words say too, and a press on it sets the
+# seconds there: its right end is the most. A press made while the page still settles from the
+# scroll only stops it, so it is made once more.
 - retry:
     maxRetries: 1
     commands:
-      - tapOn: 'Hide the player.s controls after: .*'
+      - tapOn:
+          id: Hide controls after
+          point: 98%, 50%
       - extendedWaitUntil:
           visible: 10 seconds
           timeout: 10000
-- tapOn: 10 seconds
-- extendedWaitUntil:
-    visible: 'Hide the player.s controls after: 10 seconds'
-    timeout: 10000
 - runFlow: relaunch.touch.yaml

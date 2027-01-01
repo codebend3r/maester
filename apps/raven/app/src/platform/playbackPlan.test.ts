@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import {
   CONTAINERS,
+  DEFAULT_VIDEO_QUALITY,
   DIRECT_PLAYS,
   HLS_COPY_AUDIO_CODECS,
   type MediaItem,
@@ -10,6 +11,9 @@ import {
   MEDIA_ORIGIN_KINDS,
   STREAM_QUALITIES,
   type StreamQuality,
+  VIDEO_QUALITIES,
+  MAX_HEIGHTS,
+  type PlaybackSettings,
   TRANSCODINGS,
   isStreamQuality,
   VIDEO_CODECS,
@@ -48,15 +52,23 @@ type PlanOnProps = {
   policy?: PlaybackPolicy
   prefs?: PlaybackPrefs
   network?: PlayNetwork
+  maxHeight?: PlaybackSettings['maxHeight']
+}
+
+// Every preference as a fresh install has it.
+const DEFAULT_PREFS: PlaybackPrefs = {
+  ...DEFAULT_APP_PREFS,
+  videoQuality: DEFAULT_VIDEO_QUALITY,
 }
 
 const planOn = ({
   platform,
   media = MP4,
   policy = AUTO,
-  prefs = DEFAULT_APP_PREFS,
+  prefs = DEFAULT_PREFS,
   network = AT_HOME,
-}: PlanOnProps) => planFor({ platform, media, policy, prefs, network })
+  maxHeight = MAX_HEIGHTS.fullHd,
+}: PlanOnProps) => planFor({ platform, media, policy, maxHeight, prefs, network })
 
 const modesOn = (input: Parameters<typeof planOn>[0]) => planOn(input).modes
 
@@ -81,8 +93,8 @@ const HIGH_10 = mediaItemFor({
   audioCodec: HLS_COPY_AUDIO_CODECS.aac,
 })
 
-const NO_TRANSCODE: PlaybackPrefs = { ...DEFAULT_APP_PREFS, isTranscodeAllowed: false }
-const NO_MAYBES: PlaybackPrefs = { ...DEFAULT_APP_PREFS, shouldPreferDirectPlay: false }
+const NO_TRANSCODE: PlaybackPrefs = { ...DEFAULT_PREFS, isTranscodeAllowed: false }
+const NO_MAYBES: PlaybackPrefs = { ...DEFAULT_PREFS, shouldPreferDirectPlay: false }
 
 describe("planFor narrowed by this device's settings", () => {
   it('takes the transcode out of the plan when this device allows none', () => {
@@ -100,6 +112,7 @@ describe("planFor narrowed by this device's settings", () => {
     expect(planOn({ ...IPHONE, media: HIGH_10, prefs: NO_TRANSCODE })).toEqual({
       modes: [],
       problems: ["10-bit H.264 video isn't supported here.", TRANSCODING_OFF_HERE],
+      preferred: null,
     })
   })
 
@@ -190,5 +203,79 @@ describe('planFor away from home', () => {
         prefs: NO_TRANSCODE,
       }),
     ).toEqual([PLAYBACK_MODES.direct, PLAYBACK_MODES.remux])
+  })
+})
+
+// A 4K file at 20 Mb/s, over every size but the original.
+const UHD_MP4 = { ...MP4, width: 3840, height: 2160, bitrate: 20_000_000 }
+
+const HELD_TO_720: PlaybackPrefs = { ...DEFAULT_PREFS, videoQuality: VIDEO_QUALITIES.p720 }
+const PICKS = { high720: 'high720', low720: 'low720' } as const satisfies Partial<
+  Record<StreamQuality, StreamQuality>
+>
+
+describe("planFor under this device's video quality", () => {
+  it('changes nothing of the plan at the highest available, whatever the file or the network', () => {
+    const files = [MP4, UHD_MP4, HEVC_MP4, HIGH_10, HEAVY_MP4]
+    const networks = [AT_HOME, LAN_PLAY, PUBLIC_PLAY]
+    files.forEach((media) =>
+      networks.forEach((network) => {
+        const plan = planOn({ ...IPHONE, media, network })
+        expect(plan.preferred).toBeNull()
+        // Held to a size the file already fits, which asks for nothing either.
+        const fitting = planOn({
+          ...IPHONE,
+          media,
+          network,
+          prefs: { ...DEFAULT_PREFS, videoQuality: VIDEO_QUALITIES.p2160 },
+        })
+        expect(fitting).toEqual(plan)
+      }),
+    )
+    expect(modesOn({ ...IPHONE, media: UHD_MP4 })).toEqual(EVERY_WAY)
+  })
+
+  it('starts a larger file at the transcode, at the largest size that fits, the other ways behind it', () => {
+    const plan = planOn({ ...IPHONE, media: UHD_MP4, prefs: HELD_TO_720 })
+    expect(plan.modes).toEqual(TRANSCODE_FIRST)
+    expect(plan.preferred).toBe(PICKS.high720)
+  })
+
+  it('plays a larger file as it is when this device or the server converts nothing', () => {
+    const notHere = planOn({
+      ...IPHONE,
+      media: UHD_MP4,
+      prefs: { ...HELD_TO_720, isTranscodeAllowed: false },
+    })
+    expect(notHere.modes).toEqual([PLAYBACK_MODES.direct, PLAYBACK_MODES.remux])
+    expect(notHere.preferred).toBeNull()
+    const notThere = planOn({
+      ...IPHONE,
+      media: UHD_MP4,
+      prefs: HELD_TO_720,
+      policy: { ...AUTO, transcoding: TRANSCODINGS.remuxOnly },
+    })
+    expect(notThere.modes).toEqual([PLAYBACK_MODES.direct, PLAYBACK_MODES.remux])
+    expect(notThere.preferred).toBeNull()
+  })
+
+  it("asks no size over the server's own cap", () => {
+    const plan = planOn({
+      ...IPHONE,
+      media: { ...UHD_MP4, bitrate: 60_000_000 },
+      prefs: { ...DEFAULT_PREFS, videoQuality: VIDEO_QUALITIES.p1440 },
+      maxHeight: MAX_HEIGHTS.hd,
+    })
+    expect(plan.preferred).toBe(PICKS.high720)
+  })
+
+  it('asks the smaller of it and the away cap from the public origin alone', () => {
+    const prefs = { ...HELD_TO_720, awayMaxHeight: MAX_HEIGHTS.hd }
+    expect(planOn({ ...IPHONE, media: UHD_MP4, prefs, network: PUBLIC_PLAY }).preferred).toBe(
+      PICKS.low720,
+    )
+    expect(planOn({ ...IPHONE, media: UHD_MP4, prefs, network: LAN_PLAY }).preferred).toBe(
+      PICKS.high720,
+    )
   })
 })

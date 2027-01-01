@@ -3,21 +3,17 @@ import {
   DEFAULT_REMOTE_ACCESS_SETTINGS,
   REACHABILITY_PROBLEMS,
   REMOTE_ACCESS_STATES,
-  REMOTE_LIMITS,
   type RemoteAccessSettings,
   type RemoteAccessState,
   type RemoteAccessStatus,
 } from '@/contract'
-import { formatBitrate } from '@/format'
 import {
   REMOTE_ACCESS_TEXT_FIELDS,
-  addressLineOf,
   checkedTimeOf,
   draftNumberOf,
   remoteAccessChangeOf,
   remoteAccessDraftOf,
   remoteAccessHopsOf,
-  remoteLimitLabelOf,
 } from '@/remoteAccessForm'
 
 const SETTINGS: RemoteAccessSettings = {
@@ -89,16 +85,6 @@ describe('the Remote Access draft', () => {
   })
 })
 
-describe('remoteLimitLabelOf', () => {
-  it('says Original in the client words, and a size with its bitrate otherwise', () => {
-    const copy = { original: 'No limit' }
-    expect(remoteLimitLabelOf({ limit: REMOTE_LIMITS.original, copy })).toBe('No limit')
-    expect(remoteLimitLabelOf({ limit: 'medium720', copy })).toBe(
-      `720p HD (Medium), ${formatBitrate(3_000_000)}`,
-    )
-  })
-})
-
 describe('the way in', () => {
   const state = (overrides: Partial<RemoteAccessState>): RemoteAccessState => ({
     settings: SETTINGS,
@@ -124,12 +110,6 @@ describe('the way in', () => {
       privateHop: { address: '192.168.1.5', port: 8484 },
       publicHop: { address: '203.0.113.9', port: 8443 },
     })
-  })
-
-  it('writes a hop as address:port, in the client words for what is not known', () => {
-    const copy = { unknownAddress: 'Unknown', noPort: 'none' }
-    expect(addressLineOf({ address: '10.0.0.2', port: 8484, copy })).toBe('10.0.0.2:8484')
-    expect(addressLineOf({ address: null, port: null, copy })).toBe('Unknown:none')
   })
 })
 

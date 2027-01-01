@@ -1,6 +1,6 @@
 import { type Account, MEMBER_STATUSES } from '@raven/core'
 
-// What the app shows as a whole: reading who is signed in, asking who is, a refused account, or Raven.
+// What the app shows as a whole: reading what this TV keeps, asking who is watching, a refused account, or Raven.
 export const APP_STATES = {
   loading: 'loading',
   signIn: 'signIn',
@@ -21,6 +21,8 @@ export const isHeldStatus = (status: MemberStatus): status is HeldStatus =>
 type AppStateOfProps = {
   // A test build's server takes no sign-in, so nobody is asked for.
   isBypassed: boolean
+  // Whether this TV's preferences have been read, before which nothing may play by them.
+  hasPrefs: boolean
   // Whether the kept session has been read.
   isLoaded: boolean
   isSignedIn: boolean
@@ -32,11 +34,13 @@ type AppStateOfProps = {
 
 export const appStateOf = ({
   isBypassed,
+  hasPrefs,
   isLoaded,
   isSignedIn,
   account,
   isAsking,
 }: AppStateOfProps): AppState => {
+  if (!hasPrefs) return APP_STATES.loading
   if (isBypassed) return APP_STATES.ready
   if (!isLoaded) return APP_STATES.loading
   if (!isSignedIn) return APP_STATES.signIn

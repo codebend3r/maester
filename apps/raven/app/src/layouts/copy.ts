@@ -196,15 +196,6 @@ export const PIN_PAD_COPY = {
   cancel: 'Cancel',
 } as const
 
-type SettingsTabNameProps = { label: string; count?: number }
-
-// Settings' tabs as a screen reader names them.
-export const SETTINGS_TABS_COPY = {
-  // A tab, with how many it holds where it counts: "Requests, 3".
-  name: ({ label, count }: SettingsTabNameProps) =>
-    count === undefined ? label : `${label}, ${count}`,
-} as const
-
 // The words of a title's own rating, the account's mark from 0 to 100.
 export const ITEM_RATING_COPY = {
   label: 'Your rating',

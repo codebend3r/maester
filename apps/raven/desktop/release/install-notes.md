@@ -30,4 +30,4 @@ brew install --cask raven
 
 On macOS, the sources for libmpv and the libraries it is built from are in `raven-player-<version>-sources.tar.gz`, beside the app. On Windows, Raven ships the prebuilt `libmpv-2.dll` of one release of [mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake), the one `libs/raven/mpv/native/windows.lock.json` names at this tag; that project builds it from the upstream sources, and each release lists them.
 
-Raven checks for a newer release once a day. To stop it, turn off "Check for updates once a day" in Settings.
+Raven checks for a newer release once a day. To stop it, turn off "Check for updates daily" in Settings.

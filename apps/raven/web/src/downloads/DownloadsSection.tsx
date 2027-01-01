@@ -1,5 +1,6 @@
-import { DESKTOP_REQUESTS, KEYS } from '@raven/core'
+import { DESKTOP_REQUESTS, KEYS, formatBytes } from '@raven/core'
 import { BUTTON_TONES, Button } from '@raven/ui'
+import { SETTING_ROWS, SETTING_SCOPES } from '@raven/ui/headless'
 import {
   type ComponentType,
   type KeyboardEvent,
@@ -9,17 +10,19 @@ import {
   useRef,
   useState,
 } from 'react'
+import { RowBlock, RowProblem } from '@/components/SettingRows/RowNotes'
+import { SettingGroup } from '@/components/SettingRows/SettingGroup'
+import { ROW_FOLDS, SettingRow } from '@/components/SettingRows/SettingRow'
+import { SwitchRow } from '@/components/SettingRows/SwitchRow'
 import { handled } from '@/lib/handled'
 import { useChangeDownloads, useDownloads, useSpace } from '@/downloads/downloadsApi'
 import { DOWNLOADS_SECTION_COPY } from '@/downloads/copy'
-import { Section } from '@/pages/SettingsPage/Section'
 import { useComputerName } from '@/stores/desktop'
 import { useDownloadsHost } from '@/stores/downloadsHost'
-import styles from '@/desktop/settings/DesktopSettings.module.scss'
-import settings from '@/pages/SettingsPage/SettingsPage.module.scss'
+import styles from '@/downloads/DownloadsSection.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
-import { ToggleChoice } from '@/pages/SettingsPage/ToggleChoice'
-import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
+
+const ROWS = SETTING_ROWS.storage
 
 // Whether the section asks before deleting every download, or offers to.
 const ASK_STATES = { idle: 'idle', asking: 'asking' } as const
@@ -33,19 +36,15 @@ type DeleteAllViewProps = {
   questionId: string
   isDeleting: boolean
   hasDownloads: boolean
-  // Whether the host's downloads sit in a folder the system can show.
-  canShowFolder: boolean
+  // The room the downloads take, once it is read.
+  used: number | null
   askButton: ButtonRef
-  showButton: ButtonRef
   cancelButton: ButtonRef
   onDeleteAll: () => void
   onAsk: () => void
   onBack: () => void
   onBackKey: (event: KeyboardEvent) => void
-  onShow: () => void
 }
-
-type DeleteAllQuestionProps = DeleteAllViewProps
 
 const DeleteAllQuestion = ({
   question,
@@ -55,63 +54,68 @@ const DeleteAllQuestion = ({
   onDeleteAll,
   onBack,
   onBackKey,
-}: DeleteAllQuestionProps) => (
-  <div className={styles.confirm}>
-    <p id={questionId} className={styles.question}>
-      {question}
-    </p>
-    <div className={`${styles.buttons} ${styles.answers}`}>
-      {/* aria-disabled, not disabled: disabling the focused button would drop focus to the page. */}
-      <Button
-        tone={BUTTON_TONES.danger}
-        aria-describedby={questionId}
-        aria-disabled={isDeleting}
-        onClick={onDeleteAll}
-        onKeyDown={onBackKey}
-      >
-        {DOWNLOADS_SECTION_COPY.deleteAll}
-      </Button>
-      <Button ref={cancelButton} onClick={onBack} onKeyDown={onBackKey}>
-        {COMMON_COPY.cancel}
-      </Button>
-    </div>
-  </div>
+}: DeleteAllViewProps) => (
+  <SettingRow label={<span id={questionId}>{question}</span>} fold={ROW_FOLDS.control}>
+    {/* aria-disabled, not disabled: disabling the focused button would drop focus to the page. */}
+    <Button
+      tone={BUTTON_TONES.danger}
+      aria-describedby={questionId}
+      aria-disabled={isDeleting}
+      onClick={onDeleteAll}
+      onKeyDown={onBackKey}
+    >
+      {ROWS.deleteAllShort}
+    </Button>
+    <Button ref={cancelButton} onClick={onBack} onKeyDown={onBackKey}>
+      {COMMON_COPY.cancel}
+    </Button>
+  </SettingRow>
 )
 
-type DownloadsButtonsProps = DeleteAllViewProps
-
-const DownloadsButtons = ({
-  hasDownloads,
-  canShowFolder,
-  askButton,
-  showButton,
-  onAsk,
-  onShow,
-}: DownloadsButtonsProps) => (
-  <div className={styles.buttons}>
-    {canShowFolder && (
-      <Button ref={showButton} icon="folder" onClick={onShow}>
-        {DOWNLOADS_SECTION_COPY.showInFinder}
-      </Button>
-    )}
+const DeleteAllRow = ({ used, hasDownloads, askButton, onAsk }: DeleteAllViewProps) => (
+  <SettingRow
+    label={ROWS.deleteAll}
+    hint={hasDownloads ? ROWS.deleteAllFrees(formatBytes(used ?? 0)) : ROWS.nothing}
+  >
     <Button
       ref={askButton}
       tone={BUTTON_TONES.danger}
-      icon="trash"
+      aria-label={ROWS.deleteAll}
       disabled={!hasDownloads}
       onClick={onAsk}
     >
-      {DOWNLOADS_SECTION_COPY.deleteAllDownloads}
+      {ROWS.deleteAllShort}
     </Button>
-  </div>
+  </SettingRow>
 )
 
 const DELETE_ALL_VIEWS = {
-  [ASK_STATES.idle]: DownloadsButtons,
+  [ASK_STATES.idle]: DeleteAllRow,
   [ASK_STATES.asking]: DeleteAllQuestion,
 } as const satisfies Record<AskState, ComponentType<DeleteAllViewProps>>
 
-// What a new download starts with, the room downloads take, where they are, and deleting them all.
+type UsageProps = { used: number; free: number; where: string }
+
+// The room downloads take and what is left, over the bar that measures one against the other.
+const Usage = ({ used, free, where }: UsageProps) => (
+  <RowBlock>
+    <p className={styles.usage}>
+      <span className={styles.used}>{ROWS.used(formatBytes(used))}</span>
+      <span className={styles.free}>
+        {ROWS.free(formatBytes(free))} {where}
+      </span>
+    </p>
+    <meter
+      className={styles.bar}
+      min={0}
+      max={used + free}
+      value={used}
+      aria-label={ROWS.used(formatBytes(used))}
+    />
+  </RowBlock>
+)
+
+// The room downloads take, what a new one starts with, where they are, and deleting them all.
 export const DownloadsSection = () => {
   const host = useDownloadsHost()
   const downloads = useDownloads()
@@ -168,46 +172,48 @@ export const DownloadsSection = () => {
   const DeleteAllView = DELETE_ALL_VIEWS[isAsking ? ASK_STATES.asking : ASK_STATES.idle]
 
   return (
-    <Section
-      icon="download"
-      title={COMMON_COPY.downloads}
-      help={DOWNLOADS_SECTION_COPY.help[host.kind](computer)}
+    <SettingGroup
+      heading={ROWS.heading}
+      scope={SETTING_SCOPES.device}
+      scopeName={DOWNLOADS_SECTION_COPY.scope[host.kind](computer)}
     >
-      {downloads.isError && <Alert tone={ALERT_TONES.error}>{downloads.error.message}</Alert>}
+      {space.data !== undefined && (
+        <Usage {...space.data} where={DOWNLOADS_SECTION_COPY.where[host.kind](computer)} />
+      )}
       {data !== null && host.canAutoDelete && (
-        <ToggleChoice
+        <SwitchRow
           label={COMMON_COPY.deleteOnceWatched}
           hint={DOWNLOADS_SECTION_COPY.deleteOnceWatchedHint}
-          isChecked={data.shouldAutoDelete}
+          isOn={data.shouldAutoDelete}
           onChange={(shouldAutoDelete) =>
             handled(change({ type: DESKTOP_REQUESTS.setDownloadDefaults, shouldAutoDelete }))
           }
         />
       )}
-      {space.data !== undefined && (
-        <p className={settings.hint}>
-          {DOWNLOADS_SECTION_COPY.space[host.kind]({
-            used: space.data.used,
-            free: space.data.free,
-            computer,
-          })}
-        </p>
+      {host.canShowFolder && (
+        <SettingRow label={DOWNLOADS_SECTION_COPY.folder}>
+          <Button
+            ref={showButton}
+            onClick={() => handled(change({ type: DESKTOP_REQUESTS.showDownloadsFolder }))}
+          >
+            {DOWNLOADS_SECTION_COPY.showInFinder}
+          </Button>
+        </SettingRow>
       )}
       <DeleteAllView
         question={question}
         questionId={questionId}
         isDeleting={isDeleting}
         hasDownloads={hasDownloads}
-        canShowFolder={host.canShowFolder}
+        used={used}
         askButton={askButton}
-        showButton={showButton}
         cancelButton={cancelButton}
         onDeleteAll={() => handled(deleteAll())}
         onAsk={() => setIsAsking(true)}
         onBack={() => setIsAsking(false)}
         onBackKey={backOnEscape}
-        onShow={() => handled(change({ type: DESKTOP_REQUESTS.showDownloadsFolder }))}
       />
-    </Section>
+      {downloads.isError && <RowProblem>{downloads.error.message}</RowProblem>}
+    </SettingGroup>
   )
 }

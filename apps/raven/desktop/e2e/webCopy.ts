@@ -54,21 +54,25 @@ export const WEB_COPY = {
   notFoundTitle: 'Nothing lives at this address',
   goHome: 'Go home',
   // Settings.
-  tabs: {
+  sections: {
+    account: 'Account',
     playback: 'Playback',
     subtitles: 'Subtitles',
     audio: 'Audio',
-    account: 'Account',
-    thisApp: 'This app',
+    downloads: 'Downloads',
+    about: 'About',
   },
-  autoplay: /^Autoplay/u,
-  subtitleSize: 'Subtitle size',
-  // Each choice's name runs on into its note, and Large is not Largest.
-  subtitleSizes: { medium: /^Medium /u, large: /^Large /u },
-  musicQuality: 'Music quality',
-  // The sections only Raven's Settings has, under This app.
-  desktopSections: ['Downloads', 'This computer', 'Updates'],
-  signInTv: 'Sign in a TV',
+  autoplay: 'Autoplay',
+  subtitleSize: 'Size',
+  subtitleSizes: { medium: 'Medium', large: 'Large' },
+  musicGroup: 'Music',
+  // Where sound goes, which only Raven's Settings has.
+  soundOutput: 'Sound output',
+  storage: 'Storage',
+  // Raven's version, and on a computer its release check.
+  about: 'Raven',
+  checkDaily: 'Check for updates daily',
+  enterCode: 'Enter code',
   // The page a TV's code is approved on.
   link: {
     enterTitle: 'Sign in on your TV',

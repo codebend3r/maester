@@ -1,26 +1,11 @@
 import { USER_RATING_RANGE, steppedUserRating } from '@raven/core'
 import { useEffect, useRef, useState } from 'react'
-import {
-  BackHandler,
-  Pressable,
-  StyleSheet,
-  Text,
-  TVFocusGuideView,
-  useTVEventHandler,
-  View,
-} from 'react-native'
+import { Pressable, StyleSheet, Text, TVFocusGuideView, View } from 'react-native'
 
 import { VEGA_COPY } from '@/copy'
-import {
-  HOLD_MOVES,
-  type HoldMove,
-  NUDGES,
-  type Nudge,
-  holdDelayOf,
-  holdMoveOf,
-  sheetStartOf,
-} from '@/item/ratingSheet'
-import { BACK_EVENT } from '@/navigation/navigation'
+import { NUDGES, type Nudge, sheetStartOf } from '@/item/ratingSheet'
+import { useHeldNudge } from '@/item/useHeldNudge'
+import { useBackPress } from '@/navigation/useBackPress'
 import { COLOURS, FONT_SIZES, RADII, SHEET, SPACE } from '@/theme/tokens'
 
 const { ratingSheet: COPY } = VEGA_COPY
@@ -48,12 +33,6 @@ const StepMark = ({ sign, isLit, isRinged }: StepMarkProps) => (
   </View>
 )
 
-// A key held down, and the timer that moves the rating again.
-type Hold = { nudge: Nudge; timer: ReturnType<typeof setTimeout> }
-
-// A held key's next step: which way, and how many it has taken.
-type Nudging = { by: Nudge; repeats: number }
-
 type RatingSheetProps = {
   // The viewer's rating as the sheet opens; null with none yet.
   rating: number | null
@@ -73,7 +52,6 @@ export const RatingSheet = ({ rating, onChoose, onClose }: RatingSheetProps) => 
   const [value, setValue] = useState(() => sheetStartOf(rating))
   const [isStepping, setIsStepping] = useState(false)
   const [nudged, setNudged] = useState<Nudge | null>(null)
-  const hold = useRef<Hold | null>(null)
   const stepper = useRef<View>(null)
 
   const nudge = (by: Nudge) => {
@@ -81,63 +59,14 @@ export const RatingSheet = ({ rating, onChoose, onClose }: RatingSheetProps) => 
     setValue((current) => steppedUserRating({ rating: current, by }))
   }
 
-  const stopHold = () => {
-    if (hold.current !== null) clearTimeout(hold.current.timer)
-    hold.current = null
-  }
-
-  const keepNudging = ({ by, repeats }: Nudging) => {
-    const timer = setTimeout(() => {
-      nudge(by)
-      keepNudging({ by, repeats: repeats + 1 })
-    }, holdDelayOf(repeats))
-    hold.current = { nudge: by, timer }
-  }
-
-  const answer = (move: HoldMove) => {
-    switch (move.move) {
-      case HOLD_MOVES.start:
-        stopHold()
-        nudge(move.nudge)
-        keepNudging({ by: move.nudge, repeats: 0 })
-        return
-      case HOLD_MOVES.tap:
-        nudge(move.nudge)
-        return
-      case HOLD_MOVES.stop:
-        stopHold()
-        return
-      case HOLD_MOVES.none:
-        return
-      default: {
-        const unreachable: never = move
-        throw new Error(`No answer for the press ${JSON.stringify(unreachable)}`)
-      }
-    }
-  }
-
-  useTVEventHandler(({ eventType, eventKeyAction }) => {
-    // Left and Right move between Save and Remove once the focus is on them.
-    if (!isStepping) return
-    answer(holdMoveOf({ eventType, eventKeyAction, held: hold.current?.nudge ?? null }))
-  })
+  // Left and Right move between Save and Remove once the focus is on them.
+  const stopHold = useHeldNudge({ isListening: isStepping, onNudge: nudge })
+  useBackPress({ isActive: true, onBack: onClose })
 
   useEffect(() => {
     // The sheet mounts after its screen did, so it asks for the focus itself.
     stepper.current?.requestTVFocus()
-    return () => {
-      if (hold.current !== null) clearTimeout(hold.current.timer)
-    }
   }, [])
-
-  useEffect(() => {
-    // The newest listener answers first, so Back closes the sheet and the screen under it stays.
-    const subscription = BackHandler.addEventListener(BACK_EVENT, () => {
-      onClose()
-      return true
-    })
-    return () => subscription.remove()
-  }, [onClose])
 
   return (
     <View style={styles.scrim}>

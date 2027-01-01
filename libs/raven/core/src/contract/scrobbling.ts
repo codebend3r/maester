@@ -42,10 +42,14 @@ export type ListenBrainzLink = Infer<typeof isListenBrainzLink>
 /**
  * Where Last.fm's sign-in comes back to, by name: `web`, the web app's
  * Settings, on the web address the server knows for itself (which a page
- * inside Raven, or on a LAN address, cannot name), or Wren's scrobbling
- * screen, as it is.
+ * inside Raven, or on a LAN address, cannot name), or the scrobbling
+ * screen of Wren or of Raven's device app, as it is.
  */
-export const SCROBBLE_RETURNS = { web: 'web', wren: 'wren://scrobbling' } as const
+export const SCROBBLE_RETURNS = {
+  web: 'web',
+  wren: 'wren://scrobbling',
+  raven: 'raven://scrobbling',
+} as const
 
 export const isScrobbleReturn = oneOf(Object.values(SCROBBLE_RETURNS))
 
@@ -78,3 +82,7 @@ export const SCROBBLE_PARAMS = { token: 'token', state: 'state', outcome: 'scrob
 
 // How Last.fm's sign-in ended, in the return address's `?scrobbling=`.
 export const SCROBBLE_OUTCOMES = { linked: 'linked', failed: 'failed' } as const
+
+export const isScrobbleOutcome = oneOf(Object.values(SCROBBLE_OUTCOMES))
+
+export type ScrobbleOutcome = Infer<typeof isScrobbleOutcome>

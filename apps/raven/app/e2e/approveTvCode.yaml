@@ -23,28 +23,26 @@ onFlowComplete:
   - setOrientation: PORTRAIT
 ---
 - runFlow: steps/signInAccount.touch.yaml
-# Settings, from the phone's More sheet or the iPad's side menu, and its Account tab, which a
-# phone's row of tabs keeps beyond the screen's edge.
+# Settings, from the phone's More sheet or the iPad's side menu, and its Account.
 - runFlow:
     file: steps/openMorePage.touch.yaml
     env:
       PAGE: Settings
-- extendedWaitUntil:
-    visible: Prefer direct play
-    timeout: 30000
 - runFlow:
-    file: steps/settingsTab.touch.yaml
+    file: steps/settingsSection.touch.yaml
     env:
-      TAB: Account
+      SECTION: Account
+- extendedWaitUntil:
+    visible: friend@maester\.test
+    timeout: 30000
 - scrollUntilVisible:
-    element: Sign in a TV
+    element: Enter code
     direction: DOWN
     centerElement: true
     timeout: 30000
-- assertVisible: Signed in as friend@maester\.test\.
 # A TV starts its sign-in and shows its code.
 - evalScript: "${output.tv = json(http.post(FIXTURE + '/e2e/accounts/pending?code=BCDFGHJK&device=' + encodeURIComponent(TV), { body: '' }).body)}"
-- tapOn: Sign in a TV
+- tapOn: Enter code
 - extendedWaitUntil:
     visible: Type the code your TV is showing\.
     timeout: 30000
@@ -100,7 +98,7 @@ onFlowComplete:
       platform: Android
     commands:
       - evalScript: "${output.tv = json(http.post(FIXTURE + '/e2e/accounts/pending?code=BCDFGHJK&device=' + encodeURIComponent(TV), { body: '' }).body)}"
-      - tapOn: Sign in a TV
+      - tapOn: Enter code
       - extendedWaitUntil:
           visible: Scan the QR code
           timeout: 30000
@@ -120,11 +118,16 @@ onFlowComplete:
       - assertTrue: ${output.claim.status == 'approved'}
       - tapOn: Done
 # Sign out leaves the device as the flow found it, with no account.
-- extendedWaitUntil:
-    visible: Sign out
+# The button stands right of the sentence under its row's name, which is its name too.
+- scrollUntilVisible:
+    element: Only on this device\.
+    direction: DOWN
+    centerElement: true
     timeout: 30000
-- tapOn: Sign out
+- tapOn:
+    text: Sign out
+    rightOf: Only on this device\.
 - extendedWaitUntil:
-    notVisible: Signed in as .*
+    notVisible: friend@maester\.test
     timeout: 30000
 - assertNotVisible: Sign in a TV

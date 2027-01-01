@@ -16,10 +16,17 @@ import {
   STREAMING_COPY,
   steppedUserRating,
   UPCOMING_SHELVES,
+  VIDEO_QUALITIES,
   WATCH_TARGET_KINDS,
 } from '@raven/core'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import { RATING_PANEL_SHARED_COPY, WATCHED_VALUES } from '@raven/ui/itemStatus'
+import {
+  SETTING_CHOICES,
+  SETTING_ROWS,
+  SETTINGS_NAV_COPY,
+  SETTINGS_SECTIONS,
+} from '@raven/ui/settings'
 
 import { VEGA_COPY } from '@/copy'
 import { NUDGES, sheetStartOf } from '@/item/ratingSheet'
@@ -485,6 +492,45 @@ describe('Raven on Vega OS against the fixture', () => {
     await pressKey({ key: REMOTE_KEYS.right })
     expect(await (await waitForFocusOn(REQUESTS_COPY.title)).isExisting()).toBe(true)
     expect(await isLabelled(STREAMING_COPY.title)).toBe(false)
+  })
+
+  it("opens Settings on this TV's playback, where a row changes as it is pressed, and Back is Home", async () => {
+    const { said } = VEGA_COPY.settings
+    const { on, off } = VEGA_COPY.marks
+    const highest = SETTING_CHOICES.videoQuality[VIDEO_QUALITIES.highest].label
+    const quality = said({ label: SETTING_ROWS.quality.video, value: highest })
+    const autoplay = (value: string) => said({ label: SETTING_ROWS.upNext.autoplay, value })
+
+    await pressKey({ key: REMOTE_KEYS.right })
+    await waitForFocusOn(SETTINGS_NAV_COPY.title)
+    await pressKey({ key: REMOTE_KEYS.select })
+    // With no one signed in there is no account to show, so the first section is the TV's own.
+    await waitForFocusOn(SETTINGS_NAV_COPY.sections[SETTINGS_SECTIONS.playback])
+    expect(await isLabelled(SETTINGS_NAV_COPY.sections[SETTINGS_SECTIONS.streaming])).toBe(false)
+
+    // The drawer opens with the remote on the quality in use, and Back closes it alone.
+    await pressKey({ key: REMOTE_KEYS.right })
+    await acrossTo({ label: quality, key: REMOTE_KEYS.up })
+    await waitForFocusOn(quality)
+    await pressKey({ key: REMOTE_KEYS.select })
+    await waitForFocusOn(highest)
+    await pressKey({ key: REMOTE_KEYS.back })
+    await waitForFocusOn(quality)
+
+    await acrossTo({ label: autoplay(on), key: REMOTE_KEYS.down })
+    await waitForFocusOn(autoplay(on))
+    await pressKey({ key: REMOTE_KEYS.select })
+    expect(await (await waitForFocusOn(autoplay(off))).isExisting()).toBe(true)
+    await pressKey({ key: REMOTE_KEYS.select })
+    await waitForFocusOn(autoplay(on))
+
+    await pressKey({ key: REMOTE_KEYS.back })
+    expect(await (await waitForFocusOn(FIXTURE_SERVER.movie.title)).isExisting()).toBe(true)
+    // Back along the row of places to Requests, which the next test opens.
+    await pressKey({ key: REMOTE_KEYS.up })
+    await waitForFocusOn(VEGA_COPY.search.title)
+    await pressKey({ key: REMOTE_KEYS.right })
+    await waitForFocusOn(REQUESTS_COPY.title)
   })
 
   it("opens a Requests section on its own page, reads more on the way down, and comes back to the title's card", async () => {

@@ -1,13 +1,9 @@
 import {
-  REMOTE_LIMITS,
   type RemoteAccessChange,
   type RemoteAccessSettings,
   type RemoteAccessState,
   type RemoteAccessStatus,
-  type RemoteLimit,
-  STREAM_QUALITIES,
 } from '@/contract'
-import { formatBitrate } from '@/format'
 import { checkFactsOf } from '@/remoteAccess'
 
 // The Remote Access settings a form edits as text, in the order every client shows them.
@@ -54,16 +50,6 @@ export const remoteAccessChangeOf = (draft: RemoteAccessDraft): RemoteAccessChan
   }
 }
 
-type LimitCopy = { original: string }
-
-type RemoteLimitLabelProps = { limit: RemoteLimit; copy: LimitCopy }
-
-// A limit's words: the client's Original, or a size with the bitrate it is held under.
-export const remoteLimitLabelOf = ({ limit, copy }: RemoteLimitLabelProps): string =>
-  limit === REMOTE_LIMITS.original
-    ? copy.original
-    : `${STREAM_QUALITIES[limit].label}, ${formatBitrate(STREAM_QUALITIES[limit].bitrate) ?? ''}`
-
 // One hop on the way in: an address and its port, either not known yet.
 type AddressHop = { address: string | null; port: number | null }
 
@@ -81,14 +67,6 @@ export const remoteAccessHopsOf = ({
     port: settings.publicPort,
   },
 })
-
-type AddressCopy = { unknownAddress: string; noPort: string }
-
-type AddressLineProps = AddressHop & { copy: AddressCopy }
-
-// `address:port`, in the client's words for whichever of the two is not known yet.
-export const addressLineOf = ({ address, port, copy }: AddressLineProps): string =>
-  `${address ?? copy.unknownAddress}:${port ?? copy.noPort}`
 
 // When the outside check last looked, in the viewer's time; null before any check.
 export const checkedTimeOf = (status: RemoteAccessStatus): string | null => {

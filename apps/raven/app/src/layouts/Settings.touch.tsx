@@ -1,268 +1,463 @@
-import type { TabEntry } from '@raven/ui/headless'
-import { type ComponentRef, useRef } from 'react'
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native'
+import { Icon } from '@raven/native'
+import {
+  SETTINGS_GROUPS,
+  SETTINGS_NAV_COPY,
+  SETTINGS_SECTIONS,
+  SETTINGS_SECTION_ICONS,
+  type SettingsSectionId,
+} from '@raven/ui/headless'
+import { type ComponentType, type ReactNode, useState } from 'react'
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { HomeScrollView } from '@/layouts/ScrollHome.touch'
+import { ScenePreview } from '@/layouts/ScenePreview'
+import { SettingsPins } from '@/layouts/SettingsPins.touch'
+import { SettingsProfile } from '@/layouts/SettingsProfile.touch'
+import {
+  SettingsAction,
+  SettingsChoice,
+  SettingsFact,
+  SettingsField,
+  SettingsItem,
+  SettingsLink,
+  SettingsToggle,
+  SettingsUsage,
+} from '@/layouts/SettingsRows.touch'
+import { SettingsSlider } from '@/layouts/SettingsSlider.touch'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
-import { openPickerSheet } from '@/layouts/Picker.touch'
 import { TouchNav } from '@/layouts/TouchNav'
-import { isTabletClass } from '@/layouts/screenSizes'
+import { SCREEN_CLASSES, type ScreenClass } from '@/layouts/screenSizes'
 import { useScreenClass } from '@/layouts/useScreenClass'
-import { chosenLabelOf, pickerLabelOf } from '@/layouts/gridKit'
+import { shownSectionOf } from '@/layouts/settingsSections'
 import type {
-  SettingsButtonProps,
-  SettingsChoiceProps,
+  SettingsCaptionProps,
   SettingsKit,
-  SettingsFactProps,
-  SettingsPageProps,
-  SettingsTabsProps,
-  SettingsToggleProps,
+  SettingsLayoutProps,
+  SettingsProfileProps,
 } from '@/layouts/settingsKit'
-import { tabA11yOf } from '@/layouts/settingsKit'
+import { ROW_ICONS, useTouchLook } from '@/layouts/settingsLook.touch'
+import { SettingsCard, SettingsFace } from '@/layouts/settingsParts'
+import { SettingsGroup, SettingsNotice } from '@/layouts/settingsParts.touch'
+import { useSettingsDrag } from '@/stores/settingsDrag'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
-import { CODE_FONT } from '@/theme/fonts'
+import { APP_ICONS } from '@/theme/icons'
 import { themedStyles, useTheme } from '@/theme/useTheme'
-import { type SettingsPartStyles, settingsPartsFor } from '@/layouts/settingsParts'
 
-// A function, since `useStyles` is made further down, after the parts are.
-const usePartStyles = (): SettingsPartStyles => useStyles()
+// How wide a tablet's list of sections stands, and how tall the subtitles' picture on each.
+const LIST_WIDTH = 300
+const SCENE_HEIGHTS = { phone: 170, tablet: 210 } as const
 
-const { SettingsSection, SettingsLine, SettingsProfile } = settingsPartsFor({
-  useStyles: usePartStyles,
-})
+// The list's own icons, and the face on the account's card.
+const LIST_ICON = 22
+const CARD_FACE = 52
 
-const SettingsPage = ({ title, onBack, children }: SettingsPageProps) => {
+type PageProps = { children: ReactNode; gap: number }
+
+// One scrolled page of a phone's Settings, held still while a pinned library is dragged.
+const Page = ({ children, gap }: PageProps) => {
   const insets = useSafeAreaInsets()
   const styles = useStyles()
-  const isTablet = isTabletClass(useScreenClass())
+  const isDragging = useSettingsDrag((state) => state.isDragging)
   return (
     <HomeScrollView
+      automaticallyAdjustKeyboardInsets
       contentContainerStyle={[
         styles.page,
-        // A tablet's Settings runs the screen's width; a phone's keeps the reading measure.
-        !isTablet && styles.measured,
         {
+          gap,
           paddingTop: insets.top + SIZES.space2,
           paddingBottom: insets.bottom + SIZES.space5,
           paddingLeft: insets.left + SIZES.space3,
           paddingRight: insets.right + SIZES.space3,
         },
       ]}
+      keyboardShouldPersistTaps="handled"
+      scrollEnabled={!isDragging}
       style={styles.ground}
     >
-      <TouchNav onBack={onBack} />
-      <Text variant={TEXT_VARIANTS.display} accessibilityRole="header" style={styles.title}>
-        {title}
-      </Text>
       {children}
     </HomeScrollView>
   )
 }
 
-// A setting turned on and off with the system's own switch.
-const SettingsToggle = ({ label, hint, isOn, onToggle }: SettingsToggleProps) => {
-  const styles = useStyles()
-  const { quiet, accent } = useTheme((theme) => theme.palette)
-  return (
-    <View style={styles.toggle}>
-      <View style={styles.words}>
-        <Text style={styles.name}>{label}</Text>
-        <Text style={styles.line}>{hint}</Text>
-      </View>
-      <Switch
-        accessibilityLabel={label}
-        accessibilityRole="switch"
-        onValueChange={onToggle}
-        ios_backgroundColor={quiet}
-        trackColor={{ false: quiet, true: accent }}
-        value={isOn}
-      />
-    </View>
-  )
+type SectionLinkProps = Pick<SettingsLayoutProps, 'Value' | 'onOpen'> & {
+  section: SettingsSectionId
 }
 
-const SettingsButton = ({ text, isDisabled, onPress, name = text }: SettingsButtonProps) => {
+// A section in a phone's list: its mark, its name, what it is set to now and the way in.
+const SectionLink = ({ section, Value, onOpen }: SectionLinkProps) => {
+  const { styles: row } = useTouchLook()
   const styles = useStyles()
+  const muted = useTheme((theme) => theme.palette.muted)
   return (
     <Pressable
-      accessibilityLabel={name}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: isDisabled }}
-      disabled={isDisabled}
-      onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed, isDisabled && styles.off]}
+      accessibilityRole="link"
+      onPress={() => onOpen(section)}
+      style={({ pressed }) => [row.edge, row.row, pressed && row.pressed]}
     >
-      <Text style={styles.chipLabel}>{text}</Text>
+      <Icon colour={muted} name={SETTINGS_SECTION_ICONS[section]} size={LIST_ICON} />
+      <Text style={row.label}>{SETTINGS_NAV_COPY.sections[section]}</Text>
+      <View style={[row.end, styles.linkEnd]}>
+        <Text numberOfLines={1} style={[row.mutedValue, styles.linkValue]}>
+          <Value section={section} />
+        </Text>
+        <Icon colour={muted} name={APP_ICONS.next} size={ROW_ICONS.chevron} />
+      </View>
     </Pressable>
   )
 }
 
-// A fact read, not set: a row laid out as a setting is, that nothing presses.
-const SettingsFact = ({ label, value, isCode = false }: SettingsFactProps) => {
+type AccountCardProps = { profile: SettingsProfileProps; onPress: () => void }
+
+// The account at the head of a phone's list: who is signed in, and the way into Account.
+const AccountCard = ({ profile, onPress }: AccountCardProps) => {
+  const { styles: row } = useTouchLook()
   const styles = useStyles()
+  const muted = useTheme((theme) => theme.palette.muted)
+  const { name, detail, ...face } = profile
+  const faceStyles = {
+    avatar: styles.cardFace,
+    initialPlate: [row.initialPlate, styles.cardFace],
+    initial: [row.initial, styles.cardInitial],
+  }
   return (
-    <View accessibilityLabel={`${label}: ${value}`} accessible style={styles.toggle}>
-      <Text style={[styles.name, styles.choiceLabel]}>{label}</Text>
-      <Text style={[styles.factValue, isCode && styles.code]}>{value}</Text>
-    </View>
+    <SettingsCard styles={row}>
+      <Pressable
+        accessibilityHint={name}
+        accessibilityLabel={SETTINGS_NAV_COPY.sections[SETTINGS_SECTIONS.account]}
+        accessibilityRole="link"
+        onPress={onPress}
+        style={({ pressed }) => [row.row, pressed && row.pressed]}
+      >
+        <SettingsFace {...face} styles={faceStyles} />
+        <View style={row.words}>
+          <Text numberOfLines={1} style={styles.cardName} variant={TEXT_VARIANTS.display}>
+            {name}
+          </Text>
+          {detail !== null && (
+            <Text numberOfLines={1} style={row.detail}>
+              {detail}
+            </Text>
+          )}
+        </View>
+        <Icon colour={muted} name={APP_ICONS.next} size={ROW_ICONS.chevron} />
+      </Pressable>
+    </SettingsCard>
   )
 }
+
+// The first of the viewer's own sections that open the list's second card, after how things play.
+const SECOND_CARD: ReadonlySet<SettingsSectionId> = new Set([
+  SETTINGS_SECTIONS.downloads,
+  SETTINGS_SECTIONS.servers,
+  SETTINGS_SECTIONS.requests,
+  SETTINGS_SECTIONS.about,
+])
+
+type LinksCardProps = Pick<SettingsLayoutProps, 'Value' | 'onOpen'> & {
+  sections: readonly SettingsSectionId[]
+}
+
+const LinksCard = ({ sections, ...link }: LinksCardProps) => {
+  const { styles } = useTouchLook()
+  return (
+    sections.length > 0 && (
+      <SettingsCard styles={styles}>
+        {sections.map((section) => (
+          <SectionLink key={section} {...link} section={section} />
+        ))}
+      </SettingsCard>
+    )
+  )
+}
+
+// The section the address names, or the first; the list shows them all.
+type PhonePageProps = SettingsLayoutProps & { section: SettingsSectionId }
 
 /**
- * A setting picked from the system's action sheet: a row laid out as a toggle is, the label at
- * the start and what is chosen now at the end, on an iPad a popover pointing at the row.
+ * Settings on a phone: who is signed in, then every section with what it is set to now, the
+ * viewer's own in two cards and the server's under its heading.
  */
-const SettingsChoice = <K extends string>(props: SettingsChoiceProps<K>) => {
-  const row = useRef<ComponentRef<typeof View>>(null)
+const SectionList = ({ groups, onOpen, onBack, Value, profile }: PhonePageProps) => {
   const styles = useStyles()
+  const { styles: row } = useTouchLook()
+  const mine = groups.find(({ group }) => group === SETTINGS_GROUPS.you)?.sections ?? []
+  const server = groups.find(({ group }) => group === SETTINGS_GROUPS.server)?.sections ?? []
+  // The account has its card while someone is signed in, and a plain row in the first one while no one is.
+  const listed = mine.filter((section) => section !== SETTINGS_SECTIONS.account || profile === null)
   return (
-    <Pressable
-      ref={row}
-      accessibilityLabel={pickerLabelOf(props)}
-      accessibilityRole="button"
-      onPress={() => openPickerSheet({ ...props, anchor: row })}
-      style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}
-    >
-      <Text style={[styles.name, styles.choiceLabel]}>{props.label}</Text>
-      <Text style={styles.chipLabel}>{chosenLabelOf(props)}</Text>
-    </Pressable>
+    <Page gap={SIZES.space4}>
+      <TouchNav onBack={onBack} />
+      <Text accessibilityRole="header" style={styles.title} variant={TEXT_VARIANTS.display}>
+        {SETTINGS_NAV_COPY.title}
+      </Text>
+      {profile !== null && (
+        <AccountCard onPress={() => onOpen(SETTINGS_SECTIONS.account)} profile={profile} />
+      )}
+      <LinksCard
+        Value={Value}
+        onOpen={onOpen}
+        sections={listed.filter((section) => !SECOND_CARD.has(section))}
+      />
+      <LinksCard
+        Value={Value}
+        onOpen={onOpen}
+        sections={listed.filter((section) => SECOND_CARD.has(section))}
+      />
+      {server.length > 0 && (
+        <View style={row.group}>
+          <Text accessibilityRole="header" style={[row.heading, styles.groupName]}>
+            {SETTINGS_NAV_COPY.groups[SETTINGS_GROUPS.server]}
+          </Text>
+          <LinksCard Value={Value} onOpen={onOpen} sections={server} />
+        </View>
+      )}
+    </Page>
   )
 }
 
-type TouchTabProps<T extends string> = {
-  tab: TabEntry<T>
-  isChosen: boolean
-  onChoose: (value: T) => void
+// One section on a phone, over the list its back row returns to.
+const SectionPage = ({ section, Section, onBack }: PhonePageProps) => {
+  const styles = useStyles()
+  const soft = useTheme((theme) => theme.palette.soft)
+  return (
+    <Page gap={SIZES.space4}>
+      <View style={styles.head}>
+        <Pressable
+          accessibilityLabel={SETTINGS_NAV_COPY.title}
+          accessibilityRole="button"
+          hitSlop={SIZES.space2}
+          onPress={onBack}
+          style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+        >
+          <Icon colour={soft} name={APP_ICONS.back} size={LIST_ICON} />
+          <Text style={styles.backName}>{SETTINGS_NAV_COPY.title}</Text>
+        </Pressable>
+        <Text accessibilityRole="header" style={styles.title} variant={TEXT_VARIANTS.display}>
+          {SETTINGS_NAV_COPY.sections[section]}
+        </Text>
+      </View>
+      <Section section={section} />
+    </Page>
+  )
 }
 
-// A tab's label over its rule, in the text colour over the played line while chosen.
-const TouchTab = <T extends string>({ tab, isChosen, onChoose }: TouchTabProps<T>) => {
+const PHONE_PAGES = { list: 'list', section: 'section' } as const
+
+type PhonePage = (typeof PHONE_PAGES)[keyof typeof PHONE_PAGES]
+
+const PHONE_VIEWS = {
+  [PHONE_PAGES.list]: SectionList,
+  [PHONE_PAGES.section]: SectionPage,
+} as const satisfies Record<PhonePage, ComponentType<PhonePageProps>>
+
+/**
+ * Settings on a phone: the list, or the one section the address names over it, so the system's
+ * own way back, a swipe or Android's button, returns to the list.
+ */
+const PhoneSettings = (props: SettingsLayoutProps) => {
+  const { groups, asked } = props
+  const Shown = PHONE_VIEWS[asked === null ? PHONE_PAGES.list : PHONE_PAGES.section]
+  return <Shown {...props} section={shownSectionOf({ groups, asked })} />
+}
+
+type SectionTabProps = { section: SettingsSectionId; isChosen: boolean; onPress: () => void }
+
+// A section in a tablet's list, filled while it is the one shown beside it.
+const SectionTab = ({ section, isChosen, onPress }: SectionTabProps) => {
   const styles = useStyles()
+  const { text, muted } = useTheme((theme) => theme.palette)
   return (
     <Pressable
-      {...tabA11yOf({ tab, isChosen })}
-      onPress={() => onChoose(tab.value)}
+      accessibilityLabel={SETTINGS_NAV_COPY.sections[section]}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: isChosen }}
+      onPress={onPress}
       style={({ pressed }) => [styles.tab, isChosen && styles.tabChosen, pressed && styles.pressed]}
     >
-      <Text
-        variant={TEXT_VARIANTS.display}
-        style={[styles.tabLabel, isChosen && styles.tabLabelChosen]}
-      >
-        {tab.label}
+      <Icon colour={isChosen ? text : muted} name={SETTINGS_SECTION_ICONS[section]} size={20} />
+      <Text style={[styles.tabName, isChosen && styles.tabNameChosen]}>
+        {SETTINGS_NAV_COPY.sections[section]}
       </Text>
-      {tab.count !== undefined && <Text style={styles.tabCount}>{tab.count}</Text>}
     </Pressable>
   )
 }
 
-/**
- * The web's tabs: their labels in a row ruled off underneath, the chosen one in the text colour
- * over the played line, the rest muted. A row wider than the screen scrolls sideways.
- */
-const SettingsTabs = <T extends string>({
-  label,
-  tabs,
-  chosen,
-  onChoose,
-}: SettingsTabsProps<T>) => {
+// Settings on a tablet: the sections down the left, the chosen one's settings beside them.
+const TabletSettings = ({ groups, asked, onBack, Section }: SettingsLayoutProps) => {
+  const insets = useSafeAreaInsets()
   const styles = useStyles()
+  const isDragging = useSettingsDrag((state) => state.isDragging)
+  const [picked, setPicked] = useState(asked)
+  const chosen = shownSectionOf({ groups, asked: picked })
   return (
-    <ScrollView
-      horizontal
-      accessibilityLabel={label}
-      accessibilityRole="tablist"
-      contentContainerStyle={styles.tabs}
-      showsHorizontalScrollIndicator={false}
-      style={styles.tabRule}
-    >
-      {tabs.map((tab) => (
-        <TouchTab key={tab.value} isChosen={tab.value === chosen} onChoose={onChoose} tab={tab} />
-      ))}
-    </ScrollView>
+    <View style={[styles.ground, { paddingTop: insets.top + SIZES.space2 }]}>
+      <View
+        style={{
+          paddingLeft: insets.left + SIZES.space4,
+          paddingRight: insets.right + SIZES.space4,
+        }}
+      >
+        <TouchNav onBack={onBack} />
+      </View>
+      <View style={styles.split}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.list,
+            {
+              paddingBottom: insets.bottom + SIZES.space3,
+              paddingLeft: insets.left + SIZES.space3,
+            },
+          ]}
+          style={[styles.listRoom, { width: LIST_WIDTH + insets.left }]}
+        >
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, styles.listTitle]}
+            variant={TEXT_VARIANTS.display}
+          >
+            {SETTINGS_NAV_COPY.title}
+          </Text>
+          <View accessibilityLabel={SETTINGS_NAV_COPY.title} accessibilityRole="tablist">
+            {groups.map(({ group, sections }) => (
+              <View key={group} style={styles.tabs}>
+                <Text style={styles.tabsName}>{SETTINGS_NAV_COPY.groups[group]}</Text>
+                {sections.map((section) => (
+                  <SectionTab
+                    key={section}
+                    isChosen={section === chosen}
+                    onPress={() => setPicked(section)}
+                    section={section}
+                  />
+                ))}
+              </View>
+            ))}
+          </View>
+        </ScrollView>
+        {/* Keyed by the section, so each opens from its top. */}
+        <ScrollView
+          key={chosen}
+          automaticallyAdjustKeyboardInsets
+          contentContainerStyle={[
+            styles.content,
+            {
+              paddingBottom: insets.bottom + SIZES.space6,
+              paddingRight: insets.right + SIZES.space5,
+            },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          scrollEnabled={!isDragging}
+          style={styles.contentRoom}
+        >
+          <Text
+            accessibilityRole="header"
+            style={styles.sectionTitle}
+            variant={TEXT_VARIANTS.display}
+          >
+            {SETTINGS_NAV_COPY.sections[chosen]}
+          </Text>
+          <Section section={chosen} />
+        </ScrollView>
+      </View>
+    </View>
   )
 }
 
-// Settings on a phone or tablet: one page under the thumb, the system's switches and sheets.
+const LAYOUTS = {
+  [SCREEN_CLASSES.phone]: PhoneSettings,
+  [SCREEN_CLASSES.tablet]: TabletSettings,
+  [SCREEN_CLASSES.wide]: TabletSettings,
+} as const satisfies Record<ScreenClass, ComponentType<SettingsLayoutProps>>
+
+const SettingsLayout = (props: SettingsLayoutProps) => {
+  const Layout = LAYOUTS[useScreenClass()]
+  return <Layout {...props} />
+}
+
+const SettingsCaption = (props: SettingsCaptionProps) => {
+  const { isTablet } = useTouchLook()
+  return (
+    <ScenePreview
+      {...props}
+      baseSize={SIZES.textLg}
+      height={isTablet ? SCENE_HEIGHTS.tablet : SCENE_HEIGHTS.phone}
+    />
+  )
+}
+
+// Settings on a phone or tablet: the system's switches, Raven's own sheets and fields under the thumb.
 export const touchSettings: SettingsKit = {
-  SettingsPage,
-  SettingsSection,
+  SettingsLayout,
+  SettingsGroup,
   SettingsToggle,
-  SettingsButton,
-  SettingsLine,
-  SettingsFact,
   SettingsChoice,
-  SettingsTabs,
+  SettingsSlider,
+  SettingsFact,
+  SettingsAction,
+  SettingsItem,
+  SettingsLink,
+  SettingsField,
+  SettingsNotice,
   SettingsProfile,
-  canEditProfile: true,
-  canSignInTv: true,
+  SettingsPins,
+  SettingsUsage,
+  SettingsCaption,
+  canEditSettings: true,
 }
 
 const useStyles = themedStyles((colours) =>
   StyleSheet.create({
     ground: { flex: 1, backgroundColor: colours.ground },
-    page: { gap: SIZES.space4, width: '100%' },
-    measured: { maxWidth: SIZES.measure, alignSelf: 'center' },
-    title: { color: colours.text, fontSize: SIZES.textXl, fontWeight: 'bold' },
-    profile: { flexDirection: 'row', alignItems: 'center', gap: SIZES.space3 },
-    avatar: { width: SIZES.space8, height: SIZES.space8, borderRadius: SIZES.radiusPill },
-    initialPlate: {
-      width: SIZES.space8,
-      height: SIZES.space8,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: SIZES.radiusPill,
-      backgroundColor: colours.quiet,
-    },
-    initial: { color: colours.text, fontSize: SIZES.textXl, fontWeight: '600' },
-    profileName: { flexShrink: 1, color: colours.text, fontSize: SIZES.textLg, fontWeight: '600' },
-    section: { gap: SIZES.space2 },
-    heading: { color: colours.text, fontSize: SIZES.textLg, fontWeight: 'bold' },
-    note: { color: colours.muted, fontSize: SIZES.textSm },
-    words: { flexShrink: 1, flexGrow: 1, gap: SIZES.space0 },
-    choiceLabel: { flexShrink: 1, flexGrow: 1 },
-    name: { flexShrink: 1, color: colours.text, fontSize: SIZES.text, fontWeight: '600' },
-    line: { color: colours.muted, fontSize: SIZES.textSm },
-    chipLabel: { color: colours.text, fontSize: SIZES.textSm, fontWeight: '600' },
-    factValue: { flexShrink: 1, color: colours.text, fontSize: SIZES.textSm },
-    code: { fontFamily: CODE_FONT },
-    toggle: {
+    page: { width: '100%', maxWidth: SIZES.measure, alignSelf: 'center' },
+    title: { color: colours.text, fontSize: SIZES.textXl },
+    head: { gap: SIZES.space1 },
+    back: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: SIZES.space3,
-      padding: SIZES.space3,
-      borderRadius: SIZES.radius,
-      backgroundColor: colours.raised,
-    },
-    button: {
       alignSelf: 'flex-start',
-      minHeight: SIZES.fieldHeight,
-      justifyContent: 'center',
-      paddingHorizontal: SIZES.space3,
-      borderRadius: SIZES.radius,
-      backgroundColor: colours.quiet,
-    },
-    tabRule: {
-      flexGrow: 0,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderColor: colours.line,
-    },
-    tabs: { gap: SIZES.space1 },
-    tab: {
-      flexDirection: 'row',
-      alignItems: 'baseline',
       gap: SIZES.space1,
       minHeight: SIZES.fieldHeight,
-      paddingHorizontal: SIZES.space2,
-      paddingVertical: SIZES.space1,
-      borderBottomWidth: SIZES.tabRule,
-      borderColor: 'transparent',
     },
-    tabChosen: { borderColor: colours.played },
-    tabLabel: { color: colours.muted, fontSize: SIZES.textLg },
-    tabLabelChosen: { color: colours.text },
-    tabCount: { color: colours.muted, fontSize: SIZES.textXs },
+    backName: { color: colours.soft, fontSize: SIZES.textSm },
+    linkEnd: { flexGrow: 1, flexBasis: 0, maxWidth: '100%', justifyContent: 'flex-end' },
+    linkValue: { flexShrink: 1 },
+    groupName: { paddingHorizontal: SIZES.space0 },
+    cardFace: { width: CARD_FACE, height: CARD_FACE, borderRadius: CARD_FACE / 2 },
+    cardInitial: { fontSize: SIZES.textLg },
+    cardName: { color: colours.text, fontSize: SIZES.textLg },
+    split: { flex: 1, flexDirection: 'row' },
+    listRoom: {
+      flexGrow: 0,
+      flexShrink: 0,
+      borderRightWidth: StyleSheet.hairlineWidth,
+      borderRightColor: colours.line,
+    },
+    list: { gap: SIZES.space1, paddingTop: SIZES.space3, paddingRight: SIZES.space3 },
+    listTitle: { paddingHorizontal: SIZES.space2 },
+    tabs: { gap: SIZES.space0 / 2 },
+    tabsName: {
+      paddingHorizontal: SIZES.space2,
+      paddingTop: SIZES.space2,
+      paddingBottom: SIZES.space0,
+      color: colours.muted,
+      fontSize: SIZES.textXs,
+      fontWeight: '600',
+    },
+    tab: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: SIZES.space2,
+      minHeight: SIZES.fieldHeight,
+      paddingHorizontal: SIZES.space2,
+      borderRadius: SIZES.radius,
+    },
+    tabChosen: { backgroundColor: colours.quiet },
+    tabName: { flexShrink: 1, color: colours.soft, fontSize: SIZES.text, fontWeight: '500' },
+    tabNameChosen: { color: colours.text, fontWeight: '600' },
+    contentRoom: { flex: 1 },
+    content: { gap: SIZES.space4, paddingTop: SIZES.space3, paddingLeft: SIZES.space5 },
+    sectionTitle: { color: colours.text, fontSize: SIZES.space4 },
     pressed: { opacity: OPACITIES.pressed },
-    off: { opacity: OPACITIES.disabled },
   }),
 )

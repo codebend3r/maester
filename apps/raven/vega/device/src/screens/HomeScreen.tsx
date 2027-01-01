@@ -5,10 +5,10 @@ import {
   REQUESTS_COPY,
   STREAMING_COPY,
 } from '@raven/core'
+import { SETTINGS_NAV_COPY } from '@raven/ui/settings'
 import { type ComponentType, createElement } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
-import { useAccountSession } from '@/account/session'
 import { ActionButton } from '@/components/ActionButton'
 import { QueryBody } from '@/components/QueryBody'
 import { Message } from '@/components/StatusViews'
@@ -18,10 +18,10 @@ import { StreamingPill } from '@/components/StreamingPill'
 import { VEGA_COPY } from '@/copy'
 import { useNavigation } from '@/navigation/navigation'
 import {
-  ACCOUNT_SCREEN,
   REQUESTS_SCREEN,
   SCREEN_KINDS,
   SEARCH_SCREEN,
+  SETTINGS_SCREEN,
   STREAMS_SCREEN,
 } from '@/navigation/screens'
 import { useHome, useIsOwner, useLibraries, usePeopleStreaming } from '@/queries/queries'
@@ -113,15 +113,14 @@ type HomeAnswer = Awaited<ReturnType<Api['getHome']>>
 type HomeShelvesProps = { home: HomeAnswer }
 
 /**
- * The ways to Search, Requests, for the owner Streams, and the signed-in account, above the
- * shelves, as every other Raven's menu has them: Vega has no menu yet. While people are streaming,
+ * The ways to Search, Requests, for the owner Streams, and Settings, above the shelves,
+ * as every other Raven's menu has them: Vega has no menu yet. While people are streaming,
  * Streams counts them and the pill says so in the corner.
  */
 const PlacesRow = () => {
   const open = useNavigation((state) => state.open)
   const isOwner = useIsOwner()
   const people = usePeopleStreaming()
-  const isSignedIn = useAccountSession((state) => state.session !== null)
   return (
     <View style={styles.top}>
       <View style={styles.places}>
@@ -137,9 +136,7 @@ const PlacesRow = () => {
             onPress={() => open(STREAMS_SCREEN)}
           />
         )}
-        {isSignedIn && (
-          <ActionButton label={VEGA_COPY.account.title} onPress={() => open(ACCOUNT_SCREEN)} />
-        )}
+        <ActionButton label={SETTINGS_NAV_COPY.title} onPress={() => open(SETTINGS_SCREEN)} />
       </View>
       {people > 0 && <StreamingPill people={people} />}
     </View>

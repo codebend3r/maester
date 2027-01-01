@@ -7,12 +7,12 @@ import {
   UPCOMING_SHELVES,
 } from '@raven/core'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
+import { SETTINGS_SECTIONS, SETTING_ROWS } from '@raven/ui/headless'
 import { RATING_PANEL_COPY } from '@/components/RatingPanel/copy'
 import { COMMON_COPY } from '@/lib/copy'
 import { APP_PATHS, comingSoonShelfPath, comingSoonTitlePath } from '@/lib/appPaths'
 import { HIDE_REQUESTED_SEARCH } from '@/pages/ComingSoonPage/useHideRequested'
-import { SETTINGS_COPY } from '@/pages/SettingsPage/copy'
-import { openFromBrowse, openFromManage } from '@/e2e/shell'
+import { openFromBrowse, openFromManage, openSettingsSection } from '@/e2e/shell'
 
 const { held, open, out } = FIXTURE_SERVER.upcoming
 const { upcomingMore } = FIXTURE_SERVER
@@ -164,15 +164,15 @@ test.describe('Coming soon', () => {
     await expect(checkOn(cardOf({ page, title: open.title }))).toBeAttached()
 
     await openFromManage({ page, name: COMMON_COPY.settings })
-    await page
-      .getByRole('tab', { name: new RegExp(`^${SETTINGS_COPY.tabs.requests}`, 'u') })
-      .click()
+    await openSettingsSection({ page, section: SETTINGS_SECTIONS.requests })
     const row = page
-      .getByRole('table', { name: SETTINGS_COPY.requests.table })
-      .getByRole('row')
+      .getByRole('list', { name: SETTING_ROWS.requests.heading })
+      .getByRole('listitem')
       .filter({ hasText: open.title })
     await expect(row.getByRole('link', { name: open.title })).toHaveAttribute('href', OPEN_PAGE)
-    await expect(row.getByText(REQUESTS_COPY.kinds[ITEM_TYPES.movie])).toBeVisible()
+    await expect(
+      row.getByText(new RegExp(`^${REQUESTS_COPY.kinds[ITEM_TYPES.movie]} `, 'u')),
+    ).toBeVisible()
     // Searching until the server next reads Radarr, then waiting in its queue.
     const standings = [REQUEST_STATUSES.searching, REQUEST_STATUSES.willDownload].map(
       (status) => REQUESTS_COPY.statuses[status].label,

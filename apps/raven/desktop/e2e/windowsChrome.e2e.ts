@@ -24,11 +24,12 @@ import {
   removeDir,
   requestFromPage,
   serverEnv,
-  sideLink,
   signIn,
   withApp,
 } from '@/e2e/harness'
 import { expectPlayingNatively } from '@/e2e/playerView'
+import { WEB_COPY } from '@/e2e/webCopy'
+import { openSettings, openSettingsSection } from '@/e2e/webPages'
 
 /**
  * Only Windows runs this file (`platformSpecs.ts`): its window has no frame, so the page draws
@@ -51,11 +52,10 @@ const CONTROL_LABELS = {
 type ControlLabel = (typeof CONTROL_LABELS)[keyof typeof CONTROL_LABELS]
 
 /**
- * Settings' line under "This computer", as `THIS_COMPUTER_COPY.help` words it. Written out,
- * since that module imports the web app's own `@/` modules, which this project cannot resolve;
- * the computer's name is core's.
+ * Whose the sound output is, as Settings says beside its heading. Written out, since the web's
+ * copy imports its own `@/` modules, which this project cannot resolve; the computer's name is core's.
  */
-const soundHelpFor = (computer: string) => `How Raven sends sound from this ${computer}.`
+const soundScopeFor = (computer: string) => `This ${computer}`
 
 type ControlProps = { page: Page; label: ControlLabel }
 
@@ -176,15 +176,18 @@ test.describe('the window Raven draws on Windows', () => {
   test('calls the computer a PC', async () => {
     await withOfflineApp({
       run: async ({ page }) => {
-        await sideLink({ page, name: 'Settings' }).click()
-        const section = page.getByRole('region', { name: 'This computer' })
+        await openSettings({ page })
+        await openSettingsSection({ page, name: WEB_COPY.sections.audio })
+        const section = page.getByRole('region', { name: WEB_COPY.soundOutput })
         await expect(section).toBeVisible()
         await expect(
-          section.getByText(soundHelpFor(COMPUTER_NAMES[DESKTOP_PLATFORMS.windows]), {
+          section.getByText(soundScopeFor(COMPUTER_NAMES[DESKTOP_PLATFORMS.windows]), {
             exact: true,
           }),
         ).toBeVisible()
-        await expect(page.getByText(`this ${COMPUTER_NAMES[DESKTOP_PLATFORMS.mac]}`)).toHaveCount(0)
+        await expect(
+          page.getByText(soundScopeFor(COMPUTER_NAMES[DESKTOP_PLATFORMS.mac])),
+        ).toHaveCount(0)
       },
     })
   })

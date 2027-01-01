@@ -60,7 +60,7 @@ The web app asks `GET /api/auth/config` once and acts on the answer. With `off`,
 
 The session lives in the `maester-auth` cookie and is sent as a Bearer token on every `/api` call; a refused call refreshes the session and repeats once. Signing out, or a different account signing in, empties the cached queries, the PIN prompt and the selection.
 
-**Settings, Account** shows the signed-in email and access, with **Sign out**. **Settings, Users** is the owner's: Pending, Approved, Removed and Suspended tabs, with **Approve**, **Send password reset** and **Remove access** (which asks first) on each row. **Send password reset** emails the account the link **Forgot password?** sends, for every account that can still sign in (not a removed one); the owner never sees or sets a password, and the section says whether the email went out. The owner's own row has no buttons.
+**Settings, Account** shows the signed-in email, the profile and the scrobbling, with **Sign out**. **Settings, Users** is the owner's: the accounts waiting for approval, the approved, and those with no access (suspended or removed), each with **Approve** or **Restore access** where it needs one, and **Send password reset** and **Remove access** (which asks first) in its menu. **Send password reset** emails the account the link **Forgot password?** sends, for every account that can still sign in (not a removed one); the owner never sees or sets a password, and the section says whether the email went out. The owner's own row has neither. An old link to `/admin` opens the section of Settings its tab became.
 
 ## Forgotten passwords
 

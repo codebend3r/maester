@@ -13,26 +13,12 @@ import {
 import { Icon, classNames, useSystemTone } from '@raven/ui'
 import { THEME_CHOICE_COPY, themePickerLabelOf } from '@raven/ui/headless'
 import { type FocusEvent, type KeyboardEvent, useId, useState } from 'react'
-import { RadioRow } from '@/components/ThemePicker/RadioRow'
+import { RadioRow } from '@/components/SettingRows/RadioRow'
 import { THEME_PICKER_COPY } from '@/components/ThemePicker/copy'
+import { ThemePreview } from '@/components/ThemePreview/ThemePreview'
 import { useMenu } from '@/lib/useMenu'
 import { useTheme } from '@/stores/theme'
 import styles from '@/components/ThemePicker/ThemePicker.module.scss'
-
-type PreviewProps = { theme: ThemeId }
-
-/**
- * A theme in miniature, in its own colours: the ground, a poster, a line of
- * title and one of meta, and the bar Play wears.
- */
-const Preview = ({ theme }: PreviewProps) => (
-  <span className={styles.preview} data-theme={theme} aria-hidden="true">
-    <span className={styles.poster} />
-    <span className={styles.title} />
-    <span className={styles.meta} />
-    <span className={styles.play} />
-  </span>
-)
 
 const MODE_CHOICES = Object.values(THEME_MODES).map((key) => ({
   key,
@@ -180,7 +166,7 @@ export const ThemePicker = ({ className }: ThemePickerProps) => {
                   className={styles.option}
                   onClick={() => onPick(option.id)}
                 >
-                  <Preview theme={option.id} />
+                  <ThemePreview theme={option.id} className={styles.preview} />
                   <span className={styles.name}>{option.name}</span>
                   <span className={styles.note}>{option.note}</span>
                   {option.id === picked && (

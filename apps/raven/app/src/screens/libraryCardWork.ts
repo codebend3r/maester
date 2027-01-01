@@ -2,7 +2,7 @@ import { type ApiClient, LIBRARY_KINDS, type Library, matchTypeFor } from '@rave
 import { useServerLibraryActions } from '@raven/ui/headless'
 
 import type { LibraryCardAction, LibraryCardLine } from '@/layouts/librariesKit'
-import { LIBRARY_ACTIONS_COPY } from '@/screens/adminCopy'
+import { LIBRARY_ACTIONS_COPY } from '@/screens/copy'
 import { APP_ICONS } from '@/theme/icons'
 
 // Each of a library's buttons, by name, so a card's list keys them and a test finds them.

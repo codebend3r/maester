@@ -140,7 +140,6 @@ describe('TabBar', () => {
     expect(within(sheet()).getByRole('heading', { name: 'Manage' })).toBeInTheDocument()
     expect(manage).toHaveAccessibleName('Manage')
     expect(manage && linksOf(manage)).toEqual([
-      ['Admin', '/admin'],
       ['Curate', '/curate'],
       ['Streams', '/streams'],
       ['Reports', '/reports'],
@@ -152,7 +151,6 @@ describe('TabBar', () => {
       'calendar',
       'history',
       'bell',
-      'settings',
       'settings',
       'pin',
       'playback',
@@ -229,7 +227,6 @@ describe('TabBar', () => {
       ['Play history', '/history'],
       ['Notifications', '/notifications'],
       ['Settings', '/settings'],
-      ['Admin', '/admin'],
       ['Curate', '/curate'],
       ['Streams', '/streams'],
       ['Reports', '/reports'],

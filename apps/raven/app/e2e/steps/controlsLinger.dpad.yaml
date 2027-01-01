@@ -1,53 +1,18 @@
 appId: tv.maester.raven
-name: In Settings, with the remote on a tab, set how long the player's controls linger to SECONDS
-# The tabs are a band the remote chooses from as it moves: Left walks back to Playback, the
-# first, and Right on to Advanced, whose one setting opens a list of seconds, 3 to 10, with the
-# remote on the one set now. SECONDS is at or above that one (3 on a clean install), so Down
-# reaches it. The choice is this device's alone, kept across a relaunch and gone with the next
-# flow's clean install.
+name: In Settings, with the remote on the list at or above Playback, set how long the player's controls linger to SECONDS
+# How long the controls stay up is a row the remote's Left and Right step a second at a time, from
+# 3 to 10. SECONDS is at or above the one set now (3 on a clean install), so Right reaches it. The
+# choice is this device's alone, kept across a relaunch and gone with the next flow's clean
+# install. The remote is left on the row.
 ---
-- repeat:
-    while:
-      notVisible:
-        text: Playback
-        focused: true
-    times: 8
-    commands:
-      - pressKey: Remote Dpad Left
 - runFlow:
-    file: settingsTab.dpad.yaml
+    file: playbackRow.dpad.yaml
     env:
-      TAB: Advanced
-      TIMES: 8
+      ROW: Hide controls after
 - repeat:
     while:
-      notVisible:
-        text: "Hide the player's controls after: .*"
-        focused: true
-    times: 3
-    commands:
-      - pressKey: Remote Dpad Down
-- assertVisible:
-    text: "Hide the player's controls after: .*"
-    focused: true
-- pressKey: Remote Dpad Center
-- extendedWaitUntil:
-    visible:
-      text: \d+ seconds
-      focused: true
-    timeout: 10000
-- repeat:
-    while:
-      notVisible:
-        text: ${SECONDS} seconds
-        focused: true
+      notVisible: ${SECONDS} seconds
     times: 8
     commands:
-      - pressKey: Remote Dpad Down
-- assertVisible:
-    text: ${SECONDS} seconds
-    focused: true
-- pressKey: Remote Dpad Center
-- extendedWaitUntil:
-    visible: "Hide the player's controls after: ${SECONDS} seconds"
-    timeout: 10000
+      - pressKey: Remote Dpad Right
+- assertVisible: ${SECONDS} seconds

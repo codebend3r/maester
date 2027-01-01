@@ -222,9 +222,11 @@ const AppRoutes = () => {
               <Stack.Screen name={APP_SCREENS.studios} />
               <Stack.Screen name={APP_SCREENS.studio} />
               <Stack.Screen name={APP_SCREENS.settings} />
+              <Stack.Screen name={APP_SCREENS.settingsSection} />
               <Stack.Screen name={APP_SCREENS.downloads} />
               <Stack.Screen name={APP_SCREENS.streams} />
               <Stack.Screen name={APP_SCREENS.link} />
+              <Stack.Screen name={APP_SCREENS.scrobbling} />
             </Stack.Protected>
             <Stack.Screen
               name={APP_SCREENS.signIn}

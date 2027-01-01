@@ -1,8 +1,8 @@
 import { USER_RATING_START } from '@raven/core'
 
-import { REMOTE_EVENTS } from '@/player/remote'
+import { KEY_DOWN, REMOTE_EVENTS } from '@/player/remote'
 
-// Which way Left and Right move the rating.
+// Which way Left and Right move the rating, or a setting's seconds.
 export const NUDGES = { lower: -1, higher: 1 } as const
 
 export type Nudge = (typeof NUDGES)[keyof typeof NUDGES]
@@ -12,9 +12,6 @@ const NUDGE_EVENTS = new Map<string, Nudge>([
   [REMOTE_EVENTS.left, NUDGES.lower],
   [REMOTE_EVENTS.right, NUDGES.higher],
 ])
-
-// Vega's `eventKeyAction` for a key going down; anything else is its release.
-const KEY_DOWN = 0
 
 // What the sheet opens on: the viewer's rating, or the middle of the scale with none yet.
 export const sheetStartOf = (rating: number | null): number => rating ?? USER_RATING_START

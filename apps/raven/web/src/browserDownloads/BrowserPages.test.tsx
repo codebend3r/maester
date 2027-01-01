@@ -17,12 +17,12 @@ import { AppRoutes } from '@/AppRoutes'
 import { LOCAL_ACCOUNT } from '@/browserDownloads/entries'
 import { BROWSER_PLAY_PATH, browserPlayPathOf } from '@/browserDownloads/paths'
 import { DownloadButton } from '@/components/DownloadButton/DownloadButton'
+import { DownloadsSection } from '@/downloads/DownloadsSection'
 import { DownloadsPage } from '@/downloads/DownloadsPage/DownloadsPage'
 import { DOWNLOADS_PAGE_COPY } from '@/downloads/DownloadsPage/copy'
 import { api } from '@/lib/api'
 import { MUSIC_PATHS } from '@/lib/musicPaths'
 import { ravenPlayer } from '@/lib/ravenPlayer'
-import { HostSettings } from '@/pages/SettingsPage/HostSettings'
 import { WatchPage } from '@/pages/WatchPage/WatchPage'
 import { useDownloadAsk } from '@/stores/downloadAsk'
 import { useDownloadPreparing } from '@/stores/downloadPreparing'
@@ -247,21 +247,16 @@ describe('the Download button in a browser that keeps downloads', () => {
 describe('Settings in a browser', () => {
   it('has a Downloads section where the browser keeps downloads: its room and Delete all', async () => {
     const { engine } = await withReadyDownload({ mediaId: 7, server: serverOf() })
-    renderWithProviders({ ui: <HostSettings /> })
-    const section = await screen.findByRole('region', { name: 'Downloads' })
-    expect(section).toHaveTextContent('What raven keeps in this browser')
-    expect(await within(section).findByText(/free in this browser\./)).toBeInTheDocument()
+    renderWithProviders({ ui: <DownloadsSection /> })
+    const section = await screen.findByRole('region', { name: 'Storage' })
+    expect(section).toHaveTextContent('This browser')
+    expect(await within(section).findByText(/free in this browser$/)).toBeInTheDocument()
     expect(within(section).queryByRole('button', { name: 'Show in Finder' })).toBeNull()
-    expect(within(section).queryByRole('checkbox')).toBeNull()
+    expect(within(section).queryByRole('switch')).toBeNull()
     const ask = within(section).getByRole('button', { name: 'Delete all downloads' })
     await waitFor(() => expect(ask).toBeEnabled())
     await userEvent.click(ask)
     await userEvent.click(within(section).getByRole('button', { name: 'Delete all' }))
     await waitFor(() => expect(engine.list()).toEqual([]))
-  })
-
-  it('has nothing of its own where the browser keeps none', () => {
-    const { container } = renderWithProviders({ ui: <HostSettings /> })
-    expect(container).toBeEmptyDOMElement()
   })
 })

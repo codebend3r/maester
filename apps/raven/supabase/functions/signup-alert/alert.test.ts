@@ -13,7 +13,7 @@ import { escapeHtml, mailHtml } from '@/template'
 const SECRET = 'test-secret'
 const OWNER = 'owner@maester.test'
 const CONTACT = 'admin@maester.test'
-const LINKS = { admin: 'https://raven.test/admin', signIn: 'https://raven.test/' }
+const LINKS = { admin: 'https://raven.test/admin?tab=users', signIn: 'https://raven.test/' }
 
 type MailRequestProps = {
   method?: string
@@ -60,7 +60,7 @@ Deno.test('emails the owner that an approved sign-up can be revoked', async () =
     {
       to: OWNER,
       subject: 'Raven: friend@maester.test signed up and is now a member',
-      text: 'friend@maester.test signed up for Raven, confirmed their email and wants to become a member.\n\nThey signed up before the approval window closed, so Raven approved them automatically. To remove their access, sign in as the owner and open Users on the Admin page.\n\nOpen Users: https://raven.test/admin\n',
+      text: 'friend@maester.test signed up for Raven, confirmed their email and wants to become a member.\n\nThey signed up before the approval window closed, so Raven approved them automatically. To remove their access, sign in as the owner and open Users in Settings.\n\nOpen Users: https://raven.test/admin?tab=users\n',
     },
   ])
 })
@@ -72,7 +72,7 @@ Deno.test('emails the owner that a pending sign-up wants to become a member, and
     {
       to: OWNER,
       subject: 'Raven: friend@maester.test signed up and wants to become a member',
-      text: 'friend@maester.test signed up for Raven, confirmed their email and wants to become a member.\n\nThey cannot use Raven until you approve them. To approve them, sign in as the owner and open Users on the Admin page.\n\nOpen Users: https://raven.test/admin\n',
+      text: 'friend@maester.test signed up for Raven, confirmed their email and wants to become a member.\n\nThey cannot use Raven until you approve them. To approve them, sign in as the owner and open Users in Settings.\n\nOpen Users: https://raven.test/admin?tab=users\n',
     },
     {
       to: 'friend@maester.test',
@@ -110,7 +110,7 @@ Deno.test('sends each email as HTML too, with the address escaped', async () => 
   ok(html.startsWith('<!doctype html>'))
   ok(html.includes('&lt;b&gt;friend&lt;/b&gt;@maester.test'))
   ok(!html.includes('<b>friend</b>'))
-  ok(html.includes('href="https://raven.test/admin"'))
+  ok(html.includes('href="https://raven.test/admin?tab=users"'))
   ok(html.includes('src="https://raven.test/brand/raven-mark-on-dark.png"'))
 })
 

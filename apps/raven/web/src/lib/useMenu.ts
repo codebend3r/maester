@@ -75,11 +75,17 @@ export const useMenuList = ({ isOpen, setOpen, root, trigger }: UseMenuListProps
   return { list, close, onKeyDown }
 }
 
+type UseMenuProps = {
+  // The button, where whatever renders the menu holds it too, to hand focus back to it.
+  button?: RefObject<HTMLButtonElement | null>
+}
+
 // A button's menu that holds its own open state, with `useMenuList`'s keys, focus and closing.
-export const useMenu = () => {
+export const useMenu = ({ button }: UseMenuProps = {}) => {
   const [isOpen, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
-  const trigger = useRef<HTMLButtonElement>(null)
+  const ownButton = useRef<HTMLButtonElement>(null)
+  const trigger = button ?? ownButton
   const { list, close, onKeyDown } = useMenuList({ isOpen, setOpen, root, trigger })
   return { isOpen, toggle: () => setOpen((now) => !now), close, root, trigger, list, onKeyDown }
 }

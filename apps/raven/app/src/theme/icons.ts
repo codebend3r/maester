@@ -2,6 +2,7 @@ import type { IconName } from '@raven/ui/iconDrawings'
 
 // The drawings the app wears, from raven's own line icons, each named once as Wren's are.
 export const APP_ICONS = {
+  alert: 'alert',
   ascending: 'ascending',
   back: 'back',
   backspace: 'backspace',
@@ -29,9 +30,11 @@ export const APP_ICONS = {
   history: 'history',
   home: 'home',
   image: 'image',
+  info: 'info',
   libraries: 'libraries',
   list: 'list',
   lock: 'lock',
+  monitor: 'monitor',
   more: 'more',
   music: 'music',
   next: 'next',
@@ -55,7 +58,9 @@ export const APP_ICONS = {
   sun: 'sun',
   tiles: 'tiles',
   trash: 'trash',
+  tv: 'tv',
   unlock: 'unlock',
   up: 'up',
+  user: 'user',
   volume: 'volume',
 } as const satisfies Record<string, IconName>

@@ -27,12 +27,15 @@ export const warmUpFor =
       client.fetchQuery(session.queries.playbackSettingsQuery).catch(() => null),
       sources.networkFor(mediaId),
     ])
-    const { shouldPreferDirectPlay, isTranscodeAllowed } = useAppPrefs.getState()
+    const { shouldPreferDirectPlay, isTranscodeAllowed, awayMaxHeight } = useAppPrefs.getState()
+    const { videoQuality, audioLanguage } = usePlayerPrefs.getState()
+    const policy = settings?.settings ?? DEFAULT_PLAYBACK_SETTINGS
     const plan = planFor({
       platform: DEVICE_PLATFORM,
       media,
-      policy: settings?.settings ?? DEFAULT_PLAYBACK_SETTINGS,
-      prefs: { shouldPreferDirectPlay, isTranscodeAllowed },
+      policy,
+      maxHeight: policy.maxHeight,
+      prefs: { shouldPreferDirectPlay, isTranscodeAllowed, awayMaxHeight, videoQuality },
       network,
     })
     const [mode] = plan.modes
@@ -40,9 +43,10 @@ export const warmUpFor =
     await sources.warm({
       media,
       mode,
-      audio: preferredAudio({ tracks, language: usePlayerPrefs.getState().audioLanguage }),
+      audio: preferredAudio({ tracks, language: audioLanguage }),
       burn: null,
       quality: null,
+      preferred: plan.preferred,
       start: resumeAtFor({ at: at ?? 0, media }),
     })
   }

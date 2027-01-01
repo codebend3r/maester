@@ -10,6 +10,7 @@ import {
   libraryPath,
   toQueryString,
 } from '@raven/core'
+import type { SettingsSectionId } from '@raven/ui/headless'
 
 /**
  * Every page of raven's own frame, as `AppRoutes` declares it: the route a
@@ -54,6 +55,13 @@ export const APP_PATHS = {
   // Where a phone approves the code a TV shows; core names it, since the TV's QR code holds it.
   link: DEVICE_LINK_PATH,
 } as const satisfies Record<string, AppPath>
+
+// The address's key for the section of Settings open, so a reload or a link opens the same one.
+export const SETTINGS_SECTION_PARAM = 'tab'
+
+// Where a section of Settings opens from a link elsewhere.
+export const settingsSectionPath = (section: SettingsSectionId): AppPath =>
+  `${APP_PATHS.settings}?${SETTINGS_SECTION_PARAM}=${section}`
 
 // A library's history of what was watched in it.
 export const libraryHistoryPath = (libraryId: number): AppPath =>

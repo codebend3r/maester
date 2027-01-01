@@ -4,19 +4,22 @@ import { expect, type Page, test } from '@playwright/test'
 import { type Clips, makeClips } from '@/e2e/clips'
 import { expectOffline, freshUserData, heading, removeDir, sideLink, withApp } from '@/e2e/harness'
 import { playDownload, seedDownloads } from '@/e2e/seedDownloads'
+import { WEB_COPY } from '@/e2e/webCopy'
+import { openSettings, openSettingsSection } from '@/e2e/webPages'
 
-const SAVED = 'Sound output saved.'
+const SAVED = 'Saved. It applies to the video you play next.'
 const LABEL = 'Clip 01'
 
-// Settings' This computer section, which the frame offers with no server too.
-const openThisComputer = async (page: Page) => {
+// Settings' Audio section, which the frame offers with no server too.
+const openAudio = async (page: Page) => {
   await expectOffline({ page })
-  await sideLink({ page, name: 'Settings' }).click()
-  await expect(page.getByRole('region', { name: 'This computer' })).toBeVisible()
+  await openSettings({ page })
+  await openSettingsSection({ page, name: WEB_COPY.sections.audio })
+  await expect(page.getByRole('region', { name: WEB_COPY.soundOutput })).toBeVisible()
 }
 
 const soundOutput = (page: Page) =>
-  page.getByRole('region', { name: 'This computer' }).getByRole('group', { name: 'Sound output' })
+  page.getByRole('region', { name: WEB_COPY.soundOutput }).getByRole('group', { name: 'Output' })
 
 // The profile main wrote to `desktop-config.json`, or null before it has.
 const storedProfile = async (userData: string): Promise<unknown> => {
@@ -47,7 +50,7 @@ test.describe.serial('choosing how this computer sends sound', () => {
     await withApp({
       userData,
       run: async ({ page }) => {
-        await openThisComputer(page)
+        await openAudio(page)
         const output = soundOutput(page)
         await expect(output.getByRole('radio', { name: 'Speakers or TV' })).toBeChecked()
 
@@ -61,7 +64,7 @@ test.describe.serial('choosing how this computer sends sound', () => {
     await withApp({
       userData,
       run: async ({ page }) => {
-        await openThisComputer(page)
+        await openAudio(page)
         await expect(soundOutput(page).getByRole('radio', { name: 'Headphones' })).toBeChecked()
       },
     })
@@ -71,10 +74,10 @@ test.describe.serial('choosing how this computer sends sound', () => {
     await withApp({
       userData,
       run: async ({ page }) => {
-        await openThisComputer(page)
-        await soundOutput(page).getByRole('radio', { name: 'Receiver passthrough' }).check()
+        await openAudio(page)
+        await soundOutput(page).getByRole('radio', { name: 'Receiver' }).check()
         await expect(page.getByText(SAVED)).toBeVisible()
-        await expect(page.getByText('Volume is set on your receiver.')).toBeVisible()
+        await expect(page.getByText(/Volume is set on your receiver\.$/u)).toBeVisible()
         await expect.poll(() => storedProfile(userData)).toBe('passthrough')
 
         await sideLink({ page, name: 'Downloads' }).click()

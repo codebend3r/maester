@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 
 import {
+  DATE_FORMATS,
   ITEM_TYPES,
   type MemberRequest,
   RATING_KINDS,
@@ -15,7 +16,6 @@ import {
   type UpcomingTitle,
   UPCOMING_SHELVES,
   accountNamesOf,
-  requestDayOf,
   requestKeyOf,
 } from '@raven/core'
 
@@ -23,6 +23,7 @@ import { SCREEN_KINDS } from '@/navigation/screens'
 import {
   everyoneRowsOf,
   requestCardOf,
+  requestRowOf,
   searchShelvesOf,
   upcomingShelvesOf,
 } from '@/requests/requestModels'
@@ -62,6 +63,8 @@ const HARBOR = {
 const UPCOMING: Upcoming = { movies: [DUNE], shows: [], documentaries: [SILO], anime: [] }
 
 const REQUESTED_AT = '2026-11-20T15:00:00.000Z'
+
+const dateFormat = DATE_FORMATS.dayFirst
 
 const requestOf = (request: Partial<TitleRequest>): TitleRequest => ({
   type: DUNE.type,
@@ -178,35 +181,49 @@ describe('searchShelvesOf', () => {
 
 describe('requestCardOf', () => {
   it('says the day it was asked for, with its poster from its details, and opens its own page', () => {
-    const card = requestCardOf({ request: requestOf({}), details: DETAILS })
+    const card = requestCardOf({ request: requestOf({}), dateFormat, details: DETAILS })
     expect(card).toMatchObject({
       poster: DUNE.poster,
       opens: { kind: SCREEN_KINDS.requestTitle, ask: { type: DUNE.type, tmdbId: DUNE.tmdbId } },
     })
-    expect(card.notes).toContain(REQUESTS_COPY.requests.requestedOn(requestDayOf(REQUESTED_AT)))
+    expect(card.notes).toContain(REQUESTS_COPY.requests.requestedOn('20 Nov 2026'))
     expect(card.notes).not.toContain(REQUESTS_COPY.statuses.searching.label)
   })
 
   it('has the day and the scores of its details, saying the day is still read until they are', () => {
     const details: UpcomingDetails = { ...DETAILS, ...HARBOR }
-    expect(requestCardOf({ request: requestOf({}), details })).toMatchObject({
+    expect(requestCardOf({ request: requestOf({}), dateFormat, details })).toMatchObject({
       released: HARBOR.released,
       isReleaseReading: false,
       ratings: HARBOR.ratings,
     })
-    expect(requestCardOf({ request: requestOf({}), details: undefined })).toMatchObject({
-      released: null,
-      isReleaseReading: true,
-      ratings: [],
-    })
+    expect(requestCardOf({ request: requestOf({}), dateFormat, details: undefined })).toMatchObject(
+      {
+        released: null,
+        isReleaseReading: true,
+        ratings: [],
+      },
+    )
   })
 
   it('opens a request a library holds on its item there, and has no poster while its details are read', () => {
     const added = requestOf({ status: REQUEST_STATUSES.downloaded, libraryItemId: 42 })
-    expect(requestCardOf({ request: added, details: undefined })).toMatchObject({
+    expect(requestCardOf({ request: added, dateFormat, details: undefined })).toMatchObject({
       poster: null,
       standing: { label: REQUESTS_COPY.requests.inLibrary, tone: STANDING_TONES.good },
       opens: { kind: SCREEN_KINDS.item, itemId: 42 },
+    })
+  })
+})
+
+describe('requestRowOf', () => {
+  it("says a request's kind, its day as the account writes it and where it stands", () => {
+    const request = requestOf({})
+    expect(requestRowOf({ request, dateFormat: DATE_FORMATS.monthFirst })).toMatchObject({
+      label: DUNE.title,
+      hint: expect.stringContaining('Nov 20, 2026'),
+      value: requestCardOf({ request, dateFormat, details: undefined }).standing?.label,
+      opens: { kind: SCREEN_KINDS.requestTitle },
     })
   })
 })
@@ -219,7 +236,7 @@ describe("a request's standing", () => {
         list: listOf({ requests: [request] }),
         held: new Set(),
       })[0]?.cards[0]?.standing,
-      requestCardOf({ request, details: undefined }).standing,
+      requestCardOf({ request, dateFormat, details: undefined }).standing,
     ]
     const notFound = requestOf({ status: REQUEST_STATUSES.notDownloadable })
     const waiting = {

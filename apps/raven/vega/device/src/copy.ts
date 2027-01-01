@@ -8,6 +8,8 @@ type SkippedProps = { isBack: boolean; seconds: number }
 
 type HeldProps = { isBack: boolean; rate: number }
 
+type RowSaidProps = { label: string; value: string }
+
 // Every word the Vega app shows or says aloud.
 export const VEGA_COPY = {
   loading: 'Loading',
@@ -87,6 +89,20 @@ export const VEGA_COPY = {
       `${isBack ? 'Rewinding' : 'Fast forwarding'} at ${rate}× speed`,
   },
   noWayToPlay: 'This video has no way to play on this device.',
+  heldBackHere:
+    "Allow conversion is off in this TV's Settings, and this video cannot play without it.",
+  // What the player offers over the video. Its remote takes each: Select the offer, Back the card away.
+  player: {
+    skipIntro: 'Skip intro',
+    undoSkip: 'Undo skip',
+    pressSelect: 'Press Select',
+    offerSaid: (label: string) => `${label}. Press Select.`,
+    upNext: 'Up next',
+    upNextSaid: (title: string) => `Up next: ${title}. Select plays it now, Back puts this away.`,
+    upNextKeys: 'Select plays it now. Back puts this away.',
+    playsIn: (seconds: number) => `Plays in ${seconds} ${seconds === 1 ? 'second' : 'seconds'}`,
+    sceneAfter: 'A scene follows the credits',
+  },
   playbackFailed: 'This video stopped playing.',
   signIn: {
     title: 'Sign in to continue',
@@ -96,11 +112,22 @@ export const VEGA_COPY = {
     // What the phone approving this TV's code is told is asking.
     deviceName: 'Raven on Fire TV',
   },
-  // The account this TV is signed in with, and one the server lets no further in.
+  // Settings' own words on this TV, beside the shared ones every Raven says (`@raven/ui/settings`).
+  settings: {
+    cancel: 'Cancel',
+    reading: 'Reading the settings',
+    chevron: '›',
+    less: '‹',
+    // What a row says aloud: its name and where it stands.
+    said: ({ label, value }: RowSaidProps) => `${label}: ${value}`,
+    adjustHint: 'Left and Right change it. Press Select when it is right.',
+    notSaved: (why: string) => `That was not saved: ${why}`,
+    notReset: (why: string) => `Nothing was reset: ${why}`,
+    notChanged: (why: string) => `Their access did not change: ${why}`,
+  },
+  // An account the server lets no further in, in place of Raven.
   account: {
-    title: 'Account',
     signedInAs: (email: string) => `Signed in as ${email}.`,
-    signOut: 'Sign out',
     checkAgain: 'Check again',
     held: {
       [MEMBER_STATUSES.pending]: {

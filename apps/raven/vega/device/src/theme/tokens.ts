@@ -2,6 +2,8 @@
 export const COLOURS = {
   night: '#15201e',
   moss: '#2c3e3a',
+  // A settings row under the remote: --color-moss-hi.
+  mossHi: '#364a45',
   bark: '#e6e1d6',
   leaf: '#a8262f',
   onLeaf: '#ffffff',
@@ -26,8 +28,12 @@ export const COLOURS = {
   leafBright: '#d8414a',
   // The ground of a panel and of the rating sheet: --color-canopy.
   canopy: '#1c2b28',
+  // The drawer a setting's choices stand in: --color-canopy-hi.
+  canopyHi: '#223430',
   // A panel's frame and the hairlines between its cells: --color-line-strong.
   line: 'rgba(230, 225, 214, 0.16)',
+  // The hairlines between a card's rows: --color-line.
+  hairline: 'rgba(230, 225, 214, 0.1)',
   // What a bar or a ring is drawn on before it fills: --color-track.
   track: 'rgba(230, 225, 214, 0.14)',
   // The glass a mark over the picture stands on: --color-picture-scrim.
@@ -106,6 +112,27 @@ export const FILM_STRIP = {
 
 // The rating sheet: its width, and the round minus and plus beside its number.
 export const SHEET = { width: 820, stepper: 88, bar: 8 } as const
+
+// What the player offers in its corner, clear of the foot it stands over.
+export const OFFER = { width: 720, bottom: 220 } as const
+
+/**
+ * Settings, drawn for the screen's 1920 points: the list of sections, the rows beside it, each
+ * with its control at the right, and the drawer a setting's choices stand in.
+ */
+export const SETTINGS = {
+  page: { top: 48, side: 80, between: 72 },
+  list: { width: 440, item: 62, inset: 22, radius: 12, label: 26, group: 20 },
+  title: 40,
+  group: { heading: 27, scope: 20, between: 40, inset: 28 },
+  row: { height: 92, across: 24, label: 28, hint: 22, value: 26 },
+  // The ring round what the remote is on.
+  ring: 4,
+  switch: { width: 84, height: 48, knob: 40 },
+  button: { height: 64, label: 24 },
+  picture: 112,
+  drawer: { width: 820, across: 64 },
+} as const
 
 // The requested check in a poster's corner, sized to be read from the sofa.
 export const CHECK = { size: 40, inset: 12 } as const

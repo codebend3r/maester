@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'bun:test'
 
+import { SETTINGS_SECTIONS } from '@raven/ui/headless'
+
 import { isDroppedBy } from '@/layouts/touchMenuKit'
 import { TOUCH_TABS, activeTabOf } from '@/layouts/touchTabsKit'
 import { APP_ROUTES } from '@/routes'
+
+const PLAYBACK_SETTINGS = `${APP_ROUTES.settings}/${SETTINGS_SECTIONS.playback}`
 
 describe('activeTabOf', () => {
   it("lights the page's own tab", () => {
@@ -24,6 +28,7 @@ describe('activeTabOf', () => {
     expect(activeTabOf({ pathname: APP_ROUTES.home, isMoreOpen: true })).toBe(TOUCH_TABS.more)
     expect(activeTabOf({ pathname: APP_ROUTES.search, isMoreOpen: false })).toBe(TOUCH_TABS.more)
     expect(activeTabOf({ pathname: APP_ROUTES.settings, isMoreOpen: false })).toBe(TOUCH_TABS.more)
+    expect(activeTabOf({ pathname: PLAYBACK_SETTINGS, isMoreOpen: false })).toBe(TOUCH_TABS.more)
     expect(activeTabOf({ pathname: APP_ROUTES.downloads, isMoreOpen: false })).toBe(TOUCH_TABS.more)
     expect(activeTabOf({ pathname: APP_ROUTES.streams, isMoreOpen: false })).toBe(TOUCH_TABS.more)
     expect(activeTabOf({ pathname: APP_ROUTES.comingSoon, isMoreOpen: false })).toBe(

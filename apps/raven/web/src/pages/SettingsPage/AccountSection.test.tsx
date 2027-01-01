@@ -20,12 +20,14 @@ describe('AccountSection', () => {
     account = fakeAccount({ email: 'jordan@example.com' }),
     signOut = async (): Promise<SignOutResult> => ({ error: null }),
   }: RenderAccountProps = {}) => {
-    useAuthSession.setState({
-      client: fakeAuthClient({ calls: { signOut } }).client,
-      status: AUTH_SESSION_STATUSES.ready,
-      session: SIGNED_IN,
-    })
-    const rendered = renderWithProviders({ ui: <AccountSection account={account} /> })
+    const rendered = renderWithProviders({ ui: <AccountSection />, account })
+    act(() =>
+      useAuthSession.setState({
+        client: fakeAuthClient({ calls: { signOut } }).client,
+        status: AUTH_SESSION_STATUSES.ready,
+        session: SIGNED_IN,
+      }),
+    )
     rendered.client.setQueryData(ravenQueries.accountQuery(ACCOUNT_ID).queryKey, account)
     return rendered
   }
@@ -38,24 +40,34 @@ describe('AccountSection', () => {
   it("offers to sign a TV in, at the page that approves a TV's code", async () => {
     renderAccount()
 
-    const link = await screen.findByRole('link', { name: 'Sign in a TV' })
+    const link = await screen.findByRole('link', { name: 'Enter code' })
     expect(link).toHaveAttribute('href', DEVICE_LINK_PATH)
   })
 
-  it('shows the signed in address and that the account is approved', async () => {
+  it('shows the signed in address, its scrobbling and the way out', async () => {
     renderAccount()
 
-    expect(await screen.findByRole('heading', { level: 2, name: 'Account' })).toBeVisible()
-    expect(screen.getByText('jordan@example.com')).toBeVisible()
-    expect(screen.getByText('Approved')).toBeVisible()
+    expect(await screen.findByText('jordan@example.com')).toBeVisible()
+    expect(
+      screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
+    ).toEqual(['Profile', 'Scrobbling', 'Sign-in'])
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled()
   })
 
-  it('shows the same to the owner', async () => {
-    renderAccount({ account: fakeAccount({ isOwner: true }) })
+  it('shows the same to the owner, and says so', async () => {
+    renderAccount({ account: fakeAccount({ email: 'jordan@example.com', isOwner: true }) })
 
-    expect(await screen.findByRole('heading', { name: 'Account' })).toBeVisible()
+    expect(await screen.findByText('jordan@example.com')).toBeVisible()
+    expect(screen.getByText('Owner')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  })
+
+  it('keeps only the scrobbling on a server without accounts', () => {
+    renderWithProviders({ ui: <AccountSection /> })
+
+    expect(screen.getByRole('region', { name: 'Scrobbling' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Profile' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull()
   })
 
   it('signs out, and empties what the account left in the cache', async () => {

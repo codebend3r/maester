@@ -4,7 +4,6 @@ import { BUTTON_TONES, Button, type ButtonTone } from '@raven/ui'
 import { MODAL_WIDTHS, ModalFrame } from '@/components/Modal/Modal'
 import { COMMON_COPY } from '@/lib/copy'
 import { useModal } from '@/lib/useModal'
-import type { MemberStatus } from '@/pages/SettingsPage/memberStatus'
 import { REMOVE_ACCESS_COPY } from '@/pages/SettingsPage/removeAccessCopy'
 import styles from '@/pages/SettingsPage/RemoveAccessDialog.module.scss'
 
@@ -41,7 +40,7 @@ const CHOICES_FOR = {
   [MEMBER_STATUSES.approved]: [CHOICE_KEYS.suspend, CHOICE_KEYS.remove],
   [MEMBER_STATUSES.suspended]: [CHOICE_KEYS.remove],
   [MEMBER_STATUSES.revoked]: [],
-} as const satisfies Record<MemberStatus, readonly ChoiceKey[]>
+} as const satisfies Record<Account['status'], readonly ChoiceKey[]>
 
 type RemoveAccessDialogProps = {
   member: Account
@@ -57,6 +56,10 @@ type RemoveAccessDialogProps = {
 export const RemoveAccessDialog = ({ member, onChoose, onClose }: RemoveAccessDialogProps) => {
   const modal = useModal()
   const hintId = useId()
+  const choices: readonly ChoiceKey[] = CHOICES_FOR[member.status]
+  const hint = choices.includes(CHOICE_KEYS.suspend)
+    ? `${REMOVE_ACCESS_COPY.hint} ${REMOVE_ACCESS_COPY.suspendHint}`
+    : REMOVE_ACCESS_COPY.hint
   const cancelButton = useRef<HTMLButtonElement>(null)
   // After `useModal` opens it, so the safe choice holds focus whichever button the browser picks.
   useEffect(() => cancelButton.current?.focus(), [])
@@ -71,7 +74,7 @@ export const RemoveAccessDialog = ({ member, onChoose, onClose }: RemoveAccessDi
     >
       <div className={styles.body}>
         <p id={hintId} className={styles.hint}>
-          {REMOVE_ACCESS_COPY.hint}
+          {hint}
         </p>
         <div className={styles.actions}>
           <Button
@@ -81,7 +84,7 @@ export const RemoveAccessDialog = ({ member, onChoose, onClose }: RemoveAccessDi
           >
             {COMMON_COPY.cancel}
           </Button>
-          {CHOICES_FOR[member.status].map((key) => (
+          {choices.map((key) => (
             <Button
               key={key}
               tone={CHOICES[key].tone}

@@ -14,7 +14,7 @@ export type RemoteAccessConfig = {
   /**
    * Where raven asks to be checked from outside its network: the web app's
    * site (`RAVEN_WEB_URL`) and its reachability function. Null without one,
-   * when the Admin page says raven cannot check.
+   * when Settings says Raven cannot check.
    */
   checkUrl: string | null
   /**

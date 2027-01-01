@@ -5,6 +5,7 @@ import { APP_STATES, appStateOf } from '@/account/appState'
 
 const SIGNED_IN = {
   isBypassed: false,
+  hasPrefs: true,
   isLoaded: true,
   isSignedIn: true,
   account: { status: MEMBER_STATUSES.approved },
@@ -16,6 +17,11 @@ describe('appStateOf', () => {
     expect(appStateOf({ ...SIGNED_IN, isBypassed: true, isLoaded: false, isSignedIn: false })).toBe(
       APP_STATES.ready,
     )
+  })
+
+  it("waits for this TV's preferences, whoever is watching", () => {
+    expect(appStateOf({ ...SIGNED_IN, hasPrefs: false })).toBe(APP_STATES.loading)
+    expect(appStateOf({ ...SIGNED_IN, isBypassed: true, hasPrefs: false })).toBe(APP_STATES.loading)
   })
 
   it('asks for the account only once the kept session is read and holds nobody', () => {

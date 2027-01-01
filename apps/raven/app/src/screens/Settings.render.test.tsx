@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import {
-  APP_CLIENT_CALLS,
   CAPTION_COLOURS,
   CAPTION_SIZES,
   ITEM_TYPES,
@@ -9,21 +8,29 @@ import {
   THEMES,
   THEME_MODES,
   type TitleRequests,
+  VIDEO_QUALITIES,
   VISUALIZERS,
-  VISUALIZER_COPY,
   VISUALIZER_ORDER,
   themeOf,
 } from '@raven/core'
-import { usePlayerPrefs } from '@raven/ui/headless'
 import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
 import type { AppServer } from '@raven/native/headless'
-import { fireEvent, screen, waitFor } from '@testing-library/react-native'
-import { ActionSheetIOS, StyleSheet, processColor } from 'react-native'
+import {
+  SETTINGS_SECTIONS,
+  SETTING_CHOICES,
+  SETTING_ROWS,
+  type SettingsSectionId,
+  usePlayerPrefs,
+} from '@raven/ui/headless'
+import { fireEvent, screen } from '@testing-library/react-native'
+import { StyleSheet, processColor } from 'react-native'
 
+import { useAccountSession } from '@/account/session'
 import { LAUNCH_LOOK, LOGO_TEST_IDS } from '@/layouts/Logo'
 import { logoColoursOf } from '@/layouts/logoColours'
-import { APP_ROUTES } from '@/routes'
+import { ADJUST_NAMES } from '@/layouts/settingsValue'
+import { APP_ROUTES, ROUTE_TARGETS, hrefOf, settingsHrefOf } from '@/routes'
 import { Home } from '@/screens/Home'
 import { Settings } from '@/screens/Settings'
 import { useActiveServer } from '@/stores/activeServer'
@@ -31,7 +38,7 @@ import { DEFAULT_APP_PREFS, useAppPrefs } from '@/stores/appPrefs'
 import { signInTestAccount } from '@/test/accountData'
 import { NAS, OTHER, homeApi } from '@/test/homeServer'
 import { NATIVE_EVENTS } from '@/test/nativeEvents'
-import { renderScreen } from '@/test/renderScreen'
+import { createScreenClient, renderScreen, untilSettled } from '@/test/renderScreen'
 import { appThemeOf } from '@/theme/appTheme'
 
 const mockBack = jest.fn()
@@ -39,8 +46,10 @@ const mockCanGoBack = jest.fn(() => true)
 const mockReplace = jest.fn()
 const mockDismissTo = jest.fn()
 const mockPush = jest.fn()
-// The paths each server was asked for, by its origin.
-const mockAsked: string[] = []
+// The section the address names, none for Settings itself.
+type SectionParams = { section?: string }
+
+const mockParams = jest.fn((): SectionParams => ({}))
 // What the server answers for the caller's requests.
 const REQUESTS: TitleRequests = {
   requests: [
@@ -68,20 +77,26 @@ const REQUESTS: TitleRequests = {
   budget: { limit: 5, left: 3, nextAt: null, isUnlimited: false },
   kinds: { movie: true, show: true },
 }
-const mockApi = jest.fn((server: AppServer) => {
-  const api = homeApi(server)
-  return {
-    ...api,
-    listRequests: async () => REQUESTS,
-    getHome: async () => {
-      mockAsked.push(`${server.origin}${APP_CLIENT_CALLS.getHome.path}`)
-      return api.getHome()
-    },
-  }
-})
+const mockApi = jest.fn((server: AppServer) => ({
+  ...homeApi(server),
+  listRequests: async () => REQUESTS,
+}))
 
+const PHONE = { width: 390, height: 844 } as const
+const TABLET = { width: 1210, height: 834 } as const
+type TurnProps = { name: string; isOn: boolean }
+
+type WindowSize = { width: number; height: number }
+
+const mockWindow = jest.fn((): WindowSize => PHONE)
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ ...mockWindow(), scale: 2, fontScale: 1 }),
+}))
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
+  useLocalSearchParams: () => mockParams(),
   useRouter: () => ({
     back: mockBack,
     canGoBack: mockCanGoBack,
@@ -102,165 +117,305 @@ jest.mock('@raven/native', () => ({
   },
 }))
 
-// The system sheet a touch picker opens, answered with the option named `answer`.
-const answerSheet = (answer: string) => {
-  const asked: { title: string; options: string[] }[] = []
-  jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation((options, done) => {
-    asked.push({ title: options.title ?? '', options: options.options })
-    done(options.options.indexOf(answer))
-  })
-  return asked
+let client = createScreenClient()
+
+const openSettings = async () => {
+  await renderScreen({ ui: <Settings />, client })
+  await untilSettled(client)
 }
 
-// Opens one of Settings' tabs by its name.
-const openTab = (name: string) => fireEvent.press(screen.getByRole('tab', { name }))
+// Opens one section, as its address does.
+const openSection = async (section: SettingsSectionId) => {
+  mockParams.mockReturnValue({ section })
+  await openSettings()
+}
+
+const linkNames = () => screen.getAllByRole('link').map((link) => link.props.accessibilityLabel)
+
+type ScreenNode = ReturnType<typeof screen.getByText>
+
+// The size a run of text is drawn at: its own, or that of the text it stands in.
+const fontSizeOf = ({ props, parent }: ScreenNode): number =>
+  StyleSheet.flatten(props.style)?.fontSize ?? (parent === null ? 0 : fontSizeOf(parent))
+
+type PickProps = { label: string; now: string; choice: string }
+
+// Opens a setting's sheet and answers it.
+const pick = async ({ label, now, choice }: PickProps) => {
+  await fireEvent.press(screen.getByRole('button', { name: `${label}: ${now}` }))
+  await fireEvent.press(screen.getByRole('button', { name: choice }))
+}
 
 // The first light theme, which the default is not.
 const LIGHT_THEME = THEMES.find((theme) => theme.tone !== themeOf(DEFAULT_APP_PREFS.theme).tone)
 
-describe('Settings on a phone or tablet', () => {
-  beforeEach(() => {
-    jest.restoreAllMocks()
-    jest.clearAllMocks()
-    mockAsked.length = 0
-    useActiveServer.setState({ servers: [NAS, OTHER], activeId: NAS.id })
-    useAppPrefs.setState(DEFAULT_APP_PREFS)
-    usePlayerPrefs.setState(usePlayerPrefs.getInitialState())
+beforeEach(() => {
+  jest.clearAllMocks()
+  client = createScreenClient()
+  mockWindow.mockReturnValue(PHONE)
+  mockParams.mockReturnValue({})
+  useAccountSession.setState({ session: null })
+  useActiveServer.setState({ servers: [NAS, OTHER], activeId: NAS.id })
+  useAppPrefs.setState(DEFAULT_APP_PREFS)
+  usePlayerPrefs.setState(usePlayerPrefs.getInitialState())
+})
+
+describe("Settings' list on a phone", () => {
+  it('lists every section of the viewer, each with what it is set to, and none of the server', async () => {
+    await openSettings()
+    expect(await screen.findByRole('link', { name: 'Requests 1' })).toBeTruthy()
+    const names = screen.getAllByRole('link')
+    expect(names).toHaveLength(9)
+    expect(screen.getByRole('link', { name: 'Appearance One theme' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Playback Highest available' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Subtitles Medium, White' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: `Servers and libraries ${NAS.name}` })).toBeTruthy()
+    expect(screen.queryByText('This server')).toBeNull()
+    expect(screen.queryByRole('tab')).toBeNull()
+  })
+
+  it('opens on who is signed in', async () => {
+    signInTestAccount()
+    await openSettings()
+    expect(linkNames()[0]).toBe('Account')
+    expect(screen.getByRole('link', { name: 'Account' }).props.accessibilityHint).toBe(
+      'viewer@example.com',
+    )
+    await fireEvent.press(screen.getByRole('link', { name: 'Account' }))
+    expect(mockPush).toHaveBeenCalledWith(settingsHrefOf(SETTINGS_SECTIONS.account))
+  })
+
+  it('opens a section over the list, whose back row returns to it', async () => {
+    await openSettings()
+    await fireEvent.press(screen.getByRole('link', { name: /^Playback/u }))
+    expect(mockPush).toHaveBeenCalledWith(settingsHrefOf(SETTINGS_SECTIONS.playback))
+
+    await openSection(SETTINGS_SECTIONS.playback)
+    expect(screen.getByRole('header', { name: 'Playback' })).toBeTruthy()
+    await fireEvent.press(screen.getByRole('button', { name: 'Settings' }))
+    expect(mockBack).toHaveBeenCalled()
+  })
+
+  it('shows the list for an address that names no section it has', async () => {
+    mockParams.mockReturnValue({ section: 'advanced' })
+    await openSettings()
+    expect(screen.getByRole('header', { name: 'Settings' })).toBeTruthy()
+  })
+
+  it('leaves the sections a server gives out while there is none', async () => {
+    useActiveServer.setState({ servers: [], activeId: 'gone' })
+    await openSettings()
+    expect(screen.queryByRole('link', { name: /^Requests/u })).toBeNull()
+    expect(screen.queryByRole('link', { name: /^Downloads/u })).toBeNull()
+    expect(screen.getByRole('link', { name: /^About/u })).toBeTruthy()
   })
 
   it('takes the viewer Home from the header without stacking another screen', async () => {
-    await renderScreen({ ui: <Settings /> })
+    await openSettings()
     await fireEvent.press(screen.getByRole('button', { name: 'Home' }))
     expect(mockDismissTo).toHaveBeenCalledWith(APP_ROUTES.home)
   })
 
-  it("lays its settings out in the web's tabs, opening on Playback", async () => {
-    await renderScreen({ ui: <Settings /> })
-    const tabs = await waitFor(() => {
-      const shown = screen.getAllByRole('tab')
-      expect(shown.at(-1)?.props.accessibilityLabel).toBe('Requests, 1')
-      return shown
-    })
-    expect(tabs.map((tab) => tab.props.accessibilityLabel)).toEqual([
+  it('goes back from its Back', async () => {
+    await openSettings()
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }))
+    expect(mockBack).toHaveBeenCalled()
+  })
+
+  it('goes Home from its Back when it opened with nothing under it', async () => {
+    mockCanGoBack.mockReturnValueOnce(false)
+    await openSettings()
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }))
+    expect(mockBack).not.toHaveBeenCalled()
+    expect(mockReplace).toHaveBeenCalledWith(APP_ROUTES.home)
+  })
+})
+
+describe('Settings on a tablet', () => {
+  beforeEach(() => {
+    mockWindow.mockReturnValue(TABLET)
+  })
+
+  it('lists the sections beside the one shown, which a press changes in place', async () => {
+    signInTestAccount()
+    await openSettings()
+    expect(screen.getAllByRole('tab').map((tab) => tab.props.accessibilityLabel)).toEqual([
+      'Account',
+      'Appearance',
       'Playback',
       'Subtitles',
-      'Servers',
-      'Account',
-      'This app',
-      'Advanced',
-      'Requests, 1',
+      'Audio',
+      'Downloads',
+      'Servers and libraries',
+      'Requests',
+      'About',
     ])
-    expect(screen.getByRole('tab', { name: 'Playback' }).props.accessibilityState).toMatchObject({
-      selected: true,
-    })
-    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull()
-
-    await openTab('Account')
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy()
-    expect(screen.queryByRole('switch', { name: 'Prefer direct play' })).toBeNull()
     expect(screen.getByRole('tab', { name: 'Account' }).props.accessibilityState).toMatchObject({
       selected: true,
     })
+    expect(screen.getByRole('button', { name: SETTING_ROWS.signIn.signOut })).toBeTruthy()
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Playback' }))
+    expect(screen.getByRole('header', { name: 'Playback' })).toBeTruthy()
+    expect(screen.getByRole('switch', { name: SETTING_ROWS.quality.conversion })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: SETTING_ROWS.signIn.signOut })).toBeNull()
+    expect(mockPush).not.toHaveBeenCalled()
   })
 
-  it("opens Sign in a TV from Account, to approve a TV's code with this device", async () => {
-    signInTestAccount()
-    await renderScreen({ ui: <Settings /> })
-    await openTab('Account')
-    await fireEvent.press(await screen.findByRole('button', { name: 'Sign in a TV' }))
-    expect(mockPush).toHaveBeenCalledWith(APP_ROUTES.link)
-  })
-
-  it("turns autoplay and skipping intros off, and sets the up next countdown, in the player's preferences", async () => {
-    const asked = answerSheet('30 seconds')
-    await renderScreen({ ui: <Settings /> })
-    await fireEvent(
-      screen.getByRole('switch', { name: 'Autoplay' }),
-      NATIVE_EVENTS.valueChange,
-      false,
-    )
-    await fireEvent(
-      screen.getByRole('switch', { name: 'Skip intros automatically' }),
-      NATIVE_EVENTS.valueChange,
-      false,
-    )
-    await fireEvent.press(
-      screen.getByRole('button', { name: /^Count down to what is up next for: / }),
-    )
-    expect(asked.at(-1)?.options.slice(0, 3)).toEqual(['5 seconds', '10 seconds', '15 seconds'])
-    expect(usePlayerPrefs.getState()).toMatchObject({
-      autoplay: false,
-      autoSkipIntro: false,
-      autoplayCountdownSeconds: 30,
+  it('opens on the section the address names', async () => {
+    await openSection(SETTINGS_SECTIONS.subtitles)
+    expect(screen.getByRole('tab', { name: 'Subtitles' }).props.accessibilityState).toMatchObject({
+      selected: true,
     })
   })
+})
 
-  it("picks which equalizer Now Playing draws over its cover, in the player's preferences", async () => {
-    const asked = answerSheet(VISUALIZER_COPY.labels.skyline)
-    await renderScreen({ ui: <Settings /> })
+describe('Playback', () => {
+  it('picks the video quality from a sheet that says what each choice means', async () => {
+    await openSection(SETTINGS_SECTIONS.playback)
+    const highest = SETTING_CHOICES.videoQuality[VIDEO_QUALITIES.highest]
+    const p720 = SETTING_CHOICES.videoQuality[VIDEO_QUALITIES.p720]
     await fireEvent.press(
-      screen.getByRole('button', {
-        name: `${VISUALIZER_COPY.setting}: ${VISUALIZER_COPY.labels.rounded}`,
-      }),
+      screen.getByRole('button', { name: `${SETTING_ROWS.quality.video}: ${highest.label}` }),
     )
-    expect(asked.at(-1)?.options.slice(0, 5) ?? []).toEqual(
-      VISUALIZER_ORDER.map((visualizer) => VISUALIZER_COPY.labels[visualizer]),
+    expect(screen.getByText(p720.hint)).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: highest.label }).props.accessibilityState,
+    ).toMatchObject({ selected: true })
+    await fireEvent.press(screen.getByRole('button', { name: p720.label }))
+    expect(usePlayerPrefs.getState().videoQuality).toBe(VIDEO_QUALITIES.p720)
+    expect(screen.queryByText(p720.hint)).toBeNull()
+  })
+
+  it('caps the picture away from home at the height picked', async () => {
+    await openSection(SETTINGS_SECTIONS.playback)
+    await pick({ label: SETTING_ROWS.quality.away, now: '1080p', choice: '720p' })
+    expect(useAppPrefs.getState().awayMaxHeight).toBe(MAX_HEIGHTS.hd)
+  })
+
+  it('turns the original file and conversion off and on', async () => {
+    await openSection(SETTINGS_SECTIONS.playback)
+    const { original, conversion } = SETTING_ROWS.quality
+    const turn = async ({ name, isOn }: TurnProps) =>
+      fireEvent(screen.getByRole('switch', { name }), NATIVE_EVENTS.valueChange, isOn)
+    await turn({ name: original, isOn: false })
+    await turn({ name: conversion, isOn: false })
+    expect(useAppPrefs.getState()).toMatchObject({
+      shouldPreferDirectPlay: false,
+      isTranscodeAllowed: false,
+    })
+    await turn({ name: conversion, isOn: true })
+    expect(useAppPrefs.getState().isTranscodeAllowed).toBe(true)
+  })
+
+  it('turns autoplay and skipping intros off', async () => {
+    await openSection(SETTINGS_SECTIONS.playback)
+    await fireEvent(
+      screen.getByRole('switch', { name: SETTING_ROWS.upNext.autoplay }),
+      NATIVE_EVENTS.valueChange,
+      false,
     )
+    await fireEvent(
+      screen.getByRole('switch', { name: SETTING_ROWS.upNext.skipIntros }),
+      NATIVE_EVENTS.valueChange,
+      false,
+    )
+    expect(usePlayerPrefs.getState()).toMatchObject({ autoplay: false, autoSkipIntro: false })
+  })
+
+  it('moves the countdown and how long the controls linger, a screen reader by steps', async () => {
+    await openSection(SETTINGS_SECTIONS.playback)
+    const raise = async (name: string) =>
+      fireEvent(screen.getByRole('adjustable', { name }), 'accessibilityAction', {
+        nativeEvent: { actionName: ADJUST_NAMES.increment },
+      })
+    const { autoplayCountdownSeconds, controlsLingerSeconds } = usePlayerPrefs.getState()
+    await raise(SETTING_ROWS.upNext.countdown)
+    await raise(SETTING_ROWS.player.linger)
+    expect(usePlayerPrefs.getState()).toMatchObject({
+      autoplayCountdownSeconds: autoplayCountdownSeconds + 5,
+      controlsLingerSeconds: controlsLingerSeconds + 1,
+    })
+    expect(
+      screen.getByText(SETTING_ROWS.upNext.secondsFor(autoplayCountdownSeconds + 5)),
+    ).toBeTruthy()
+  })
+})
+
+describe('Subtitles and Audio', () => {
+  it('keeps the subtitle size and colour picked on this device, in the line that shows them', async () => {
+    await openSection(SETTINGS_SECTIONS.subtitles)
+    const { size, colour, preview } = SETTING_ROWS.subtitles
+    const before = fontSizeOf(screen.getByText(preview))
+    await pick({ label: size, now: 'Medium', choice: 'Largest' })
+    await pick({ label: colour, now: 'White', choice: 'Yellow' })
+    expect(usePlayerPrefs.getState().captionStyle).toEqual({
+      size: CAPTION_SIZES.largest,
+      colour: CAPTION_COLOURS.yellow,
+    })
+    expect(fontSizeOf(screen.getByText(preview))).toBeGreaterThan(before)
+  })
+
+  it("offers Now Playing's equalizers and nothing about the sound, which no player here changes", async () => {
+    await openSection(SETTINGS_SECTIONS.audio)
+    const { rounded, skyline } = SETTING_CHOICES.visualizer
+    expect(screen.getAllByRole('button').map((button) => button.props.accessibilityLabel)).toEqual([
+      'Settings',
+      `${SETTING_ROWS.nowPlaying.cover}: ${rounded.label}`,
+    ])
+    await fireEvent.press(
+      screen.getByRole('button', { name: `${SETTING_ROWS.nowPlaying.cover}: ${rounded.label}` }),
+    )
+    VISUALIZER_ORDER.forEach((visualizer) =>
+      expect(screen.getByText(SETTING_CHOICES.visualizer[visualizer].hint)).toBeTruthy(),
+    )
+    await fireEvent.press(screen.getByRole('button', { name: skyline.label }))
     expect(usePlayerPrefs.getState().visualizer).toBe(VISUALIZERS.skyline)
   })
+})
 
-  it("sets how long the player's controls linger under Advanced", async () => {
-    answerSheet('8 seconds')
-    await renderScreen({ ui: <Settings /> })
-    await openTab('Advanced')
-    await fireEvent.press(
-      screen.getByRole('button', { name: /^Hide the player's controls after: / }),
-    )
-    expect(usePlayerPrefs.getState().controlsLingerSeconds).toBe(8)
-  })
-
+describe('Requests and About', () => {
   it("lists the caller's own requests and where each stands", async () => {
-    await renderScreen({ ui: <Settings /> })
-    await waitFor(() => expect(screen.getByRole('tab', { name: 'Requests, 1' })).toBeTruthy())
-    await openTab('Requests, 1')
+    await openSection(SETTINGS_SECTIONS.requests)
     expect(await screen.findByLabelText(/^Dune: /u)).toBeTruthy()
     expect(screen.queryByLabelText(/^Not mine: /u)).toBeNull()
     expect(screen.getByText('3 of 5 requests left today')).toBeTruthy()
   })
 
-  it("picks the theme from the system's sheet, every theme offered", async () => {
-    if (LIGHT_THEME === undefined) throw new Error('No light theme')
-    const asked = answerSheet(LIGHT_THEME.name)
-    await renderScreen({ ui: <Settings /> })
-    await openTab('This app')
-    await fireEvent.press(
-      screen.getByRole('button', { name: `Theme: ${themeOf(DEFAULT_APP_PREFS.theme).name}` }),
+  it("opens a requested title's own page", async () => {
+    await openSection(SETTINGS_SECTIONS.requests)
+    await fireEvent.press(await screen.findByRole('link', { name: /^Dune: / }))
+    expect(mockPush).toHaveBeenCalledWith(
+      hrefOf({ kind: ROUTE_TARGETS.upcoming, title: { type: ITEM_TYPES.movie, tmdbId: '438631' } }),
     )
-    expect(asked).toEqual([
-      { title: 'Theme', options: [...THEMES.map((theme) => theme.name), 'Cancel'] },
-    ])
-    expect(useAppPrefs.getState().theme).toBe(LIGHT_THEME.id)
-    expect(screen.getByRole('button', { name: `Theme: ${LIGHT_THEME.name}` })).toBeTruthy()
   })
 
-  it('matches the device: a theme for when it is light and one for when it is dark', async () => {
-    const asked = answerSheet('Match device')
-    await renderScreen({ ui: <Settings /> })
-    await openTab('This app')
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'How Raven picks its theme: One theme' }),
-    )
-    expect(asked).toEqual([
-      { title: 'How Raven picks its theme', options: ['Match device', 'One theme', 'Cancel'] },
-    ])
-    expect(useAppPrefs.getState().themeMode).toBe(THEME_MODES.system)
-    expect(screen.queryByRole('button', { name: /^Theme: /u })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Theme when dark: Verdigris' })).toBeTruthy()
+  it('names the version this build was made as', async () => {
+    await openSection(SETTINGS_SECTIONS.about)
+    expect(screen.getByLabelText(/^Version: /u)).toBeTruthy()
+  })
+})
 
-    answerSheet('Banana')
-    await fireEvent.press(screen.getByRole('button', { name: 'Theme when light: Patina' }))
+describe('Appearance', () => {
+  const DEFAULT_NAME = themeOf(DEFAULT_APP_PREFS.theme).name
+  const { mode, one, light, dark } = SETTING_ROWS.theme
+  const { system, single } = SETTING_CHOICES.themeMode
+
+  it('matches the device: a theme for when it is light and one for when it is dark', async () => {
+    await openSection(SETTINGS_SECTIONS.appearance)
+    await pick({ label: mode, now: single.label, choice: system.label })
+    expect(useAppPrefs.getState().themeMode).toBe(THEME_MODES.system)
+    expect(screen.queryByRole('button', { name: new RegExp(`^${one}: `, 'u') })).toBeNull()
+    expect(screen.getByRole('button', { name: `${dark}: Verdigris` })).toBeTruthy()
+
+    await pick({ label: light, now: 'Patina', choice: 'Banana' })
     expect(useAppPrefs.getState()).toMatchObject({ lightTheme: 'banana', darkTheme: 'verdigris' })
-    expect(screen.getByRole('button', { name: 'Theme when light: Banana' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: `${light}: Banana` })).toBeTruthy()
+  })
+
+  it('offers no date format while no one is signed in to keep it', async () => {
+    await openSection(SETTINGS_SECTIONS.appearance)
+    expect(screen.queryByText(SETTING_ROWS.dates.heading)).toBeNull()
   })
 
   it('wears a theme the moment it is picked: Home and Settings repaint, the logo with them', async () => {
@@ -272,7 +427,7 @@ describe('Settings on a phone or tablet', () => {
     // What the mark's body is painted with: the brush react-native-svg hands the native path.
     const markBody = (): unknown => screen.getByTestId(LOGO_TEST_IDS.body).props.fill
     const brushOf = (colour: string): object => ({ payload: processColor(colour) })
-    answerSheet(LIGHT_THEME.name)
+    mockParams.mockReturnValue({ section: SETTINGS_SECTIONS.appearance })
     await renderScreen({
       ui: (
         <>
@@ -280,84 +435,24 @@ describe('Settings on a phone or tablet', () => {
           <Settings />
         </>
       ),
+      client,
     })
+    await untilSettled(client)
     await screen.findByRole('header', { name: 'Films' })
-    await openTab('This app')
     expect(colourOf('Home')).toBe(before.palette.text)
-    expect(colourOf('Settings')).toBe(before.palette.text)
+    expect(colourOf('Appearance')).toBe(before.palette.text)
     expect(markBody()).toMatchObject(
       brushOf(logoColoursOf({ look: LAUNCH_LOOK, theme: before }).body),
     )
 
-    await fireEvent.press(screen.getByRole('button', { name: `Theme: ${themeOf(before.id).name}` }))
+    await pick({ label: one, now: DEFAULT_NAME, choice: LIGHT_THEME.name })
+    expect(useAppPrefs.getState().theme).toBe(LIGHT_THEME.id)
     expect(colourOf('Home')).toBe(after.palette.text)
     expect(colourOf('Films')).toBe(after.palette.text)
-    expect(colourOf('Settings')).toBe(after.palette.text)
+    expect(colourOf('Appearance')).toBe(after.palette.text)
     expect(after.palette.text).not.toBe(before.palette.text)
     expect(markBody()).toMatchObject(
       brushOf(logoColoursOf({ look: LAUNCH_LOOK, theme: after }).body),
     )
-  })
-
-  it('turns direct play preference and transcoding off and on', async () => {
-    await renderScreen({ ui: <Settings /> })
-    const direct = screen.getByRole('switch', { name: 'Prefer direct play' })
-    const transcode = screen.getByRole('switch', { name: 'Allow transcoding' })
-    expect(direct.props.value).toBe(true)
-    expect(transcode.props.value).toBe(true)
-
-    await fireEvent(direct, NATIVE_EVENTS.valueChange, false)
-    await fireEvent(transcode, NATIVE_EVENTS.valueChange, false)
-    expect(useAppPrefs.getState()).toMatchObject({
-      shouldPreferDirectPlay: false,
-      isTranscodeAllowed: false,
-    })
-    await fireEvent(
-      screen.getByRole('switch', { name: 'Allow transcoding' }),
-      NATIVE_EVENTS.valueChange,
-      true,
-    )
-    expect(useAppPrefs.getState().isTranscodeAllowed).toBe(true)
-  })
-
-  it('caps the picture away from home at the height picked', async () => {
-    const asked = answerSheet('720p')
-    await renderScreen({ ui: <Settings /> })
-    await fireEvent.press(screen.getByRole('button', { name: 'Away from home: 1080p' }))
-    expect(asked.map(({ options }) => options)).toEqual([['4K', '1080p', '720p', 'Cancel']])
-    expect(useAppPrefs.getState().awayMaxHeight).toBe(MAX_HEIGHTS.hd)
-  })
-
-  it('keeps the subtitle size and colour picked on this device alone', async () => {
-    const asked = answerSheet('Largest')
-    await renderScreen({ ui: <Settings /> })
-    await openTab('Subtitles')
-    await fireEvent.press(await screen.findByRole('button', { name: 'Size: Medium' }))
-    expect(asked.map(({ options }) => options)).toEqual([
-      ['Small', 'Medium', 'Large', 'Largest', 'Cancel'],
-    ])
-    expect(await screen.findByRole('button', { name: 'Size: Largest' })).toBeTruthy()
-    answerSheet('Yellow')
-    await fireEvent.press(screen.getByRole('button', { name: 'Colour: White' }))
-    await waitFor(() =>
-      expect(usePlayerPrefs.getState().captionStyle).toEqual({
-        size: CAPTION_SIZES.largest,
-        colour: CAPTION_COLOURS.yellow,
-      }),
-    )
-  })
-
-  it('goes back from its Back', async () => {
-    await renderScreen({ ui: <Settings /> })
-    await fireEvent.press(screen.getByRole('button', { name: 'Back' }))
-    expect(mockBack).toHaveBeenCalled()
-  })
-
-  it('goes Home from its Back when it opened with nothing under it', async () => {
-    mockCanGoBack.mockReturnValueOnce(false)
-    await renderScreen({ ui: <Settings /> })
-    await fireEvent.press(screen.getByRole('button', { name: 'Back' }))
-    expect(mockBack).not.toHaveBeenCalled()
-    expect(mockReplace).toHaveBeenCalledWith(APP_ROUTES.home)
   })
 })

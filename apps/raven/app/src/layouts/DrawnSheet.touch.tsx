@@ -37,9 +37,16 @@ type SheetFrameProps = {
 
 /**
  * A sheet up from the foot over a dimmed scrim that shuts it, with its title and message over
- * what it holds. Back, the scrim and Cancel shut it. It slides only when motion is allowed.
+ * what it holds. Back, the scrim and Cancel shut it. It slides only when motion is allowed, and
+ * on a tablet it is no wider than a form.
  */
-const SheetFrame = ({ title, message, isOverPicture, onClose, children }: SheetFrameProps) => {
+export const SheetFrame = ({
+  title,
+  message,
+  isOverPicture,
+  onClose,
+  children,
+}: SheetFrameProps) => {
   const isReduced = useReduceMotion((motion) => motion.isReduced)
   const insets = useSafeAreaInsets()
   const styles = useStyles({ isOverPicture })
@@ -201,7 +208,13 @@ const useStyles = themedStyles((colours) =>
   StyleSheet.create({
     frame: { flex: 1, justifyContent: 'flex-end' },
     scrim: { backgroundColor: colours.ground, opacity: SCRIM_OPACITY },
-    sheet: { ...footSheetPanelOf(colours), paddingTop: SIZES.space3 },
+    sheet: {
+      ...footSheetPanelOf(colours),
+      alignSelf: 'center',
+      width: '100%',
+      maxWidth: SIZES.measure,
+      paddingTop: SIZES.space3,
+    },
     title: { color: colours.text, fontSize: SIZES.textLg },
     message: { color: colours.muted, fontSize: SIZES.textSm },
     scroll: { flexGrow: 0, flexShrink: 1 },

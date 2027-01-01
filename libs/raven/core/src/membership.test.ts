@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { HTTP_STATUSES } from '@shared/http'
 import { ApiError } from '@/apiClient/transport'
 import { AUTH_REFUSALS, MEMBER_STATUSES } from '@/contract'
+import { DATE_FORMATS } from '@/dateFormats'
 import {
   DEFAULT_ADMIN_EMAIL,
   isSuspendedAnswer,
@@ -57,17 +58,20 @@ describe('isSuspendedAnswer', () => {
 })
 
 describe('signedUpLabel', () => {
-  it('names the date and a 12 hour time in the zone asked for', () => {
-    expect(signedUpLabel({ signedUpAt: '2026-11-28T14:04:00+00:00', timeZone: 'UTC' })).toBe(
-      'Signed up Nov 28, 2026, 2:04 PM',
+  const signedUpAt = new Date(2026, 10, 28, 14, 4).toISOString()
+
+  it('names the day as the account writes dates, and a 12 hour time', () => {
+    expect(signedUpLabel({ signedUpAt, format: DATE_FORMATS.monthFirst })).toMatch(
+      /^Signed up Nov 28, 2026, 2:04\sPM$/,
     )
-    expect(
-      signedUpLabel({ signedUpAt: '2026-11-28T14:04:00+00:00', timeZone: 'America/New_York' }),
-    ).toBe('Signed up Nov 28, 2026, 9:04 AM')
+    expect(signedUpLabel({ signedUpAt, format: DATE_FORMATS.dayFirst })).toMatch(
+      /^Signed up 28 Nov 2026, 2:04\sPM$/,
+    )
   })
 
   it('says nothing without a time, or of one that is not a date', () => {
-    expect(signedUpLabel({ signedUpAt: undefined })).toBeNull()
-    expect(signedUpLabel({ signedUpAt: 'yesterday' })).toBeNull()
+    const format = DATE_FORMATS.monthFirst
+    expect(signedUpLabel({ signedUpAt: undefined, format })).toBeNull()
+    expect(signedUpLabel({ signedUpAt: 'yesterday', format })).toBeNull()
   })
 })
