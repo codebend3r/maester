@@ -132,7 +132,9 @@
       },
       "devDependencies": {
         "@codebend3r/gale": "0.4.2",
+        "@lhci/cli": "0.18.0",
         "@playwright/test": "1.66.1",
+        "@tooling/web": "workspace:*",
         "@types/bun": "1.5.0",
         "@typescript/native-preview": "7.0.0-dev.20260707.2",
         "oxfmt": "0.84.0",
@@ -146,6 +148,10 @@
       "name": "@raven/supabase",
       "version": "0.12.3",
       "devDependencies": {
+        "@playwright/test": "1.66.1",
+        "@tooling/web": "workspace:*",
+        "@types/node": "24.19.5",
+        "@typescript/native-preview": "7.0.0-dev.20260707.2",
         "oxfmt": "0.84.0",
         "oxlint": "1.99.0",
         "supabase": "3.8.0",
@@ -224,9 +230,12 @@
       "devDependencies": {
         "@codebend3r/gale": "0.4.2",
         "@happy-dom/global-registrator": "21.0.4",
+        "@lhci/cli": "0.18.0",
+        "@playwright/test": "1.66.1",
         "@testing-library/jest-dom": "8.0.0",
         "@testing-library/react": "16.3.3",
         "@testing-library/user-event": "14.6.15",
+        "@tooling/web": "workspace:*",
         "@types/bun": "1.5.0",
         "@types/react": "19.3.4",
         "@types/react-dom": "19.3.0",
@@ -493,6 +502,7 @@
       "devDependencies": {
         "@jest/globals": "30.5.2",
         "@testing-library/react-native": "14.1.1",
+        "@tooling/web": "workspace:*",
         "@types/bun": "1.5.0",
         "@types/react": "19.3.4",
         "@typescript/native-preview": "7.0.0-dev.20260707.2",
@@ -544,6 +554,7 @@
       "devDependencies": {
         "@codebend3r/gale": "0.4.2",
         "@happy-dom/global-registrator": "21.0.4",
+        "@playwright/test": "1.66.1",
         "@testing-library/jest-dom": "8.0.0",
         "@testing-library/react": "16.3.3",
         "@tooling/web": "workspace:*",
@@ -623,6 +634,7 @@
       "devDependencies": {
         "@jest/globals": "30.5.2",
         "@tanstack/react-query": "5.109.0",
+        "@tooling/web": "workspace:*",
         "@types/bun": "1.5.0",
         "@types/react": "19.3.4",
         "@typescript/native-preview": "7.0.0-dev.20260707.2",
@@ -703,6 +715,11 @@
     },
     "scripts": {
       "name": "scripts",
+      "devDependencies": {
+        "@playwright/test": "1.66.1",
+        "@tooling/web": "workspace:*",
+        "@types/node": "24.19.5",
+      },
     },
     "tooling/web": {
       "name": "@tooling/web",
@@ -714,9 +731,12 @@
         "@shared/http": "workspace:*",
         "@testing-library/jest-dom": "8.0.0",
         "@testing-library/react": "16.3.3",
+        "@types/react": "19.3.4",
         "@types/scheduler": "0.28.0",
         "happy-dom": "21.0.4",
+        "react": "19.3.0",
         "scheduler": "0.28.0",
+        "test-renderer": "1.3.4",
         "typescript": "6.0.3",
         "vite": "8.4.6",
       },

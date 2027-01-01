@@ -30,7 +30,7 @@ export const MarkAndSpinner = ({
       accessible
       style={[ground, { gap }]}
     >
-      <Logo isOverPicture={isOverPicture} width={markWidth} />
+      <Logo isDecorative isOverPicture={isOverPicture} width={markWidth} />
       <ActivityIndicator color={text} size="large" />
     </View>
   )

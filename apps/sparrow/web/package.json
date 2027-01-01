@@ -4,16 +4,25 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "axe": "playwright test --config playwright.axe.config.ts",
+    "axe:ci": "playwright test --config playwright.axe.config.ts --reporter=github,html",
     "build": "vite build",
+    "dead-code": "knip --no-progress --directory ../../.. --workspace apps/sparrow/web",
+    "dead-css": "bun ../../../tooling/web/check-dead-css.ts .",
     "dev": "vite",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
+    "lighthouse": "bun run --sequential lighthouse:mobile lighthouse:desktop",
+    "lighthouse:desktop": "lhci autorun --collect.settings.preset=desktop --upload.outputDir=.lighthouseci/desktop",
+    "lighthouse:mobile": "lhci autorun --upload.outputDir=.lighthouseci/mobile",
     "lint:css": "gale \"src/**/*.scss\"",
     "lint:css:fix": "gale --fix \"src/**/*.scss\"",
     "lint:ts": "oxlint",
     "lint:ts:fix": "oxlint --fix",
+    "one-command-per-script": "bash ../../../scripts/check_one_command_per_script.sh",
     "preview": "vite preview",
     "sandbox": "vite",
+    "spellcheck": "uvx typos@1.51.1",
     "test": "bun test --dots",
     "test:watch": "bun test --dots --watch",
     "typecheck": "tsgo --noEmit"
@@ -33,9 +42,12 @@
   "devDependencies": {
     "@codebend3r/gale": "0.4.2",
     "@happy-dom/global-registrator": "21.0.4",
+    "@lhci/cli": "0.18.0",
+    "@playwright/test": "1.66.1",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.15",
+    "@tooling/web": "workspace:*",
     "@types/bun": "1.5.0",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
@@ -65,8 +77,29 @@
       "lint:css:fix",
       "format",
       "format:check",
+      "dead-code",
+      "dead-css",
+      "one-command-per-script",
+      "spellcheck",
       "test",
-      "test:watch"
-    ]
+      "test:watch",
+      "lighthouse",
+      "axe",
+      "axe:ci"
+    ],
+    "targets": {
+      "axe": {
+        "dependsOn": [
+          "build",
+          "^build"
+        ]
+      },
+      "axe:ci": {
+        "dependsOn": [
+          "build",
+          "^build"
+        ]
+      }
+    }
   }
 }

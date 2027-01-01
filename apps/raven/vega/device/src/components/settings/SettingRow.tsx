@@ -9,6 +9,8 @@ export type SettingWords = { label: string; hint?: string | null }
 type SettingRowProps = SettingWords & {
   // What it says aloud: its name and where it stands.
   said: string
+  // What an adjustable row stands at, said after its name and again as it changes; the others say theirs in `said`.
+  saidValue?: string
   accessibilityRole: AccessibilityRole
   // Whether a switch is on; left out for anything else.
   isOn?: boolean
@@ -31,6 +33,7 @@ export const SettingRow = ({
   label,
   hint = null,
   said,
+  saidValue,
   accessibilityRole,
   isOn,
   onPress,
@@ -45,6 +48,7 @@ export const SettingRow = ({
     accessibilityLabel={said}
     accessibilityRole={accessibilityRole}
     accessibilityState={{ checked: isOn, disabled: isDisabled }}
+    accessibilityValue={saidValue === undefined ? undefined : { text: saidValue }}
     onBlur={onBlur}
     onPress={isDisabled ? undefined : onPress}
     style={({ focused }) => [styles.row, focused && styles.focused]}

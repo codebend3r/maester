@@ -96,6 +96,9 @@ export const GITHUB_RELEASES = [
   },
 ] as const
 
+// The pages ask GitHub from another origin, so the browser reads only an answer that allows it.
+export const CORS_HEADERS = { 'access-control-allow-origin': '*' } as const
+
 // The fixture as each page reads it, through the page's own parser.
 export const PARSED_RELEASES = {
   desktop: parseReleases({ releases: GITHUB_RELEASES, catalogs: [CATALOGS.desktop] }),

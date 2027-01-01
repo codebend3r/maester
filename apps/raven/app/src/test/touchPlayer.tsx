@@ -6,7 +6,7 @@ import { type HeardRequest, STATUSES } from '@raven/native/testing'
 import type * as VideoMock from '@raven/native/testing/video'
 import { drawnVideo, resetDrawnVideo, startVideo } from '@raven/native/testing/video'
 import { CONTROLS_LINGER_SECONDS, usePlayerPrefs } from '@raven/ui/headless'
-import { cleanup, screen } from '@testing-library/react-native'
+import { cleanup, screen, waitFor } from '@testing-library/react-native'
 import { type ScaledSize, StyleSheet } from 'react-native'
 import type { ReactVideoProps } from 'react-native-video'
 
@@ -123,7 +123,8 @@ export const videoProps = (): ReactVideoProps => {
 // The player's props once it has a source to play.
 export const loadedVideo = async (): Promise<ReactVideoProps> => {
   await screen.findByRole('button', { name: PLAYER_COPY.pause })
-  return videoProps()
+  // The controls can show before the video is drawn, which a busy machine makes long enough to see.
+  return waitFor(videoProps)
 }
 
 // What a drawn element is painted with.

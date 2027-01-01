@@ -1,11 +1,16 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "extends": ["../../../tooling/oxlint/react.json"],
-  "ignorePatterns": ["dist", "public"],
+  "ignorePatterns": ["dist", "public", "test-results", "playwright-report"],
   "overrides": [
     {
       // Vite needs a default export; ambient .d.ts files declare, they don't export.
-      "files": ["vite.config.ts", "**/*.d.ts"],
+      "files": [
+        "vite.config.ts",
+        "vite.gallery.config.ts",
+        "playwright.axe.config.ts",
+        "**/*.d.ts"
+      ],
       "rules": {
         "import/no-default-export": "off"
       }

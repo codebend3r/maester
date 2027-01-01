@@ -122,58 +122,7 @@
           "againstServer"
         ]
       },
-      "dead-code": {
-        "cache": true,
-        "dependsOn": [
-          "^build"
-        ],
-        "inputs": [
-          "default",
-          "^production",
-          "{workspaceRoot}/knip.ts",
-          {
-            "externalDependencies": [
-              "knip"
-            ]
-          }
-        ]
-      },
-      "dead-css": {
-        "cache": true,
-        "dependsOn": [
-          "^build"
-        ],
-        "inputs": [
-          "{projectRoot}/**/*.{ts,tsx,scss}",
-          "{projectRoot}/tsconfig*.json",
-          "^production",
-          "{workspaceRoot}/tooling/tsconfig/*.json",
-          "{workspaceRoot}/tooling/web/check-dead-css.ts",
-          {
-            "externalDependencies": [
-              "sass",
-              "typescript"
-            ]
-          }
-        ]
-      },
-      "one-command-per-script": {
-        "cache": true,
-        "inputs": [
-          "{projectRoot}/**/package.json",
-          "{workspaceRoot}/scripts/check_one_command_per_script.sh"
-        ]
-      },
-      "spellcheck": {
-        "cache": true,
-        "inputs": [
-          "{projectRoot}/**/*",
-          "{workspaceRoot}/typos.toml"
-        ]
-      },
       "lighthouse": {
-        "cache": true,
-        "parallelism": false,
         "dependsOn": [
           "build",
           "^build",
@@ -191,7 +140,6 @@
         ]
       },
       "axe": {
-        "cache": true,
         "dependsOn": [
           "build",
           "^build",
@@ -209,7 +157,6 @@
         ]
       },
       "axe:ci": {
-        "cache": true,
         "dependsOn": [
           "build",
           "^build",

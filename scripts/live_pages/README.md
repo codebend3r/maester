@@ -8,7 +8,7 @@ Pages that follow a long local run as it happens, drawn as devices instead of lo
 | http://localhost:4488/builds/ | `/run-ci-builds` | `builds_queue.py`, which its `run.sh` starts |
 | http://localhost:4488/verify/ | `bun verify`     | the `/maester-verify` skill's code           |
 
-The first two each keep a line of runs, shared by every worktree on this Mac, and a history of every run that is over.
+Each keeps a history of every run that is over. The first two also each keep a line of runs, shared by every worktree on this Mac.
 
 http://localhost:4488 lists them. The first page to start also starts the server, which then stays. It answers the whole home network, with no password, and the pages' buttons start and stop runs.
 
@@ -43,7 +43,7 @@ What is one page's own:
 | `e2e.py`                                                    | The suites                                             |
 | `suite_tests.py`, `playwright_tests.py`, `maestro_tests.py` | A suite's single tests, from its runner's own files    |
 
-`folders.py` says where the data is. The page is `web/`, which `page.py` bundles into one file with the repo's fonts and icons inside. `page.ts` is its entry, and `bunx nx run scripts:typecheck` checks its types.
+`folders.py` says where the data is. The page is `web/`, which `page.py` bundles into one file with the repo's fonts and icons inside. `page.ts` is its entry, and `bunx nx run scripts:typecheck` checks its types. `bunx nx run scripts:axe` holds the pages, and the verify page with them, to WCAG 2.2 A and AA, over made-up runs with every state in them.
 
 ## The data
 

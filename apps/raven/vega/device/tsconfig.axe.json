@@ -1,0 +1,9 @@
+{
+  // The accessibility suite, which bun runs: the app's own options, with bun's types beside Vega's.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["@amazon-devices/react-native-kepler", "bun"]
+  },
+  "include": ["src/test"],
+  "exclude": []
+}

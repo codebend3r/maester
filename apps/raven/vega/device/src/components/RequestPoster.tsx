@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { PosterCard } from '@/components/PosterCard'
 import { RatingStrip } from '@/components/RatingStrip'
 import { ReleaseDate } from '@/components/ReleaseDate'
+import { stripScoresOf } from '@/item/scoreCells'
 import { useNavigation } from '@/navigation/navigation'
 import type { RequestCard } from '@/requests/requestModels'
 import { api } from '@/server/server'
@@ -17,6 +18,12 @@ const STANDING_COLOURS = {
   [STANDING_TONES.waiting]: COLOURS.amber,
   [STANDING_TONES.quiet]: COLOURS.mossLine,
 } as const satisfies Record<StandingTone, string>
+
+// What a card says after its title's name: its scores, its notes and where its request stands.
+const saidFactsOf = ({ ratings, notes, standing }: RequestCard): string | null =>
+  [...stripScoresOf(ratings).map(({ said }) => said), notes, standing?.label ?? null]
+    .filter((fact) => fact !== null)
+    .join(', ') || null
 
 type RequestPosterProps = {
   card: RequestCard
@@ -45,6 +52,7 @@ export const RequestPoster = ({
       poster={card.poster === null ? null : api.tmdbPosterSources(card.poster).src}
       isRequested={card.isRequested}
       size={REQUEST_POSTER}
+      saidFacts={saidFactsOf(card)}
       hasTVPreferredFocus={hasTVPreferredFocus}
       onFocus={onFocus}
       onPress={() => {

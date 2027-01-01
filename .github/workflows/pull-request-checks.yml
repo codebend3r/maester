@@ -167,11 +167,28 @@ jobs:
             reports: wren-web
             dir: apps/wren/wren-web
             ffmpeg: true
-          # axe-core over every page of both web apps in Google Chrome, against the server's
-          # fixture, held to WCAG 2.2 A and AA. Fails on any violation and names the elements.
+          # maester.tv's pages and Sparrow's chat, which need no server of ours.
+          - name: 🔦 Lighthouse maester.tv
+            target: lighthouse
+            script: splash:lighthouse
+            reports: splash
+            dir: apps/raven/splash
+          - name: 🔦 Lighthouse Sparrow web
+            target: lighthouse
+            script: sparrow:web:lighthouse
+            reports: sparrow-web
+            dir: apps/sparrow/web
+          # axe-core over everything of ours that is a web page, in Google Chrome: the web apps, the
+          # desktop apps' pages, maester.tv, the shared components, the emails and the live pages,
+          # held to WCAG 2.2 A and AA. Fails on any violation and names the elements.
           - name: ♿ axe-core
             target: axe:ci
             ffmpeg: true
+          # What a screen reader is told of every screen the React Native apps' tests draw, and of
+          # the components they share: each control's name, role and state.
+          - name: 🗣️ Screen reader
+            target: axe
+            script: native:axe
           # Each web app's Playwright suite in Google Chrome, against the server's fixture: the
           # end to end suites cheap enough to hold a pull request to, where main's run alone let a
           # stale test merge and fail every push after it. One app a runner, each through its root
@@ -267,10 +284,12 @@ jobs:
         with:
           name: axe-reports-${{ github.sha }}
           path: |
-            apps/raven/web/playwright-report
-            apps/raven/web/test-results
-            apps/wren/wren-web/playwright-report
-            apps/wren/wren-web/test-results
+            apps/*/*/playwright-report
+            apps/*/*/test-results
+            libs/raven/ui/playwright-report
+            libs/raven/ui/test-results
+            scripts/playwright-report
+            scripts/test-results
           if-no-files-found: ignore
 
       # Playwright keeps a failed test's trace, which shows each step's page.

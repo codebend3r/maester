@@ -63,6 +63,8 @@
   --color-hover: color-mix(in srgb, var(--color-bark) 5%, transparent);
   // The side menu's Manage icons: the theme's bright leaf drawn into lichen, a step off their words.
   --color-lichen-accent: color-mix(in srgb, var(--color-leaf-bright) 45%, var(--color-lichen));
+  // An error's words: the bright leaf drawn into bark until it reads as text, 4.5:1 or more on every theme's ground and cards.
+  --color-leaf-ink: color-mix(in srgb, var(--color-leaf-bright) 65%, var(--color-bark));
   // Letterboxing around the video is real black, not a tint.
   --color-stage: #000000;
   --color-scrim: rgb(0 0 0 / 55%);

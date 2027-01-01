@@ -58,18 +58,25 @@
     "./styles.css": "./dist/styles.css"
   },
   "scripts": {
+    "axe": "playwright test --config playwright.axe.config.ts",
+    "axe:ci": "playwright test --config playwright.axe.config.ts --reporter=github,html",
     "build": "bun run --sequential build:clean build:bundle build:types build:aliases",
     "build:aliases": "tsc-alias -p tsconfig.build.json",
     "build:bundle": "vite build",
     "build:clean": "rm -rf dist",
     "build:types": "tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "dead-code": "knip --no-progress --directory ../../.. --workspace libs/raven/ui",
+    "dead-css": "bun ../../../tooling/web/check-dead-css.ts .",
     "dev": "vite build --watch",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
+    "gallery": "vite --config vite.gallery.config.ts",
     "lint:css": "gale \"src/**/*.scss\"",
     "lint:css:fix": "gale --fix \"src/**/*.scss\"",
     "lint:ts": "oxlint",
     "lint:ts:fix": "oxlint --fix",
+    "one-command-per-script": "bash ../../../scripts/check_one_command_per_script.sh",
+    "spellcheck": "uvx typos@1.51.1",
     "test": "bun run --sequential test:run test:coverage test:headless",
     "test:coverage": "bun ../../../tooling/web/check-coverage.ts --lines 94 --functions 88",
     "test:headless": "bun test --dots --cwd headless-check",
@@ -88,6 +95,7 @@
   "devDependencies": {
     "@codebend3r/gale": "0.4.2",
     "@happy-dom/global-registrator": "21.0.4",
+    "@playwright/test": "1.66.1",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@tooling/web": "workspace:*",
@@ -150,9 +158,15 @@
       "lint:css:fix",
       "format",
       "format:check",
+      "dead-code",
+      "dead-css",
+      "one-command-per-script",
+      "spellcheck",
       "test",
       "test:headless",
-      "test:watch"
+      "test:watch",
+      "axe",
+      "axe:ci"
     ]
   }
 }

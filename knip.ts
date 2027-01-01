@@ -2,10 +2,12 @@ import type { KnipConfig } from 'knip'
 
 /**
  * knip finds the dead code CLAUDE.md forbids: files no entry point reaches,
- * exports and types nothing imports, dependencies nothing uses. It runs as the
- * root project's `dead-code` target, so in `verify`, `affected` and the PR
- * checks. Each workspace's entry points come from its package.json, its test
- * files and the plugins knip ships for vite, playwright, nest, bun, expo and jest.
+ * exports and types nothing imports, dependencies nothing uses. It runs as each
+ * project's `dead-code` target, so in `verify`, `affected` and the PR checks.
+ * A library's run also loads the configs of the apps that use it, so the target
+ * waits for the builds those configs import. Each workspace's entry points come
+ * from its package.json, its test files and the plugins knip ships for vite,
+ * playwright, nest, bun, expo and jest.
  */
 export default {
   /**
@@ -107,6 +109,14 @@ export default {
       // Its `dead-code` runs the root's knip on this workspace alone.
       ignoreBinaries: ['knip'],
     },
+    'apps/raven/splash': {
+      // Lighthouse CI runs the server lighthouserc.json names, which no import names.
+      entry: ['lighthouse/serve.ts'],
+    },
+    'apps/sparrow/web': {
+      // Lighthouse CI runs the server lighthouserc.json names, which no import names.
+      entry: ['lighthouse/serve.ts'],
+    },
     'tooling/web': {
       // The web apps' Lighthouse server makes its certificate with the OS's openssl.
       ignoreBinaries: ['openssl'],
@@ -144,7 +154,7 @@ export default {
     },
     'libs/raven/native': {
       /**
-       * The package's six entries, the apps' test fixtures among them. Its exports name them in
+       * The package's eight entries, the apps' test fixtures among them. Its exports name them in
        * dist, and knip's default finds only src/index.ts.
        */
       entry: [
@@ -154,6 +164,8 @@ export default {
         'src/polyfills.ts',
         'src/testing.ts',
         'src/testingVideo.ts',
+        'src/testingAccessibility.ts',
+        'src/testingAccessibilitySetup.ts',
       ],
     },
     'libs/raven/wren': {

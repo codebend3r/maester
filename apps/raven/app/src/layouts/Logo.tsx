@@ -30,13 +30,20 @@ type LogoProps = {
   look?: LogoLook
   // Drawn on the player's dark stage: the ink for a dark ground and the on-picture colours, whatever the theme.
   isOverPicture?: boolean
+  // Inside something that speaks for it, where a screen reader passes it by.
+  isDecorative?: boolean
 }
 
 /**
  * raven's mark, `width` points wide, drawn as vector art for the theme worn now: its ink for the
  * ground's tone, the theme's leaf or its text colour, with an eye that stands out from the body.
  */
-export const Logo = ({ width, look = LAUNCH_LOOK, isOverPicture = false }: LogoProps) => {
+export const Logo = ({
+  width,
+  look = LAUNCH_LOOK,
+  isOverPicture = false,
+  isDecorative = false,
+}: LogoProps) => {
   const worn = useTheme((each) => each)
   const theme = isOverPicture
     ? { ...worn, tone: THEME_TONES.dark, palette: worn.overPicture }
@@ -46,7 +53,7 @@ export const Logo = ({ width, look = LAUNCH_LOOK, isOverPicture = false }: LogoP
     <Svg
       accessibilityLabel={LOGO_NAME}
       accessibilityRole="image"
-      accessible
+      accessible={!isDecorative}
       height={width * MARK_HEIGHT_PER_WIDTH}
       viewBox={RAVEN_MARK.viewBox}
       width={width}

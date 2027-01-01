@@ -82,6 +82,7 @@
 
 ## End to end
 
+- **`axe` draws every screen with no device** (`device/src/test/accessibility.axe.tsx`) through `test-renderer` over a stand-in for Vega's React Native (`reactNative.ts`), and reads each control as a screen reader would.
 - **`e2e` drives the app through Vega's Appium driver**, `@amazon-devices/appium-vega-driver`, with WebdriverIO and bun's test runner (`device/e2e`). It expects the fixture server on 8490 (`bunx nx run @raven/server:serve:fixture` with `RAVEN_FIXTURE_PORT=8490`) and a running virtual device.
 - **The driver lives in `APPIUM_HOME` (`~/.appium`), outside the repo.** It bundles a package npm does not serve, so Bun cannot install it; the suite installs it through `appium driver install --source=npm` the first time. Appium run with the device folder as its home writes a `package-lock.json` and a caret range there.
 - **The driver runs the SDK's `vda` by name and names the device `vda://<serial>`**, the serial `vda devices` lists (`emulator-5554` for the virtual device, not the `vega device list` id). The suite puts `vda`'s folder on Appium's `PATH`; `VEGA_E2E_DEVICE` names another device.

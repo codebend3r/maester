@@ -97,11 +97,13 @@ export const NowPlayingStrip = ({
   const music = useMusicStyles()
   const styles = useStyles()
   const coverMenu = useTrackCoverMenu({ track })
+  const shownQuality = hasRoom ? quality : null
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, SIZES.space2) }]}>
       <Pressable
         accessibilityLabel={MUSIC_COPY.openNowPlaying}
         accessibilityRole="button"
+        accessibilityValue={{ text: shownQuality?.label ?? '' }}
         onPress={onOpen}
         style={({ pressed }) => [styles.barWords, pressed && music.pressed]}
         {...holdActionPropsOf({
@@ -130,7 +132,7 @@ export const NowPlayingStrip = ({
             {artists}
           </Text>
         </View>
-        {hasRoom && quality !== null && <TouchQualityLine quality={quality} />}
+        {shownQuality !== null && <TouchQualityLine isInControl quality={shownQuality} />}
       </Pressable>
       <BarButton label={toggleLabelOf(isPlaying)} onPress={onToggle} />
       <BarButton label={MUSIC_COPY.next} onPress={onNext} />

@@ -62,6 +62,22 @@
       "inputs": ["default", "^production"],
       "cache": true
     },
+    "axe": {
+      "dependsOn": ["^build"],
+      "inputs": ["default", "^production"],
+      "cache": true
+    },
+    "axe:ci": {
+      "dependsOn": ["^build"],
+      "inputs": ["default", "^production"],
+      "cache": true
+    },
+    "lighthouse": {
+      "dependsOn": ["build", "^build"],
+      "inputs": ["default", "^production"],
+      "parallelism": false,
+      "cache": true
+    },
     "lint:ts": {
       "inputs": ["default"],
       "cache": true
@@ -76,6 +92,42 @@
     },
     "format:check": {
       "inputs": ["default"],
+      "cache": true
+    },
+    "dead-code": {
+      "dependsOn": [
+        "^build",
+        { "projects": ["@raven/wren-native", "@shared/desktop"], "target": "build" }
+      ],
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/knip.ts",
+        { "externalDependencies": ["knip"] }
+      ],
+      "cache": true
+    },
+    "dead-css": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "{projectRoot}/**/*.{ts,tsx,scss}",
+        "{projectRoot}/tsconfig*.json",
+        "^production",
+        "{workspaceRoot}/tooling/tsconfig/*.json",
+        "{workspaceRoot}/tooling/web/check-dead-css.ts",
+        { "externalDependencies": ["sass", "typescript"] }
+      ],
+      "cache": true
+    },
+    "one-command-per-script": {
+      "inputs": [
+        "{projectRoot}/**/package.json",
+        "{workspaceRoot}/scripts/check_one_command_per_script.sh"
+      ],
+      "cache": true
+    },
+    "spellcheck": {
+      "inputs": ["{projectRoot}/**/*", "{workspaceRoot}/_typos.toml"],
       "cache": true
     },
     "eval": {

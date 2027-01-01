@@ -30,7 +30,14 @@ export const GLYPHS = {
 } as const
 export type Glyph = (typeof GLYPHS)[keyof typeof GLYPHS]
 
-type CheckSpec = { target: string; title: string; shelf: Shelf; glyph: Glyph }
+type CheckSpec = {
+  target: string
+  title: string
+  shelf: Shelf
+  glyph: Glyph
+  // What it does, for a task whose own config keeps it out of Nx's cache.
+  alwaysRunsTo?: string
+}
 
 const SPECS: readonly CheckSpec[] = [
   { target: 'spellcheck', title: 'Spelling', shelf: SHELVES.rules, glyph: GLYPHS.words },
@@ -52,6 +59,13 @@ const SPECS: readonly CheckSpec[] = [
   { target: 'build', title: 'Builds', shelf: SHELVES.builds, glyph: GLYPHS.box },
   { target: 'lighthouse', title: 'Lighthouse', shelf: SHELVES.builds, glyph: GLYPHS.gauge },
   { target: 'axe', title: 'Accessibility', shelf: SHELVES.builds, glyph: GLYPHS.person },
+  {
+    target: 'install:device',
+    title: 'install:device',
+    shelf: SHELVES.other,
+    glyph: GLYPHS.other,
+    alwaysRunsTo: "installs Fire TV's packages",
+  },
 ]
 
 export type Check = CheckSpec & {

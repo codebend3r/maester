@@ -18,15 +18,19 @@ const useTouchStyles = themedStyles((colours) => qualityStylesOf({ colours, size
 
 const useFocusStyles = themedStyles((colours) => qualityStylesOf({ colours, sizes: TV_SIZES }))
 
-type QualityLineProps = { quality: PlayingQuality }
+type QualityLineProps = {
+  quality: PlayingQuality
+  // Inside a control, which a screen reader reads as one: the control says the line as its value.
+  isInControl?: boolean
+}
 
 type QualityLineBodyProps = QualityLineProps & {
   Chips: typeof TouchAudioChips
   styles: QualityStyles
 }
 
-const QualityLineBody = ({ quality, Chips, styles }: QualityLineBodyProps) => (
-  <View accessibilityLabel={quality.label} accessible>
+const QualityLineBody = ({ quality, isInControl = false, Chips, styles }: QualityLineBodyProps) => (
+  <View accessibilityLabel={quality.label} accessible={!isInControl}>
     <Chips chips={quality.chips}>
       {quality.facts !== null && <Text style={styles.facts}>{quality.facts}</Text>}
     </Chips>
@@ -38,11 +42,11 @@ const QualityLineBody = ({ quality, Chips, styles }: QualityLineBodyProps) => (
  * depth as chips in their colours, then the sample rate, the bitrate and Downloaded in quiet
  * words, read out as one sentence in place of its chips and words apart.
  */
-export const TouchQualityLine = ({ quality }: QualityLineProps) => (
-  <QualityLineBody Chips={TouchAudioChips} quality={quality} styles={useTouchStyles()} />
+export const TouchQualityLine = (props: QualityLineProps) => (
+  <QualityLineBody {...props} Chips={TouchAudioChips} styles={useTouchStyles()} />
 )
 
 // The same line on a TV, sized to be read from the sofa.
-export const FocusQualityLine = ({ quality }: QualityLineProps) => (
-  <QualityLineBody Chips={FocusAudioChips} quality={quality} styles={useFocusStyles()} />
+export const FocusQualityLine = (props: QualityLineProps) => (
+  <QualityLineBody {...props} Chips={FocusAudioChips} styles={useFocusStyles()} />
 )

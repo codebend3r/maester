@@ -9,6 +9,7 @@
         "knip.ts",
         "lint-staged.config.ts",
         "scripts/live_pages/playwrightReporter.ts",
+        "scripts/playwright.axe.config.ts",
         "tooling/web/oxlint-comments.ts"
       ],
       "rules": {

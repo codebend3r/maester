@@ -67,7 +67,11 @@ const ProfileImage = ({ avatar, pictureName, styles }: FaceProps) => (
 )
 
 const ProfileInitial = ({ initial, styles }: FaceProps) => (
-  <View accessibilityElementsHidden importantForAccessibility="no" style={styles.initialPlate}>
+  <View
+    accessibilityElementsHidden
+    importantForAccessibility="no-hide-descendants"
+    style={styles.initialPlate}
+  >
     <Text style={styles.initial}>{initial}</Text>
   </View>
 )

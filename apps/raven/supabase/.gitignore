@@ -7,3 +7,5 @@ signing_keys.json
 .env.keys
 .env.local
 .env.*.local
+/test-results/
+/playwright-report/

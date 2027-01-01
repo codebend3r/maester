@@ -106,7 +106,9 @@ GROUPS: tuple[Group, ...] = (
         "Workspace-wide checks for rules no linter covers.",
         "yellow",
         (
-            Command("spellcheck", "Spellchecks the repo with typos."),
+            Command(
+                "spellcheck", "Spellchecks every project, and the rest of the repo, with typos."
+            ),
             Command(
                 "one-command-per-script",
                 "Fails on a package.json script chained with &&, || or ;.",
@@ -329,7 +331,7 @@ GROUPS: tuple[Group, ...] = (
             ),
             Command(
                 "lighthouse",
-                "Lighthouse on both web apps, one after the other, against their floors.",
+                "Lighthouse on every web app and on maester.tv, one after the other, against their floors.",
                 "Chrome + ffmpeg",
             ),
             Command(
@@ -343,8 +345,22 @@ GROUPS: tuple[Group, ...] = (
                 "Chrome + ffmpeg",
             ),
             Command(
+                "splash:lighthouse",
+                "The 🔦 Lighthouse maester.tv job: its built pages against their floors, Nx cached.",
+                "Chrome",
+            ),
+            Command(
+                "sparrow:web:lighthouse",
+                "The 🔦 Lighthouse Sparrow web job: Sparrow's chat against its floors, Nx cached.",
+                "Chrome",
+            ),
+            Command(
+                "native:axe",
+                "The 🗣️ Screen reader job: what a screen reader is told of every React Native screen and shared component, Nx cached.",
+            ),
+            Command(
                 "axe",
-                "axe-core over both web apps' pages, locally: fails on any WCAG 2.2 A or AA violation.",
+                "Every accessibility check, locally: axe-core over each web page of ours against WCAG 2.2 A and AA, and the screen reader checks of `native:axe`.",
                 "Chrome + ffmpeg",
             ),
             Command(

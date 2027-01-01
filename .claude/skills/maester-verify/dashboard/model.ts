@@ -19,6 +19,14 @@ export type State = (typeof STATES)[keyof typeof STATES]
 export const PHASES = { queued: 'queued', running: 'running', over: 'over' } as const
 type Phase = (typeof PHASES)[keyof typeof PHASES]
 
+// The functions the page answers to, each called by a script the run writes beside it.
+export const CALLS = {
+  live: 'receive',
+  past: 'receivePast',
+  runs: 'receiveRuns',
+} as const
+export type Call = (typeof CALLS)[keyof typeof CALLS]
+
 export const UNITS = { tests: 'tests', files: 'files', classes: 'classes' } as const
 export type Unit = (typeof UNITS)[keyof typeof UNITS]
 
@@ -36,10 +44,16 @@ export type Task = {
   lines: readonly string[]
 }
 
+// The code under test: the folder tells one worktree's run from another's.
+export type Where = { worktree: string; branch: string; commit: string; isChanged: boolean }
+
 export type Snapshot = {
+  // Names the run's file in the history.
+  id: string
   phase: Phase
-  // The folder the checks run in, to tell one worktree's run from another's.
-  checkout: string
+  where: Where
+  // What `bun verify` was handed, such as one project's name.
+  args: readonly string[]
   // Changes with the page's own code, so an open page knows to load itself again.
   design: string
   writtenAt: number
@@ -49,11 +63,40 @@ export type Snapshot = {
   tasks: readonly Task[]
 }
 
+// A run that is over, as the history lists it.
+export type PastRun = Pick<Snapshot, 'id' | 'where' | 'args'> & {
+  state: State
+  startedAt: number
+  endedAt: number
+  tasks: number
+  hits: number
+  checks: readonly { title: string; state: State }[]
+}
+
 const DONE_STATES: ReadonlySet<State> = new Set([STATES.passed, STATES.restored, STATES.failed])
 export const isDone = ({ state }: Pick<Task, 'state'>) => DONE_STATES.has(state)
 
+// How a run ended.
+export const resultOf = (tasks: readonly Task[]): State => {
+  if (tasks.some(({ state }) => state === STATES.failed)) return STATES.failed
+  return tasks.every(isDone) ? STATES.passed : STATES.skipped
+}
+
 type OneOf<Value> = { values: readonly Value[]; value: unknown }
 const isOneOf = <Value>({ values, value }: OneOf<Value>) => values.some((one) => one === value)
+
+const isState = (value: unknown): value is State =>
+  isOneOf({ values: Object.values(STATES), value })
+
+const isTexts = (value: unknown): value is readonly string[] =>
+  Array.isArray(value) && value.every((one) => typeof one === 'string')
+
+const isWhere = (value: unknown): value is Where =>
+  isRecord(value) &&
+  typeof value.worktree === 'string' &&
+  typeof value.branch === 'string' &&
+  typeof value.commit === 'string' &&
+  typeof value.isChanged === 'boolean'
 
 const isMoment = (value: unknown) => value === null || typeof value === 'number'
 
@@ -67,17 +110,18 @@ const isTask = (value: unknown): value is Task =>
   typeof value.id === 'string' &&
   typeof value.project === 'string' &&
   typeof value.target === 'string' &&
-  isOneOf({ values: Object.values(STATES), value: value.state }) &&
+  isState(value.state) &&
   isMoment(value.startedAt) &&
   isMoment(value.seconds) &&
   (value.stat === null || isStat(value.stat)) &&
-  Array.isArray(value.lines) &&
-  value.lines.every((line) => typeof line === 'string')
+  isTexts(value.lines)
 
 export const isSnapshot = (value: unknown): value is Snapshot =>
   isRecord(value) &&
+  typeof value.id === 'string' &&
   isOneOf({ values: Object.values(PHASES), value: value.phase }) &&
-  typeof value.checkout === 'string' &&
+  isWhere(value.where) &&
+  isTexts(value.args) &&
   typeof value.design === 'string' &&
   typeof value.writtenAt === 'number' &&
   isMoment(value.startedAt) &&
@@ -85,3 +129,21 @@ export const isSnapshot = (value: unknown): value is Snapshot =>
   typeof value.log === 'string' &&
   Array.isArray(value.tasks) &&
   value.tasks.every(isTask)
+
+const isPastRun = (value: unknown): value is PastRun =>
+  isRecord(value) &&
+  typeof value.id === 'string' &&
+  isWhere(value.where) &&
+  isTexts(value.args) &&
+  isState(value.state) &&
+  typeof value.startedAt === 'number' &&
+  typeof value.endedAt === 'number' &&
+  typeof value.tasks === 'number' &&
+  typeof value.hits === 'number' &&
+  Array.isArray(value.checks) &&
+  value.checks.every(
+    (check) => isRecord(check) && typeof check.title === 'string' && isState(check.state),
+  )
+
+export const isPastRuns = (value: unknown): value is readonly PastRun[] =>
+  Array.isArray(value) && value.every(isPastRun)

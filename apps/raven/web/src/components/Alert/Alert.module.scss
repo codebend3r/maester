@@ -19,9 +19,9 @@
   }
 }
 
-// Words in the accent's text colour.
+// An error's words, in the accent's readable ink.
 .error {
-  color: var(--color-leaf-bright);
+  color: var(--color-leaf-ink);
 }
 
 // Words in the quiet ink a list's own lines wear.

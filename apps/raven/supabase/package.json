@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "axe": "playwright test --config playwright.axe.config.ts",
+    "axe:ci": "playwright test --config playwright.axe.config.ts --reporter=github,html",
     "db:keys": "bash scripts/keys.sh",
     "db:login": "supabase login --workdir ..",
     "db:link": "supabase link --workdir ..",
@@ -33,9 +35,17 @@
     "deploy:verify": "bash scripts/check-production.sh deploy",
     "check:production": "bash scripts/check-production.sh daily",
     "format": "oxfmt .",
-    "format:check": "oxfmt --check ."
+    "format:check": "oxfmt --check .",
+    "one-command-per-script": "bash ../../../scripts/check_one_command_per_script.sh",
+    "spellcheck": "uvx typos@1.51.1",
+    "dead-code": "knip --no-progress --directory ../../.. --workspace apps/raven/supabase",
+    "typecheck": "tsgo --noEmit"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@tooling/web": "workspace:*",
+    "@types/node": "24.19.5",
+    "@typescript/native-preview": "7.0.0-dev.20260707.2",
     "oxfmt": "0.84.0",
     "oxlint": "1.99.0",
     "supabase": "3.8.0"
@@ -60,13 +70,19 @@
       "lint:db",
       "lint:ts",
       "lint:ts:fix",
+      "typecheck",
       "check:functions",
       "test:functions",
+      "axe",
+      "axe:ci",
       "deploy",
       "deploy:db",
       "check:production",
       "format",
-      "format:check"
+      "format:check",
+      "dead-code",
+      "one-command-per-script",
+      "spellcheck"
     ],
     "namedInputs": {
       "functions": [

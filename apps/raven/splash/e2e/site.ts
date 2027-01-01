@@ -1,7 +1,7 @@
 import { type Locator, type Page, test as base, expect } from '@playwright/test'
 import { HTTP_STATUSES } from '@shared/http'
 import { SPLASH_COPY } from '@/copy'
-import { GITHUB_RELEASES, REPO, REPO_URL } from '@/e2e/releasesFixture'
+import { CORS_HEADERS, GITHUB_RELEASES, REPO, REPO_URL } from '@/e2e/releasesFixture'
 import { type ReleaseFile, formatBytes } from '@/releases'
 
 // Every page of the site: its address, its tab's title and its heading.
@@ -84,9 +84,6 @@ export const PAGE_COPY = {
 export const ATTRIBUTES = { href: 'href', current: 'aria-current' } as const
 
 const GITHUB_API = { host: 'api.github.com', path: `/repos/${REPO}/releases` } as const
-
-// The pages ask GitHub from another origin, so the browser reads only an answer that allows it.
-const CORS_HEADERS = { 'access-control-allow-origin': '*' } as const
 
 const isReleasesRequest = (url: URL): boolean =>
   url.host === GITHUB_API.host && url.pathname === GITHUB_API.path

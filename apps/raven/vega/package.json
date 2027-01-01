@@ -3,12 +3,14 @@
   "version": "0.12.3",
   "private": true,
   "scripts": {
+    "axe": "bun test --dots --preload ./device/src/test/reactNative.ts ./device/src/test/accessibility.axe.tsx",
     "build:debug": "bun run --sequential install:device build:entry build:vpkg:debug",
     "build:e2e": "RAVEN_VEGA_BYPASS_ORIGIN=http://127.0.0.1:8490 bun run build:release",
     "build:entry": "bun scripts/writeEntry.ts",
     "build:release": "bun run --sequential install:device build:entry build:vpkg",
     "build:vpkg": "bun run --cwd device react-native build-vega --build-type Release",
     "build:vpkg:debug": "bun run --cwd device react-native build-vega --build-type Debug",
+    "dead-code": "knip --no-progress --directory ../../.. --workspace apps/raven/vega --workspace apps/raven/vega/device",
     "e2e": "bun run --sequential build:e2e e2e:flows",
     "e2e:flows": "bun test --timeout 600000 device/e2e",
     "format": "oxfmt .",
@@ -16,9 +18,12 @@
     "install:device": "bun install --cwd device --frozen-lockfile",
     "lint:ts": "oxlint",
     "lint:ts:fix": "oxlint --fix",
+    "one-command-per-script": "bash ../../../scripts/check_one_command_per_script.sh",
+    "spellcheck": "uvx typos@1.51.1",
     "test": "bun test --dots device/src",
-    "typecheck": "bun run --parallel typecheck:app typecheck:node",
+    "typecheck": "bun run --parallel typecheck:app typecheck:axe typecheck:node",
     "typecheck:app": "tsgo --noEmit -p device/tsconfig.json",
+    "typecheck:axe": "tsgo --noEmit -p device/tsconfig.axe.json",
     "typecheck:node": "tsgo --noEmit -p tsconfig.json"
   },
   "dependencies": {
@@ -47,7 +52,11 @@
       "lint:ts:fix",
       "format",
       "format:check",
+      "dead-code",
+      "one-command-per-script",
+      "spellcheck",
       "test",
+      "axe",
       "e2e"
     ],
     "targets": {
@@ -104,6 +113,12 @@
         ]
       },
       "test": {
+        "dependsOn": [
+          "^build",
+          "install:device"
+        ]
+      },
+      "axe": {
         "dependsOn": [
           "^build",
           "install:device"

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 
 import { LogoPicture, Photo } from '@/layouts/Artwork'
 import { PICTURE_RATIOS, coverWidthOf } from '@/layouts/backdropFit'
-import { TouchFactChips } from '@/layouts/FactChips'
+import { TouchFactChips, chipWordsOf } from '@/layouts/FactChips'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { VerticalFade, shadeStopsOf } from '@/layouts/VerticalFade'
 import { LINE_RATIO } from '@/layouts/textHeights'
@@ -31,6 +31,9 @@ const PLAY_SIZE = 24
 
 const SYNOPSIS_LINES = 3
 
+// The screen reader's way to the show's page, whose link is inside the card and so out of its reach.
+const PAGE_ACTION = 'page'
+
 type BingeCardViewProps = {
   card: BingeCard
   width: number
@@ -56,6 +59,11 @@ export const BingeCardView = ({ card, width, height, onOpen }: BingeCardViewProp
     <Pressable
       accessibilityLabel={cardLabelOf({ card })}
       accessibilityRole="button"
+      accessibilityValue={{ text: chipWordsOf(chips) || undefined }}
+      accessibilityActions={[{ name: PAGE_ACTION, label: bingeArtLabelOf(card) }]}
+      onAccessibilityAction={({ nativeEvent }) => {
+        if (nativeEvent.actionName === PAGE_ACTION) onOpen(card.page)
+      }}
       onPress={() => onOpen(card.target)}
       style={({ pressed }) => [
         styles.card,
@@ -82,6 +90,7 @@ export const BingeCardView = ({ card, width, height, onOpen }: BingeCardViewProp
           width={width}
         />
         <Pressable
+          accessible={false}
           accessibilityLabel={bingeArtLabelOf(card)}
           accessibilityRole="link"
           hitSlop={SIZES.space2}
@@ -125,7 +134,7 @@ export const BingeCardView = ({ card, width, height, onOpen }: BingeCardViewProp
               {card.synopsis}
             </Text>
           )}
-          {chips.length > 0 && <TouchFactChips parts={chips} />}
+          {chips.length > 0 && <TouchFactChips isInControl parts={chips} />}
           {card.status !== null && (
             <View style={styles.progress}>
               <View style={styles.bar}>
