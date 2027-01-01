@@ -4,8 +4,13 @@
   "extends": ["./tooling/oxlint/node.json"],
   "overrides": [
     {
-      // knip, lint-staged and oxlint read these through a default export.
-      "files": ["knip.ts", "lint-staged.config.ts", "tooling/web/oxlint-comments.ts"],
+      // knip, lint-staged, oxlint and Playwright read these through a default export.
+      "files": [
+        "knip.ts",
+        "lint-staged.config.ts",
+        "scripts/live_pages/playwrightReporter.ts",
+        "tooling/web/oxlint-comments.ts"
+      ],
       "rules": {
         "import/no-default-export": "off"
       }

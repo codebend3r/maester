@@ -61,7 +61,7 @@ step_install() {
 # this one alone and makes it afresh, under a new id each time: the id is part of what Nx remembers a
 # pass by, so naming it there would leave a pass no later run could restore.
 run_flows() {
-  if [ "${GITHUB_ACTIONS:-}" = true ]; then
+  if [ "${GITHUB_ACTIONS:-}" = true ] || [ -n "${CI_XCODE_CLOUD:-}" ]; then
     bunx nx run "$E2E_TARGET" "$@"
     return
   fi

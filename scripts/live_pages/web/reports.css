@@ -1,0 +1,85 @@
+.trouble {
+  display: grid;
+  gap: 1rem;
+}
+.trouble > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr));
+  gap: 1rem;
+}
+.trouble article {
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+  padding: 1.25rem 1.4rem;
+  background: var(--wash);
+  border-radius: 0.9rem;
+}
+.trouble b {
+  color: var(--ink);
+}
+pre {
+  font:
+    0.82rem/1.6 ui-monospace,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.path {
+  font-size: 0.85rem;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+#github {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 38rem), 1fr));
+  gap: 2.5rem 4rem;
+}
+.checks {
+  display: grid;
+  gap: 1.1rem;
+  align-content: start;
+}
+.checks p {
+  color: var(--soft);
+}
+.dots {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(1.75rem, 1fr));
+  gap: 0.4rem;
+}
+.dots a {
+  display: block;
+  height: 1.75rem;
+  border-radius: 0.4rem;
+  background: var(--fill);
+}
+.dots .cancel {
+  background: none;
+  border: 2px dashed var(--fill);
+}
+.dots a:hover {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.live {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 0.4rem;
+}
+.live li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.5rem;
+  background: var(--wash);
+}
+.live time,
+.live span {
+  color: var(--ink);
+  font-weight: 600;
+}

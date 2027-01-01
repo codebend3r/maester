@@ -7,6 +7,9 @@
     "format:check": "uv run --project ../apps/sparrow/api ruff format --config ../apps/sparrow/api/pyproject.toml --check .",
     "lint:py": "uv run --project ../apps/sparrow/api ruff check --config ../apps/sparrow/api/pyproject.toml .",
     "lint:py:fix": "uv run --project ../apps/sparrow/api ruff check --config ../apps/sparrow/api/pyproject.toml --fix .",
+    "lint:ts": "oxlint live_pages",
+    "lint:ts:fix": "oxlint --fix live_pages",
+    "typecheck": "tsc -p live_pages/web",
     "test": "uv run --project ../apps/sparrow/api pytest -q -o console_output_style=classic tests"
   },
   "nx": {
@@ -20,9 +23,18 @@
       "lint:py:fix",
       "format",
       "format:check",
+      "lint:ts",
+      "lint:ts:fix",
+      "typecheck",
       "test"
     ],
     "targets": {
+      "typecheck": {
+        "inputs": [
+          "default",
+          "{workspaceRoot}/libs/shared/http/src/{guards,http}.ts"
+        ]
+      },
       "test": {
         "inputs": [
           "{workspaceRoot}/**/*"

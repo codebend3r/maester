@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Maester live pages</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        margin: 0;
+        padding: clamp(1.5rem, 6vw, 5rem);
+        display: grid;
+        gap: 1.5rem;
+        font:
+          1.1rem/1.5 system-ui,
+          sans-serif;
+        background: light-dark(#f3f6f4, #15201e);
+        color: light-dark(#17231f, #e6e1d6);
+      }
+      h1,
+      ul {
+        margin: 0;
+        padding: 0;
+      }
+      ul {
+        list-style: none;
+        display: grid;
+        gap: 0.6rem;
+        max-width: 30rem;
+      }
+      a {
+        display: block;
+        padding: 1rem 1.25rem;
+        border-radius: 0.9rem;
+        background: light-dark(#fff, #1c2b28);
+        color: inherit;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      a:hover,
+      a:focus-visible {
+        outline: 2px solid #4fae74;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Maester live pages</h1>
+    <ul>
+      @@links@@
+    </ul>
+  </body>
+</html>

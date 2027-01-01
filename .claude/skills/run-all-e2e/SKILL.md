@@ -14,6 +14,20 @@ bun e2e
 
 It is `scripts/run_all_e2e.sh`. Run it yourself in the background (two to three hours when every suite has to run, longer when a build is cold; seconds a suite when nothing changed) and report each suite as it finishes. A suite that already passed on exactly what is checked out replays from Nx's cache, its device never booted, and that is a pass. It keeps going after a failure; tries a failed suite once more and calls a pass then **flaky**; writes each suite's whole output to a log of its own; and ends with a table of results, minutes and log paths. It exits 1 when any suite failed.
 
+## On a live page
+
+Start the run with the queue instead of `bun e2e`, in the background, from the checkout to test:
+
+```bash
+python3 scripts/live_pages/e2e_queue.py
+```
+
+It takes `bun e2e`'s own flags, runs `bun e2e` itself and exits as the suites did, so everything below holds. It also opens http://localhost:4488/e2e/, which shows each suite and its tests as they run.
+
+- **It waits its turn.** The suites share ports, simulators and emulators, so it starts only after the runs other worktrees asked for first. "Waiting in line" is normal and can last hours; stopping the command leaves the line.
+- **The page can pause, resume, cancel and reorder runs.** Exit 130, or a "Paused from the live page" line, is the user's doing: never restart a run they stopped.
+- **It runs on a Mac.** On Windows, run `bun e2e`. How the pages work is in `scripts/live_pages/README.md`.
+
 ## The suites, in the order run
 
 | #   | Suite                          | Root script                  | Driven by                                   | Its own skill        |

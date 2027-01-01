@@ -1,0 +1,67 @@
+name: 🎬 An Apple device's flows on this Mac
+description: >-
+  Puts the build a pull request uploaded back, sets the Mac up and runs the device's flows on it.
+  raven-apple-e2e runs it, whose job names the device in its variables.
+
+inputs:
+  node-version:
+    description: The Node the app's tooling runs on, at least 22.18 (babel.config.ts)
+    required: true
+  builds:
+    description: >-
+      JSON, the selection's `builds`: the `run` that holds them, their `sha` and their `names`.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # The token lets it read another run's artifact, the pull request's.
+    - name: 📥 The build
+      uses: actions/download-artifact@v8
+      with:
+        name: ${{ env.APP_ARTIFACT }}-${{ fromJSON(inputs.builds).sha }}
+        run-id: ${{ fromJSON(inputs.builds).run }}
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/build
+
+    - name: 📥 The Siri Remote's test project
+      if: env.APP_TEST_PROJECT == 'true'
+      uses: actions/download-artifact@v8
+      with:
+        name: ${{ env.APP_ARTIFACT }}-test-project-${{ fromJSON(inputs.builds).sha }}
+        run-id: ${{ fromJSON(inputs.builds).run }}
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/build
+
+    - name: 📂 Put the build back
+      shell: bash
+      run: bash scripts/unpack_apple_build.sh "$RUNNER_TEMP/build"
+
+    - name: 🧰 Set up the Mac
+      uses: ./.github/actions/raven-apple-setup
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: 🎭 Install Maestro
+      uses: ./.github/actions/raven-maestro
+
+    - name: 🧱 Install the tools and build the libraries
+      shell: bash
+      run: |
+        bun "$CI_SCRIPT" tools
+        bun ci:app libraries
+
+    # A new simulator's first boot works on for minutes, which stalled it under the first flow.
+    - name: 📱 Boot the simulator
+      shell: bash
+      run: |
+        bun "$CI_SCRIPT" simulator
+        bash scripts/settle_simulator.sh "$(xcrun simctl list -j devices booted | jq -r '[.devices[][].udid][0]')"
+
+    # Starts the fixture server, installs the build and runs the flows, once more when Maestro
+    # itself died under them. The fixture server logs under TMPDIR, which the job's upload reads.
+    - name: 🎬 Flows
+      shell: bash
+      env:
+        TMPDIR: /tmp
+      run: bash scripts/mac_flows.sh

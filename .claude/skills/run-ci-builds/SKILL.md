@@ -14,6 +14,16 @@ bash .claude/skills/run-ci-builds/run.sh
 
 Run it yourself in the background: a cold run takes a long time. Every build goes through Nx's cache, so a second run with nothing changed restores them all and takes a few minutes at most. It builds and nothing more: no simulator, no install, no end to end run, no deploy. A failure does not stop the rest, and it exits 1 when any build failed.
 
+## On a live page
+
+On a Mac the script opens http://localhost:4488/builds/ by itself. The page names the branch and worktree being built, shows each build as it runs, and keeps every run in its history.
+
+- **It waits its turn.** A Mac builds one checkout at a time, so it starts only after the runs other worktrees asked for first. "Waiting in line" is normal; stopping the command leaves the line.
+- **The page can pause, resume, cancel and reorder runs.** Exit 130, or a "Paused from the live page" line, is the user's doing: never restart a run they stopped.
+- **A pull request's checks** show beside the builds when the run is started with `python3 scripts/live_pages/builds_queue.py --pr <n>` instead, which takes the same names.
+
+How the page works is in `scripts/live_pages/README.md`.
+
 Name builds to run only those: `bash .claude/skills/run-ci-builds/run.sh raven:web ci:raven:tvos`. They still run in the order below, however they are named.
 
 Run it with Bun 1.5.0, the version `package.json` pins: check `bun --version` first, and put no other Bun ahead of it on `PATH`.

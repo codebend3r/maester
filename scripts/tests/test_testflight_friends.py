@@ -4,6 +4,7 @@ from typing import Any
 
 import pytest
 
+import app_store_connect
 import testflight_friends
 from app_store_connect import AppleError, AppleUnavailable
 from testflight_friends import hand_over, main
@@ -57,7 +58,7 @@ SUBMIT = ("POST", "betaAppReviewSubmissions")
 
 @pytest.fixture(autouse=True)
 def no_waiting(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(testflight_friends.time, "sleep", lambda _: None)
+    monkeypatch.setattr(app_store_connect.time, "sleep", lambda _: None)
 
 
 def send(apple: Apple, **changes: str) -> str:
@@ -133,7 +134,7 @@ def test_a_failure_fails_the_run(monkeypatch: pytest.MonkeyPatch):
     for name in ("ASC_KEY", "ASC_KEY_ID", "ASC_KEY_ISSUER_ID"):
         monkeypatch.setenv(name, "set")
     apple = Apple([("INVALID", "PROCESSING_EXCEPTION")])
-    monkeypatch.setattr(testflight_friends, "connect", lambda **_: apple)
+    monkeypatch.setattr(testflight_friends, "connect_from_environment", lambda: apple)
     with pytest.raises(SystemExit, match="did not reach the testers"):
         main(["tv.maester.raven", "ios", BUILD])
 

@@ -76,6 +76,9 @@ WREN_JOBS = {
     "wren-desktop-e2e",
     "wren-web-e2e",
 }
+# The suites that can run on Xcode Cloud: each one the repository variable lists does.
+XCODE_CLOUD_JOBS = {"e2e-iphone", "e2e-ipad", "e2e-ipad-player"}
+
 # What a device's two jobs must agree on to hand a build over.
 HANDOFF_SETTINGS = ("APP_ARTIFACT",)
 FOUND_RUN = "${{ fromJSON(inputs.builds).run }}"
@@ -279,8 +282,31 @@ def test_a_suite_with_nothing_for_a_mac_to_do_takes_none():
         if name in E2E_JOBS:
             artifact = E2E_JOBS[name][1]
             found = "fromJSON(needs.select.outputs.builds).names"
-            idle = f"({idle} || !contains({found}, '{artifact}'))"
+            listed = f"contains(fromJSON(vars.XCODE_CLOUD_E2E || '[]'), '{name}')"
+            cloud = f"{listed} || " if name in XCODE_CLOUD_JOBS else ""
+            idle = f"({cloud}{idle} || !contains({found}, '{artifact}'))"
         assert jobs[name]["runs-on"] == f"${{{{ {idle} && 'ubuntu-24.04' || '{MAC_RUNNER}' }}}}"
+
+
+def test_a_suite_on_xcode_cloud_runs_nothing_here_and_leaves_no_branch():
+    jobs = load_workflow(MAIN)["jobs"]
+    # Their tokens alone can push the branch that is built.
+    writers = {
+        name for name, job in jobs.items() if job.get("permissions", {}).get("contents") == "write"
+    }
+    assert writers == XCODE_CLOUD_JOBS
+    # A suite runs on one kind of Mac or the other, and on neither when it has passed or has no build.
+    steps = {step.get("uses"): step for step in load_action("raven-apple-e2e")["runs"]["steps"]}
+    assert steps["./.github/actions/raven-apple-flows"]["if"] == (
+        f"{NO_PASS_GIVEN} && runner.os == 'macOS'"
+    )
+    assert steps["./.github/actions/raven-xcode-cloud"]["if"] == (
+        f"{NO_PASS_GIVEN} && runner.os == 'Linux'"
+    )
+    # The branch goes however the build ended.
+    delete = load_action("raven-xcode-cloud")["runs"]["steps"][-1]
+    assert "--method DELETE" in delete["run"]
+    assert delete["if"] == "always() && env.XCODE_CLOUD_BRANCH != ''"
 
 
 def test_no_suite_builds_an_app():
@@ -313,10 +339,7 @@ def test_each_apple_device_is_built_and_tested_by_jobs_named_for_it(device: str)
         "pass": JOB_PASS,
     }
     assert flows["name"] == e2e_name(facts)
-    assert flows["env"] == {
-        **apple_env(facts),
-        "APP_LOGS": facts["logs"],
-    }
+    assert flows["env"] == {**apple_env(facts), "APP_LOGS": facts["logs"]}
     # Every Apple device's job is the same steps.
     assert flows["steps"] == device_flows("iphone")["steps"]
     assert action_step(flows, "raven-apple-e2e")["with"] == {
@@ -324,10 +347,13 @@ def test_each_apple_device_is_built_and_tested_by_jobs_named_for_it(device: str)
         "sha": "${{ github.sha }}",
         "builds": FOUND_BUILDS,
         "pass": E2E_PASS,
+        "asc-key": "${{ secrets.ASC_KEY }}",
+        "asc-key-id": "${{ secrets.ASC_KEY_ID }}",
+        "asc-key-issuer-id": "${{ secrets.ASC_KEY_ISSUER_ID }}",
     }
     # The suite reads each artifact the build uploads, under the commit it was built from.
     made = load_action("raven-apple-build")["runs"]["steps"]
-    read = load_action("raven-apple-e2e")["runs"]["steps"]
+    read = load_action("raven-apple-flows")["runs"]["steps"]
     uploads = [s["with"]["name"] for s in made if s.get("uses", "").endswith("upload-artifact@v7")]
     downloads = [s["with"] for s in read if s.get("uses", "").endswith("download-artifact@v8")]
     assert [name.replace("inputs.sha", FOUND_SHA) for name in uploads] == [

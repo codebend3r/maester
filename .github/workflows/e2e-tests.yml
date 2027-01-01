@@ -108,15 +108,22 @@ jobs:
   # time as GitHub hands out Macs. A suite with nothing for a Mac to do, one that already passed or
   # one with no build to test, runs on Linux instead, so it ends in seconds and waits for no Mac.
   # `xcode-27` is GitHub's macOS 27 image, arm64, named for its Xcode: the one that has raven-xcode's.
+  # Raven's iPhone and iPad suites, the longest, can run on Apple's Macs instead: one whose job id the
+  # repository variable XCODE_CLOUD_E2E lists takes a Linux runner, which starts it on Xcode Cloud and
+  # waits (docs/ci-jobs.md, "Xcode Cloud"). Writing contents is for the branch it pushes to be built.
   e2e-iphone:
     name: 🎬 E2E Raven iPhone
     needs: select
     if: needs.select.outputs.app_selected == 'true'
     runs-on: >-
-      ${{ (fromJSON(needs.select.outputs.passes || '{}')['e2e-iphone'].passed ||
+      ${{ (contains(fromJSON(vars.XCODE_CLOUD_E2E || '[]'), 'e2e-iphone') ||
+      fromJSON(needs.select.outputs.passes || '{}')['e2e-iphone'].passed ||
       !contains(fromJSON(needs.select.outputs.builds).names, 'raven-app-ios-simulator'))
       && 'ubuntu-24.04' || 'xcode-27' }}
     timeout-minutes: 120
+    permissions:
+      actions: write
+      contents: write
     env:
       CI_SCRIPT: ci:raven:ios
       APP_ARTIFACT: raven-app-ios-simulator
@@ -143,6 +150,10 @@ jobs:
           sha: ${{ github.sha }}
           builds: ${{ needs.select.outputs.builds }}
           pass: ${{ toJSON(fromJSON(needs.select.outputs.passes || '{}')[github.job]) }}
+          # Read only by a job that runs on Xcode Cloud.
+          asc-key: ${{ secrets.ASC_KEY }}
+          asc-key-id: ${{ secrets.ASC_KEY_ID }}
+          asc-key-issuer-id: ${{ secrets.ASC_KEY_ISSUER_ID }}
 
       # Maestro's screenshots and logs or the XCUITest's, and the fixture server's, when a step failed
       # or the job ran out of time, which GitHub counts as cancelled, not failed.
@@ -155,6 +166,7 @@ jobs:
             ~/.maestro/tests
             apps/*/*/build/tvos-e2e/Logs/Test
             /tmp/raven-fixture.log
+            /tmp/xcode-cloud
           if-no-files-found: ignore
 
   e2e-ipad:
@@ -162,10 +174,14 @@ jobs:
     needs: select
     if: needs.select.outputs.app_selected == 'true'
     runs-on: >-
-      ${{ (fromJSON(needs.select.outputs.passes || '{}')['e2e-ipad'].passed ||
+      ${{ (contains(fromJSON(vars.XCODE_CLOUD_E2E || '[]'), 'e2e-ipad') ||
+      fromJSON(needs.select.outputs.passes || '{}')['e2e-ipad'].passed ||
       !contains(fromJSON(needs.select.outputs.builds).names, 'raven-app-ios-simulator'))
       && 'ubuntu-24.04' || 'xcode-27' }}
     timeout-minutes: 120
+    permissions:
+      actions: write
+      contents: write
     env:
       CI_SCRIPT: ci:raven:ipad
       APP_ARTIFACT: raven-app-ios-simulator
@@ -177,10 +193,14 @@ jobs:
     needs: select
     if: needs.select.outputs.app_selected == 'true'
     runs-on: >-
-      ${{ (fromJSON(needs.select.outputs.passes || '{}')['e2e-ipad-player'].passed ||
+      ${{ (contains(fromJSON(vars.XCODE_CLOUD_E2E || '[]'), 'e2e-ipad-player') ||
+      fromJSON(needs.select.outputs.passes || '{}')['e2e-ipad-player'].passed ||
       !contains(fromJSON(needs.select.outputs.builds).names, 'raven-app-ios-simulator'))
       && 'ubuntu-24.04' || 'xcode-27' }}
     timeout-minutes: 120
+    permissions:
+      actions: write
+      contents: write
     env:
       CI_SCRIPT: ci:raven:ipad:player
       APP_ARTIFACT: raven-app-ios-simulator
