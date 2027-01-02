@@ -37,7 +37,7 @@
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "one-command-per-script": "bash ../../../scripts/check_one_command_per_script.sh",
-    "spellcheck": "uvx typos@1.51.1",
+    "spellcheck": "bash ../../../scripts/spellcheck.sh",
     "dead-code": "knip --no-progress --directory ../../.. --workspace apps/raven/supabase",
     "typecheck": "tsgo --noEmit"
   },

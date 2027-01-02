@@ -1,7 +1,5 @@
 import { previewSuiteConfig } from '@tooling/web/playwright'
-
-// Its own port, so it never meets the flows' preview (4190).
-const PORT = 4191
+import { SUITE_PORTS } from '@tooling/web/suitePorts'
 
 // axe-core over every page of maester.tv, with GitHub answered as the flows answer it.
-export default previewSuiteConfig({ port: PORT, suite: 'axe' })
+export default previewSuiteConfig({ port: SUITE_PORTS.splashAxe, suite: 'axe' })

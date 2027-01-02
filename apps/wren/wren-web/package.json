@@ -26,7 +26,7 @@
     "lint:ts:fix": "oxlint --fix",
     "one-command-per-script": "bash ../../../scripts/check_one_command_per_script.sh",
     "preview": "vite preview",
-    "spellcheck": "uvx typos@1.51.1",
+    "spellcheck": "bash ../../../scripts/spellcheck.sh",
     "test": "bun test --dots --timeout=20000",
     "test:watch": "bun test --dots --timeout=20000 --watch",
     "tokens": "bun scripts/writeTokens.ts",

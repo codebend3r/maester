@@ -1,5 +1,5 @@
-# typos checks the whole repo for misspellings: `bun run spellcheck`, pinned in
-# the root package.json. It flags known misspellings only, so new names and
+# typos checks the whole repo for misspellings: `bun spellcheck`, pinned in
+# scripts/spellcheck.sh. It flags known misspellings only, so new names and
 # jargon need no allowlist. A real false positive goes under
 # [default.extend-words] as `word = "word"`.
 [files]

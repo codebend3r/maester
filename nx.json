@@ -43,6 +43,12 @@
     "againstServer": [
       "{workspaceRoot}/apps/raven/server/src/**/*",
       "{workspaceRoot}/libs/shared/server/src/**/*"
+    ],
+    "builtPage": [
+      {
+        "dependentTasksOutputFiles": "**/dist/**/*",
+        "transitive": true
+      }
     ]
   },
   "targetDefaults": {
@@ -127,7 +133,11 @@
       "cache": true
     },
     "spellcheck": {
-      "inputs": ["{projectRoot}/**/*", "{workspaceRoot}/_typos.toml"],
+      "inputs": [
+        "{projectRoot}/**/*",
+        "{workspaceRoot}/_typos.toml",
+        "{workspaceRoot}/scripts/spellcheck.sh"
+      ],
       "cache": true
     },
     "eval": {

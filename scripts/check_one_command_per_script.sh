@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # A package.json script runs one command; steps chain through
-# `bun run --sequential` (or `--parallel`), never `&&`, `||` or `;`. Runs as the
-# root project's `one-command-per-script` target, so in `verify`, `affected`
-# and the PR checks. The pattern lives here, not in package.json, so it can't
+# `bun run --sequential` (or `--parallel`), never `&&`, `||` or `;`. Checks the
+# folder it is run in: each project's `one-command-per-script` target, and the
+# root's over the whole repo, so in `verify`, `affected` and the PR checks. The pattern lives here, not in package.json, so it can't
 # match itself.
 set -euo pipefail
 

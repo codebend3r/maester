@@ -118,7 +118,7 @@
         "command": "oxfmt --check ."
       },
       "spellcheck": {
-        "command": "uvx typos@1.51.1",
+        "command": "bash scripts/spellcheck.sh",
         "cache": true,
         "inputs": [
           "{workspaceRoot}/**/*"

@@ -14,7 +14,7 @@
     "lint:py:fix": "uv run ruff check --fix .",
     "one-command-per-script": "bash ../../../scripts/check_one_command_per_script.sh",
     "sandbox": "uv run --directory .. --project api sparrow-sandbox",
-    "spellcheck": "uvx typos@1.51.1",
+    "spellcheck": "bash ../../../scripts/spellcheck.sh",
     "test": "uv run pytest -q"
   },
   "nx": {

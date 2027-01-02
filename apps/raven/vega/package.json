@@ -19,7 +19,7 @@
     "lint:ts": "oxlint",
     "lint:ts:fix": "oxlint --fix",
     "one-command-per-script": "bash ../../../scripts/check_one_command_per_script.sh",
-    "spellcheck": "uvx typos@1.51.1",
+    "spellcheck": "bash ../../../scripts/spellcheck.sh",
     "test": "bun test --dots device/src",
     "typecheck": "bun run --parallel typecheck:app typecheck:axe typecheck:node",
     "typecheck:app": "tsgo --noEmit -p device/tsconfig.json",

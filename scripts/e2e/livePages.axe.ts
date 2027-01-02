@@ -6,6 +6,7 @@ import { type Page, expect, test } from '@playwright/test'
 import { CONTENT_TYPES, HTTP_STATUSES } from '@shared/http/http'
 import { expectNoAxeViolations } from '@tooling/web/axe'
 import {
+  CALLS,
   PHASES,
   type Snapshot,
   type PastRun as VerifyPastRun,
@@ -174,15 +175,16 @@ const PAGES = {
 
 type OpenProps = { page: Page; shown: Shown }
 
+// Both pages answer to the same names, which their updaters write before the data.
 const open = async ({ page, shown }: OpenProps): Promise<void> => {
   const html = shown.html()
   await page.route('**/*', (route) => {
     const { pathname } = new URL(route.request().url())
     if (pathname === shown.path) return route.fulfill({ contentType: CONTENT_TYPES.html, body: html })
     if (pathname.endsWith('/history/index.js'))
-      return route.fulfill({ body: `receiveRuns(${JSON.stringify(shown.runs)})` })
+      return route.fulfill({ body: `${CALLS.runs}(${JSON.stringify(shown.runs)})` })
     if (pathname.endsWith('/data.js'))
-      return route.fulfill({ body: `receive(${JSON.stringify(shown.live)})` })
+      return route.fulfill({ body: `${CALLS.live}(${JSON.stringify(shown.live)})` })
     return route.fulfill({ status: HTTP_STATUSES.notFound, body: '' })
   })
   await page.goto(`${ORIGIN}${shown.path}`)

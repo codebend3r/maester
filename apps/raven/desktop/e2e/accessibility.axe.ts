@@ -16,6 +16,7 @@ import {
   RAVEN_DESKTOP_BRIDGE_KEY,
   libraryTabPath,
 } from '@raven/core'
+import { SETTINGS_SECTIONS, type SettingsSectionId } from '@raven/ui/headless'
 import { expectNoAxeViolations } from '@tooling/web/axe'
 
 const GB = 1_000_000_000
@@ -82,23 +83,23 @@ const DONE = { type: DESKTOP_REPLIES.done } as const satisfies DesktopReply
 const HOME = '/'
 const SECTION_PARAM = 'tab'
 
-const sectionPath = (section: string): string =>
+const sectionPath = (section: SettingsSectionId): string =>
   `${PAGE_PATHS.settings}?${SECTION_PARAM}=${section}`
 
 // The sections of Settings the desktop app adds rows to.
-const DESKTOP_SECTIONS = {
-  playback: 'playback',
-  audio: 'audio',
-  downloads: 'downloads',
-  about: 'about',
-} as const
+const DESKTOP_SECTIONS = [
+  SETTINGS_SECTIONS.playback,
+  SETTINGS_SECTIONS.audio,
+  SETTINGS_SECTIONS.downloads,
+  SETTINGS_SECTIONS.about,
+] as const
 
 const DOWNLOADS_TAB = 'downloads'
 
 const PATHS: readonly string[] = [
   HOME,
   libraryTabPath({ libraryId: LIBRARY_ID, tab: DOWNLOADS_TAB }),
-  ...Object.values(DESKTOP_SECTIONS).map(sectionPath),
+  ...DESKTOP_SECTIONS.map(sectionPath),
 ]
 
 type Case = { name: string; platform: DesktopPlatform; path: string; replies: Replies }
@@ -110,7 +111,7 @@ const CASES: readonly Case[] = [
   {
     name: 'settings the main process could not read',
     platform: DESKTOP_PLATFORMS.mac,
-    path: sectionPath(DESKTOP_SECTIONS.audio),
+    path: sectionPath(SETTINGS_SECTIONS.audio),
     replies: {},
   },
 ]

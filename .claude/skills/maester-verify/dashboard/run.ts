@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { checksOf } from '@/checks'
+import { STATUS_COMMAND, whereOf } from '@/git'
 import { keep, tell } from '@/history'
 import { CALLS, PHASES, STATES, isDone, type Snapshot, type Task } from '@/model'
 import {
@@ -14,7 +15,6 @@ import {
   statOf,
   tasksOfGraph,
   timingsOf,
-  whereOf,
 } from '@/nx'
 
 /**
@@ -69,14 +69,7 @@ const outputOf = async (command: string[]) => {
 const processes = async () => (await outputOf(['ps', '-axEww', '-o', 'pid=,ppid=,command='])).output
 
 const readWhere = async () => {
-  const { output, errors, code } = await outputOf([
-    'git',
-    // The checks' own git commands may want the index's lock.
-    '--no-optional-locks',
-    'status',
-    '--porcelain=v2',
-    '--branch',
-  ])
+  const { output, errors, code } = await outputOf([...STATUS_COMMAND])
   if (code !== 0) throw new Error(`git could not name the branch: ${errors}`)
   return whereOf({ status: output, worktree: basename(CHECKOUT) })
 }

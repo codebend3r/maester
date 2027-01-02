@@ -76,7 +76,7 @@
     "lint:ts": "oxlint",
     "lint:ts:fix": "oxlint --fix",
     "one-command-per-script": "bash ../../../scripts/check_one_command_per_script.sh",
-    "spellcheck": "uvx typos@1.51.1",
+    "spellcheck": "bash ../../../scripts/spellcheck.sh",
     "test": "bun run --sequential test:run test:coverage test:headless",
     "test:coverage": "bun ../../../tooling/web/check-coverage.ts --lines 94 --functions 88",
     "test:headless": "bun test --dots --cwd headless-check",
