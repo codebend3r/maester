@@ -8,7 +8,6 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import builds
-import e2e
 import folders
 import kinds
 import line
@@ -18,6 +17,8 @@ import playwright_tests
 import pytest
 import runs
 from processes import Process
+
+import e2e
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILDS = ROOT / ".claude/skills/run-ci-builds/run.sh"

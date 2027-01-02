@@ -20,10 +20,11 @@ from typing import IO
 import page
 import serve
 from builds import BuildRuns
-from e2e import E2eRuns
 from folders import put
 from following import Follower
 from github import PullRequest
+
+from e2e import E2eRuns
 
 FOLLOWERS: dict[str, type[Follower]] = {one.kind.name: one for one in (E2eRuns, BuildRuns)}
 EVERY = 3

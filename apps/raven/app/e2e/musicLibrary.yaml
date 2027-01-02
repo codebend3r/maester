@@ -32,4 +32,4 @@ tags:
 # The album's artist stands under its name, alone or in a longer line.
 - assertVisible: .*The Fixture Birds.*
 # Nothing was played, so no strip stands over the foot of the page for the flows after this one.
-- assertNotVisible: Open Now Playing
+- assertNotVisible: Open Now Playing(, .*)?

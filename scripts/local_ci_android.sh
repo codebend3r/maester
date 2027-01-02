@@ -63,6 +63,18 @@ require_emulator() {
   }
 }
 
+EMULATOR_MEMORY_MB=4096
+
+# Whether Android is up on $ANDROID_SERIAL: booted, with the services the steps call. A system that
+# crashed still reads as booted while it starts again, and answers "Can't find service".
+is_system_up() {
+  local service
+  [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] || return 1
+  for service in settings package activity; do
+    [[ "$(adb shell service check "$service" 2> /dev/null)" == *': found'* ]] || return 1
+  done
+}
+
 emulator_running() { pgrep -f -- "-avd $AVD" > /dev/null; }
 
 step_tools() {
@@ -91,7 +103,6 @@ step_emulator() {
   step "Start the $DEVICE emulator"
   if ! emulator -list-avds | grep -qx "$AVD"; then
     echo no | "$SDK_TOOLS/avdmanager" create avd -n "$AVD" -k "$IMAGE" -d "$PROFILE"
-    sed -i '' 's/^hw.ramSize=.*/hw.ramSize=4096/' "$HOME/.android/avd/$AVD.avd/config.ini"
   fi
   find_emulator
   if [ -n "$ANDROID_SERIAL" ]; then
@@ -99,9 +110,14 @@ step_emulator() {
     return
   fi
   # Detached, so it outlives this step and a rerun skips the boot. After a crash the emulator asks
-  # on screen whether to send a report, and boots only once someone answers.
-  nohup emulator -avd "$AVD" -no-audio -no-boot-anim -no-snapshot-save -crash-report-mode never \
-    -camera-back "$CAMERA" > "$EMULATOR_LOG" 2>&1 &
+  # on screen whether to send a report, and boots only once someone answers. No window, as in CI:
+  # macOS moves an emulator whose window is covered to its background class, where Android runs some
+  # twenty times slower, until presses take seconds and apps are stopped for not starting. Without
+  # one it would draw in software, so the Mac's GPU is named. The memory is CI's, whatever the AVD
+  # was made with.
+  nohup emulator -avd "$AVD" -memory "$EMULATOR_MEMORY_MB" -no-window -gpu host -no-audio \
+    -no-boot-anim -no-snapshot-save -crash-report-mode never -camera-back "$CAMERA" \
+    > "$EMULATOR_LOG" 2>&1 &
   disown
   echo "Booting $AVD, logging to $EMULATOR_LOG"
 }
@@ -113,7 +129,7 @@ step_emulator_wait() {
   local _
   for _ in $(seq 1 300); do
     find_emulator
-    if [ -n "$ANDROID_SERIAL" ] && [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; then
+    if [ -n "$ANDROID_SERIAL" ] && is_system_up; then
       adb shell settings put global window_animation_scale 0
       adb shell settings put global transition_animation_scale 0
       adb shell settings put global animator_duration_scale 0

@@ -1,7 +1,9 @@
 appId: tv.maester.raven
 name: In Settings, with the remote on the list at or above Playback, go in to Playback's row named ROW
-# Right goes in from the list to the section's first row, and Down moves along its rows: how
-# large a picture is asked for, what happens as a video ends, then how long the controls stay.
+# Right goes in from the list to the section's first row, or to the row the remote last left, which
+# is Autoplay once upNextCountdown has run. Down moves along the rows: how large a picture is asked
+# for, what happens as a video ends, then how long the controls stay.
+# Android says a number's row with what it is set to after its name ("Countdown, 15 seconds").
 ---
 - runFlow:
     file: settingsSection.dpad.yaml
@@ -11,17 +13,17 @@ name: In Settings, with the remote on the list at or above Playback, go in to Pl
 - pressKey: Remote Dpad Right
 - extendedWaitUntil:
     visible:
-      text: 'Video quality: .*'
+      text: 'Video quality: .*|Autoplay'
       focused: true
     timeout: 10000
 - repeat:
     while:
       notVisible:
-        text: ${ROW}
+        text: ${ROW}(, .*)?
         focused: true
     times: 10
     commands:
       - pressKey: Remote Dpad Down
 - assertVisible:
-    text: ${ROW}
+    text: ${ROW}(, .*)?
     focused: true

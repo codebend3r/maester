@@ -207,7 +207,7 @@ export const NowPlayingStrip = ({
           {...heard}
           accessibilityLabel={MUSIC_COPY.openNowPlaying}
           accessibilityRole="button"
-          accessibilityValue={{ text: quality?.label ?? '' }}
+          accessibilityValue={quality === null ? undefined : { text: quality.label }}
           focusable={canFocus}
           onPress={() => {
             if (front !== null) rememberOpener({ screen: front, card: STRIP_PLACE, shelf: null })

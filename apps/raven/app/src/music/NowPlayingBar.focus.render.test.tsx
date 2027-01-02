@@ -104,6 +104,11 @@ describe('NowPlayingBar on a TV', () => {
     useAudioQueue.getState().playTracks({ tracks: [AIRBAG] })
     await renderBar()
     expect(screen.queryByText('FLAC')).toBeNull()
+    // An empty value would have Android end the strip's name in a comma.
+    expect(screen.getByRole('button', { name: 'Open Now Playing' })).not.toHaveProp(
+      'accessibilityValue',
+      expect.objectContaining({ text: '' }),
+    )
     await act(() =>
       usePlayedStreams
         .getState()

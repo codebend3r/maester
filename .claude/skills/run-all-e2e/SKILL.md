@@ -63,7 +63,7 @@ maester.tv is always first, then every Raven suite, then every Wren suite. A Mac
 
 ## Cleaning up
 
-Every suite closes what it opened before the next one starts, whether it passed or failed: the simulators it booted (`xcrun simctl shutdown`), the emulators it started (`adb emu kill`), and Simulator, DeviceHub, Xcode or Android Studio if it launched them. The runner takes a snapshot of what is open before each suite and closes only what is new after it, so anything open before the run stays open, and in `--parallel` each device lane closes only its own kind. Each closing is a line in the suite's log.
+Every suite closes what it opened before the next one starts, whether it passed or failed: the simulators it booted (`xcrun simctl shutdown`), the emulators it started (`adb emu kill`), and Simulator, DeviceHub, Xcode or Android Studio if it launched them. The runner takes a snapshot of what is open before each suite and closes only what is new after it, so anything open before the run stays open, and in `--parallel` each device lane closes only its own kind. An emulator is waited for until it is gone, and killed after a minute, so the next suite never takes it for one of yours. A second try closes what the first one opened too, and starts on a device of its own. Each closing is a line in the suite's log.
 
 ## Lanes (`--parallel`)
 

@@ -103,7 +103,7 @@ export const NowPlayingStrip = ({
       <Pressable
         accessibilityLabel={MUSIC_COPY.openNowPlaying}
         accessibilityRole="button"
-        accessibilityValue={{ text: shownQuality?.label ?? '' }}
+        accessibilityValue={shownQuality === null ? undefined : { text: shownQuality.label }}
         onPress={onOpen}
         style={({ pressed }) => [styles.barWords, pressed && music.pressed]}
         {...holdActionPropsOf({

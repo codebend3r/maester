@@ -97,6 +97,11 @@ describe('NowPlayingBar', () => {
       .heard({ trackId: TRACK.id, stream: { kind: TRACK_STREAM_KINDS.file } })
     const phone = await renderBar()
     expect(screen.queryByText('FLAC')).toBeNull()
+    // An empty value would have Android end the strip's name in a comma.
+    expect(screen.getByRole('button', { name: 'Open Now Playing' })).not.toHaveProp(
+      'accessibilityValue',
+      expect.objectContaining({ text: '' }),
+    )
     await phone.unmount()
 
     mockWindow.mockReturnValue(TABLET)

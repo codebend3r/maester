@@ -84,8 +84,9 @@ tags:
 - extendedWaitUntil:
     visible: Nothing here matches "nowhere".
     timeout: 30000
-# Cleared, the library lists everything again, on its grid.
+# Cleared, the library lists everything again, on its grid, each card said with the score the
+# library is sorted by after its title.
 - tapOn: Clear search
 - extendedWaitUntil:
-    visible: Kestrel Point
+    visible: Kestrel Point(, .*)?
     timeout: 30000
