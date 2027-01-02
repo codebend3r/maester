@@ -25,12 +25,13 @@ tags:
     visible: '1. First Light'
     timeout: 30000
 # The equalizer's bars follow the music, so a screen that plays never settles: each press caps
-# Maestro's wait for it, or the fixture's three 20 second tracks end while it waits.
+# Maestro's wait for it, or the fixture's three 20 second tracks end while it waits. Android says
+# the strip with the quality of what plays after its name.
 - tapOn:
     text: '1. First Light'
     waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
-    visible: Open Now Playing
+    visible: Open Now Playing(, .*)?
     timeout: 30000
 # Paused, the bars rest still and the screen settles again for the presses below. The strip's
 # Pause is the one pressed: a phone's Now Playing stacks its transport under the cover, where an
@@ -41,17 +42,17 @@ tags:
     commands:
       - tapOn:
           text: Pause
-          rightOf: Open Now Playing
+          rightOf: Open Now Playing(, .*)?
           waitToSettleTimeoutMs: 500
       - extendedWaitUntil:
           visible:
             text: Play
-            rightOf: Open Now Playing
+            rightOf: Open Now Playing(, .*)?
           timeout: 10000
 - retry:
     maxRetries: 1
     commands:
-      - tapOn: Open Now Playing
+      - tapOn: Open Now Playing(, .*)?
       - extendedWaitUntil:
           visible: '(.*[Aa]lbum cover.*|The equalizer.*)'
           timeout: 10000
@@ -68,4 +69,4 @@ tags:
     timeout: 30000
 # The strip's X stops the music, so the flows after this one start with nothing queued.
 - tapOn: Stop the music and close the player
-- assertNotVisible: Open Now Playing
+- assertNotVisible: Open Now Playing(, .*)?

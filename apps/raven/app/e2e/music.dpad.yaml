@@ -47,10 +47,11 @@ tags:
 # A track pressed plays the album from it. The strip comes up across the top of the screen and
 # takes the remote, so the music can be paused at once: Right from it is Pause, which reads Play
 # once pressed. The fixture's tracks last twenty seconds each, so the pause is not left waiting.
+# Android says the strip with the quality of what plays after its name.
 - pressKey: Remote Dpad Center
 - extendedWaitUntil:
     visible:
-      text: Open Now Playing
+      text: Open Now Playing(, .*)?
       focused: true
     timeout: 30000
 - pressKey: Remote Dpad Right
@@ -71,7 +72,7 @@ tags:
 - pressKey: Remote Dpad Left
 - extendedWaitUntil:
     visible:
-      text: Open Now Playing
+      text: Open Now Playing(, .*)?
       focused: true
     timeout: 10000
 - pressKey: Remote Dpad Center
@@ -85,7 +86,7 @@ tags:
 - pressKey: Back
 - extendedWaitUntil:
     visible:
-      text: Open Now Playing
+      text: Open Now Playing(, .*)?
       focused: true
     timeout: 30000
 # Right along the strip, past Play and Next, is its X, which stops the music and takes the strip
@@ -103,5 +104,5 @@ tags:
     focused: true
 - pressKey: Remote Dpad Center
 - extendedWaitUntil:
-    notVisible: Open Now Playing
+    notVisible: Open Now Playing(, .*)?
     timeout: 10000

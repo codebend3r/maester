@@ -149,7 +149,28 @@ open_simulators() { xcrun simctl list devices booted 2> /dev/null | grep -oE '[0
 close_simulator() { xcrun simctl shutdown "$1" > /dev/null 2>&1; }
 
 open_emulators() { [ -x "$ADB" ] && "$ADB" devices 2> /dev/null | awk '/^emulator-/ { print $1 }'; }
-close_emulator() { "$ADB" -s "$1" emu kill > /dev/null 2>&1; }
+
+# Closes an emulator and waits until it is gone, both from adb and as a process. One still shutting
+# down would be listed as open before the next suite, whose own emulator takes the same serial and
+# would then never be closed. One that has not gone in a minute is killed.
+EMULATOR_CLOSE_SECONDS=60
+close_emulator() {
+  local serial="$1" avd waited=0
+  avd="$("$ADB" -s "$serial" emu avd name 2> /dev/null < /dev/null | head -n 1 | tr -d '\r')"
+  "$ADB" -s "$serial" emu kill > /dev/null 2>&1 < /dev/null
+  while is_emulator_open "$serial" "$avd"; do
+    if [ "$waited" -ge "$EMULATOR_CLOSE_SECONDS" ]; then
+      [ -z "$avd" ] || pkill -9 -f -- "-avd $avd "
+      return
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
+}
+is_emulator_open() {
+  grep -qxF "$1" < <(open_emulators) && return 0
+  [ -n "$2" ] && pgrep -f -- "-avd $2 " > /dev/null
+}
 
 # The apps of a list (one name a line) that are running, asked without launching any.
 open_apps_of() {
@@ -224,6 +245,8 @@ run_suite() {
       break
     fi
     try=$((try + 1))
+    # A second try starts on a device of its own, since the first may have left this one broken.
+    [ "$try" -gt "$TRIES" ] || close_opened "$lane" "$before" "$log" > /dev/null
   done
   # Pass or fail, whatever the suite opened is closed before the next one starts.
   close_opened "$lane" "$before" "$log" > /dev/null
